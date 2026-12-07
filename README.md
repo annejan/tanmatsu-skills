@@ -23,8 +23,15 @@ shipped apps, and every claim carries the file and line it came from.
 ## Install
 
 ```
+/plugin install tanmatsu --marketplace annejan/tanmatsu-skills
+```
+
+That works in one step on Claude Code 2.1.275 or later. On older versions,
+add the marketplace first:
+
+```
 /plugin marketplace add annejan/tanmatsu-skills
-/plugin install tanmatsu
+/plugin install tanmatsu@tanmatsu
 ```
 
 Or point Claude Code at a local checkout during development.
