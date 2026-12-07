@@ -4,9 +4,28 @@ This file covers how the producer learns what happened on the badge: the SD
 log, the crash record, the stall detector, the profiler, the frame-time line
 and tests on the host. Read it before the first build, because most of it
 belongs in that build. Read it again when the playtester reports something
-with no clear cause. The producer has no serial console (the only tty is the
-radio chip: see the base skill `tanmatsu`) and cannot see the panel. A file on
-the SD card and the playtester's words are all it gets.
+with no clear cause.
+
+Never run esptool, `make flash` or `idf.py flash` on any `ttyACM` of a
+connected badge. On the C6, the reset takes the radio down, and the running
+badge with it. On the P4's console, `idf.py flash` writes over the
+bootloader and the launcher in `ota_0`, and badgelink goes with them.
+
+The producer has no serial console it can count on, and cannot see the
+panel. Before it starts an app, the launcher puts USB in debug mode (since
+ce03dec, v0.0.6) and turns the radio off (since bee651d, v0.1.3)
+(Nicolai-Electronics/tanmatsu-launcher `main/menu/apps.c`,
+`prepare_device_for_app_launch()`). The P4's console is then a 303a:1001
+device. The C6 adds a second 303a:1001 device when the app turns the radio
+on. Only the serial number tells the two apart, and opening the C6's port
+crashes the badge: see the base skill `tanmatsu`. Read the P4's console
+only after `tools/p4port.sh` has identified it
+(annejan/tanmatsu-portals-grace `tools/p4port.sh`). Never open a tty that
+is not identified. The P4's console goes away when the app makes the USB
+port a host for a gamepad or a drive (ranzbak/c64-konsool
+`CLAUDE.md:131-134`, 5a1e6d8). For Portals, a GraceLoader app, it has sent nothing
+(annejan/tanmatsu-portals-grace `README.md:234-236`). A file on the SD card
+and the playtester's words are all the producer gets.
 
 Citations give repository, path and symbol, and a commit for a fix.
 "Published" means on the default branch of the public repository on
@@ -23,7 +42,7 @@ playtester (`playtest.md`), the release build (`release.md`).
 | Heartbeat and failed-allocation line | Shows that the game task lives, and memory running out before the crash. | tanmatsu-duke3d: `components/duke3d/port/duke_tanmatsu.c`, `heartbeat_task()`, `alloc_failed()` | Published. |
 | Crash record that ends in the launcher | A crash at start-up loops without it, and badgelink cannot reach a badge that loops. | tanmatsu-descent: `components/dxx/port/crashlog.c` and `main/main.c`, `app_main()` (3162f4d). Smallest: tanmatsu-lara: `main/crash.c` (added in 80ae15e; take it at 4c9d616). | Published. Descent compiles it out of release builds. OpenLara has it in every build. |
 | Exit that ends in the launcher | The log can only be fetched from the launcher. | tanmatsu-duke3d: `components/duke3d/port/duke_tanmatsu.c`, `__wrap_exit()`, `duke_tanmatsu_quit()` | Published. |
-| Build stamp in the log | Ties a log to a binary. | No port has a good one: see "Build stamp". | Missing. |
+| Build stamp in the log | Ties a log to a binary. | None of the six has a good one; Portals does: see "Build stamp". | Missing. |
 | Frame-time line every 5 s | Says which part of a frame to work on. | tanmatsu-descent: `components/dxx/port/sdl12_video.c`, `SDL_Flip()` | Published. |
 
 ## The SD log
@@ -178,13 +197,20 @@ a day apart. One of them had frame-time lines from code added 23 minutes after
 that stamp. From the stamp the session concluded, wrongly, that the
 playtester had run an old build.
 
-No port has a link-time stamp. ESP-IDF has one ready:
+None of the six ports has a link-time stamp. ESP-IDF has one ready:
 `esp_app_get_elf_sha256()` in `esp_app_desc.h` gives the first hex digits of
 the SHA-256 of the ELF file (9 by default, `CONFIG_APP_RETRIEVE_LEN_ELF_SHA`).
 Checked on the build output of three ports, ESP-IDF v6.0.2: the 32 bytes at
 offset 0xb0 of `application.bin` equal `sha256sum application.elf`. Log that
 string; `sha256sum` over the saved ELF files then finds the build. No port
 calls it yet, so it has not run on the badge.
+
+Portals (a GraceLoader app, so not an ESP-IDF app image) stamps its builds another way, in CMake:
+every build writes `git describe --always --dirty --abbrev=10` and the UTC
+build time into a generated `app_version.h`
+(annejan/tanmatsu-portals-grace `CMakeLists.txt:74-92`). Its recordings
+carry the stamp, and its test runner refuses to test a badge running
+another build (`tools/testrun.py:9`).
 
 ## Stalls and start-up time
 
@@ -249,6 +275,32 @@ calls it yet, so it has not run on the badge.
   `draw_fps()` and `sdl12_video_toggle_fps()`. If the engine has its own
   counter, toggle that (tanmatsu-descent).
 
+- **Count frames shown, not only frames made.** An emulator overlay shows
+  "GAME 60 DISPLAYED 52" (adafruit/Adafruit_Retro_Metro
+  `extras/DEVNOTES.md:1313-1323`). A port with a refresh-driven flip
+  (`display.md`) needs both numbers; with the fixed flip wait they are the
+  same.
+- **A logical frame rate hides skipped frames.** retro-go-tab5's headline
+  "60 fps" GBA counts emulated frames. Its performance section shows the log
+  line "FPS:61 (46+0+15)": 46 frames skipped and 15 drawn
+  (andjiang0083/retro-go-tab5 `README.md:5,225-247`). Another line of the
+  same README gives about 30 drawn after a later rework (`README.md:102`).
+- **For an A/B on a noisy game, run long and alternate.** A 45 s capture
+  measures the scene it caught; 3.2 minutes per build put every percentile
+  within about 70 us. A real fixed cost moves the minimum. Alternate the two
+  builds and pool the runs; one pair gave 1.1 sigma; pooled with a second alternating
+  pair, the same difference reached 8.9 sigma (adafruit/Adafruit_Arcade_Machines
+  `extras/DEVNOTES.md:1196-1214,5112-5120`; RP2350, the method holds
+  anywhere).
+- **An alarm from your own diagnostic is a hypothesis.** A stall detector
+  fired at the same frame on every Galaga run and shipped as a known defect
+  in a release note; the game was fine, its boot just moves no traced
+  signal for about 500 frames (same file, `:5854-5897`).
+- **Measure again after every change, and date each published number.**
+  esp_duke withdrew "about 58 fps at 320x200". A later change that forced
+  a full redraw each frame had brought it to about 30, and that resolution
+  had not been measured again since (raoulh/esp_duke 225bd00).
+
 ## Fetch the log after every run
 
 Badgelink only works while the launcher runs (see the base skill `tanmatsu`).
@@ -282,6 +334,50 @@ badge. This is why every exit and every crash must end in the launcher.
   Shock: 198 million `fix_div` cases and 30 million `g3_vec_mag` cases, 0
   differences, before the code went to the badge. The playtester then does not
   have to judge whether the picture still looks right.
+- **Checksum the picture to prove a renderer change.** esp_duke takes a
+  CRC32 of the whole 8-bit frame for 64 frames of the attract demo and
+  compares builds frame by frame: 64 of 64 equal against the original
+  `draw.c`. Two catches: the picture depends on the game clock, so pace the
+  frames on a fixed grid that is longer than the slowest frame (esp_duke
+  uses 150 ms, `components/duke_platform/esp_display.c`); and the frame
+  buffer must be zeroed when allocated, or heap leftovers make frame 1
+  differ (raoulh/esp_duke f4af9e9, 5f5a887). gpsp-esp32 checksums each 64-frame window of a
+  benchmark run (midworld/gpsp-esp32 `docs/benchmark.md:34-36`). c64-konsool
+  builds the emulator on the host and requires byte-identical screenshots;
+  pacing by sleep made two runs of one binary differ, so it waits until the
+  emulation thread is parked (ranzbak/c64-konsool `CLAUDE.md:191-222`).
+- **Test at the badge's frame rate, not the PC's.** Portals' host tests ran
+  at 50 fps while the badge ran 15 to 25, and a class of physics bugs showed
+  only on the badge: a floor portal that pulled below 30 fps, faith plates
+  half a metre short at 15 fps, a fizzler jumped at 10 fps. Its `make check`
+  now replays every chamber's solution at 10, 15, 20, 25, 30 and 50 fps,
+  and `make build` depends on it (annejan/tanmatsu-portals-grace bae9623;
+  `Makefile:51`). For a port: run the engine's demo playback on the host at
+  the frame rate the badge log shows.
+- **A host model is only useful once it copies the badge.** Z-fighting was
+  "seen on the badge and never on the PC" until the host renderer used the
+  badge's 16-bit depth and draw order, and the host's timing model had to
+  add the badge's long first frame before a route failed as it did on the
+  badge (a2e25ed, f300567, 18e908f).
+- **Replay a report instead of reading a log.** A speedrun report of "an
+  invisible wall walking forward to the sliding door" was replayed from its
+  recording, the cause found, and the moment pinned as a host test at every
+  frame rate (ea53da2). An engine with demo recording gives a port the same
+  tool.
+- **Compare host and badge frame by frame.** Run the same input on both and
+  compare a hash of every frame. retro-go-tab5's host interpreter and badge
+  dynarec split at frame 301, before any input. The cause was a difference
+  in cycle accounting. Users saw only that keys were read but the menu and
+  cursor did not respond (issue #3) (andjiang0083/retro-go-tab5
+  `retro-go-p4/gbsp/components/gbsp-libretro/CMakeLists.txt:36-44`). For a
+  PC game, the engine's own demo playback is the fixed input. Engines with
+  demo playback (Quake's `timedemo`, Duke3D's and Descent's demos) also give
+  a frame rate that two builds can be compared on, scene for scene
+  (espressif/esp32-quake keeps a 320x200 switch "for comparison with" the
+  published DOS results).
+- **Check the tests too.** A review of Portals changed the code 21 times on
+  purpose; 4 of the changes still passed `make check`, and each got a test
+  (051446b).
 - A host test cannot see SD timing, memory limits or the panel: use the log.
 
 ## Add logging and ask for one more try
@@ -310,4 +406,5 @@ four minutes, and the fault did not show again. More in `delegation.md`.
 | How fast is it in this scene? | The fps overlay key, read out by the playtester. |
 | Does the engine run with this data at all? | A native build and a headless run on the host. |
 | Is the faster code still correct? | A host test against the engine's own function, case by case. |
+| Does the picture still match after a renderer change? | A CRC of each frame over a paced demo, against the previous build. |
 | Why did the playtester see something odd once? | More log lines around it, and one more try. |

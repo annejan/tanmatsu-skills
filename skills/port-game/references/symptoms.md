@@ -1,18 +1,19 @@
 # Symptom lookup
 
-What the human reported or the log showed in six ports, and what it turned out
-to be. Open this file when a playtest report or a log comes in. Find the group
-that matches the report and read from the top: each group starts with the bugs
-that came back most often or cost the most time. Every row was checked against
-the code or the commit that it names. USB ids, link mode, "Badge not found",
-the panel rotation, `bsp_display_blit` and the metadata schema are in the base
-`tanmatsu` skill and are not repeated here.
+What the human reported or the log showed in six ports and some others, and
+what it turned out to be. Open this file when a playtest report or a log comes
+in. Find the group that matches the report and read from the top: each group
+starts with the bugs that came back most often or cost the most time in the six
+ports. Rows from other ports (`owner/name`) come last in each group. Every row
+was checked against the code or the commit that it names. USB ids, link mode,
+"Badge not found", the panel rotation, `bsp_display_blit` and the metadata
+schema are in the base `tanmatsu` skill and are not repeated here.
 
 ## How to read a row
 
 - **Get the log before you form a theory.** The producer cannot see the screen. Every long hunt in "Dead ends" was a hunt without a log.
 - **A crash record gives MEPC, RA and code addresses from the stack.** Resolve them with `riscv32-esp-elf-addr2line -pfiaC -e application.elf <addresses>`. Keep the ELF of every build that goes to the badge.
-- **Where** is `repository: path, symbol (commit)`. The repositories are `github.com/annejan/<repository>`. Line numbers are left out because they drift.
+- **Where** is `repository: path, symbol (commit)`. The repositories are `github.com/annejan/<repository>`. Line numbers are left out because they drift. A repository written as `owner/name` is a port outside the six; `other-ports.md` lists them.
 - **"review"** means a code review found it before the human met it. No such row has a before and after test on the badge.
 - **"(not yet published when this was written)"** means the fix was only in a local tree. The row then says what to do in words.
 - **"Not a bug"** rows are in the tables on purpose: each one cost a test round.
@@ -58,6 +59,9 @@ To get out of a loop, the human starts the badge cold and lands in the launcher.
 | Random corruption with a gamepad. (review) | The hat and stick directions are extra buttons after the 32 real ones. The d-pad wrote past the engine's button array. | Size the array for all of them (48 here). | tanmatsu-descent: components/dxx/port/dxxsconf.h, `DXX_MAX_BUTTONS_PER_JOYSTICK` (adac9fe). |
 | A change of resolution ends the game with an error. (review) | The old screen was freed first, and there was no memory for the new one. | Make the new screen and pictures before the old ones go. Stay in the old mode if that fails. | tanmatsu-duke3d: components/duke3d/port/sdl12_video.c (e571d6a). |
 | Memory goes down at every song change, up to 2.5 MB each. (review) | Upstream's Ogg fallback loads the file for a mixer that cannot play it. | Patch the call out. | tanmatsu-shadowwarrior: components/shadowwarrior/CMakeLists.txt, the `LoadSong(oggtrack)` patch (11e5f4c). |
+| Random out-of-range reads, "memory corruption"; the status bar shows garbage. | `boolean` redefined as a 1-byte `_Bool` while the engine keeps `int*` pointers to boolean fields. It can look like cache or DMA corruption: check the types first. | `typedef int boolean`, as the engine was written for. Check every type the port redefines against how the engine uses it. | nullislandspace/tanmatsu-tadoom: `main/prboom/doomtype.h` (e8aa0c9). |
+| A C++ engine restarts with no message. | An uncaught exception (`std::bad_alloc` from a save path that held four copies) ends in `std::terminate`, then a reboot. | Wrap each task's entry in `try`/`catch`, show `what()` on the screen, and keep `CONFIG_COMPILER_CXX_EXCEPTIONS=y`. | Octo-o-o-o/m5stack_tab5_jinyong: `docs/HANDHELD_PORT_PLAYBOOK.md`, P-36 and P-38. |
+| Crash with a corrupted stack canary in maths code. | With newlib (ESP-IDF 5.x), `long double` functions such as `llroundl` recurse deeply (the author's statement). The six ports build with ESP-IDF 6.0.2 and Picolibc; not checked there. | Use `double` or `float` versions. | Octo-o-o-o/m5stack_tab5_jinyong: `docs/HANDHELD_PORT_PLAYBOOK.md`, P-12. |
 
 ## 4. Hangs or stalls for seconds
 
@@ -75,6 +79,7 @@ To get out of a loop, the human starts the badge cold and lands in the launcher.
 | One extra card command for almost every small read. (review) | Upstream calls `lseek()` before each read. FatFS loads a sector for it. | Drop the seek when the read window can serve the read. The reviewer called the cost modest. | tanmatsu-duke3d: components/duke3d/CMakeLists.txt, the `kread()` patch (fcb608c). |
 | 0.75 s lost at every start. (review) | An upstream busy-wait: `while (clock()<i)`. | Patch it to `while (0)`. | tanmatsu-duke3d: components/duke3d/CMakeLists.txt (fcb608c). |
 | A stall at a change of view size. Predicted, effect not measured. | A set-up function does 65,535 software 64-bit divides. | One 32-bit hardware divide for each entry. | tanmatsu-shadowwarrior: components/shadowwarrior/CMakeLists.txt, the `dosetaspect()` patch (11e5f4c). |
+| A hang a few frames into the game after an unrelated change. | A stack overflow on a small stack: the change altered what GCC inlined, and the deepest call chain grew past the stack. | `-fstack-usage`, then move big arrays to `static`. Portals went from about 8 KB to 5.5 KB on GraceLoader's 8 KB main task. | annejan/tanmatsu-portals-grace (3de9e44). |
 
 ## 5. Wrong colours, garbled or missing picture
 
@@ -95,6 +100,10 @@ Rotation, panel size and blit coordinates are in the base `tanmatsu` skill. Most
 | The picture is one scaling step too small. Log: "1.9375x by 2.3125x" where 2.0 by 2.375 fits. | Float rounding: `200 * 1.2f` is a little over 240, so the "largest factor that fits" test failed. The PPA scales in steps of 1/16. | Add 0.01 before `floorf()`. | tanmatsu-duke3d: components/duke3d/port/display.c (9bae467). |
 | The first start runs at 640x480 with black bars. | The engine's default mode (1024x768) is not on the badge, and it falls back. | Patch the default to 800x480. An old settings file on the card keeps its own mode. | tanmatsu-descent: components/dxx/CMakeLists.txt, the config.cpp patch (0f1de43). |
 | Grey-blue bars beside the picture in a photo. Not a bug. | Backlight glare. The code paints the borders black. | None. Ask what the human sees with the eye before you act on a photo. | tanmatsu-descent: no code change. |
+| Pictures from the hardware JPEG decoder come out sheared, only some of them. | The decoder pads its output to whole MCUs, and the MCU size follows the chroma subsampling: 16x16 at 4:2:0, 8x8 at 4:4:4, 16x8 at 4:2:2. Assuming 16x16 gives the wrong stride. | Take the MCU size from the reported sampling. | nullislandspace/tanmatsu-blinkensisters (b91de2b). |
+| An old screen flashes up during a load. | With two framebuffers, a frame presented once is in one buffer only; the other still holds what was there before. | Present loading and error screens twice, or paint both buffers. | Octo-o-o-o/m5stack_tab5_jinyong: `docs/HANDHELD_PORT_PLAYBOOK.md`, P-35. |
+| After adding a vsync callback: `bsp_display_blit` fails with a timeout after 1 s, or `bsp_display_wait()` never returns. | The DPI driver has one callback set; registering yours removed the BSP's `on_color_trans_done`. | Wrap `esp_lcd_dpi_panel_register_event_callbacks` and call both (`display.md`). | nullislandspace/tanmatsu-graceloader: `main/display_callbacks.c` (89fb785). |
+| The whole panel goes white while both cores are busy. | The idle-task watchdog printed its report over a blocking UART, and the display DMA ran dry. | Do not watch the idle tasks; feed a watchdog from the game task. The template does not start the task watchdog, so this needs a port that turned it on. | raoulh/esp_duke: `sdkconfig.defaults`, `CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU0` and `CPU1`. |
 
 ## 6. Slow
 
@@ -108,9 +117,12 @@ Read "Dead ends" before you try a second core or a cache setting. The limit of a
 | Title screens and videos are slower than play. Log: render 20.8 ms with only 1.7 ms of raster. | The direct copy to the frame did two integer divides for each pixel. | 16.16 fixed-point steps and whole texel reads: about 21 to 14 ms of render time. | tanmatsu-lara: components/openlara/src/inventory.h (56d4c9e). |
 | The sound mixer costs too much. | The mixer calculates in `double`. The FPU is single precision. | A prefix header for the sound sources only: include the system headers first, then `#define double float`, plus `-fsingle-precision-constant`. After it, sound and OPL3 music took 14 to 17% of core 1. Then search for code that assumes `sizeof(double) == 8` (group 7). Not for an engine that checksums its own tables. | tanmatsu-duke3d: components/duke3d/port/duke_audio_prefix.h (9bae467). |
 | Slow frames while the screen has a tint. (review) | The palette set did double arithmetic for 768 values. | `-fsingle-precision-constant` for that one file. | tanmatsu-duke3d: components/duke3d/CMakeLists.txt (fcb608c). |
-| A 320x200 game stays near 45 fps. Not a bug. | The present path is the limit: 16.8 ms of flip wait plus the PPA call. Log: "22.4 ms a frame, 16.5 game, 2.8 colour conversion, 3.1 waiting for the panel" (44.7 fps). Waiting above zero means the game is not the limit. | None. Do not spend time on the renderer. | tanmatsu-duke3d: components/duke3d/port/display.c. tanmatsu-lara: main/display.c, `FLIP_SETTLE_US`. |
+| A 320x200 game stays near 45 fps. Not a bug. | The present path is the limit: 16.8 ms of flip wait plus the PPA call. Log: "22.4 ms a frame, 16.5 game, 2.8 colour conversion, 3.1 waiting for the panel" (44.7 fps). Waiting above zero means the game is not the limit. | Do not spend time on the renderer. A flip on the panel's refresh may lift the ceiling: display.md, "Past the ceiling" (not yet tried on the badge). | tanmatsu-duke3d: components/duke3d/port/display.c. tanmatsu-lara: main/display.c, `FLIP_SETTLE_US`. |
 | 800x480 runs at 14 fps in an 8-bit engine. Open. | Four times the pixels and the frame in PSRAM: 51 to 54 ms of game time plus 17 ms of CPU conversion. | Not fixed. Start in the small mode with the frame in internal RAM. The PPA row above would take the 17 ms to about 8. | tanmatsu-shadowwarrior. |
 | Menus and briefings at 3 to 10 fps, single frames up to 430 ms. Open. | Not investigated. Card reads on the game task are the likely cause. | See the aligned-read row in group 4. | tanmatsu-descent. |
+| The game runs too fast, at 100 Hz. | A frame timer made with `configTICK_RATE_HZ / 60`: with the 100 Hz tick that is 1 tick. | Time frames with `esp_timer` (period `1000000 / 60` us). `CONFIG_FREERTOS_HZ=1000` is not enough: 1000 / 60 is 16 ticks, 62.5 Hz. | ranzbak/konsoolnes: `main/nofrendo/src/esp32/video_audio.c` (5b0949e forced PAL, 2 ticks, instead). |
+| Screens with much text drop to about 10 fps. | Text drawn with pax-gfx's bitmap font every frame. | Draw text once into a layer (`display.md`), or with cheap vector text: Portals went from about 10 to 20-35 fps. | annejan/tanmatsu-portals-grace (7653e6b). |
+| A renderer at `-O2` still calls library functions in its inner loop. | `floorf` and `ceilf` stay calls; at `-Os`, `static inline` span functions are not inlined. | Inline integer floor and ceil; `-O2` for the renderer. 22.0 to 13.4 ms for one fill. | nullislandspace/tanmatsu-synthminer-grace: `claudeplans/synthminer.md`, F-39. |
 
 ## 7. No sound, wrong sound, crackle
 
@@ -125,6 +137,9 @@ Read "Dead ends" before you try a second core or a cache setting. The limit of a
 | Music is silent when the sound device is "none". (review) | The audio task only started from `SDL_OpenAudio()`. | Start it from the music side too. | tanmatsu-duke3d: components/duke3d/port/sdl12_audio.c, `sdl12_audio_start()` (fcb608c). |
 | A sound never plays again; a deadlock in reverb. (review) | The mixer callback on core 1 and the game on core 0 both change the game's count of playing sounds. One upstream function returns with its mutex held. | Take the audio lock in both. Unlock before the early return. | tanmatsu-duke3d: components/duke3d/CMakeLists.txt, the sounds.c and mvreverb.c patches (fcb608c). |
 | Sound and music go on under an error screen. (review) | Nothing stopped the audio task. | Close audio first in the `exit` wrapper. | tanmatsu-duke3d: components/duke3d/port/duke_tanmatsu.c, `__wrap_exit()` (fcb608c). |
+| Sprites or walls flicker, only with sound on. | The engine's "sound finished" callback writes game state (`sprite[]`) from the mixer, on the other core. | Hand the event to the game task, or run the mixer pump on the game core at a higher priority. | raoulh/esp_duke: `docs/done/T5.2-esp-dsl.md` (57b5cd1). |
+| The frame rate collapses when many sounds play. | A `double` mixer: 11 ms for an 11.6 ms page at 12 voices. | A float mixer (1.2 ms a page) or the prefix header above. | raoulh/esp_duke: `docs/done/T5.2-esp-dsl.md`. |
+| The speaker buzzes when the game quits to the launcher. | The mixer was still running at the restart. | Stop the mixer before `bsp_device_restart_to_launcher()`. | annejan/tanmatsu-portals-grace: `main/main.c`, `quit()` (f17c193). |
 
 ## 8. Keys stick or do nothing, mouse problems, USB unplug
 
@@ -145,6 +160,8 @@ Read "Dead ends" before you try a second core or a cache setting. The limit of a
 | Wrong keys, no fire key, 800x600 and no music after the game data was copied to the card. (review) | The DOS game's own settings file came with the data and has the name the port uses. FAT ignores case. | Give the port's settings file another name. | tanmatsu-shadowwarrior: components/shadowwarrior/CMakeLists.txt, the `swbadge.cfg` patch (11e5f4c). |
 | A key stays down when it is released while Fn is held. (review) | With Fn the release arrives as another key. | Release the key that went down. | tanmatsu-duke3d: components/duke3d/port/sdl12_events.c (e571d6a). |
 | "Enter does nothing" on one menu option. Cause not found. | The log proved only that the mode-set function never ran. With a build that logs every key in a menu, the same steps worked the first time. | Add key and menu logging and ask for one more run before any hunt. See "Dead ends". | tanmatsu-duke3d (e571d6a): key and menu logging only. |
+| One press goes through two menus. | Software key repeat with a short first delay, or key reports of a held key passed on as new presses. | Repeat only the arrows, 400 ms then every 100 ms; mark held reports as repeats (`input.md`). | Octo-o-o-o/m5stack_tab5_jinyong: `docs/HANDHELD_PORT_PLAYBOOK.md`, P-34, P-39. |
+| USB keyboard events do not come through while the game runs. | The game task at or above the USB host tasks' priority, on their core. | Game task below the USB host tasks, or on the other core. | nullislandspace/tanmatsu-tadoom (c862160). |
 
 ## 9. Install or upload fails
 
@@ -209,14 +226,15 @@ Things that were tried and gave nothing. Each line has the measurement that show
 | Tried | Result | Lesson |
 |---|---|---|
 | Raster on both cores (even rows on core 0, odd rows on core 1). tanmatsu-lara. | The human: "not much difference". There is no clean number: the log of that test was full of gamepad lines. Reverted after one test. | The raster waits on PSRAM. A second core that reads and writes PSRAM does not add bandwidth. |
-| 128-byte L2 cache lines (`CONFIG_CACHE_L2_CACHE_LINE_128B`). tanmatsu-lara. | Raster stayed at 19.8 to 23.1 ms for 349 to 557 primitives. The human found it a tiny bit faster. Reverted. | Skip it. |
+| 128-byte L2 cache lines (`CONFIG_CACHE_L2_CACHE_LINE_128B`). tanmatsu-lara. | Raster stayed at 19.8 to 23.1 ms for 349 to 557 primitives. The human found it a tiny bit faster. Reverted. | Skip it with a 256 KB L2. On a 128 KB L2 an SNES emulator gained 7% from it (adafruit/Adafruit_Retro_Metro `extras/DEVNOTES.md`). |
+| Software pipelining and hand-scheduled assembly for a PSRAM-bound loop. raoulh/esp_duke. | A cache miss costs 226 to 232 cycles, and the core keeps one miss in flight; neither helped (`docs/done/T14.4-rasterizer-feed-the-core.md`). | Fewer misses, not more overlap: hot data in internal RAM, the PPA for bulk pixels. |
 | CPU colour conversion on core 1. tanmatsu-descent. | The frame stayed at about 71 ms and 14 fps. Game time rose from 52-58 to 63-66 ms, and the conversion took 27 ms on core 1 against 17 ms on core 0. Reverted. | Both cores share PSRAM bandwidth. Hardware (PPA, GDMA) moving the bytes does take time off the game core. |
 | GDMA copy plus the PPA blend on core 1. tanmatsu-shockolate (4997e4c). | The core-0 cost halved, from 6.09 to 3.00 ms a frame at 640x480, with 0 of 307200 pixels different. No measurable fps gain: level scenes 25.5 fps before and 26.7 after (scenes not matched), first level 21-30 fps before and 19-29 after. The technique is written out in `references/display.md`. | A lower cost on one core is not a higher frame rate. Report both numbers. What did raise it: bit-exact texture-mapper rewrites (light-level runs, no register spills; tanmatsu-shockolate da86dde). Mappers went from 32% to 21% of busy time, the game from 26-49 to 20-40 ms a frame, 19-29 to 23-30 fps (scenes not matched). |
-| The radio as the suspect for SD error 0x106. tanmatsu-lara. | The radio-off change was taken out, and the error still came. The new fast-read code was traced and then removed, and the error still came. The cause was the LP RAM heap (group 3). | Trace the error code through the ESP-IDF source. A table of all saved logs with build stamp and error count showed when it began. |
+| The radio as the suspect for SD error 0x106. tanmatsu-lara. | The radio-off change was taken out, and the error still came. The new fast-read code was traced and then removed, and the error still came. The fix that held was taking LP RAM out of the heap (group 3); the 8 KB SPM fails the same way (`storage-memory.md`). | Trace the error code through the ESP-IDF source. A table of all saved logs with build stamp and error count showed when it began. |
 | A multi-agent hunt without a log, for "Enter does nothing". tanmatsu-duke3d. | 8 agents, 40 minutes, a host harness with the real menu code, 35 000 fuzzed key sequences: not reproduced, no cause. The build with key logging then worked the first time. | Add logging and ask for one more run first. Agents cannot find on the PC what only happens on the badge. |
 | Synth tuning on the badge before the cause was known. tanmatsu-descent. | Four changes (PCM rate, soft pan off, chips in internal RAM, 22050 Hz): 52-78% of core 1 against 53-73%. A PC program that rendered 60 s of MIDI then showed every setting taking the same time (1785, 1775, 1770, 1771 ms). | When a setting has no effect at all, test on the PC that the setting arrives. Each badge round costs the human's time. |
 | The power-management lock for more speed. tanmatsu-shockolate. | The heartbeat showed the CPU at 360 MHz in every line without the lock. | Harmless to keep. Do not expect a gain. |
-| Compiler flags. | One port was at `-O3 -ffast-math` from the first commit: nothing to gain. `-Os` for a whole engine made it 92 KB smaller, not enough to fit, and was given up for speed. | Use `-Os` only on cold files. |
+| Compiler flags. | One port was at `-O3 -ffast-math` from the first commit: nothing to gain. `-Os` for a whole engine made it 92 KB smaller, not enough to fit, and was given up for speed. A port coming from ESP-IDF's default `-Og` does gain: 28.5 to 35.5 fps for esp_duke at `-O2`, and 6% more at `-O3` on two Build engine files (raoulh/esp_duke `docs/done/T7.4-reglages-compilo.md`). | Check what the engine is really built with first. Use `-Os` only on cold files. |
 | Hunting binary size in the size report. tanmatsu-descent. | 134 KB of "libesp_stdio rodata" was merged log strings. 207 KB of libstdc++ came in through `std::locale`. Net play and exceptions could not go. | Go to `-Os` on cold files at once. |
 | Comparing `main.c` with a sister port to explain a boot loop. tanmatsu-descent. | "No relevant difference." The crash record named the function in the next round. | Build the crash record before the first run on the badge. |
 | Four review rounds on the USB code. tanmatsu-descent. | They found 15 real bugs and missed the unplug crash. The human found it by pulling out a mouse dongle. | A review does not replace the test. Ask the human to unplug every device once. |

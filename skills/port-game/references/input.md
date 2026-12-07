@@ -76,6 +76,14 @@ the number aloud.
 2. **Keep Ctrl and Alt out of the modifier field of key events when the space bars are Ctrl and Alt.** The Duke Nukem 3D engine has desktop shortcuts on Ctrl-M and Alt-Enter. M and Enter are game keys, so both fired in play. tanmatsu-duke3d: `sdl12_events.c`, `event_mod()` (9bae467). Its Alt-F4 check is patched out of `game.c` in `components/duke3d/CMakeLists.txt` (fcb608c).
 3. **Hold the release of a short tap for one pump when the engine reads a key-state array once a frame.** If not, the press and the release cancel before the game looks. tanmatsu-shadowwarrior: `sw_input.c`, `finish_taps()`.
 4. **In the debug build, log each key that a menu gets, with the Fn state.** The producer cannot see which menu row has the focus. tanmatsu-duke3d: `sdl12_events.c`, `push_key()` (e571d6a).
+5. **Make key repeat yourself, and only for the arrows.** A port of Heroes of Jin Yong to another P4 handheld learned three rules (Octo-o-o-o/m5stack_tab5_jinyong `docs/HANDHELD_PORT_PLAYBOOK.md`):
+   - A repeater that sends every repeat it missed fired 15 moves after one 300 ms stall. Send at most one repeat each time the input is read (P-21, `:357-362`).
+   - Only the arrows repeat; an action key fires once per press. With a repeat on every key and a 180 ms first repeat, one firm Enter went through two menus at once, and one arrow press moved two rows. 400 ms before the first repeat, then every 100 ms, fixed it (P-39, `:364-370`).
+   - A source that reports a held key again (the Tab5's I2C keyboard; not badge-bsp 2.0.3, whose repeat thread is commented out, `badge_bsp_input.c:447-479`) must mark those reports as repeats (`repeat = 1`) when it makes SDL events. Otherwise one Enter confirmed two screens in a row (P-34, `:422-427`).
+
+   OpenJazz on the badge ignores a second press of the same key within 100 ms. This also drops a real double tap faster than that (daandobber/openjazzfortanmatsu `main/main.cpp`, `push_key()`, fe09314).
+6. **For buttons that the game reads once a frame, read the key's level.** `bsp_input_read_scancode()` returns whether a key is down now, from the coprocessor's keyboard state (badge-bsp 2.0.3 `targets/tanmatsu/badge_bsp_input.c:606-620`). It sees no repeats, but it misses a tap that starts and ends between two reads. The Game Boy emulators on the badge switched to it once a timed auto-release broke variable-height jumps (Irak4t0n/HowBoyMatsu `DEVLOG.md:329-358`; Irak4t0n/HowBoyAdvance `main/main.c:399-423`). Keep the events for menus and text.
+7. **The BSP's scancodes are PC set 1** (Esc 0x01, A 0x1E, a release is the code with 0x80 set, extended keys as 0xE0xx; `bsp/input.h`). A DOS engine that reads port 0x60 takes one-byte codes as they are. Give an extended key as two bytes: 0xE0, then the low byte. Nicolai-Electronics/tanmatsu-xtulator passes the codes to its emulated keyboard controller (`main/xtulator/main.c:141-146`). It stores the code in a `uint8_t` (`main/xtulator/modules/video/sdlconsole.c:44,162`), so the 0xE0 is lost and the grey arrows arrive as keypad arrows.
 
 ## The BSP queue has 32 places and drops events
 
@@ -99,6 +107,8 @@ record for the six ports.
 
 - **Stop the drain task before a screen that reads the BSP queue itself**, such as the error screen: `sdl12_events_stop()`, `sw_input_stop()`.
 - **Count power-button presses in the drain task.** The game sees the first press only when it next reads input. A second press leaves a game that hangs (tanmatsu-duke3d: `drain_task()`, fcb608c).
+- **Keep the game task off the USB host tasks' core, or below them.** TaDOOM put its USB host tasks on core 0 (priorities 2 and 5), beside a game task at priority 5. To make sure that HID events come through, it lowered the game task to priority 1 and kept it on core 0 (nullislandspace/tanmatsu-tadoom c862160, `main/main.c`, `components/hidhost/src/hid_keyboard.c`). The six ports run the game at priority 5 on core 0 and the USB host tasks on core 1.
+- **With the radio up, ESP-Hosted's tasks run at priority 23.** Disc-O-Matsu runs its USB host tasks at 20, because its author expects transfers to time out below that (daandobber/DiscoMatsu `main/usb_msc_scsi.c:465-473`; the 23 is the author's reading of the boot log).
 - **A message screen waits for a new press.** Wait 500 ms, reset the queue, then accept presses only. The first version closed on the release of a key that was still held (tanmatsu-duke3d: `main/main.c`, `fatal_message()`, 9bae467; the bug is described in the commit message of fcb608c).
 
 ## A pointer without a mouse
@@ -115,7 +125,7 @@ and a USB mouse works at the same time. tanmatsu-redalert:
 - Divide the step by the game's mouse sensitivity when the engine applies that setting to every move. Red Alert does this, because `Move_Video_Mouse()` applies `Settings.Mouse.Sensitivity`. System Shock does not divide.
 - Left space and right space are the mouse buttons at the pointer position. Middle space stays Space.
 - In System Shock the arrows turn the view when mouselook is on.
-- The cost: the game loses its own arrow-key commands.
+- The cost: the game loses its own arrow-key commands. TIC-80 avoids it: the pointer lives on Fn. Fn+arrows move it, Fn+left and right space click, Fn+Shift+up and down scroll, Fn+middle space latches pointer mode so Fn need not be held, and without Fn the arrows and spaces go to the game. A USB mouse moves the pointer either way (annejan/TIC-80 `src/system/tanmatsu/keymap.c:36-50,238-365`). Its speed ramp counts frames (1, then 2 after 6 frames, then 4 after 20); for a game whose frame rate varies, keep the time-based ramp above. Write the pointer keys into the store description, as TIC-80 does.
 
 ## USB devices: components/badge_hid
 
@@ -232,6 +242,16 @@ defaults. Delete it before the retest, or tell the playtester which menu to
 open.
 
 ## Gamepad
+
+Portals (a game written for the badge, through GraceLoader's `gl_input`)
+has a full pad mapping worth copying: a dead zone of 0.2 with the rest of
+the travel rescaled to full range, look squared and scaled by a 1 to 10
+setting, an analog trigger counted as pressed at 128 or more, Start sent
+as Esc everywhere, and outside play the d-pad, A and B sent into the BSP
+queue as navigation press-and-release pairs, so menus need no new code
+(annejan/tanmatsu-portals-grace `main/input.c:21-23,166-236`, ca68fd7). HID
+does not name buttons: `gl_input` uses Stadia numbering, so on some pads a
+name lands on another button.
 
 | | Tomb Raider | Descent |
 |---|---|---|

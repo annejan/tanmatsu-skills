@@ -9,10 +9,15 @@ running the [badge.team BSP](https://github.com/badgeteam/esp32-component-badge-
 Two facts about this hardware cost more time than everything else put together,
 and neither is guessable:
 
-- **The serial port is not the application processor.** A connected badge shows
-  up as two USB devices, and `/dev/ttyACM*` is the ESP32-C6 radio coprocessor.
-  Pointing `esptool` at it resets the radio and crashes the running badge. The
-  ESP32-P4 is reached over badgelink and has no tty at all.
+- **Never point `esptool`, `make flash` or `idf.py flash` at a badge's
+  serial port, on any `ttyACM`.** A connected badge shows up as up to two
+  `303a:1001` serial devices with identical descriptors: the ESP32-C6 radio
+  coprocessor, and the ESP32-P4's own console in USB debug mode, which the
+  launcher switches to before it starts an app. Opening one with esptool
+  resets the chip behind it. On the C6 that takes the radio and the running
+  badge down. On the P4, a flash writes over the bootloader and the
+  launcher, and badgelink goes with them. Apps are installed over badgelink,
+  which talks to the launcher on the P4 and needs no tty.
 - **There is no F7 to F12.** The function keys are six coloured shapes. Binding
   anything above F6 produces a control nobody can press.
 
@@ -55,7 +60,14 @@ audio, input, storage and memory, diagnostics, the playtester loop,
 delegation, sharing one badge, release, and a symptom lookup. A thirteenth
 file has what the six producer sessions would tell the next one.
 
-It comes from six ports made in one weekend, all public:
+A fourteenth, `references/other-ports.md`, is what other projects add: about thirty
+games, engines and emulators on the badge and on other ESP32-P4 boards
+(TaDOOM, OpenJazz, TIC-80, Portals, the Game Boy and C64 emulators, a Duke3D
+and a Doom on other boards, Quake, ScummVM, tiny386 and more), each with the
+commit that was read and what it teaches. Their findings are folded into
+the other references with their sources.
+
+The six ports themselves were made in one weekend, all public:
 [Tomb Raider](https://github.com/annejan/tanmatsu-lara),
 [Red Alert](https://github.com/annejan/tanmatsu-redalert),
 [System Shock](https://github.com/annejan/tanmatsu-shockolate),

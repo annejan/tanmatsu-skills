@@ -36,16 +36,21 @@ the text says otherwise. BSP facts are from badge-bsp 2.0.3,
    tanmatsu-redalert: main/main.c (not yet published when this was written).
 5. Do not ask for hundreds without need. At mount the FAT layer allocates a
    table entry for each place. With `CONFIG_FATFS_USE_DYN_BUFFERS=y` (all six
-   ports) each open file then gets a 4096-byte sector buffer, and a read-only
-   file also gets the fast-seek link map (ESP-IDF `vfs_fat.c`, `ff.c`).
+   ports) each open file then gets a sector buffer (512 bytes on the SD card),
+   and a read-only file also gets the fast-seek link map (ESP-IDF
+   `vfs_fat.c`, `ff.c`).
 
 ## Read speed: give the SD driver an aligned buffer
 
 The SD controller can only DMA into a buffer that is aligned to the cache
-line (128 bytes). For every other buffer the driver reads through the BSP's
-bounce buffer of 2 KB (`host.dma_aligned_buffer`, `512 * 4` bytes): four
-sectors per command. A 1990s engine reads into buffers anywhere in memory, so
-almost every read takes the slow path.
+line: 64 bytes in these ports, whose L2 cache of 256 KB keeps the default
+64-byte line (ESP-IDF v6.0.2
+`esp_system/port/soc/esp32p4/Kconfig.cache:23-41`; the SD host asks for
+`esp_cache_get_alignment()`, `sd_host_sdmmc.c:455-480`). The 128 used below
+is a safe multiple. For every other buffer the driver reads through the
+BSP's bounce buffer of 2 KB (`host.dma_aligned_buffer`, `512 * 4` bytes):
+four sectors per command. A 1990s engine reads into buffers anywhere in
+memory, so almost every read takes the slow path.
 
 | The engine reads with | Use | Copy from |
 |---|---|---|
@@ -87,6 +92,41 @@ remove or rename.
 | Red Alert, all opens before the intro, with the pool | 3.0 s | 0.6 s | badge log |
 | Red Alert, 572 opens of which 497 missing, with the directory cache of missing files | 4720 ms | 3552 ms | 08cb968, badge log |
 | OpenLara, whole level load of LEVEL1.PHD | 1084 ms | 398 to 506 ms (398 in the release build) | badge log |
+
+**Ask for 32 KB clusters.** FatFs splits direct transfers at cluster
+boundaries, so small clusters mean many card commands. On a Tab5, a FAT32
+volume with 512-byte clusters gave 795 KiB/s reads and 183 KiB/s synced
+writes; the same card reformatted with 32 KiB clusters gave 11,963 and 2,074
+(amcchord/M5Tab-Macintosh `SD_STABILITY.md:72-80`). Log `fs->csize` after
+the mount, and tell the human how to format the card if the cluster is small.
+
+**Never `setvbuf(f, NULL, _IONBF, 0)` a file you `fread`.** In ESP-IDF v6
+the C library (picolibc) then uses a 1-byte buffer
+(`esp_libc/src/picolibc/bufio_setvbuf.c:16-19`): about 0.05 MB/s in
+tab5-pc, 55 KB/s in the Windows 95 port, "97% of wall clock waiting for
+disk". In tab5-pc a buffered `fread` moved 512 bytes per card command and
+gave about 1.1 MB/s; on the badge, Red Alert's stdio `fread` gave about
+2.8 MB/s (table above). `read()` hands FatFs the whole request (about
+10 MB/s). At 40 MHz 4-bit a card gave about 19 MB/s at
+1 MB per command and 2.7 MB/s at 512 bytes; each command costs about 0.2 ms
+before data moves (yejun/tab5-pc `docs/NOTES.md:93-107`;
+winitboonkliang/windows95-esp32p4 `README.md:234-280`). Fast seek helps only
+files opened read-only.
+
+**One failed write ends a `FILE`.** ESP-IDF's FatFs layer does not retry, and
+badge-bsp 2.0.3 adds no retry. After one failed SD write, every later read or
+write on that `FILE` fails until it is closed and reopened, and clusters
+taken before the failure leak: 45 lost clusters were counted with
+`fsck.fat` on one badge (nullislandspace/tanmatsu-graceloader b953c33,
+27b37ff; `main/sdcard_retry.c`). The card answered CMD13 as ready straight
+after each failure, so a retry does no harm
+(nullislandspace/tanmatsu-synthminer-grace `claudeplans/synthminer.md`,
+F-116). A retry cannot fix 0x106: the same buffer address is refused every
+time (F-147, `:8598-8606`). For a port: the SD log opens one `FILE` per run
+and ignores `fwrite`'s result, so one glitch silences it for the rest of
+the run (tanmatsu-duke3d: port/sdlog.c, `fopen` once at :165, `fwrite`
+result ignored at :113; the other five ports have the same file). Reopen it
+when a write fails.
 
 In a benchmark that reads the same file both ways, read with the fast path
 first. The first read of a file is slower either way. OpenLara's benchmark
@@ -174,11 +214,60 @@ read took 60 s, and the game froze in the intro or at "Please Stand By"
 (tanmatsu-redalert 08cb968). The fix: switch the radio off before the SD
 mount (tanmatsu-redalert: main/network.c, `network_radio_off()`), and start
 it only when the player picks network play (`start_radio()`,
-`network_join()`). The lobby is up about 8 s later.
+`network_join()`). The lobby is up about 8 s later. ESP-Hosted's host side
+still starts at boot, through a constructor (below); only the radio and the
+join wait for network play.
 
-The other five ports never start Wi-Fi and do nothing about the radio. Do not
-blame the radio for every SD error: OpenLara switched it off while it chased
-error 0x106, and that was not the cause.
+The other five ports never start Wi-Fi themselves. OpenLara, like Red
+Alert, still starts ESP-Hosted's SDIO host side before `app_main` (below);
+whether a link to the C6 comes up was not checked. Do not blame the radio
+for every SD error: OpenLara switched it off while it chased error 0x106,
+and that was not the cause.
+
+**Linking Wi-Fi starts ESP-Hosted's host side at boot, whether the game
+uses it or not.** OpenLara and Red Alert depend on
+`nicolaielectronics/tanmatsu-wifi`, which pulls in `esp-hosted-tanmatsu`
+2.12.3~1. In the source tagged for that version, a C constructor calls
+`esp_hosted_init()`, which brings up the SDIO transport and its four tasks
+before `app_main`. It is always linked
+(`WHOLE_ARCHIVE`) and guarded only by `CONFIG_ESP_HOSTED_ENABLED`
+(Nicolai-Electronics/esp-hosted-mcu v2.12.3-1:
+`host/port/esp/freertos/src/port_esp_hosted_host_init.c:17-21`,
+`CMakeLists.txt:1,107,142`; the same lines are in the 2.12.3~1 package in
+tanmatsu-lara's `managed_components`, hash as in its `dependencies.lock`).
+The other four ports have the `ESP_HOSTED` lines in their sdkconfig but not
+the component, so nothing starts. Two other projects saw this:
+
+- A hand-made SD mount hung once a newer esp-hosted started the SD/MMC host
+  in its constructor; the fix stubbed the host's `init` and `deinit`
+  (Irak4t0n/HowBoyMatsu `DEVLOG.md:174-200`). One more reason to mount
+  through the BSP.
+- GraceLoader took ESP-Hosted out (nullislandspace/tanmatsu-graceloader
+  f36011d). The synthminer plan file credits that with an end to SD errors
+  and 42 KiB more internal RAM, where `idf.py size` predicted 3.7 KiB
+  (nullislandspace/tanmatsu-synthminer-grace
+  `claudeplans/synthminer.md:4377-4412`, F-116). The same file later
+  corrects itself: the errors were 0x106, the buffer problem in "SD error
+  0x106" below, and a later run on GraceLoader, still without Wi-Fi, failed
+  again (F-147, `:8598-8606`). The RAM figure stands.
+
+A port that needs no network should not link `tanmatsu-wifi` at all.
+
+## Power management: the panel holds the clock up
+
+All six ports set `CONFIG_PM_ENABLE=y` and `CONFIG_PM_DFS_INIT_AUTO=y`. With
+no lock held, DFS drops the CPU to 40 MHz, and on the P4 PSRAM and flash
+drop to a 20 MHz low-speed mode with it (ESP-IDF v6.0.2
+`esp_hw_support/clk_utils.c:22-46`, `esp_pm/pm_impl.c:1043-1051`). The DPI
+panel driver holds an `ESP_PM_CPU_FREQ_MAX` lock for the panel's whole life
+"to ensure PSRAM bandwidth" (`esp_lcd/dsi/esp_lcd_panel_dpi.c:263-270`), so
+once `bsp_device_initialize()` has made the panel, nothing slows down. Only
+work before that call runs slow. In GraceLoader, a large SD read into PSRAM
+(the app's ELF load) came back corrupted under DFS. GraceLoader then held
+the lock for its whole run (nullislandspace/tanmatsu-graceloader 2d2f457,
+`main/main.c:36-80`). It has since turned power management off, as the
+launcher does (474a14d; kept off in d63be5d).
+In a port: initialise the BSP before the first big read.
 
 ## SD error 0x106: take the LP RAM out of the heap
 
@@ -200,6 +289,51 @@ title level loaded again, also in a build without the fast reads. One clean
 run with one title reload, and the playtester's "works fine", after the change supports the fix; thin evidence, and Shadow Warrior's runs since add to it (tanmatsu-lara
 4c9d616). Shadow Warrior took the line over before it saw the error
 (0f0d4c6). Which buffer landed in LP RAM was not found.
+
+**Which buffer, and a second region.** The P4 has two heap regions that SD
+DMA cannot use: LP RAM (with the option above) and the 8 KB SPM, often
+called TCM, at 0x30100000. SPM is always in the heap, no option takes it
+out, and a plain `malloc` lands there once the main internal RAM cannot
+serve the request (ESP-IDF v6.0.2
+`heap/port/esp32p4/memory_layout.c:66-71,115`).
+`esp_cache_msync()` returns 0x106 for an address in either region
+(`esp_mm/esp_cache_msync.c:113-116`), and the SD driver gives up on the
+transfer (`esp_driver_sdmmc/src/sd_trans_sdmmc.c:541-546`).
+
+Portals, a game written for the badge, named the buffer. It made its own
+message say which step failed and where FatFs's buffer was: "close e5 TCM".
+FatFs takes a sector buffer for each open file with `ff_memalloc()`
+(`fatfs/src/ff.c:3888`), which is plain `malloc` unless
+`CONFIG_FATFS_ALLOC_PREFER_EXTRAM` is set
+(`fatfs/port/freertos/ffsystem.c:18-28`; all six ports set it to `n`).
+Reads failed, and writes failed at `fclose` with EIO, while 25 KB of
+DMA-capable RAM was free (annejan/tanmatsu-portals-grace 6d4ef37). FatFs
+also hands whole sectors of a read or write straight to the driver in the
+caller's buffer, so a stdio buffer in SPM can fail the same way
+(synthminer F-148, an inference).
+
+Where a small block goes depends on `CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL`:
+a block of that size or less stays internal (`heap/heap_caps.c:117`).
+FatFs's per-file buffer for the SD card is one 512-byte sector
+(`fatfs/src/ff.c:3888`, sector size from `diskio_sdmmc.c:102-103`). Shadow
+Warrior sets 128, so these buffers go to PSRAM. The four ports at 512 and
+OpenLara at 16384 keep them internal, so they can land in SPM (and, before
+4c9d616, OpenLara's could land in LP RAM). OpenLara's logs did not show
+the buffer's address, so which region held its failing buffer was not
+found.
+
+What worked, besides the LP RAM line:
+
+- Portals wraps `fopen`: take every free SPM and LP RAM block with
+  `heap_caps_malloc(..., MALLOC_CAP_SPM)` and `MALLOC_CAP_RTCRAM`, open the
+  file, free them (annejan/tanmatsu-portals-grace `main/card.c:9-27`).
+- GraceLoader 2.8.0 copies any buffer that is not cacheable or not aligned
+  through an aligned buffer in its SD disk layer
+  (nullislandspace/tanmatsu-graceloader 35b59e5; moved into a forked
+  badge-bsp in 474a14d and back to `main/sdcard_retry.c` in d63be5d).
+- Not tried: `CONFIG_FATFS_ALLOC_PREFER_EXTRAM=y`.
+
+The other symptom to know: a file that writes fine and fails at `fclose`.
 
 ## Memory: internal RAM is the tight resource
 
@@ -234,12 +368,63 @@ When hot buffers compete for internal RAM, give it out in this order:
 4. The next hottest buffer that is read or written for each pixel. Find it
    by measurement (frame time before and after the move), not by a guess.
 
+**What a PSRAM miss costs, measured on the P4.** A load that misses the
+cache costs 226 to 232 cycles, about 630 ns under load, and the core keeps
+only one miss in flight: software pipelining and hand-scheduled assembly
+gained nothing (raoulh/esp_duke
+`docs/done/T14.4-rasterizer-feed-the-core.md:80-90`, the author's
+benchmark). On a rev 3.1 chip at 400 MHz with a 128 KB L2, a buffer that
+fits the L2 reads at 469 MiB/s and writes at 717; past it, 118 and 86, and
+a copy runs at 57 (midworld/gpsp-esp32
+`tests/p4-simd-smoke/README.md:20-22`). The badge builds for revisions
+below 3, runs at 360 MHz and has a 256 KB L2. Expect lower peak rates, and
+the drop near 256 KB rather than 128 KB (not measured on the badge).
+
+**Small hot tables need internal RAM more than big buffers do.** Others
+measured this:
+
+| Moved to internal RAM | Effect (the author's figures) | Source |
+|---|---|---|
+| A quarter-resolution depth plane, 188 KB | 178 to 122 ns a pixel; 10.22 to 12.36 fps walking | nullislandspace/tanmatsu-synthminer-grace `claudeplans/synthminer.md:4143-4175`, F-67 (2125630) |
+| Sort keys, in place of sorting 40-byte records in PSRAM | `qsort` had gone from 12.4 to 17.3 ms when the records moved to PSRAM | same file, F-67 |
+| The Build engine's per-pixel globals (`asm1` to `asm4`, `ylookup`, `vplce`) | part of 14.4 to 19-21 fps at 640x480, with the other renderer changes | raoulh/esp_duke `docs/done/T7.6-rasterizer-optim.md` (f4af9e9) |
+| Textures | none: 36.0 ms against 35.7 and 37.0 | synthminer F-38 (`:3721`) |
+| An emulator's data, then 26 KB of its code | 19.08 to 18.92 ms, then 18.46 | adafruit/Adafruit_Retro_Metro `extras/DEVNOTES.md:1339-1348` |
+| Hot code in the 8 KB SPM (TCM) | slower: CPU 0.360 and Graphics 0.266, where the unmodified build scores 0.804 and about 0.49; the author: "code in TCM runs far slower than code in cached internal RAM" (the report does not say which build the run was compared to) | amcchord/M5Tab-Macintosh `EMULATOR_PERFORMANCE.md:503`, `PERFORMANCE_REPORT.md:96,113-114` |
+
+esp_duke moved those globals without touching the linker fragment, which
+works per object file and cannot pull single symbols out of `engine.o`:
+define them with an initialiser in a port file. Under `-fcommon` that
+definition wins over the engine's tentative one, and the port file's
+`.bss` stays internal (`components/duke_platform/esp_hot_globals.c:1-45`).
+`scaffold.md` lists this with the other ways to change an engine from
+outside.
+
+One warning from synthminer: a struct under 2 KB in PSRAM, swept tens of
+thousands of times a frame, went from 1.28 to 160 ms once a stall set in,
+while the code beside it barely moved (F-108, `:4707-4740`). Before you put
+a whole engine's `.bss` in PSRAM, find its small hot tables.
+
+**Lower the malloc threshold before you add internal buffers.** A second
+OpenLara port on the P4 kept the default `CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL`
+of 16 KB; the engine used up internal RAM while parsing a level, the SD
+driver failed with "allocate_dma_buf: not enough mem", and a corrupt read
+ended in `std::bad_alloc` (alexkid77/openlara_esp32p4
+`sdkconfig.defaults:4-11`). It went to 0 with a 64 KB reserve.
+tanmatsu-lara still keeps 16384.
+
+**Watch the largest free block, not only the total.** An upstream wanted
+4.1 MB in one block. After the title screen it had 1.15 MB of PSRAM free,
+but the largest block was 576 KB (Octo-o-o-o/m5stack_tab5_jinyong
+`docs/HANDHELD_PORT_PLAYBOOK.md:158-160`, `:520`). Its save path held four
+copies of a 4.5 MB save at once, 13 MB at the peak (`:436-441`).
+
 | Put in PSRAM | How | Evidence |
 |---|---|---|
 | The engine's `.bss` and COMMON (Red Alert about 750 KB: 766,504 bytes of `.bss` in the native x86-64 build; Duke3D about 3 MB, Shadow Warrior about 5 MB) | a linker fragment with a scheme of its own: `bss -> extern_ram`, `common -> extern_ram`, and `CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=y`. ESP-IDF's `extram_bss` scheme is in esp_wifi's fragment and is missing in a build without Wi-Fi. | tanmatsu-duke3d: components/duke3d/linker.lf |
 | Large tables with start values (`.data`) | a compiler launcher that renames the sections and copies the start values from flash before the game task exists. Only worth it when `.data` is large: 176,875 bytes (about 173 KiB) in Shadow Warrior, 8,350 in Duke3D. | tanmatsu-shadowwarrior: components/shadowwarrior/tools/data_image_cc.py; port/sw_tanmatsu.c, `sw_data_image_add()` (11e5f4c) |
 | The game task's stack | `xTaskCreatePinnedToCoreWithCaps(..., MALLOC_CAP_SPIRAM \| MALLOC_CAP_8BIT)`, or `stack_alloc_caps` in `esp_pthread_cfg_t` | tanmatsu-duke3d: port/duke_tanmatsu.c, `duke_tanmatsu_start()`; tanmatsu-lara: main/main.cpp |
-| Every malloc of 512 bytes or more | `CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=512` | sdkconfigs/tanmatsu of Red Alert, System Shock, Descent and Duke3D. Shadow Warrior uses 128. OpenLara does not set it and keeps the default, 16384. |
+| Every malloc of more than 512 bytes | `CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=512` | sdkconfigs/tanmatsu of Red Alert, System Shock, Descent and Duke3D. Shadow Warrior uses 128. OpenLara does not set it and keeps the default, 16384. |
 | The engine's own cache or zone | cap it. Duke3D: 12 MiB where upstream takes the size of all art files. Shadow Warrior: 14 MiB where upstream asks for 32 MiB and then 64 KB less until malloc works, which takes all PSRAM. | `DUKE_CACHE_SIZE`, `SW_CACHE_SIZE` in each component's CMakeLists.txt |
 | Pictures, read windows, the log ring | `heap_caps_aligned_alloc()` or `heap_caps_malloc()` with `MALLOC_CAP_SPIRAM` | port/display.c, port/sdlog.c |
 
@@ -326,6 +511,11 @@ other session during the upload (see `shared-badge.md`).
 | Tens of MB are read before the first picture | checksum over each archive | size table; SHA accelerator |
 | SD reads stall for up to 60 s; freeze at a loading screen, only with Wi-Fi up | radio link and card share one controller | radio off until network play (tanmatsu-redalert 08cb968) |
 | `sdmmc_read_blocks failed (0x106)` | LP RAM is heap, an SD buffer landed there | `# CONFIG_ESP_SYSTEM_ALLOW_RTC_FAST_MEM_AS_HEAP is not set` (tanmatsu-lara 4c9d616) |
+| A file writes, then `fclose` fails with EIO, or reads of one file fail | FatFs's per-file buffer (512 bytes) landed in SPM or LP RAM, where SD DMA cannot reach | `SPIRAM_MALLOC_ALWAYSINTERNAL` below 512 (Shadow Warrior uses 128), or hold all free SPM and LP RAM during `fopen` (annejan/tanmatsu-portals-grace: main/card.c, 6d4ef37) |
+| Saves stop working after about 25 minutes | a `FILE*` leaked on every save until the mount's open-file places (5 there) were gone | close every path (Irak4t0n/HowBoyMatsu `DEVLOG.md:218-222`) |
+| A scan of hundreds of files takes tens of seconds | each `stat()` searches the folder again, 7 to 15 ms | `stat()` each file straight after `readdir()` returns it: ESP-IDF answers that one from what `readdir()` read (adafruit/Adafruit_Retro_Metro 49e9e2d: 21.5 s to 0.3 s) |
+| A sequential read is slow although it uses stdio | the engine seeks to where it already is, and the C library's `fseek` drops the read buffer | skip a seek to the current position (Octo-o-o-o/m5stack_tab5_jinyong `docs/HANDHELD_PORT_PLAYBOOK.md:393-398`: 4 MB had become about 2500 reads) |
+| A USB stick never mounts: `msc_host_vfs_register failed: ESP_ERR_NOT_FOUND` | FatFs has 2 volumes by default, and `/int` and the SD card take both | `CONFIG_FATFS_VOLUME_COUNT=3` (ranzbak/c64-konsool `CLAUDE.md:108-123`) |
 | The link fails: internal RAM overflows | the engine's `.bss` is not in PSRAM | linker fragment with its own scheme (tanmatsu-redalert 7c39908) |
 | "Out of memory" at new game; PSRAM falls in the heartbeat | an upstream buffer sized for a PC | wrap it away or cap it (tanmatsu-redalert 41e2718) |
 | `Store access fault`, MTVAL 0, in `memcpy` when a movie starts | load a whole file, then copy it; malloc gave NULL | read straight into the final buffer (tanmatsu-shockolate 89cff77) |
