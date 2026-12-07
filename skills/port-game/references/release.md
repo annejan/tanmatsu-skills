@@ -11,11 +11,11 @@ not repeated here. The checklist at the end is the order to work in.
 
 ## Release build and debug build
 
-Five ports build the release with `make build RELEASE=1`. The Makefile adds
+Six ports build the release with `make build RELEASE=1`. The Makefile adds
 the fragment `sdkconfigs/release`, passes a compile definition, and uses a
 build folder of its own, so both builds exist side by side
 (tanmatsu-duke3d: `Makefile`, `RELEASE`, `VARIANT`, `SDKCONFIG_DEFAULTS`).
-The fragment is the same file in all five.
+The fragment is the same file in all six, Supaplex included.
 
 | What | Debug | Release |
 |---|---|---|
@@ -24,7 +24,7 @@ The fragment is the same file in all five.
 | `CONFIG_ESP_CONSOLE_*` | `USB_SERIAL_JTAG` | `NONE` |
 | `CONFIG_ESP_SYSTEM_PANIC_*` | `PRINT_REBOOT` | `SILENT_REBOOT` |
 | `CONFIG_FREERTOS_USE_TRACE_FACILITY` | `y` | not set |
-| Compile definition | none | `DUKE_RELEASE`, `SW_RELEASE`, `DXX_RELEASE`, `SHOCK_RELEASE` or `VC_RELEASE` |
+| Compile definition | none | `DUKE_RELEASE`, `SW_RELEASE`, `DXX_RELEASE`, `SHOCK_RELEASE`, `VC_RELEASE` or `SUPAPLEX_RELEASE` |
 | Build folder, generated config | `build/<device>`, `sdkconfig_<device>` | `build/<device>-release`, `sdkconfig_<device>-release` |
 
 - **The definition removes the port's debugging aids.** In Duke3D: the SD
@@ -33,16 +33,22 @@ The fragment is the same file in all five.
   `DUKE_RELEASE`; `main/main.c`, `sdlog_start()`).
 - **A release build must still go to the launcher after a crash.** A panic
   restarts the game, not the launcher. A crash at start-up then loops, and
-  badgelink cannot reach the badge. Five ports link the panic wrapper only in
+  badgelink cannot reach the badge. Five of the seven ports link the panic wrapper only in
   debug builds (tanmatsu-duke3d: `components/duke3d/CMakeLists.txt`,
   `if(NOT DUKE_RELEASE)`). Two cures. Link the wrapper in every build, as
   OpenLara does (tanmatsu-lara: `main/CMakeLists.txt`, `main/crash.c`;
-  80ae15e). Or, first thing in `app_main()`, read `esp_reset_reason()`. On
+  80ae15e) and Red Alert since 8c62ae8: under `VC_RELEASE` its wrapper
+  restarts straight into the launcher (tanmatsu-redalert:
+  `components/vanillaconquer/port/crashlog.c`, `__wrap_esp_panic_handler()`).
+  Or, first thing in `app_main()`, read `esp_reset_reason()`. On
   `ESP_RST_PANIC`, `ESP_RST_INT_WDT`, `ESP_RST_TASK_WDT` or `ESP_RST_WDT`,
   call `bsp_device_restart_to_launcher()` and do not start the game. System
   Shock does this (tanmatsu-shockolate:
   `components/shockolate/port/shock_tanmatsu.c`, `shock_tanmatsu_start()`;
-  57ff7ff). See `diagnostics.md`, "The crash record".
+  57ff7ff), and so does Supaplex in its release build (tanmatsu-supaplex:
+  `main/main.c`, 0e458a6). Descent, Duke3D and Shadow Warrior only log the
+  reset reason. See
+  `diagnostics.md`, "The crash record".
 - **Keep asserts on, silent.** Some code does real work inside `assert()`.
   Red Alert's first release build stopped on `'nvs_key' may be used
   uninitialized` in the wifi-manager component (tanmatsu-redalert:
@@ -74,9 +80,9 @@ to `main`, on a `v*` tag and on pull requests (tanmatsu-shadowwarrior).
 
 | Job | What it does |
 |---|---|
-| `reuse` | `fsfe/reuse-action@v5`; with submodules: `submodules: recursive` and `args: --include-submodules lint` |
-| `build` | container `espressif/idf:v6.0.2`, matrix `tanmatsu` and `konsool`; `make build DEVICE=<device> RELEASE=1 IDF_PATH="$IDF_PATH" IDF_SOURCE="$IDF_PATH/export.sh"`; uploads `<game>-<device>.bin` |
-| `release` | only for `refs/tags/v*`, needs both jobs, `contents: write`; creates the release if it is missing and uploads `<game>-*.bin` with `--clobber` |
+| `reuse` | `actions/checkout@v7`, `fsfe/reuse-action@v6`; with submodules: `submodules: recursive` and `args: --include-submodules lint` |
+| `build` | container `espressif/idf:v6.0.2`, matrix `tanmatsu` and `konsool`; `make build DEVICE=<device> RELEASE=1 IDF_PATH="$IDF_PATH" IDF_SOURCE="$IDF_PATH/export.sh"`; uploads `<game>-<device>.bin` with `actions/upload-artifact@v7` |
+| `release` | only for `refs/tags/v*`, needs both jobs, `contents: write`; `actions/download-artifact@v8` with `merge-multiple: true`; creates the release if it is missing and uploads `<game>-*.bin` with `--clobber` |
 
 - The `IDF_SOURCE` override is needed: the Makefile's defaults are not there.
 - The libADLMIDI component builds a bank generator with the host C++
@@ -85,6 +91,10 @@ to `main`, on a `v*` tag and on pull requests (tanmatsu-shadowwarrior).
   `command -v c++ || apt-get install -y g++` as a guard.
 - CI builds the Konsool binary. If nobody ran it on a Konsool, say so in the
   pull request, as Shadow Warrior did.
+- **Use the action versions above.** The v4 and v5 actions run on Node.js 20,
+  which GitHub deprecates. The versions in the table run on Node.js 24;
+  Shadow Warrior's CI was green after the change (tanmatsu-shadowwarrior:
+  `.github/workflows/build.yml`, 5ff22bb). All seven ports use them now.
 
 **Tag first, then let CI build, and publish the CI binary.** The tag is
 compiled in. System Shock's local release build and the CI build of the same
@@ -156,12 +166,25 @@ one tested edition and says of the others "they are not tested yet".
 
 **Game data is never shipped.** Not in the repository, not in a GitHub
 release, not in the app repository entry (no `assets`). A free engine does
-not make the data free.
+not make the data free. The one exception is below.
+
+**Freeware data that upstream distributes can go as `assets`.** The binary
+still holds no data. Supaplex's data was released as freeware, and
+OpenSupaplex keeps it in its `resources` folder. The app repository entry
+lists its 117 files (8.8 MB) as `assets`, with `"external_only": true`
+because the package is too large for the internal storage. `tools/bundle.py`
+writes the list into `metadata/metadata.json` and copies the files into
+the app repository folder; `make install-bundle` puts them where the
+launcher would, to test without the app repository (tanmatsu-supaplex,
+be569d4). The launcher deletes the app's folder before it installs an
+update, so the game writes nothing there (`storage-memory.md`). The asset
+fields and the launcher code are in the base `tanmatsu` skill.
 
 - Put `/gamedata` in `.gitignore` for a local copy (five of the six ports
   do). No port tracks a data file.
 - The store description says "Bring your own data - <files> in /<folder> on
-  the SD card", for example `DUKE3D.GRP` in `/duke3d`.
+  the SD card", for example `DUKE3D.GRP` in `/duke3d`. With freeware assets
+  it says that the data comes along and that the app installs to the SD card.
 - Without data, the app shows where to put the files and returns to the
   launcher on a key (tanmatsu-duke3d: `main/main.c`, `fatal_message()`).
 
@@ -200,8 +223,9 @@ The fields as all six ports use them (`metadata/metadata.json`):
   and never the human's own copy.
 - **`version`, `revision` and the Makefile's `APP_REVISION` are three numbers.
   Change them together.** OpenLara 0.3.1 has revision 6 in both files
-  (31abbc5). Red Alert's Makefile says 1 while its metadata says 3 (1d1ff4c).
-  Shadow Warrior 0.1.1 kept revision 1 in both files (v0.1.1).
+  (31abbc5). Red Alert's Makefile said 1 while its metadata said 3 (1d1ff4c);
+  0.1.3 has 4 in both (86bc12c). Shadow Warrior 0.1.1 kept revision 1 in
+  both files (v0.1.1).
 
 Validator rules that failed a port:
 
@@ -233,6 +257,9 @@ node validate.js <port>/metadata/metadata.json; echo rc=$?
 the release, ask for the badge (`shared-badge.md`), upload that file with
 `badgelink.sh appfs upload` and the revision from the metadata, and start it
 once. Shadow Warrior did this in the minute before it committed the folder.
+For an app on the SD card: `make install-sd BIN=<file>` (tanmatsu-descent:
+`Makefile`, 3045db2), then `appfs delete <slug>` so that the launcher copies
+the new binary.
 
 1. Ask the human before anything is pushed to the fork.
 2. `git fetch upstream`. Make a branch from `upstream/main` in a worktree of
@@ -266,18 +293,25 @@ the next version to the same branch and change the title with `gh pr edit`.
 
 ## AppFS room
 
-- **An app can be at most 0x200000 bytes.** The build checks the image
+- **The build refuses an app over 0x200000 bytes.** It checks the image
   against the 2048K app partition of `partition_tables/16M.csv`. Red Alert
-  0.1.1 was 2087008 bytes, 10144 under the limit.
+  0.1.1 was 2087008 bytes, 10144 under the limit. The launcher itself
+  starts an app of up to 50 pages, 3200K (`scaffold.md`).
 - **AppFS holds 8128K**, as `badgelink.sh appfs usage` printed on the test
   badge. Every usage figure seen was a multiple of 64K.
 - **A badge holds five of these ports in release builds:** 7806K of 8128K
-  (1470K, 1187K, 1852K, 1698K, 1599K). All six do not fit together.
+  (1470K, 1187K, 1852K, 1698K, 1599K). All six do not fit together in
+  AppFS. Installed on the SD card they do (below).
 - **A full AppFS fails with `Out of FLASH space`, and the failed install can
   erase the old copy of the same app.** Red Alert lost its copy this way.
 - Run `appfs usage` before the first install. Duke3D uploaded 44 MB of data
   for ten minutes and then found no room for the app.
 - Never delete another app without the human's answer. List the sizes and ask.
+- **Or install on the SD card.** The launcher copies an app from
+  `/sd/apps/<slug>/` into AppFS when it starts, so the ports on the card
+  share AppFS in turn. The steps are in `shared-badge.md`, the launcher code
+  in the base `tanmatsu` skill. After a new binary on the card, run
+  `appfs delete <slug>` (above; `scaffold.md`, "Makefile targets").
 
 ## Checklist: from playable to published
 
@@ -289,7 +323,8 @@ the next version to the same branch and change the title with `gh pr edit`.
 4. `version`, `revision` and `APP_REVISION` agree. Both targets. `bsp_version`.
 5. `reuse --include-submodules lint` passes. `license_type` names every
    licence in the binary.
-6. No game data, private paths or secrets in the tracked files.
+6. No game data, private paths or secrets in the tracked files. Assets only
+   for freeware data that upstream distributes.
 7. `make build RELEASE=1` links for `tanmatsu` and for `konsool`, under
    0x200000 bytes.
 8. The release build goes to the launcher after a panic: the wrapper in
@@ -301,8 +336,9 @@ the next version to the same branch and change the title with `gh pr edit`.
 12. `gh release view v<version> --json assets` shows two files. Replace the
     generated notes with `gh release edit v<version> --notes-file <file>`:
     what works, what is not tested, which data.
-13. Ask for the badge. Check `appfs usage`. Install the CI binary and start
-    it once. Ask the playtester. Say when the badge is free.
+13. Ask for the badge. Check `appfs usage`, or install on the SD card. Install
+    the CI binary and start it once. Ask the playtester. Say when the badge
+    is free.
 14. With the human's go-ahead: the pull request steps above. Then put the
     link in the README.
 15. Next version: change all three numbers, tag, wait for CI, then push to

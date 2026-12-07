@@ -42,7 +42,7 @@ playtester (`playtest.md`), the release build (`release.md`).
 | Heartbeat and failed-allocation line | Shows that the game task lives, and memory running out before the crash. | tanmatsu-duke3d: `components/duke3d/port/duke_tanmatsu.c`, `heartbeat_task()`, `alloc_failed()` | Published. |
 | Crash record that ends in the launcher | A crash at start-up loops without it, and badgelink cannot reach a badge that loops. | tanmatsu-descent: `components/dxx/port/crashlog.c` and `main/main.c`, `app_main()` (3162f4d). Smallest: tanmatsu-lara: `main/crash.c` (added in 80ae15e; take it at 4c9d616). | Published. Descent compiles it out of release builds. OpenLara has it in every build. |
 | Exit that ends in the launcher | The log can only be fetched from the launcher. | tanmatsu-duke3d: `components/duke3d/port/duke_tanmatsu.c`, `__wrap_exit()`, `duke_tanmatsu_quit()` | Published. |
-| Build stamp in the log | Ties a log to a binary. | None of the six has a good one; Portals does: see "Build stamp". | Missing. |
+| Build stamp in the log | Ties a log to a binary. | None of the six has a good one. tanmatsu-supaplex, a seventh port: `components/opensupaplex/port/sp_tanmatsu.c`, `sp_tanmatsu_start()` (0e458a6). Portals too: see "Build stamp". | Published in tanmatsu-supaplex only. |
 | Frame-time line every 5 s | Says which part of a frame to work on. | tanmatsu-descent: `components/dxx/port/sdl12_video.c`, `SDL_Flip()` | Published. |
 
 ## The SD log
@@ -63,9 +63,9 @@ playtester (`playtest.md`), the release build (`release.md`).
   which hides the gap. A build without that heartbeat loses INFO lines.
   Better rule: set a flag `unsynced` after each write, and fsync when
   `unsynced && (sync || stopping || 2 s passed since the last fsync)`. That
-  form is in tanmatsu-redalert: `sdlog.c`, `writer_task()` (not yet published
-  when this was written). To use it today, take the published duke3d copy
-  and change the end of its writer loop to this:
+  form is in tanmatsu-redalert: `components/vanillaconquer/port/sdlog.c`,
+  `writer_task()` (60c5825). Take that copy, or take the duke3d copy and
+  change the end of its writer loop to this:
 
   ```c
   if (wrote) {
@@ -147,18 +147,21 @@ was known two minutes after the playtester's report (fix: 2d835f8).
 | tanmatsu-descent | Report in a second run, with stack words and the stall detector code (3162f4d). | No wrapper. |
 | tanmatsu-duke3d | The handler clears the app slot, so the record is likely lost. Not tested again. | No wrapper. |
 | tanmatsu-shadowwarrior | Report in a second run, with stack words. Tested on the badge: the next run reported the `usb_events` unplug crash with MEPC, RA and ten stack words. | No wrapper. |
-| tanmatsu-redalert | Record only. The game starts again, logs the report and plays on. | No wrapper. |
+| tanmatsu-redalert | Report in a second run, then the launcher. A crash in that run goes to the launcher at once (8c62ae8). Tested on the badge by the Red Alert session. | The wrapper is linked in every build since 60c5825. It clears the app slot, so a crash goes straight to the launcher (8c62ae8). |
 | tanmatsu-shockolate | Record, report in the next run, then go to the launcher. A second crash before the report is in the log clears the app slot, so the next restart is the launcher (57ff7ff). Not tested with a real crash. The two-run reports of tanmatsu-lara (tested on the badge) and tanmatsu-descent (stack words) are the better copies. | No wrapper. The reset-reason check goes to the launcher after a panic or a watchdog reset (57ff7ff). |
 
 - **A release build without the wrapper can loop.** `sdkconfigs/release` sets
   `CONFIG_ESP_SYSTEM_PANIC_SILENT_REBOOT`, and nothing clears the app slot, so
   the game starts again. A crash at start-up would then loop. This is read
   from the build files and not confirmed on the badge. Two cures: link the
-  wrapper in every build (tanmatsu-lara: `main/CMakeLists.txt`), or check
-  `esp_reset_reason()` at the start and go to the launcher after a panic or
-  watchdog reset (tanmatsu-shockolate:
+  wrapper in every build (tanmatsu-lara: `main/CMakeLists.txt`;
+  tanmatsu-redalert: `components/vanillaconquer/CMakeLists.txt`, 60c5825), or
+  check `esp_reset_reason()` at the start and go to the launcher after a
+  panic or watchdog reset (tanmatsu-shockolate:
   `components/shockolate/port/shock_tanmatsu.c`, `shock_tanmatsu_start()`;
-  57ff7ff, not tested with a real crash).
+  57ff7ff, not tested with a real crash). tanmatsu-supaplex does the check
+  first thing in `app_main()`, in release builds only (`main/main.c`,
+  0e458a6).
   The check is short enough to write from here, after the log has started:
 
   ```c
@@ -202,8 +205,13 @@ None of the six ports has a link-time stamp. ESP-IDF has one ready:
 the SHA-256 of the ELF file (9 by default, `CONFIG_APP_RETRIEVE_LEN_ELF_SHA`).
 Checked on the build output of three ports, ESP-IDF v6.0.2: the 32 bytes at
 offset 0xb0 of `application.bin` equal `sha256sum application.elf`. Log that
-string; `sha256sum` over the saved ELF files then finds the build. No port
-calls it yet, so it has not run on the badge.
+string; `sha256sum` over the saved ELF files then finds the build. For the
+whole hash, read `esp_app_get_description()->app_elf_sha256`: ScummVM uses
+it to refuse a plugin built for another binary (tanmatsu-scummvm
+`components/scummvm/port/tanmatsu_plugins.cpp`, 29b6eb8).
+tanmatsu-supaplex, a seventh port, logs it at start as "Build <version>,
+ELF <16 hex digits>" (`components/opensupaplex/port/sp_tanmatsu.c`,
+`sp_tanmatsu_start()`, 0e458a6). Copy that.
 
 Portals (a GraceLoader app, so not an ESP-IDF app image) stamps its builds another way, in CMake:
 every build writes `git describe --always --dirty --abbrev=10` and the UTC
@@ -224,6 +232,12 @@ another build (`tools/testrun.py:9`).
   `components/vanillaconquer/port/crashlog.c`, `watch_task()`, started in
   `vc_tanmatsu.cpp`, `vc_tanmatsu_start()` (08cb968). Published. Descent,
   Duke3D and Shadow Warrior carry the code and never call `crashlog_watch()`.
+- **Call `crashlog_progress()` from the event pump, not from the present
+  call.** A pause screen or a wait for a key loops without drawing a frame,
+  and a detector fed by frames takes that for a stall. Red Alert and System
+  Shock call it next to the present call. tanmatsu-supaplex calls it in
+  `handleSystemEvents()`, which every loop of the game calls
+  (`components/opensupaplex/port/sp_system.c`, 0e458a6).
 - **Step trace and slow-call warnings.** Wrap the engine's big start-up steps
   with `-Wl,--wrap=<mangled name>` and log the start and the end of each. No
   engine source changes. Wrap `fopen`, `fread` and `fseek` the same way: count
@@ -334,6 +348,15 @@ badge. This is why every exit and every crash must end in the launcher.
   Shock: 198 million `fix_div` cases and 30 million `g3_vec_mag` cases, 0
   differences, before the code went to the badge. The playtester then does not
   have to judge whether the picture still looks right.
+- **Let the host test alias the buffers the way the game does.** A System
+  Shock security camera draws into a canvas that is also the texture of its
+  monitors. A mapper that reads texels ahead of its stores then gives other
+  pixels. The committed 2-pixel unroll had 106 mismatches in 300,000 host
+  cases with the texture inside the canvas (the System Shock session's
+  count). Fix: when the texture overlaps the canvas, keep the original loop
+  (tanmatsu-shockolate: `components/shockolate/port/fastguard.h`,
+  `fast_texture_in_canvas()`, d8efe4b). Host tests for a mapper must place
+  the texture inside the canvas too.
 - **Checksum the picture to prove a renderer change.** esp_duke takes a
   CRC32 of the whole 8-bit frame for 64 frames of the attract demo and
   compares builds frame by frame: 64 of 64 equal against the original

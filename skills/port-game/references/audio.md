@@ -20,6 +20,7 @@ section Audio. They are not repeated here.
 | MP3 files, as a store release ships them | dr_mp3 | tanmatsu-lara: `components/openlara/src/sound.h`, `struct MP3` |
 | The engine's own streams through OpenAL | A small OpenAL with a software mixer | tanmatsu-redalert: `components/vanillaconquer/port/minial.cpp` |
 | The engine's own streams through SDL_mixer or SDL_AudioStream | Those calls on one software mixer | tanmatsu-shockolate: `components/shockolate/port/sdl_audio.c` |
+| MOD, XM, S3M or IT modules | libxmp-lite: libxmp 4.7.4 as a submodule, built with only those four loaders; `xmp_play_buffer()` in the fill callback | tanmatsu-supaplex: `components/libxmp/CMakeLists.txt`, `components/opensupaplex/port/sp_audio.c`, `fill()` |
 
 None of the six ports played MIDI without OPL (wavetable or SoundFont). Others tried:
 
@@ -51,6 +52,13 @@ unless the engine has one fixed rate"), 44100 in the others. Copy it from tanmat
 `components/duke3d/port/audio.c`. The API is `audio_start(fill)`,
 `audio_stop()`, `audio_set_volume(percent)` and `audio_get_volume()`. The
 callback is `void fill(int16_t* samples, int frames)`, interleaved stereo.
+
+**Rename the file if upstream has an `audio.h`.** OpenSupaplex has
+`src/audio.h`. A port header of the same name on the quote include path
+hides it, or the other way round. Supaplex renamed its copy to
+`audio_out.c` and `audio_out.h`, with `audio_out_start()` and
+`audio_out_stop()` (tanmatsu-supaplex: `components/opensupaplex/port/`).
+Check upstream's file names for `display.h`, `input.h` and the others too.
 
 - **One task pulls, the codec is the clock.** The task runs on core 1 at
   priority 10. It asks the fill callback for 512 stereo frames and blocks in
@@ -88,6 +96,10 @@ callback is `void fill(int16_t* samples, int frames)`, interleaved stereo.
   `i2s_channel_preload_data()` before it enables the channel, and writes
   zeros before it disables it, so old DMA buffers do not play again
   (`main/audio.c:344-365`; 867e7d1).
+- **Stop the sound before a restart to the launcher**, then wait for the
+  last picture. A restart while I2S plays a block can leave the badge on a
+  light-blue screen (`display.md`; tanmatsu-supaplex: `sp_tanmatsu_quit()`,
+  efae91c).
 - **If the mixer's mean cost comes near the block's length, use a bigger
   block.** ScummVM on the Tab5 used 2048 bytes, the six ports' block (512
   stereo frames, 11.6 ms). It went to 4096 bytes because "Queen regularly

@@ -33,7 +33,7 @@ the text says otherwise. BSP facts are from badge-bsp 2.0.3,
    (tanmatsu-shockolate: main/main.c, `SD_MAX_FILES`, 89cff77).
 4. Add your own files to that count: the log, a file pool, music streams. Red
    Alert's file pool keeps 4 more files open. Its mount with 32 files is in
-   tanmatsu-redalert: main/main.c (not yet published when this was written).
+   tanmatsu-redalert: main/main.c, `mount_sd_card()` (60c5825).
 5. Do not ask for hundreds without need. At mount the FAT layer allocates a
    table entry for each place. With `CONFIG_FATFS_USE_DYN_BUFFERS=y` (all six
    ports) each open file then gets a sector buffer (512 bytes on the SD card),
@@ -178,8 +178,16 @@ the CPU. Measure before you change engine code.
   (in Duke3D `/g` and `/x`), and its saved games go in a folder of their own,
   or they overwrite the main game's. Shadow Warrior lists the archives it
   knows by size and shows a picker (tanmatsu-shadowwarrior: `main/main.c`,
-  11e5f4c). Duke3D's version, with a save folder for each add-on, is local
-  and not tested on the badge (not yet published when this was written).
+  11e5f4c). Duke3D's version has a save folder for each add-on
+  (tanmatsu-duke3d: main/main.c, 2cdc783, v0.2.0). The Duke3D session
+  tested it on the badge: each add-on in a first level, and saving and
+  loading in Nuclear Winter.
+- **Never write into `/sd/apps/<slug>`.** The launcher deletes that folder
+  when it installs an update (see the base `tanmatsu` skill, Packaging).
+  Settings and saved games go in the game's own folder. Supaplex reads a
+  relative path from `/sd/supaplex` first and from its app folder second,
+  and writes only to `/sd/supaplex` (tanmatsu-supaplex: port/sp_tanmatsu.c,
+  `__wrap_fopen()`, be569d4).
 - **ESP-IDF has no working directory.** Wrap `fopen open opendir stat access
   unlink remove rename mkdir` with `-Wl,--wrap` and put the data folder in
   front of a relative path. Turn backslashes into slashes and remove a slash
@@ -202,8 +210,9 @@ the CPU. Measure before you change engine code.
 | Red Alert | `/sd/redalert`, one folder for each CD in it | `REDALERT.INI` and saves in `/sd/redalert` |
 | System Shock | `/sd/shock`, data in `res/data` and `res/sound` | `prefs.txt`, `keybinds.txt` and saves in `/sd/shock` |
 | Descent | `/sd/descent` (`HOME` and `D1X_REBIRTH_HOME` point there) | `descent.cfg`, pilots and saves in `/sd/descent` |
-| Duke Nukem 3D | `/sd/duke3d` | `duke3d.cfg` and saves in `/sd/duke3d` |
+| Duke Nukem 3D | `/sd/duke3d` | `duke3d.cfg` and saves in `/sd/duke3d`; an add-on's saves in `dukedc/`, `nwinter/` or `vacation/` in it |
 | Shadow Warrior | `/sd/shadowwarrior` | `swbadge.cfg`, `game0.sav` to `game9.sav` |
+| Supaplex | `/sd/supaplex`, or the freeware data that the app package puts in `/sd/apps/com.annejan.supaplex` | `SUPAPLEX.CFG`, `ADVANCED.CFG`, `PLAYER.LST`, the hall of fame and the saved game in `/sd/supaplex` |
 
 ## The radio shares the SD/MMC controller
 
@@ -277,8 +286,9 @@ Put this line in `sdkconfigs/general` of every port:
 # CONFIG_ESP_SYSTEM_ALLOW_RTC_FAST_MEM_AS_HEAP is not set
 ```
 
-OpenLara and Shadow Warrior have it. tanmatsu-redalert, tanmatsu-shockolate, tanmatsu-descent and tanmatsu-duke3d
-do not have it yet. Add it when you copy their sdkconfigs.
+OpenLara and Shadow Warrior have it. System Shock (096e856), Descent
+(198c234), Red Alert (8c62ae8) and Supaplex have it too. tanmatsu-duke3d
+does not have it yet. Add it when you copy its sdkconfigs.
 
 The option is on by default. It adds the LP RAM to the heap. The LP RAM is not
 cacheable, and an SD buffer that malloc puts there fails its DMA. The log
@@ -433,6 +443,11 @@ while flash is busy, and the stack is then out of reach. Red Alert's network
 play "crashed, hung or never connected", in part because the Wi-Fi join read
 the stored networks from NVS on the game task (tanmatsu-redalert 56ab0b2). It
 now runs on a helper task with an internal stack of 8192 bytes.
+Internal flash (`/int`) counts as flash: ScummVM's scan of its engine folder
+in `/int/apps/<slug>/engines` crashed at start, with an assert in
+`spi_flash_enable_interrupts_caches_and_other_cpu` and then an illegal
+instruction. The scan and the load now run on a short task with its stack in
+internal RAM while the game task waits (tanmatsu-scummvm c52d5e8).
 
 ### Find the big allocations before the first run with data
 
@@ -496,7 +511,11 @@ other session during the upload (see `shared-badge.md`).
   ask the human to eject the volume. After an upload over the badge link:
   check the file sizes on the card.
 - Game data never goes in the repository or the app package. `release.md`
-  has the README rules.
+  has the README rules. The one exception is freeware data whose licence
+  allows it: the app repository package can bring it along as assets.
+  Supaplex does this with 117 files, 8.8 MB, and `external_only`
+  (tanmatsu-supaplex: tools/bundle.py, be569d4). The metadata is in the
+  base `tanmatsu` skill.
 
 ## Symptom, cause, fix
 

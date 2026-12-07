@@ -26,7 +26,7 @@ volunteer these answers, mostly typed while the lead session was busy.
 | Game data, owned but not installed | Find which files and which edition the engine reads (`choosing.md`, step 8 and the edition row) | "Please install GAME from STORE. I need FILES from the EDITION edition." | Some shop editions are not the ones the engine reads: Shockolate needs the DOS CD data, and the `SW.GRP` in the root of the Shadow Warrior Redux release is changed (both READMEs). |
 | Licence | Read the upstream licence file | "The port's own code takes the upstream engine's licence, with REUSE." | The human asked for REUSE in all 6 sessions. OpenLara changed its licence almost 5 hours in and made version 0.1.1 for it (tanmatsu-lara: b1bec55, fd6a19d). |
 | Repository | Nothing | "Public repository once it plays. I push when you say so." | The human gave the same answer, unasked, in at least 5 sessions. Still wait for the human's word before the first push. |
-| AppFS room | Run `appfs usage` and `appfs list` when the binary size is known | "The app needs N K, M K is free. Installed: A, B, C. Which may go?" | 4 of 6 first installs met a full app flash (the error is "Out of FLASH space"). The app flash holds 8128K and one of these ports takes about 1200K to 2000K. |
+| AppFS room | Run `appfs usage` and `appfs list` when the binary size is known | "The app needs N K, M K is free. I install it on the SD card, unless you want it in the app flash." | 4 of 6 first installs met a full app flash (the error is "Out of FLASH space"). The app flash holds 8128K and one of these ports takes about 1200K to 2000K. An app in `/sd/apps/<slug>` is copied into the app flash when it starts (`release.md`, "AppFS room"). |
 | Data transfer | Nothing | "Can you mount the SD card on the PC? If not, I upload over the badge link." | 61 MB took 20 seconds on a mounted card. The estimate for the badge link was about 14 minutes, at 73 KB/s. Four measured uploads ran at about 60 to 73 KB/s (`storage-memory.md`). |
 
 A model opening message:
@@ -38,8 +38,8 @@ Porting GAME on ENGINE. Defaults, tell me if one is wrong:
    edition. I need FILES.)
 2. Licence: the engine's own (LICENCE), with REUSE.
 3. Public repository once it plays. I push when you say so.
-4. The app will need about N K of app flash. I ask which app may go
-   when I know the size.
+4. The app will need about N K of app flash. I install it on the SD
+   card, so no other app has to go.
 5. Game data goes on the SD card. A card mounted on the PC is fastest.
 You hear from me again when there is a build worth playing.
 ```
@@ -223,6 +223,7 @@ brief before the release. Do not hope that the human tries them by chance.
 | Test | Why | Evidence |
 |---|---|---|
 | Unplug and plug a USB device during play | No log line exists until it crashes | The unplug crash showed up because Descent's brief asked the human to unplug the mouse while holding a button. Four code review rounds before that had missed it. The same bug sat in every copy of the shared HID component. |
+| Quit to the launcher with a USB device plugged in | The crash comes after the game's last log line | The port cut the USB power under the running host at exit, and the host crashed. OpenLara found it (4c9d616); Descent took the fix in 198c234 and tested it on the badge. Descent's session: "The bugs that mattered most were the ones only the badge could show: unplug a mouse, quit with a pad in, and every review round had missed them." |
 | Sound by ear: loudness, pitch, left and right, crackle | The log shows that samples leave, not how they sound | "not very loud", "pitchy" |
 | Feel of the controls, on each device | The log shows events, not whether flying is fun | "mouse works perfectly .. so does left stick . . right stick does nothing" |
 | Fades, glitches, tearing | The frame counter is fine while the picture is not | "bit glitchy on fadein" (Descent) |
@@ -231,7 +232,7 @@ brief before the release. Do not hope that the human tries them by chance.
 
 Duke3D's request before its release is a model: "play a level for a minute
 with music on, click the mouse fast a few times, unplug and replug the mouse
-dongle once, then quit."
+dongle once, then quit." The quit at the end runs with the dongle in.
 
 ## When the human is away
 

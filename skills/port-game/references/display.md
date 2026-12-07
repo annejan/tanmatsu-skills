@@ -6,9 +6,10 @@ panel's framebuffers, how 8-bit paletted frames become RGB565, what the second
 core can and cannot do, and which numbers to log. Read it before the first
 build draws a frame, and again when the frame rate is the problem. Panel
 geometry, `bsp_configuration_t` and the `bsp_display_blit` argument order are
-in the base `tanmatsu` skill. All six ports use ESP-IDF v6.0.2 and badge-bsp
-2.0.3. Paths are relative to the named repository, and `port/` is short for
-`components/<game>/port/`. Times are per frame, from debug logs on the badge.
+in the base `tanmatsu` skill. All six ports, and Supaplex after them, use
+ESP-IDF v6.0.2 and badge-bsp 2.0.3. Paths are relative to the named
+repository, and `port/` is short for `components/<game>/port/`. Times are
+per frame, from debug logs on the badge.
 
 ## Pick a present path
 
@@ -22,7 +23,9 @@ in the base `tanmatsu` skill. All six ports use ESP-IDF v6.0.2 and badge-bsp
 
 For a new port, take `port/display.c` and `display.h` from tanmatsu-duke3d:
 the newest copy, with fractional scale, non-square pixels and a timer sleep.
-Add the text layer from tanmatsu-lara only if the game needs it.
+tanmatsu-supaplex has the same file plus `display_present_wait_ms()`, a wait
+with a time limit (efae91c). Add the text layer from tanmatsu-lara only if
+the game needs it.
 
 ## Scale and rotate with the PPA, into the panel's own framebuffers
 
@@ -85,6 +88,12 @@ game thread went from about 6 ms (commit message, 1a5d4ce) to 0.03 ms (log:
   `components/openlara/src/gapi/sw.h`, `swFreshen()`). System Shock redraws
   only changed parts, so its buffers cannot swap: it uses the snapshot below.
 - Call `display_present_wait()` before a mode change frees a picture.
+- Before a restart to the launcher, stop the sound and wait for the last
+  picture. A restart while the PPA writes or I2S plays can leave the badge
+  on a light-blue screen: `esp_restart()` does not reset every peripheral
+  (tanmatsu-scummvm 44e40d8). Supaplex does this on every way out, with a
+  500 ms limit so that a hung game still goes (tanmatsu-supaplex:
+  `port/sp_tanmatsu.c`, `sp_tanmatsu_quit()`, efae91c).
 - Do not busy-wait in this task. The first `display.c` busy-waited up to
   11 ms a frame on core 1, where the USB host tasks also run (tanmatsu-lara
   still does). Red Alert replaced that with a one-shot `esp_timer` and a
@@ -102,6 +111,7 @@ flip. The PPA call starts after that wait, with no vsync signal in use.
 |---|---|---|
 | 320x200 (Duke3D) | 44.7 fps | "22.4 ms a frame, 16.5 game, 2.8 colour conversion, 3.1 waiting for the panel" |
 | 640x480 (System Shock, menu) | 34.7 fps | "game 0.79 convert 5.60 wait 22.42" |
+| 640x400 (Red Alert, PPA L8 blend in the present task) | 34 fps, steady | tanmatsu-redalert issue #4: present task about 29 ms (5.8 conversion, 23 scale, rotate and flip); the game thread waits 12 to 21 ms |
 
 Waiting above zero means the present path is the limit, not the game. None
 of the six ports tried a refresh signal or a third framebuffer. Other P4
@@ -338,7 +348,8 @@ internal RAM, put the loop in IRAM, and read four pixels with one 32-bit
 load: the output picture is in PSRAM (and the input too for frames above
 400x240), so the number of accesses is the cost. Rebuild the table on a
 palette change, not per frame. Measured: 2.1 to 3.2 ms at 320x200 and 13.5 to 14.4 ms at 640x480 (Duke3D), 17 ms at 800x480
-(Descent, Shadow Warrior). In Descent the four-pixel loop took 17.2 ms
+(Descent, Shadow Warrior), 1.5 to 2.2 ms at 320x200 (Supaplex, by its port
+session; `port/sp_video.c`, `convert()`). In Descent the four-pixel loop took 17.2 ms
 against 20.5 ms for one pixel at a time. tanmatsu-duke3d:
 `port/sdl12_video.c`, `convert()`. Mark it `noinline` too, as
 tanmatsu-shadowwarrior does: inlined into a flash function, `IRAM_ATTR`
@@ -358,6 +369,7 @@ declared `PPA_BLEND_COLOR_MODE_A8` is read as L8 (rx colour mode 4) and the
 |---|---|---|
 | Descent, 800x480 | 17.1 to 17.3 ms (title 21.8 fps) | 7.8 to 8.7 ms (title 24.6 fps) |
 | System Shock, 640x480 | 13.95 to 14.23 ms | 5.57 to 6.57 ms (summarised as 14.0 to 6.1) |
+| Red Alert, 640x400 | 16.0 to 16.4 ms | 5.7 to 6.0 ms (34 fps) |
 
 How to call it (tanmatsu-descent: `port/sdl12_video.c`, `SDL_UpperBlit()`,
 3ec8053):
@@ -446,6 +458,17 @@ was 21 to 30 fps before and 19 to 29 fps after. The scenes were not
 matched. The game itself (26 to 49 ms) was the limit. One RGB565 picture is enough, which saves 307 KB of PSRAM. The
 ceiling at 640x480 did not move (34.7 fps before, 34.6 after).
 
+**Red Alert blends in the present task without a snapshot.** The game
+thread copies its 8-bit picture, draws the cursor and calls
+`display_present_l8_async(picture, palette)`: 5 to 7 ms a frame. The
+present task does the L8 blend, then the scale, rotate and flip
+(tanmatsu-redalert: `components/vanillaconquer/port/display.c`,
+`present_one()`; 60c5825). The debug build also times the CPU loop once,
+at frame 300, for the table above (d6f119b). The log showed a steady 34 fps,
+with the present task as the limit: about 29 ms a frame, of which 23 ms is
+the scale, rotate and flip, wait included (tanmatsu-redalert issue #4). No
+frame rate was logged before the change, so the gain is not known.
+
 **Check the PPA against the CPU in the build, not by eye.** The debug build
 converts the first frame again with a plain C loop from the same table and
 counts unequal pixels: "PPA L8 against the CPU: 0 of 307200 pixels differ"
@@ -496,8 +519,11 @@ for good after a switch, and now keeps one screen for every mode up to
   `port/sdl12_video.c`, `pixel_aspect_of()`). Check what the engine assumes
   per mode. Duke3D's engine draws every mode for 4:3, so that port does not
   list 400x240 or 800x480. Shadow Warrior's draws those for square pixels.
-  tanmatsu-redalert does not do this yet: it shows 640x400 with square
-  pixels at 1.1875 (open issue #1).
+  tanmatsu-redalert keeps square pixels at 1.1875, as the Windows 95
+  version showed 640x400. The PPA cannot fill the panel with 1.25 by 1.2:
+  1.2 is not a sixteenth. The closest fill is 1.25 by 1.1875 (800x475),
+  with pixels 5% wider than tall, which no original version had
+  (tanmatsu-redalert issue #1, closed).
 
 ## Sharp text over a scaled picture
 
@@ -531,6 +557,7 @@ Compile it out of release builds. tanmatsu-duke3d: `port/sdl12_video.c`,
 | Reading | Meaning | What to do |
 |---|---|---|
 | Waiting above 0, game small | present ceiling | Duke3D shipped at about 45 fps; a flip on the panel's refresh may lift it ("Past the ceiling", not yet tried on the badge) |
+| Waiting above 0, conversion in the present task | the present task | Red Alert at 34 fps. Overlap the conversion with the flip ("Past the ceiling", step 4) |
 | Conversion 14 to 17 ms | CPU loop on a large frame | PPA L8 blend |
 | Conversion small, waiting 0, game large | the renderer | lower the resolution, then profile the game |
 | Game grows when work moves to core 1 | PSRAM bandwidth | move the work to DMA or the PPA, not to a CPU loop |

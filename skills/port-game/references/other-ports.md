@@ -1,6 +1,7 @@
 # Other ports: what to take from each
 
-The six ports this skill comes from are one author's. The same author also
+The six ports this skill comes from, and a seventh, Supaplex, are one
+author's. The same author also
 wrote TIC-80's Tanmatsu system layer (nesbox/TIC-80 #3211) and Portals
 (annejan/tanmatsu-portals-grace). Other projects have put games, engines
 and emulators on the badge and on other ESP32-P4 boards, and several
@@ -39,7 +40,8 @@ copying anything:
   engine needs every licence in the binary in `license_type` (`release.md`).
   Upstream OpenLara bundles an LGPL-2.1 minimp3 under a BSD-2-Clause
   project; tanmatsu-lara uses dr_mp3 instead (`choosing.md`). Game data is
-  never shipped, not even as an install asset (`release.md`).
+  never shipped, not even as an install asset, unless the publisher made it
+  freeware and upstream distributes it, as with Supaplex (`release.md`).
 
 ## On the badge
 
@@ -68,7 +70,7 @@ copying anything:
 
 | Repository (commit) | What, board | Take from it |
 |---|---|---|
-| raoulh/esp_duke (47add56) | Duke Nukem 3D (Chocolate Duke3D), Waveshare 720x1280 and 800x1280; 338 commits, `docs/done/T*.md` in French | The closest sibling of tanmatsu-duke3d. A refresh-driven flip, PSRAM miss cost, hot globals in internal RAM, `-Og` to `-O2`, QIO, a per-frame CRC, the `double` mixer measured, OPL off the game core (`display.md`, `storage-memory.md`, `scaffold.md`, `audio.md`, `diagnostics.md`). |
+| raoulh/esp_duke (47add56) | Duke Nukem 3D (Chocolate Duke3D), Waveshare 720x1280 and 800x1280; 338 commits, `docs/done/T*.md` in French | The closest sibling of tanmatsu-duke3d. A refresh-driven flip, PSRAM miss cost, hot globals in internal RAM, `-Og` to `-O2`, QIO, a per-frame CRC, the `double` mixer measured, OPL off the game core (`display.md`, `storage-memory.md`, `scaffold.md`, `audio.md`, `diagnostics.md`). Read its fixes to the engine before you debug one: it fixed Chocolate's `setviewtotile()` row step (the sheared save-game picture) in a14a750, and tanmatsu-duke3d found the same bug again in cf9122f. |
 | winitboonkliang/doom-esp32p4, -hd (e3b8cd3, 43d64fd) | Doom (doomgeneric), Guition 800x1280 | A lower pixel clock handed PSRAM bandwidth back; conversion on the other core was slower (`display.md`). Its 70 fps is a flip rate, as its README says. |
 | alexkid77/ESP32P4DOOM (b808177) | Doom, blocking PPA calls | A relative save path (`./temp.dsg`) panicked on the ESP-IDF VFS; save under the mount point (b808177). |
 | espressif/esp32-quake (fe81f28) | Quake, P4 EV board | A DMA-position sound ring, CD music from cue/bin, a commented-out 320x200 option to compare `timedemo demo3` with published DOS results (`audio.md`, `diagnostics.md`). |

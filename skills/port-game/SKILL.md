@@ -19,6 +19,12 @@ play. Their repositories are under github.com/annejan, named
 `tanmatsu-lara`, `tanmatsu-redalert`, `tanmatsu-shockolate`,
 `tanmatsu-descent`, `tanmatsu-duke3d` and `tanmatsu-shadowwarrior`.
 
+A seventh, Supaplex (OpenSupaplex, `tanmatsu-supaplex`), shows the process
+at full speed. It took its scaffold from Shadow Warrior, display, audio and
+SD log from Duke3D, the crash record from Descent and badge_hid with
+OpenLara's fixes. By the Supaplex session's clock it started on the badge 36
+minutes after the first prompt about it. Upstream stayed unchanged.
+
 Other ports of games and emulators run on the badge and on other ESP32-P4
 boards. Two of them, TIC-80's Tanmatsu system layer and Portals, are by the
 author of the six. Some measured what the six never did: a flip on the
@@ -62,7 +68,12 @@ bootloader and the launcher, and badgelink goes with them.
    engine. OpenLara's raster was bound by PSRAM traffic: a second core gained
    nothing. System Shock's texture mappers were bound by instructions: fewer
    instructions per pixel, proved bit-exact on the host, gave real frames.
-   The PPA and GDMA free core time, which is not the same as frame rate. A
+   Its lit spans were not: their stalls are cache misses, and less memory
+   traffic paid there (`symptoms.md`, "Dead ends").
+   The PPA and GDMA free core time, which is not the same as frame rate.
+   Red Alert's palette step on the PPA took 6 ms a frame instead of 16 on
+   the CPU, and the game ran at 34 fps; then the present task was the limit
+   (measured on the badge: tanmatsu-redalert d6f119b, issue #4). A
    sampling profiler (tanmatsu-redalert `port/profiler.c`,
    `tools/profile_report.py`) showed 70% of Red Alert's start-up waiting on
    the SD card. `diagnostics.md`.
@@ -77,7 +88,9 @@ bootloader and the launcher, and badgelink goes with them.
    app repository's validator, and one had to move its tag after the fact.
 9. **Bring your own copy.** The app and the repository never contain game
    data. Use only data the human owns, or a release that the publisher made
-   free.
+   free. Freeware data that upstream already distributes can come along in
+   the app repository package as `assets` (tanmatsu-supaplex, be569d4;
+   `release.md`).
 
 ## The playbook
 
@@ -91,7 +104,7 @@ ports, not a clock time. PAR marks work to run at the same time.
 | 2. Scout | 9 to 15 | PAR: 7 or 8 read-only readers (sibling port layer, engine platform layer, memory, audio, main loop and paths, sibling lessons, game data) while you copy the scaffold and add the submodule. `delegation.md`, `scaffold.md`. |
 | 3. Decide | about 4 | Write down once, in `NOTES.md`: data folder, engine defines, video mode, audio rate, tasks and cores, what goes to PSRAM. |
 | 4. Write | 7 to 37 | One writer (you) when the sibling's shim fits: 7 minutes in Duke3D. Parallel writers with a strict contract when a new platform layer is needed: 37 minutes in Shadow Warrior. `delegation.md`. |
-| 5. After link | 10 to 35 | PAR: review workflow; game data onto the card (card reader if possible); AppFS room; README, REUSE, CI. |
+| 5. After link | 10 to 35 | PAR: review workflow; game data onto the card (card reader if possible); AppFS room, or an install on the SD card (`release.md`); README, REUSE, CI. |
 | 6. First boot | 2 to 20 | Ask for the badge, install, send the test brief, fetch the log. `shared-badge.md`, `diagnostics.md`. |
 | 7. Polish | open | One thing per round, measured before and after. Send every finding that is not about this game to the other ports the same hour. |
 | 8. Release | 5 to 10 | Validator, play the local release build, tag, CI builds, CI binary on the badge and the human confirms, pull request. `release.md`. |

@@ -5,9 +5,11 @@ the upstream code to port. Read it before the first clone, and again each
 time the human names another game. It covers what fits the badge, what does
 not, the licence checks before the first commit, and the native build that
 comes before any cross build. Hardware facts, flashing and packaging are in
-the `tanmatsu` skill. The evidence is six ports. `+N` means minutes after the
-first prompt of that session. "The session's reason" marks a reason that a
-port session gave and that was not checked again for this file.
+the `tanmatsu` skill. The evidence is six ports. Supaplex, a seventh port by
+the same process, is named where it adds something. `+N` means minutes
+after the first prompt of that session. "The session's reason" marks a
+reason that a port session gave and that was not checked again for this
+file.
 
 ## The check, in order
 
@@ -57,7 +59,7 @@ that was asked for, with a route that does fit, came at +1.
 | PSRAM | 32 MB; 28443112 bytes free at the first heartbeat, before the game opens sound and video | Heartbeat line in the log of a Duke3D debug build (tanmatsu-duke3d: components/duke3d/port/duke_tanmatsu.c, `heartbeat_task()`). In the menu and in play 13.6 to 14.3 MB stayed free (about 13.0 MB after video mode changes), with a 12 MB engine cache. |
 | Internal RAM | 330679 bytes free at the first heartbeat; about 64 KB free in play | Same log. 64 KB is the reserve that `CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL=65536` keeps. In Duke3D internal RAM was the tight resource. Red Alert and System Shock hit the PSRAM limit instead (see "Hard signs"). Check both. |
 | App image | 2 MB at most | The build checks against a 2048K app partition ("Smallest app partition is 0x200000 bytes"; `partition_tables/16M.csv` in each port). Duke3D's first build was 0x1375c0 bytes. badgelink listed Descent at 2010K. A Red Alert debug build with network play reached 2079568 bytes. |
-| App flash on the badge | 8128K for all apps together | As badgelink reports it. Four of the six ports took 6428K. See `shared-badge.md`. |
+| App flash on the badge | 8128K for all apps together | As badgelink reports it. Four of the six ports took 6428K. A full AppFS does not rule a game out: an app installed in `/sd/apps/<slug>/` is copied into AppFS when it starts (tanmatsu-launcher: main/app_management.c, `app_mgmt_cache_to_appfs()`). See `shared-badge.md`. |
 | Data transfer | About 60 to 73 KB/s over the badge link | Four uploads of level files, timed by the port sessions (`storage-memory.md`). A card reader is the fast way. |
 
 Frame rate follows the pixel count. Duke3D keeps a frame of up to 320x240
@@ -84,8 +86,9 @@ reverted).
 | Tomb Raider | 400x240, RGB565 with depth buffer | about 27 to 30 | README |
 | Tomb Raider | 800x480, RGB565 with depth buffer | about 10 | README |
 | Descent | 800x480, 8-bit | about 15 in the levels | README |
-| System Shock | 640x480, 8-bit | "solid 20" | The playtester's reading of the overlay, release build. Not in the README. |
-| Red Alert | 640x400, 8-bit | never measured | The playtester called it playable. |
+| System Shock | 640x480, 8-bit | 28 to 31 in play | Debug log on the badge, version 0.2.0 (tanmatsu-shockolate 35481ff), from the port session. Exact faster mappers raised it from about 20. |
+| Red Alert | 640x400, 8-bit | 34, steady | Debug log on the badge (tanmatsu-redalert d6f119b, issue #4). The present task is the limit (`display.md`). |
+| Supaplex | 320x200, 8-bit | 35 to 47 in the levels | Debug log on the badge, version 0.2.0, from the port session. |
 
 ## Good signs
 
@@ -97,8 +100,8 @@ reverted).
 | 8-bit paletted output | One byte for each pixel. A 320x240 frame is 76800 bytes and fits in internal RAM, which is "several times faster than PSRAM" for a column renderer (tanmatsu-duke3d: components/duke3d/port/sdl12_video.c, `INTERNAL_SCREEN_SIZE`). The palette step can go to hardware. | Descent: the PPA blend engine converts 8-bit to RGB565 through a 256-entry table, "8 ms a frame instead of 17 ms on the CPU" at 800x480 (tanmatsu-descent: components/esp_driver_ppa/, `ppa_blend_set_l8_clut()`, 3ec8053). How to call it belongs to the video part of the port layer. |
 | Upstream has null or stub drivers | That list of files is the platform contract: each file is one thing that the port must supply. | Vanilla Conquer has `video_null.cpp` and `soundio_null.cpp` (tanmatsu-redalert: components/vanillaconquer/vc/common/). The first Red Alert build ran with the null audio driver. Quake's source release has `*_null.c` files for video, sound, input and system (not one of the six). |
 | The engine loads the original data files | No converter step for the human. | OpenLara's full engine reads the original level files. The console builds of its cut-down engine need a packer tool first. |
-| Data that the human can get legally | The app never ships data. | the CD images that Electronic Arts released as freeware in 2008 (Red Alert), shareware (Descent 1.4, Duke3D 1.3D), or the human's own Steam or GOG copy (all six READMEs). |
-| A sibling port already has the shim | Copy, do not write. | Duke3D took Chocolate Duke3D because it is the SDL 1.2 variant, and Descent had an SDL 1.2 shim (reader report of the Duke3D session). The first boot, at +49, was the playable one. |
+| Data that the human can get legally | The app binary never holds data. Freeware data that upstream distributes can come along in the app repository package (`release.md`). | Supaplex: the data is freeware and is in OpenSupaplex's repository; the package lists it as `assets` (tanmatsu-supaplex be569d4). Otherwise the CD images that Electronic Arts released as freeware in 2008 (Red Alert), shareware (Descent 1.4, Duke3D 1.3D), or the human's own Steam or GOG copy (all six READMEs). |
+| A sibling port already has the shim | Copy, do not write. | Duke3D took Chocolate Duke3D because it is the SDL 1.2 variant, and Descent had an SDL 1.2 shim (reader report of the Duke3D session). The first boot, at +49, was the playable one. Supaplex took the scaffold from Shadow Warrior, `display.c`, `sdlog.c` and the audio task from Duke3D, `crashlog.c` from Descent, and `badge_hid` with the OpenLara fixes. The human named the game at +6; it started on the badge at +42, after 8 minutes of waiting for the badge, and the human answered "it works great" at +44 (session log; first commit 0e458a6). |
 
 ## Hard signs
 
@@ -210,7 +213,7 @@ OpenLara a commit and a release (tanmatsu-lara: b1bec55, then tag v0.1.1).
 | Bundled libraries | Read the header of every bundled library. Drop or replace one that does not match the licence the human wants. | OpenLara bundles an LGPL-2.1 minimp3. The port left it out, so MP3 music was off until dr_mp3 (Unlicense or MIT-0) went in (tanmatsu-lara: components/openlara/CMakeLists.txt, 926b97a). |
 | Libraries the port adds | They can raise the licence of the whole app. | libADLMIDI is GPL-3.0-or-later. Duke3D and Shadow Warrior game code is GPL-2.0-or-later, so the app as a whole is GPL-3.0-or-later (both READMEs). |
 | Files copied from a sibling port or from ESP-IDF | They keep their licence. Record it. | Duke3D lists `port/display.c` as MIT and `port/sdlog.c` as BSD-2-Clause inside a GPL app (README table, and the SPDX header of each file). Descent's patched copy of ESP-IDF's PPA driver is Apache-2.0 (tanmatsu-descent: LICENSES/Apache-2.0.txt). Apache-2.0 code such as this `esp_driver_ppa` copy cannot be combined with a GPL-2.0-only engine. Check the engine headers for "or later" first. At 320x200 a CPU palette loop avoids the copy: Duke3D reaches about 45 frames a second with one (tanmatsu-duke3d: components/duke3d/port/sdl12_video.c, `convert()`). |
-| Game data and names | No data in the repository or the app. Add a trademark line to the README. | All six READMEs. |
+| Game data and names | No data in the repository or the app binary. Add a trademark line to the README. Freeware data that upstream distributes may come along in the app repository package. | All six READMEs. Supaplex's package brings the freeware data (tanmatsu-supaplex be569d4). |
 
 REUSE layout, SPDX headers and the app metadata belong to the release step
 and are not repeated here.
@@ -264,7 +267,7 @@ and `-fsyntax-only`. One Shadow Warrior reader did this for 72 game files and
 32-bit integers, which blocks a 64-bit host test and does no harm on the
 32-bit badge.
 
-## Six worked examples
+## Worked examples
 
 | Port | Upstream engine | Why this engine | Rejected, and the reason given |
 |---|---|---|---|
@@ -274,6 +277,7 @@ and `-fsyntax-only`. One Shadow Warrior reader did this for 72 game files and
 | Descent | DXX-Rebirth, Descent 1 only | Current GCC, software renderer, platform behind SDL and PhysicsFS. | The 1997 source: DOS code with assembly. Rebirth on SDL2: no software renderer. |
 | Duke Nukem 3D | Chocolate Duke3D | Plain C, software renderer only, SDL 1.2 like the Descent shim. | An SDL2 fork: does not match the shim. JFDuke3D: kept as fallback. An older ESP32 port: old ESP-IDF, used as prior art only. (All from one reader report; none was built.) |
 | Shadow Warrior | JFShadowWarrior with jfbuild, jfaudiolib, jfmact | None recorded: cloned at +1. It builds with `USE_POLYMOST`, `USE_OPENGL` and `USE_ASM` off, and has one platform file. | None recorded. |
+| Supaplex | OpenSupaplex, a reimplementation in C, unchanged as a submodule | Freeware data in upstream's repository; C on SDL 2 or SDL 1.2, already built for PSP, Nintendo DS, 3DS, Wii and more (upstream README); 320x200 (the session's reasons). | Worms, asked for first: OpenWA is unfinished Rust, FreeWorms is C# on MonoGame (the session's reasons). |
 
 | Port | Renderer and picture | Standard | Dependency, and what replaced it | Licence of the app |
 |---|---|---|---|---|
@@ -283,6 +287,7 @@ and `-fsyntax-only`. One Shadow Warrior reader did this for 72 game files and
 | Descent | Software, 8-bit, 320x200 to 800x480 (default 800x480). | `gnu++23`, C++ exceptions on. | SDL 1.2: sdl12-compat headers, `port/sdl12_*.c`. SDL_image: a PCX reader. SDL_mixer: off, music through libADLMIDI. PhysicsFS: built unchanged as a component. | GPL-3.0 with the Parallax licence (engine); port code GPL-3.0-or-later |
 | Duke Nukem 3D | Software, 8-bit, 320x200 (default) to 640x480. | `gnu17`: the code has its own `true` and `false` and old-style declarations that C23 rejects. | SDL 1.2: sdl12-compat headers, `port/sdl12_*.c`. SDL_mixer: own sound driver and libADLMIDI. Network: upstream's single-player stand-ins. | GPL-3.0-or-later and the BUILD licence |
 | Shadow Warrior | Software, 8-bit, 320x200 (default) to 800x480. | `gnu17`, for the same reason. | SDL2: `sdlayer2.c` replaced by `port/sw_layer.c` and `port/sw_input.c`, no shim. Audio driver, MIDI and CD music: `port/sw_audio.c`, `sw_music.c`, `sw_cd.c`. kplib: patched out (250 KB of static buffers). | GPL-3.0-or-later and the BUILD licence |
+| Supaplex | Software, 8-bit, 320x200. | C at the ESP-IDF default. Upstream's files build with `-fsigned-char`: x86 is upstream's reference, and `char` is unsigned on RISC-V (tanmatsu-supaplex: components/opensupaplex/CMakeLists.txt). | SDL: a 16-line `shim/SDL.h` and `port/sp_*.c` in place of upstream's SDL layer. XM music: libxmp-lite 4.7.4. | GPL-3.0-only (engine); port code GPL-3.0-or-later; libxmp MIT |
 
 ## Signs that a candidate will not fit
 

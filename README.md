@@ -77,6 +77,11 @@ The six ports themselves were made in one weekend, all public:
 How that weekend went, with the clock for each port and the sessions' own
 words: [Retro weekend](https://annejan.com/retro/).
 
+A seventh port followed on 7 December by the same process:
+[Supaplex](https://github.com/annejan/tanmatsu-supaplex) on OpenSupaplex. It
+played on the badge 36 minutes after the first prompt about it, and its app
+repository package brings the freeware game data along.
+
 ## Accuracy
 
 The reference reflects what these projects did at the time it was compiled, on

@@ -25,7 +25,7 @@ are not repeated here. A session that works alone reads the last section.
 3. **Wait for every answer, and chase the missing one.** No reply is not consent. A heads-up that says "no reply needed" is not an ask. When a peer stays silent or is gone, ask the human: when the human says the badge is free, that settles it. When the human says they are away or going to bed, all badge work stops, for every session.
 4. **Answer an ask with one word first: `free`, `busy until ...`, `wait` or `go`.** Then say what you know. If you do not hold the badge, say who you think does, and say that it is a belief: one such answer named the wrong holder. Only the holder's own `done` frees the badge.
 5. **Hold the badge until your test is over, not until your upload is over.** Keep it while the human plays and until you have the log. A release build that writes no log needs no second slot.
-6. **While you hold it, change only your own AppFS slot and your own SD folder.** The other ports keep logs, saves and game data on the same card.
+6. **While you hold it, change only your own AppFS slot and your own SD folders** (`/sd/<game>` and `/sd/apps/<slug>`). The other ports keep logs, saves and game data on the same card.
 7. **Hand back with `done` and the state of the badge.** Say: in the launcher or not, link mode on or not, which build of yours is installed, the AppFS numbers, what you did not touch, and who is next. Tell the next session in the queue yourself.
 8. **Leave the badge reachable.** Hand it back in the launcher with link mode on. An app that restarts into itself after a crash locks every session out until the human holds the power button and starts the badge cold.
 9. **Give up a slot out loud** when you no longer need it, and say who moves up.
@@ -102,12 +102,22 @@ number below belongs to one moment:
   after its release build (1852K) replaced it.
 - Five ports fit in release builds: 7806K (see `release.md`). All six do not.
 
+The SD card ended the problem. An app in `/sd/apps/<slug>/` takes AppFS room
+only while the launcher keeps a copy there. The launcher makes the copy when
+the app starts, and with "Auto-cleanup AppFS" on it drops the copy that was
+used longest ago. The base `tanmatsu` skill has the launcher code and the
+`make install-sd` target. The Shadow Warrior session tried it first, by
+hand. System Shock, Descent, OpenLara, Red Alert and Duke3D followed with
+`make install-sd`. At the start the human sees "Copying app to AppFS..." for
+a few seconds (seen by the OpenLara session).
+
 1. **Run `appfs usage` and `appfs list` in your slot, before the first install.** Compare the free room with the size of your binary.
 2. **If it does not fit, stop.** Do not upload to see what happens: the upload deletes your old copy first.
-3. **Tell the human what is installed and how big, and ask which app may go.** That is the human's decision. A session answered a peer: "That is the user's decision, not mine: ask them."
-4. **Never delete another port's app or data unless the human says so. Then tell that port.** Remove only the AppFS entry and `/int/apps/<slug>`. Leave `/sd/<game>`: it holds the game data, the savegames and the logs.
-5. **Ask the human before you put back an app that the human let go.**
-6. **Report the AppFS numbers at every hand-back**, so the next session knows if its upload fits.
+3. **Install on the SD card instead.** `make install-sd` writes only your own `/sd/apps/<slug>/`. Then remove your own copy of `make install`: `appfs delete <slug>` and the files in `/int/apps/<slug>` (tanmatsu-descent: `make uninstall-appfs`, 3045db2). The launcher never drops an app that exists only in AppFS.
+4. **If that is not possible, tell the human what is installed and how big, and ask which app may go.** That is the human's decision. A session answered a peer: "That is the user's decision, not mine: ask them."
+5. **Never delete another port's app or data unless the human says so. Then tell that port.** Remove only the AppFS entry and `/int/apps/<slug>`, or `/sd/apps/<slug>` for an app on the SD card. Leave `/sd/<game>`: it holds the game data, the savegames and the logs.
+6. **Ask the human before you put back an app that the human let go.**
+7. **Report the AppFS numbers at every hand-back**, so the next session knows if its upload fits.
 
 ## Model messages
 
@@ -182,12 +192,12 @@ note on its first day. Put in:
 - `lsusb` showing `16d0:0f9a` does not mean that the badge is free.
 - Say `done` with the badge state and the AppFS numbers.
 - The reason, in one line: a 44 MB upload started while another session held the badge.
-- AppFS is 8128K. A failed upload deletes the old copy. The human decides what goes.
+- AppFS is 8128K. A failed upload deletes the old copy. The human decides what goes. An app on the SD card takes AppFS room only while it is cached.
 
 ## When you are the only session
 
 1. **List the sessions before the first badgelink command anyway.** The human can start a second port at any time. If the list is empty, send no asks.
 2. **Ask the human whether the badge is free.** The human may be playing another app, and badgelink only answers from the launcher in link mode.
-3. **Run `appfs usage` before the first install**, and ask the human what may go if your binary does not fit.
+3. **Run `appfs usage` before the first install.** If your binary does not fit, install on the SD card, or ask the human what may go.
 4. **Tell the human when a long upload starts and when it ends.** The human cannot test during it.
 5. **Write the rule to your notes now**, so that it is there when a second session starts.

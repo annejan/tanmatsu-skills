@@ -6,8 +6,9 @@ Read it when you write the input layer of a port, when a key stays down, when
 `components/badge_hid`. The base `tanmatsu` skill already says that the badge
 has six function keys, that a game reads SCANCODE events and tests
 `BSP_INPUT_SCANCODE_RELEASE_MODIFIER`, and how `.ascii` differs from `.utf8`.
-That is not repeated here. BSP facts are from badge-bsp 2.0.3, which all six
-ports use. "Not yet published" means: in a local commit or working tree only.
+That is not repeated here. BSP facts are from badge-bsp 2.0.3, which all seven
+ports use: the six, and Supaplex (tanmatsu-supaplex). "Not yet published"
+means: in a local commit or working tree only.
 
 ## The badge is not a PC keyboard
 
@@ -103,6 +104,7 @@ record for the six ports.
 | tanmatsu-lara | `main/main.cpp`, `input_relay_task()` (4c9d616) | 512 | Moves every event. The same queue goes to `badge_hid_init()`. |
 | tanmatsu-duke3d | `sdl12_events.c`, `drain_task()`, `start_drain()` (9bae467) | 256 | Keeps scancodes, actions, and the space and volume navigation events. |
 | tanmatsu-shadowwarrior | `sw_input.c`, `drain_task()`, `start_drain()` | 256 | The same scancodes and navigation events. It does not forward ACTION events: the drain task handles the power button itself. Empties the BSP queue at start. When its own queue is full it sets a flag, and the pump then calls `release_all()`. |
+| tanmatsu-supaplex | `components/opensupaplex/port/sp_input.c`, `drain_task()`, `start_drain()` (0e458a6) | 256 | Copied from Shadow Warrior: scancodes, the space and volume navigation events, the power button in the drain task. Sets a flag when its own queue is full. |
 | tanmatsu-descent, tanmatsu-redalert, tanmatsu-shockolate | none | 32 | They read the BSP queue only when the game polls. Open as tanmatsu-redalert issue 5. |
 
 - **Stop the drain task before a screen that reads the BSP queue itself**, such as the error screen: `sdl12_events_stop()`, `sw_input_stop()`.
@@ -126,6 +128,7 @@ and a USB mouse works at the same time. tanmatsu-redalert:
 - Left space and right space are the mouse buttons at the pointer position. Middle space stays Space.
 - In System Shock the arrows turn the view when mouselook is on.
 - The cost: the game loses its own arrow-key commands. TIC-80 avoids it: the pointer lives on Fn. Fn+arrows move it, Fn+left and right space click, Fn+Shift+up and down scroll, Fn+middle space latches pointer mode so Fn need not be held, and without Fn the arrows and spaces go to the game. A USB mouse moves the pointer either way (annejan/TIC-80 `src/system/tanmatsu/keymap.c:36-50,238-365`). Its speed ramp counts frames (1, then 2 after 6 frames, then 4 after 20); for a game whose frame rate varies, keep the time-based ramp above. Write the pointer keys into the store description, as TIC-80 does.
+- A game that needs the pointer only in its menus avoids the cost too. Supaplex moves the pointer with the arrows only out of a level, at 60 to 240 game pixels a second; in a level the arrows go to the game only (tanmatsu-supaplex: `components/opensupaplex/port/sp_input.c`, `move_pointer()`, the test of `gIsGameRunning`; 0e458a6).
 
 ## USB devices: components/badge_hid
 
@@ -153,7 +156,7 @@ newer copies.
 
 ### Start it
 
-1. Add `usb_host_hid: "^1.2.1"` and `badgeteam/hid-host: "^0.3.0"` to `main/idf_component.yml`, and `CONFIG_USB_HOST_HUBS_SUPPORTED=y` to the sdkconfig. All six ports have these three lines.
+1. Add `usb_host_hid: "^1.2.1"` and `badgeteam/hid-host: "^0.3.0"` to `main/idf_component.yml`, and `CONFIG_USB_HOST_HUBS_SUPPORTED=y` to the sdkconfig. All seven ports have these three lines.
 2. Build the component with `BADGE_HID_NO_NAVIGATION` (one line in its `CMakeLists.txt`) when the game polls the mouse and the pad itself. Without it each mouse report sends press-only navigation events into the 32 places: an arrow key when the mouse moves more than 100 counts, Page Up or Page Down for the wheel, and `GAMEPAD_A` or `GAMEPAD_B` while a button is down. A gamepad sends navigation events for its d-pad and its A, B, X, Y, Start and Select buttons.
 3. Start the host from a short task, 3 s after the game. The ports do this to keep the USB host out of the game's start. The delay was not measured.
    If the engine lists its input devices one time at start, report the mouse and the pad as present from the start. If not, a device that the late host finds never works. The Shadow Warrior engine asks one time, in `CONTROL_Startup()`. The port reports the mouse as always there and no joystick, so Shadow Warrior has no gamepad (tanmatsu-shadowwarrior: `sw_input.c`, `initinput()`, `getjoyname()`). Descent reports a joystick that is always there (see Gamepad).
@@ -173,12 +176,13 @@ without SDL.
 
 Cutting the port power under a running host with a device plugged in crashed
 the driver when Tomb Raider left the game (4c9d616). Code: tanmatsu-lara:
-`main/main.cpp`, `app_main()`. Do not copy `usb_hid_stop()` from the published
-tanmatsu-descent: it cuts the power without the test. The fixed version is in
-the working tree of tanmatsu-descent, `components/dxx/port/usb_hid.c` (not tested, not
-yet published when this was written). Duke Nukem 3D, Shadow Warrior, Red
-Alert and System Shock never turn the port power off at exit. Whether that
-matters after the restart was not checked.
+`main/main.cpp`, `app_main()`. tanmatsu-descent has the same test in
+`components/dxx/port/usb_hid.c`, `usb_hid_stop()` (198c234). Descent cut the
+power without the test before that commit. Tested on the badge: a quit with a
+USB mouse plugged in goes back to the launcher (198c234, commit message).
+Duke Nukem 3D, Shadow Warrior, Red Alert, System Shock and Supaplex never turn
+the port power off at exit. Whether that matters after the restart was not
+checked.
 
 ### The unplug crash
 
@@ -193,28 +197,30 @@ log a failed USB call in place of `ESP_ERROR_CHECK`. tanmatsu-descent:
 With the fix, a mouse and a gamepad were taken out and put back in play
 without a crash (tanmatsu-shadowwarrior a90043f, commit message).
 
-### The six copies
+### The seven copies
 
 | Repository | Published copy | Unplug crash | Latched presses | Mouse and pad navigation events | Safe `badge_hid_deinit()` | Not yet published |
 |---|---|---|---|---|---|---|
-| tanmatsu-descent | d123826 | fixed (2d835f8) | yes (adac9fe) | off | no | working tree, not tested: the HID event queue is kept at shutdown |
+| tanmatsu-descent | 198c234 | fixed (2d835f8) | yes (adac9fe) | off | yes (198c234) | none |
 | tanmatsu-duke3d | e571d6a | fixed | yes | off | no | none |
 | tanmatsu-shadowwarrior | a90043f | fixed | no | on; the drain task drops them | no | none |
 | tanmatsu-lara | 655cd79 | fixed (655cd79) | no | on; the queue of 512 takes them | yes (4c9d616) | none |
-| tanmatsu-redalert | 1d1ff4c | **not fixed** | no | on; no drain task | no | none |
+| tanmatsu-redalert | 8c62ae8 | fixed (8c62ae8) | no | on; no drain task | yes (8c62ae8) | none |
 | tanmatsu-shockolate | da86dde | fixed (c20e453) | yes (c20e453) | off (c20e453) | no | none |
+| tanmatsu-supaplex | 0e458a6 | fixed | yes | off | yes | none |
 
-- The tanmatsu-descent and tanmatsu-duke3d copies are the same code; only comments differ (one line in `badge_hid_host.c`, two in `CMakeLists.txt`). tanmatsu-shockolate took the tanmatsu-descent copy in c20e453: the same `badge_hid_host.c`, one comment line different in `CMakeLists.txt`. The header comment of `badge_hid_host.c` lists every change against the original. The tanmatsu-redalert copy is the original, byte for byte.
-- "Safe `badge_hid_deinit()`" matters only when the port calls it. The other copies delete the HID event queue in `hid_client_task()` while a device callback can still post to it.
-- The newer copies (tanmatsu-descent, tanmatsu-duke3d, tanmatsu-shockolate) also release what a mouse, pad or keyboard held when it is unplugged, do not read a mouse report with another report ID (a battery level) as "all buttons up", and keep a second interface from replacing the pad's layout (adac9fe). The tanmatsu-shadowwarrior copy releases pad and mouse buttons, not the keys of a USB keyboard.
+- The tanmatsu-descent and tanmatsu-duke3d copies were the same code until 198c234; only comments differed. tanmatsu-shockolate took the tanmatsu-descent copy in c20e453: the same `badge_hid_host.c` as tanmatsu-duke3d, one comment line different in `CMakeLists.txt`. tanmatsu-supaplex has the tanmatsu-descent code of 198c234 but for comments, and resets the queue as well. The header comment of `badge_hid_host.c` lists every change against the original. Since 8c62ae8 the tanmatsu-redalert copy is the tanmatsu-lara copy, byte for byte: the original with the unplug fix and the safe shutdown.
+- "Safe `badge_hid_deinit()`" matters only when the port calls it. The tanmatsu-duke3d, tanmatsu-shockolate and tanmatsu-shadowwarrior copies delete the HID event queue in `hid_client_task()` while a device callback can still post to it.
+- The newer copies (tanmatsu-descent, tanmatsu-duke3d, tanmatsu-shockolate, tanmatsu-supaplex) also release what a mouse, pad or keyboard held when it is unplugged, do not read a mouse report with another report ID (a battery level) as "all buttons up", and keep a second interface from replacing the pad's layout (adac9fe). The tanmatsu-shadowwarrior copy releases pad and mouse buttons, not the keys of a USB keyboard.
 
-**Start from** `components/badge_hid/` in tanmatsu-duke3d or tanmatsu-descent
-(five files). Then make two edits, as tanmatsu-lara did in 4c9d616:
+**Start from** `components/badge_hid/` in tanmatsu-descent (198c234, five
+files). It has the newer code and the two edits that tanmatsu-lara made in
+4c9d616, so it needs no patch:
 
-1. In `hid_client_task()`, set `hid_event_queue` to NULL and do not delete the queue.
-2. In `hid_host_device_callback()`, read `hid_event_queue` into a local one time, then test and use the local. This one is from reading the code. It was not seen as a crash.
+1. In `hid_client_task()`, `hid_event_queue` is set to NULL and the queue is not deleted.
+2. In `hid_host_device_callback()`, `hid_event_queue` is read into a local one time, and the local is tested and used. This one is from reading the code. It was not seen as a crash.
 
-Six ports hold six copies in four states, because each port copied the
+Seven ports hold seven copies in four states, because each port copied the
 component at another moment. Before a release, compare your copy with the
 newest sibling copy.
 
