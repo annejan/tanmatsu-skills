@@ -1,0 +1,256 @@
+# The playtester loop
+
+The producer cannot see the panel, hear the speaker or press a key. One human
+does that for every build, and that human's time and attention are the
+scarcest resource of the port. This file covers the opening message, what
+makes a build worth an upload, the test brief that goes with every build, how
+to turn a one-line report into the next step, and what to do while the human
+is away. Read it before the first message to the human and again before every
+upload. The badge-link commands and the USB mode rule are in the base
+`tanmatsu` skill. The queue between sessions is in this skill's reference on
+sharing the badge.
+
+The playtester of the six ports said afterwards that they were busy all the
+time: reviewing changes and working out what to look at in each build. The
+rules below exist to remove that work. The human plays. The producer manages.
+
+## Open with defaults, not questions
+
+Send one opening message while the scouts run. State a default for each topic
+and ask only what the disk cannot answer. In all six sessions the human had to
+volunteer these answers, mostly typed while the lead session was busy.
+
+| Topic | Do first | Say | What it cost when nobody said it |
+|---|---|---|---|
+| Game data | Search the store folders on disk | "I found FILE, SIZE. I use that." | The human told 5 of 6 sessions where the game was installed. Duke3D had already found the file by search. |
+| Game data, owned but not installed | Find which files and which edition the engine reads (`choosing.md`, step 8 and the edition row) | "Please install GAME from STORE. I need FILES from the EDITION edition." | Some shop editions are not the ones the engine reads: Shockolate needs the DOS CD data, and the `SW.GRP` in the root of the Shadow Warrior Redux release is changed (both READMEs). |
+| Licence | Read the upstream licence file | "The port's own code takes the upstream engine's licence, with REUSE." | The human asked for REUSE in all 6 sessions. OpenLara changed its licence almost 5 hours in and made version 0.1.1 for it (tanmatsu-lara: b1bec55, fd6a19d). |
+| Repository | Nothing | "Public repository once it plays. I push when you say so." | The human gave the same answer, unasked, in at least 5 sessions. Still wait for the human's word before the first push. |
+| AppFS room | Run `appfs usage` and `appfs list` when the binary size is known | "The app needs N K, M K is free. Installed: A, B, C. Which may go?" | 4 of 6 first installs met a full app flash (the error is "Out of FLASH space"). The app flash holds 8128K and one of these ports takes about 1200K to 2000K. |
+| Data transfer | Nothing | "Can you mount the SD card on the PC? If not, I upload over the badge link." | 61 MB took 20 seconds on a mounted card. The estimate for the badge link was about 14 minutes, at 73 KB/s. Four measured uploads ran at about 60 to 73 KB/s (`storage-memory.md`). |
+
+A model opening message:
+
+```
+Porting GAME on ENGINE. Defaults, tell me if one is wrong:
+1. Data: I found FILE (SIZE) in your store folder and use that.
+   (Not found: I did not find FILE. Please install GAME, EDITION
+   edition. I need FILES.)
+2. Licence: the engine's own (LICENCE), with REUSE.
+3. Public repository once it plays. I push when you say so.
+4. The app will need about N K of app flash. I ask which app may go
+   when I know the size.
+5. Game data goes on the SD card. A card mounted on the PC is fastest.
+You hear from me again when there is a build worth playing.
+```
+
+Write every answer to the project's memory or notes file when it arrives. Each
+of the six sessions lost its context to compaction 1 to 4 times, and a new
+session must not ask again.
+
+## What makes a build worth an upload
+
+Every upload costs the human an exit from the game, a key press for USB mode
+and a play session. It also holds the one badge for every other session.
+
+1. **Batch.** One play session must answer several questions. Duke3D's code
+   review gave 18 verified findings, and one build carried all the fixes.
+2. **Review first.** Descent put its USB input build on the badge while the
+   review was still running. The review then found 8 bugs, one of them memory
+   corruption from the d-pad. A check of the fixes found 5 more, and a third
+   round found 2 more. Descent said afterwards that it should have run the
+   review before the first commit.
+3. **Never send an untested idea when the host or a log can answer.** System
+   Shock compared two faster maths functions with the originals on the PC
+   before it uploaded (0 differences in 228 million cases, by its own
+   count). Its debug build compared the hardware colour conversion with the
+   CPU version and logged `0 of 307200 pixels differ`, so nobody had to
+   compare pixels by eye
+   (tanmatsu-shockolate: components/shockolate/port/sdl_video.c; 4997e4c,
+   not yet published when this was written). To copy the technique: in the
+   debug build, convert one frame both ways into two buffers, count the
+   pixels that differ, and log the count once.
+4. **A measurement run is not a playtest. Say so.** "Nothing to judge: let it
+   reach the menu, then switch to USB mode." Red Alert ran seven such runs in
+   18 minutes while it profiled start-up.
+5. **Never start the app after a failed build.** Twice within half an hour a
+   Red Alert build failed and the start step ran anyway, so the human's test
+   ran the old build. Chain the steps so that a failure stops them, and name
+   the build (next section).
+6. **Test the debug build first, the release build last.** A release build
+   writes no log (tanmatsu-duke3d: main/main.c, `DUKE_RELEASE`; Makefile,
+   `RELEASE`), so only the human's eyes can test it.
+7. **A fix counts only when the human has played it.** Say "built, not
+   played" until then.
+
+Put a run-time switch in the build when two settings must be compared. OpenLara
+put the resolution on F3 and a frame counter on F2 (tanmatsu-lara:
+main/openlara_tanmatsu.cpp, `poll_input()`; 08983b7). The human gave both
+frame rates in one reply, 4 minutes after the install.
+
+## Send a test brief with every build
+
+No build goes on the badge without a brief. At most six lines:
+
+```
+Build ID: what changed, in the player's words.
+Expect: what is on the screen and in the speaker when it works.
+Try: 1. ...  2. ...  3. ...
+Not yet: what is known not to work, so nobody reports it again.
+Crash: what the badge does, and the one thing to tell me.
+After: how to hand the badge back. I fetch the log myself.
+```
+
+Filled in. This is System Shock's build `ef`, rewritten from the session's
+own message into the template. The original had no Crash line. The one below
+is added, and says what build ef did:
+
+```
+Build ef: same picture, should be faster. Saving and loading much faster.
+Expect: picture exactly as before. Alt+F2 shows fps (last build: 21 to 30).
+Try: 1. Play the first level for a minute. 2. Save once, load once.
+Not yet: the ending movie may not fit in memory. No need to report it.
+Crash: the badge may restart into the game. Tell me the last thing on screen.
+After: launcher, purple diamond (USB mode). I fetch the log myself.
+```
+
+The original message also explained a DMA copy and two maths functions by
+name. The playtester needs none of that to test. It belongs in the commit
+message.
+
+- **Build ID.** Log a build stamp at start and check it in the fetched log.
+  OpenLara logs the compile date and time (tanmatsu-lara: main/main.cpp,
+  `app_main()`), which changes only when that file is compiled again. ESP-IDF
+  has `esp_app_get_elf_sha256()` for a stamp that differs for every binary.
+  None of the six ports used it: check what it prints before you rely on it.
+- **Expect.** State the unknown first on a first run: "This is the first time
+  the engine itself runs." Then list the possible outcomes, so the human only
+  has to pick one: the menu, a screen that stays on "Loading", a restart.
+  If the data is on the card, the first boot runs with the data. Then the
+  list also has the screen that says the data was not found, with its path.
+  If no data is on the card yet, a boot without data is a measurement run,
+  not a playtest (rule 4 above).
+- **Reset state first.** After you change a default, delete the old save or config file over badgelink before the human tests. Descent's "no input" was an old pilot file with mouse and joystick off.
+- **Try.** Two or three numbered actions with the keys to press. Give a
+  time: "a minute" or "2 to 3 minutes".
+- **Crash.** A crash must return to the launcher and leave a record on the
+  SD card. Without that, tell the human how to leave a restart loop: hold
+  the power button until the badge is off, switch it on, press the purple
+  diamond. Descent and System Shock both needed this on their first run
+  with game data.
+
+## Read a short report
+
+Reports are one line, typed fast. Do not ask the human to diagnose. Pair the
+line with the log from the SD card. The cause comes from the log.
+
+| Report | What the session did, without a question back | Time |
+|---|---|---|
+| "audio works . . it's not very loud" (Red Alert) | Read the BSP volume range. Raised the start volume to 100 and put the volume keys on 5 % steps (tanmatsu-redalert: components/vanillaconquer/port/audio.c, `audio_set_volume()`; wwkeyboard_tanmatsu.cpp, `Handle_Navigation()`; 12be5f5). | Built 1 minute later |
+| "mouse look works . . but mouse shooting doesn't" (Duke3D) | Motion arrives, so USB and the driver work. Read the button path: without a config file no button has a function. Added defaults (tanmatsu-duke3d: components/duke3d/port/duke_engine_tanmatsu.c, `duke_tanmatsu_mouse_defaults()`; fcb608c). | Cause in 1 minute, confirmed by the human after 5 |
+| "The intro's showed . . but then it crashed" (System Shock) | Fetched both logs. The crash record named the movie loader: it loaded a 14.4 MB movie and copied it, with 25 MB free. Replaced the loader (tanmatsu-shockolate: components/shockolate/port/movie_tanmatsu.c, `__wrap_AfilePrepareRes()`; 89cff77). | New build after 3 minutes |
+| "I think we have a boot loop .. black screen (light) blue screen . . on repeat" (Descent) | Told the human how to leave the loop. Built a version in which a crash returns to the launcher and the record is flushed early. Read the record: an assert in `pthread_self` under PhysFS (tanmatsu-descent: components/physfs/physfs_platform_tanmatsu.c; 9c97524). | Cause in 6 minutes |
+| "it sounds a bit . . pitchy possibly" (System Shock) | Rendered the music on the PC both ways and compared the spectra. The pitch was right. The new setting had more aliasing. Reported the numbers. | 1 minute |
+| "taking out mouse (dongle) crashes" (Descent) | Asked for USB mode, read the crash record, found that the USB host shut down when the last device left (fix: tanmatsu-descent: components/badge_hid/src/badge_hid_host.c, `usb_lib_task()`; 2d835f8. That fix already ends the task only after NO_CLIENTS. OpenLara took it over in 655cd79 and Shadow Warrior in a90043f). | Fix on the badge after 5 minutes, "no crashes" after 8 |
+
+How to read a line:
+
+- **Split it into what works and what does not.** The part that works rules
+  out most causes. "Mouse look works" clears the USB host, the HID driver and
+  the event queue in three words.
+- **Order words point into the log.** "Showed, but then crashed" means: read
+  the last lines before the cut, and the crash record of the next start.
+- **Quality words ask for a change or a measurement, not for a question.**
+  "Not very loud", "pitchy" and "glitchy" cannot be made more exact by the
+  human. Measure on the host, change the default, or give a key to adjust it.
+- **Ask only what eyes alone know, as one question with options.** Duke3D on
+  a report that the resolution setting did not work: the log showed that the
+  game never asked for a new mode, so the question offered "Arrows do
+  nothing", "Enter does nothing" and so on. Descent on a report that mouse
+  and gamepad were "no fun": two option questions gave the cause in 1 minute
+  (an old pilot file had mouse and joystick off).
+
+## After every run
+
+1. **Fetch the log yourself.** Never ask the human to describe what a log can
+   tell: frame rate, free memory, the crash address, which file failed to
+   open.
+2. **Report numbers from the log, then what you did not check.** Duke3D after
+   its third run: "Not checked by me, since I cannot see or hear the badge:
+   right-channel sound fix, Fn+F counter, Fn key combos, power button saving
+   settings."
+3. **Say when you do not know why.** Duke3D: "Honest note: I did not find why
+   it failed before. Nothing I changed targets that."
+4. **Write in the README only what the human confirmed.** Shadow Warrior
+   asked which add-on had run and wrote only that one down.
+5. **Put a standing caveat in the README, once.** After System Shock
+   repeated the same caveat, the human asked for it to go in the README once.
+
+## Decide, do not ask
+
+Do not ask the human to review code or to choose between technical options
+that they did not ask about. Decide, say what you decided in one line that
+the human can veto, and go on.
+
+| Ask the human | Decide and report in one line |
+|---|---|
+| Which installed app leaves the badge | Which library, and where a patch lives |
+| First push, release, pull request to the app repository | Buffer placement, build flags, build type |
+| How it must feel, after they tried it: stick layout, speed against picture | Whether to keep a setting that does no harm |
+
+Evidence: Descent put four technical questions in one form (which input
+library, where the patches go, triggers as buttons or axes, defaults). The
+human chose the option marked "Recommended" four times, 4 minutes later.
+Descent also asked whether to keep a CPU frequency lock that showed no gain.
+The human said to keep it, since it did no harm. When you have a recommendation,
+take it.
+
+## What the human must never have to do
+
+| Task | Why it happened | Do this |
+|---|---|---|
+| Manage the queue between sessions | Sessions were unsure who held the badge, and the human had to say "it is free" | Ask the other sessions, not the human. See the reference on sharing the badge. |
+| Report USB mode | About 50 of the human's messages in the six session logs said only that the badge was back in link mode | Watch `lsusb` for `16d0:0f9a` in a background loop. It shows link mode. It does not show that the badge is free. |
+| Remember which build is on the badge | The old-build tests of Red Alert | Name the build in every brief. Say "installed, not started" when that is the state. |
+| Repeat where the data is, or the licence | Answers typed while the lead was busy, then lost in a compaction | Write them down at once. |
+| Decode a crash | A restart loop shows only a blue flash | A crash returns to the launcher and leaves a record. Read it yourself. |
+| Review a diff | Status messages explained fixes in engineering terms and ended with "commit and push?" | Report in the player's words. The commit message holds the rest. |
+
+## Things only hands can test
+
+A log cannot answer these. Ask for each of them explicitly, once, in one
+brief before the release. Do not hope that the human tries them by chance.
+
+| Test | Why | Evidence |
+|---|---|---|
+| Unplug and plug a USB device during play | No log line exists until it crashes | The unplug crash showed up because Descent's brief asked the human to unplug the mouse while holding a button. Four code review rounds before that had missed it. The same bug sat in every copy of the shared HID component. |
+| Sound by ear: loudness, pitch, left and right, crackle | The log shows that samples leave, not how they sound | "not very loud", "pitchy" |
+| Feel of the controls, on each device | The log shows events, not whether flying is fun | "mouse works perfectly .. so does left stick . . right stick does nothing" |
+| Fades, glitches, tearing | The frame counter is fine while the picture is not | "bit glitchy on fadein" (Descent) |
+| One whole level, with save, load and quit | Tests of 1 to 3 minutes cover start-up and the first rooms | The tanmatsu-duke3d README says: "only the first levels" |
+| Power button during play | It must save the settings, and no log line proves that the player saw them come back | "power button saving settings" is on Duke3D's "not checked" list |
+
+Duke3D's request before its release is a model: "play a level for a minute
+with music on, click the mouse fast a few times, unplug and replug the mouse
+dongle once, then quit."
+
+## When the human is away
+
+- **Queue the next build.** Ask the other sessions for the badge first
+  (`shared-badge.md`). Install the build, do not start it, hand back with
+  `done`, and say so in the brief. A started app takes the badge out of USB
+  mode for every session.
+- **Run the reviews and the host tests.** They need no badge and no human.
+- **Write the README, licence files, metadata and icon.** Duke3D wrote them
+  and started its code review during a 10 minute data upload.
+- **Run the unattended jobs, but let a test that needs the human go first.**
+  Shadow Warrior gave way to System Shock: "its test needs you for 10
+  minutes, my 20-minute upload needs nobody".
+- **One notice for each background job.** A monitor that reported each large
+  file of a data upload was "too chatty" and was replaced within a minute.
+- **Greet the return with one message:** what is on the badge, the brief,
+  and at most three lines on what was done meanwhile. No backlog of
+  questions.
+- **Absorb slips.** The human can forget the SD card too. A missing card or missing data must give a screen
+  that names the expected path, not a crash (tanmatsu-shadowwarrior: main/main.c,
+  `show_screen()` and `fatal_message()`, 11e5f4c).

@@ -1,6 +1,6 @@
 ---
 name: tanmatsu
-description: Building apps for the Tanmatsu and Konsool badges (ESP32-P4, badge.team BSP). Use when working in a project that depends on badgeteam/badge-bsp, targets DEVICE=tanmatsu or konsool, uses badgelink, or touches ESP32-P4 badge hardware - audio over the ES8156 codec, the 800x480 MIPI-DSI panel with pax-gfx, the TCA8418 keyboard, AppFS packaging, or the app repository metadata schema.
+description: Building apps for the Tanmatsu and Konsool badges (ESP32-P4, badge.team BSP). Use when working in a project that depends on badgeteam/badge-bsp, targets DEVICE=tanmatsu or konsool, uses badgelink, or touches ESP32-P4 badge hardware - audio over the ES8156 codec, the 800x480 MIPI-DSI panel with pax-gfx, the built-in keyboard, AppFS packaging, or the app repository metadata schema.
 ---
 
 # Tanmatsu and Konsool app development
@@ -11,12 +11,12 @@ everything else combined, so they come first.
 
 ## Never point esptool at the serial port
 
-A connected badge exposes **two** USB devices through an internal hub:
+A connected badge exposes up to **two** USB devices through an internal hub:
 
 | USB id | What it is | How to reach it |
 |---|---|---|
 | `303a:1001` Espressif USB JTAG/serial | the **ESP32-C6 radio coprocessor** | `/dev/ttyACM*` |
-| `16d0:0f9a MCS Tanmatsu` | the **ESP32-P4 application processor** | badgelink, **no tty** |
+| `16d0:0f9a MCS Tanmatsu` | the **ESP32-P4 application processor**, while the launcher is in USB (BadgeLink) mode | badgelink, **no tty** |
 
 `make flash`, `idf.py flash` and `esptool` all target `/dev/ttyACM*`, which is
 the C6. Connecting to it resets the radio coprocessor and takes the running
@@ -34,12 +34,25 @@ launcher is running. After `make run` starts an app the badge leaves USB mode
 and the next upload fails with "Badge not found" until you return to the
 launcher home screen and press the purple diamond.
 
+`16d0:0f9a` is the launcher's own USB device, so `lsusb | grep 16d0:0f9a` is a
+safe test for "ready for badgelink". While an app runs, `lsusb` shows only
+`303a:1001`.
+
+AppFS is one 8192K partition shared by every installed app, with 8128K usable
+in 64K pages. An upload deletes the app with the same slug before it looks for
+room, so an upload that fails because AppFS is full leaves that slug with no
+app. `badgelink.sh appfs usage` shows the room.
+
 ## The function keys are coloured shapes
 
 There is no F7 to F12. The hardware has exactly `key_f1` through `key_f6`,
 printed as a red cross, orange triangle, yellow square, green circle, blue
 cloud and purple diamond. Binding anything above F6 produces a control the user
 can never press. ESC exists and the launcher uses it for back.
+
+The built-in keyboard also has no Page Up, Page Down, Home, End, Insert,
+Delete or Caps Lock. `bsp/input.h` has scancodes for those keys and for F7 to
+F12, but only a USB keyboard sends them.
 
 ## Getting oriented
 
@@ -48,8 +61,12 @@ can never press. ESC exists and the launcher uses it for back.
   and the pitfalls that are already written down in other projects. Every entry
   cites the file and line it came from. Read the relevant section before
   designing something from scratch.
-- Start from `badgeteam/tanmatsu-template`, which already has the Makefile,
-  `sdkconfigs/`, and partition tables wired up.
+- To port an existing game, use the `port-game` skill and start from a
+  sibling game port, not from the template. This skill covers the platform;
+  that one covers the port.
+- For a new app, start from `Nicolai-Electronics/tanmatsu-template`, which
+  already has the Makefile, `sdkconfigs/`, and partition tables wired up, and
+  pins badge-bsp 2.x.
 - There are many working apps to copy from. Reading one is almost always
   faster and more correct than inferring the pattern.
 
@@ -63,14 +80,21 @@ dimensions only to `bsp_display_blit`. Mixing these up puts the right third of
 the screen off the edge.
 
 `bsp_display_blit(x_start, y_start, x_end, y_end, buffer)` takes **end
-coordinates**, despite the header naming the last two `width` and `height`.
-They coincide for a full screen blit from 0,0, which is why it is easy to miss.
+coordinates**, not included. The header of badge-bsp 1.4.0 and older names the
+last two `width` and `height`; 1.5.0 and later name them correctly. They
+coincide for a full screen blit from 0,0, which is why it is easy to miss.
+
+From badge-bsp 2.0.1 the blit returns before the transfer has completed, and
+the buffer must stay valid until then. Call `bsp_display_wait(UINT32_MAX)`
+after the blit, before you free or reuse the buffer.
 
 **Audio.** `bsp_device_initialize` already calls `bsp_audio_initialize`, so just
 take the I2S handle with `bsp_audio_get_i2s_handle` and set your rate. 16 bit
-stereo, Philips format. Enable the amplifier through
-`bsp_audio_set_amplifier`. Put the render loop in IRAM and hot buffers in
-internal RAM: instruction fetch and PSRAM share one MSPI bus, so a big
+signed stereo frames. The BSP sets the slot format (MSB in badge-bsp 2.x,
+Philips in 1.1.0 and 1.4.0) and that does not change what you write. Enable the
+amplifier through `bsp_audio_set_amplifier`. `bsp_audio_set_volume` takes 0 to
+100; badge-bsp 2.x starts at 50. Put the render loop in IRAM and hot buffers
+in internal RAM: instruction fetch and PSRAM share one MSPI bus, so a big
 framebuffer blit and an audio task fight over it.
 
 **Keyboard.** `.ascii` in a keyboard event is chosen from the base and shift
@@ -79,9 +103,13 @@ layers only. Characters reached through AltGr appear correctly in `.utf8` while
 single byte.
 
 **Storage.** A clean badge has only the internal `locfd` FAT partition, mounted
-at `/int`; a microSD card is common but not guaranteed. Never mount either with
-`format_if_mount_failed = true`: `locfd` also holds the launcher's record of
-every installed app.
+at `/int`; a microSD card is common but not guaranteed and goes at `/sd`. From
+badge-bsp 1.6.1 the BSP owns the card: mount it with
+`bsp_storage_mount(BSP_STORAGE_TYPE_SDCARD, "/sd")`, because a hand-made mount
+that claims the card's power regulator fails. That call allows 10 open files
+and does not format; `bsp_storage_mount_advanced` takes both as arguments.
+Never mount either with `format_if_mount_failed = true`: `locfd` also holds
+the launcher's record of every installed app.
 
 ## Publishing an app
 
@@ -91,3 +119,7 @@ repository. `name` and `description` must match
 apostrophes. Target `["tanmatsu", "konsool"]` together unless there is a reason
 not to; they are the same board. The full schema and its limits are in
 `references/conventions.md`.
+
+Build new apps on badge-bsp 2.x and put `"bsp_version": 2` in each
+`application[]` entry: only BSP 2 knows the updated Tanmatsu display.
+`repository_url` is an optional top-level key for the source repository.

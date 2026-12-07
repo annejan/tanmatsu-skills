@@ -1,0 +1,270 @@
+# Input: badge keyboard, USB mouse and gamepad
+
+How to give a 1990s PC game its keys, its pointer and its pad on the badge.
+Read it when you write the input layer of a port, when a key stays down, when
+"the mouse works in the menu but not in play", and before you add
+`components/badge_hid`. The base `tanmatsu` skill already says that the badge
+has six function keys, that a game reads SCANCODE events and tests
+`BSP_INPUT_SCANCODE_RELEASE_MODIFIER`, and how `.ascii` differs from `.utf8`.
+That is not repeated here. BSP facts are from badge-bsp 2.0.3, which all six
+ports use. "Not yet published" means: in a local commit or working tree only.
+
+## The badge is not a PC keyboard
+
+The key list is in badge-bsp: `targets/tanmatsu/badge_bsp_input.c`,
+`bsp_internal_coprocessor_keyboard_callback()`.
+
+- **The badge has:** Esc, F1 to F6, backquote, the digits, minus, equals, Backspace, Tab, the letters, `[ ] ; ' , . / \`, Enter, two Shift keys, one Ctrl, two Alt keys, Fn, a meta key, four arrows, three space-bar keys, two volume keys and the power button.
+- **The badge lacks:** F7 to F12, Page Up, Page Down, Home, End, Insert, Delete, Caps Lock, Num Lock, Scroll Lock, Pause, a right Ctrl and the keypad. A game whose default keys use them needs a second layer.
+- **Keep the missing keys in the scancode table.** `bsp/input.h` has scancodes for F7 to F12, the navigation block, Caps Lock, Num Lock, Scroll Lock, right Ctrl and the keypad, but none for Pause. A USB keyboard sends them through the same queue, except Print Screen, Scroll Lock, Pause and Num Lock: `usage_to_scancode()` in `badge_hid` returns no scancode for these. If the game needs them, give them an Fn pair, or add the usages to `usage_to_scancode()`.
+- **Fn is a key with its own scancode**, `BSP_INPUT_SCANCODE_FN` (0x55), with press and release. Use it as the layer key. Do not pass it to the game.
+- **The three space-bar keys share one SPACE scancode**, down while any of them is down. Each also sends its own NAVIGATION event: `SPACE_L`, `SPACE_M`, `SPACE_R`. To tell them apart, take them from the navigation events and ignore the scancode. The volume keys are navigation events too.
+- **Then the space bar of a USB keyboard is dead**, because the original `badge_hid` sends only the scancode. Found in review of Duke Nukem 3D (fcb608c). Two fixes exist: the newer `badge_hid` also sends `SPACE_M`, or the port counts the badge's own space keys and takes a SPACE scancode with none of them down as a USB space bar (tanmatsu-shadowwarrior: `components/shadowwarrior/port/sw_input.c`, `handle_scancode()`). Duke3D used that second fix too and dropped it for the newer `badge_hid` (e571d6a).
+- **The power button is an ACTION event.** The ports leave the game on it.
+
+### Missing PC key and the mapping each port uses
+
+| PC key the game wants | Duke Nukem 3D | Shadow Warrior | Descent, Tomb Raider, Red Alert, System Shock |
+|---|---|---|---|
+| F7 to F12 | Fn + F1 to F6 | Fn + F1 to F6 | none |
+| Page Up, Page Down | Fn + Up, Fn + Down | Fn + Up, Fn + Down | none |
+| Home, End | Fn + Left, Fn + Right | Fn + Left, Fn + Right | none |
+| Delete | Fn + Backspace | Fn + Backspace | none |
+| Insert | Fn + Tab | Fn + Tab | none |
+| Keypad 5 | Fn + Enter | Fn + Enter | none |
+| Pause | Fn + P | Fn + P | none |
+| Caps Lock | Fn + C | Fn + C | none |
+| Scroll Lock | Fn + H | Fn + H | none |
+| Num Lock | none | Fn + backquote | none |
+
+Code: tanmatsu-duke3d: `components/duke3d/port/sdl12_events.c`, `fn_keys[]`
+and `handle_scancode()`. tanmatsu-shadowwarrior: `sw_input.c`, `fn_keys[]`.
+"None" means that the port has no Fn pair for the key: it works only on a USB
+keyboard. Scroll Lock, Pause and Num Lock then do not work at all, because
+`badge_hid` does not send them. Choose the Fn pairs from the game's default
+bindings, not from this table: Fn + C is Caps Lock because that is auto run in
+these two games.
+
+If the engine runs a config script at start, with a console and `bind`
+commands, give your default binds as lines of that script. Do not patch the
+engine's key code. None of the six ports did this: their engines have no
+such script. The player copies the game data, so write the file at first
+start when it is not there, or run the lines from a string in the binary.
+Give the file a name that no file in the DOS data has (see symptoms.md, the
+`swbadge.cfg` row). Read the game's own default binds from its source or from
+the shareware data before you choose.
+
+### What the ports do with the keys that exist
+
+| Badge key | Duke Nukem 3D, Shadow Warrior | Descent | Red Alert, System Shock | Tomb Raider |
+|---|---|---|---|---|
+| Left space | left Ctrl: fire | left Ctrl: primary weapon | left mouse button | Space |
+| Middle space | Space: use | Space: secondary weapon | Space | Space |
+| Right space | left Alt: strafe | left Alt: slide | right mouse button | Space |
+| Arrows | arrows | arrows | move the pointer | arrows |
+| Volume keys | speaker volume, steps of 5 | the same | the same | the same |
+| Frame rate on screen | Fn + F | F6 | System Shock: Alt + F2 | F2 |
+
+Tomb Raider also has F1 to leave the game and F3 to change the resolution
+(tanmatsu-lara: `main/openlara_tanmatsu.cpp`, `poll_input()`). Give the frame
+rate a key: the producer cannot see the screen, and the playtester can read
+the number aloud.
+
+### Rules for a layer of this kind
+
+1. **A key releases what it sent when it went down.** Store that for each key. If Fn changes between press and release and the port looks the key up again, the game gets the release of another key and the first one stays down. Duke Nukem 3D had this with F (e571d6a). See `fn_keys[].sent` there and `sent[]` in `sw_input.c`.
+2. **Keep Ctrl and Alt out of the modifier field of key events when the space bars are Ctrl and Alt.** The Duke Nukem 3D engine has desktop shortcuts on Ctrl-M and Alt-Enter. M and Enter are game keys, so both fired in play. tanmatsu-duke3d: `sdl12_events.c`, `event_mod()` (9bae467). Its Alt-F4 check is patched out of `game.c` in `components/duke3d/CMakeLists.txt` (fcb608c).
+3. **Hold the release of a short tap for one pump when the engine reads a key-state array once a frame.** If not, the press and the release cancel before the game looks. tanmatsu-shadowwarrior: `sw_input.c`, `finish_taps()`.
+4. **In the debug build, log each key that a menu gets, with the Fn state.** The producer cannot see which menu row has the focus. tanmatsu-duke3d: `sdl12_events.c`, `push_key()` (e571d6a).
+
+## The BSP queue has 32 places and drops events
+
+**Start a task that empties the BSP queue at once into a larger queue of your
+own.** `bsp_input_initialize()` makes the queue with 32 places. The send
+functions use a timeout of zero, so an event that does not fit is lost
+without a message (badge-bsp: `badge_bsp_input.c`, `send_scancode_event()`).
+One key press is up to three events. A game does not read input while it
+loads a level. A lost release is a key that stays down. The original
+`badge_hid` makes it worse: a mouse sends one navigation event for every
+report while a button is down. This was found in code review (tanmatsu-duke3d
+fcb608c) and read from the BSP code. No playtest report of a stuck key is on
+record for the six ports.
+
+| Repository | Task | Own queue | Notes |
+|---|---|---|---|
+| tanmatsu-lara | `main/main.cpp`, `input_relay_task()` (4c9d616) | 512 | Moves every event. The same queue goes to `badge_hid_init()`. |
+| tanmatsu-duke3d | `sdl12_events.c`, `drain_task()`, `start_drain()` (9bae467) | 256 | Keeps scancodes, actions, and the space and volume navigation events. |
+| tanmatsu-shadowwarrior | `sw_input.c`, `drain_task()`, `start_drain()` | 256 | The same scancodes and navigation events. It does not forward ACTION events: the drain task handles the power button itself. Empties the BSP queue at start. When its own queue is full it sets a flag, and the pump then calls `release_all()`. |
+| tanmatsu-descent, tanmatsu-redalert, tanmatsu-shockolate | none | 32 | They read the BSP queue only when the game polls. Open as tanmatsu-redalert issue 5. |
+
+- **Stop the drain task before a screen that reads the BSP queue itself**, such as the error screen: `sdl12_events_stop()`, `sw_input_stop()`.
+- **Count power-button presses in the drain task.** The game sees the first press only when it next reads input. A second press leaves a game that hangs (tanmatsu-duke3d: `drain_task()`, fcb608c).
+- **A message screen waits for a new press.** Wait 500 ms, reset the queue, then accept presses only. The first version closed on the release of a key that was still held (tanmatsu-duke3d: `main/main.c`, `fatal_message()`, 9bae467; the bug is described in the commit message of fcb608c).
+
+## A pointer without a mouse
+
+Red Alert and System Shock need a pointer. Both make one from the badge keys,
+and a USB mouse works at the same time. tanmatsu-redalert:
+`components/vanillaconquer/port/wwkeyboard_tanmatsu.cpp`, `Handle_Scancode()`,
+`Handle_Navigation()`, `Move_Cursor_With_Keys()`. tanmatsu-shockolate:
+`components/shockolate/port/sdl_input.c`.
+
+- The arrow scancodes do not go to the game. They set four "held" flags.
+- Each frame the pointer moves by speed times the real time since the last move (`esp_timer_get_time()`), so the speed does not follow the frame rate.
+- Red Alert: the speed is 150 px/s at first and rises to 600 px/s after one second held. System Shock: a quarter of the window width per second at first, up to the full width per second after one second.
+- Divide the step by the game's mouse sensitivity when the engine applies that setting to every move. Red Alert does this, because `Move_Video_Mouse()` applies `Settings.Mouse.Sensitivity`. System Shock does not divide.
+- Left space and right space are the mouse buttons at the pointer position. Middle space stays Space.
+- In System Shock the arrows turn the view when mouselook is on.
+- The cost: the game loses its own arrow-key commands.
+
+## USB devices: components/badge_hid
+
+`badge_hid` runs the ESP-IDF USB host and the HID host driver for the USB-A
+host port. A USB keyboard becomes BSP scancode events on the queue you pass
+in. A mouse and a gamepad are decoded into one state struct that the game
+polls. It comes from the konsool-HID project. A device can be plugged in and
+taken out while the game runs. The newer copies use one mouse and one
+gamepad: the first of each that connects.
+
+```c
+esp_err_t badge_hid_init(QueueHandle_t event_queue);  // the input queue
+esp_err_t badge_hid_deinit(void);  // ESP_ERR_INVALID_STATE with a device in
+void badge_hid_get_state(badge_hid_state_t* out);     // levels only
+void badge_hid_take_state(badge_hid_state_t* out, bool mouse, bool gamepad);
+```
+
+`badge_hid_state_t` holds `sequence` (one more for each report),
+`mouse_seen`, `mouse.buttons`, the running totals `mouse_x`, `mouse_y` and
+`mouse_scroll`, `gamepad_seen`, and `gamepad`: sticks as bytes with 128 in
+the middle, named buttons, `dpad_*`, and `usage_buttons` with bit n for the
+pad's button n + 1. `badge_hid_take_state()` and the fields `mouse_pressed`,
+`mouse_released`, `gamepad_pressed` and `gamepad_released` exist only in the
+newer copies.
+
+### Start it
+
+1. Add `usb_host_hid: "^1.2.1"` and `badgeteam/hid-host: "^0.3.0"` to `main/idf_component.yml`, and `CONFIG_USB_HOST_HUBS_SUPPORTED=y` to the sdkconfig. All six ports have these three lines.
+2. Build the component with `BADGE_HID_NO_NAVIGATION` (one line in its `CMakeLists.txt`) when the game polls the mouse and the pad itself. Without it each mouse report sends press-only navigation events into the 32 places: an arrow key when the mouse moves more than 100 counts, Page Up or Page Down for the wheel, and `GAMEPAD_A` or `GAMEPAD_B` while a button is down. A gamepad sends navigation events for its d-pad and its A, B, X, Y, Start and Select buttons.
+3. Start the host from a short task, 3 s after the game. The ports do this to keep the USB host out of the game's start. The delay was not measured.
+   If the engine lists its input devices one time at start, report the mouse and the pad as present from the start. If not, a device that the late host finds never works. The Shadow Warrior engine asks one time, in `CONTROL_Startup()`. The port reports the mouse as always there and no joystick, so Shadow Warrior has no gamepad (tanmatsu-shadowwarrior: `sw_input.c`, `initinput()`, `getjoyname()`). Descent reports a joystick that is always there (see Gamepad).
+4. In that task call `bsp_power_set_usb_host_boost_enabled(true)`, then `badge_hid_init()` with the input queue.
+5. Call `esp_log_level_set("BADGE_HID_HOST", ESP_LOG_WARN)`. The component logs every report.
+
+Glue to copy: tanmatsu-duke3d: `components/duke3d/port/usb_mouse.c` (mouse).
+tanmatsu-descent: `components/dxx/port/usb_hid.c` (mouse and gamepad). It
+takes the `SDL_HAT_*` bits from an SDL header: replace them for an engine
+without SDL.
+
+### Stop it in this order
+
+1. Call `badge_hid_deinit()`. It refuses while a device is plugged in.
+2. Only when it returns `ESP_OK`, call `bsp_power_set_usb_host_boost_enabled(false)`.
+3. If it refuses, leave the power on. The restart to the launcher resets the host.
+
+Cutting the port power under a running host with a device plugged in crashed
+the driver when Tomb Raider left the game (4c9d616). Code: tanmatsu-lara:
+`main/main.cpp`, `app_main()`. Do not copy `usb_hid_stop()` from the published
+tanmatsu-descent: it cuts the power without the test. The fixed version is in
+the working tree of tanmatsu-descent, `components/dxx/port/usb_hid.c` (not tested, not
+yet published when this was written). Duke Nukem 3D, Shadow Warrior, Red
+Alert and System Shock never turn the port power off at exit. Whether that
+matters after the restart was not checked.
+
+### The unplug crash
+
+In the original copy, taking out the last USB device aborts the app. The USB
+library sets `USB_HOST_LIB_EVENT_FLAGS_ALL_FREE` each time the last device is
+freed, so on every unplug. `usb_lib_task()` took that for shutdown and called
+`ESP_ERROR_CHECK(usb_host_uninstall())` with the HID client still registered.
+The playtester found it with the first unplug of a mouse dongle in Descent.
+The fix: leave the loop on `ALL_FREE` only after `NO_CLIENTS` was seen, and
+log a failed USB call in place of `ESP_ERROR_CHECK`. tanmatsu-descent:
+`components/badge_hid/src/badge_hid_host.c`, `usb_lib_task()` (2d835f8).
+With the fix, a mouse and a gamepad were taken out and put back in play
+without a crash (tanmatsu-shadowwarrior a90043f, commit message).
+
+### The six copies
+
+| Repository | Published copy | Unplug crash | Latched presses | Mouse and pad navigation events | Safe `badge_hid_deinit()` | Not yet published |
+|---|---|---|---|---|---|---|
+| tanmatsu-descent | d123826 | fixed (2d835f8) | yes (adac9fe) | off | no | working tree, not tested: the HID event queue is kept at shutdown |
+| tanmatsu-duke3d | e571d6a | fixed | yes | off | no | none |
+| tanmatsu-shadowwarrior | a90043f | fixed | no | on; the drain task drops them | no | none |
+| tanmatsu-lara | 655cd79 | fixed (655cd79) | no | on; the queue of 512 takes them | yes (4c9d616) | none |
+| tanmatsu-redalert | 1d1ff4c | **not fixed** | no | on; no drain task | no | none |
+| tanmatsu-shockolate | 91fc030 | **not fixed** | no | on; no drain task | no | c20e453: the tanmatsu-descent copy, which also sets `BADGE_HID_NO_NAVIGATION` (navigation off) (not yet published when this was written; today copy `components/badge_hid/` from tanmatsu-descent d123826, the same `badge_hid_host.c`) |
+
+- The tanmatsu-descent and tanmatsu-duke3d copies are the same code; only comments differ (one line in `badge_hid_host.c`, two in `CMakeLists.txt`). The header comment of `badge_hid_host.c` lists every change against the original. The tanmatsu-redalert copy is the original, byte for byte.
+- "Safe `badge_hid_deinit()`" matters only when the port calls it. The other copies delete the HID event queue in `hid_client_task()` while a device callback can still post to it.
+- The two newer copies also release what a mouse, pad or keyboard held when it is unplugged, do not read a mouse report with another report ID (a battery level) as "all buttons up", and keep a second interface from replacing the pad's layout (adac9fe). The tanmatsu-shadowwarrior copy releases pad and mouse buttons, not the keys of a USB keyboard.
+
+**Start from** `components/badge_hid/` in tanmatsu-duke3d or tanmatsu-descent
+(five files). Then make two edits, as tanmatsu-lara did in 4c9d616:
+
+1. In `hid_client_task()`, set `hid_event_queue` to NULL and do not delete the queue.
+2. In `hid_host_device_callback()`, read `hid_event_queue` into a local one time, then test and use the local. This one is from reading the code. It was not seen as a crash.
+
+Six ports hold six copies in four states, because each port copied the
+component at another moment. Before a release, compare your copy with the
+newest sibling copy.
+
+## Read the mouse so that no click is lost
+
+- **Use `badge_hid_take_state()`, not `badge_hid_get_state()`, for buttons.** A click shorter than one poll is not in the levels. The take call returns the state with the pressed and released bits, and clears the bits, in one locked step. Two separate reads let one click arrive two times (adac9fe).
+- **Replay the edges in this order: release, press, then the level as it is now.** That covers a tap, and also a release with a new press, between two polls. tanmatsu-descent: `components/dxx/port/sdl12_events.c`, `button_edges()`.
+- **An engine that reads the buttons once a frame needs the two halves of a tap in different frames.** Duke Nukem 3D sends the first half at once and the second half two frames later. Its engine turns a button off by flipping a bit, so it must never get the same event two times. tanmatsu-duke3d: `sdl12_events.c`, `poll_mouse()`, `mouse_button()` (e571d6a).
+- **Movement is a running total.** Take the first report as the start value. Drop the movement after a long gap: after a level load it is seconds of movement and the player spins round. Shadow Warrior drops it when the last poll was more than 250 ms ago (`sw_input.c`, `poll_mouse()`).
+- **A poll task must sleep for at least one tick.** `pdMS_TO_TICKS(8)` is 0 at a 100 Hz tick. The Red Alert poll task then spun on core 1 and starved the USB host tasks. Use `vTaskDelay(1)` (tanmatsu-redalert: `main/usb_mouse.c`, 12be5f5).
+
+## When the device moves but its buttons do nothing
+
+Look at the game's bindings and its saved settings before the driver. Three
+reports had this cause:
+
+| Report from the playtester | Cause | Fix |
+|---|---|---|
+| Duke Nukem 3D: "mouse look works, but mouse shooting doesn't" | With no `duke3d.cfg` the game gives no mouse button a function, and then writes that to the new file. The DOS game came with a config file that had them. | tanmatsu-duke3d: `components/duke3d/port/duke_engine_tanmatsu.c`, `duke_tanmatsu_mouse_defaults()`, called after the game's `CONFIG_SetupMouse()` by a patch in `components/duke3d/CMakeLists.txt` (fcb608c). |
+| Descent: mouse and pad work in the menus and not in flight | The pilot file was made by a build without USB input and has mouse and joystick off. On SDL 1.2 the engine turns only the keyboard on for a new pilot. | Delete the pilot file that the older build made. New pilots get both on from the patch of `playsave.cpp` in tanmatsu-descent `components/dxx/CMakeLists.txt` (3162f4d). The README tells owners of an old pilot where to turn them on. |
+| Descent: "right stick does nothing" | The engine's SDL 1.2 joystick defaults bind two axes. | The patch of `kconfig.cpp` in the same file (2d835f8). |
+
+A settings file from an older build keeps its old values after a fix of the
+defaults. Delete it before the retest, or tell the playtester which menu to
+open.
+
+## Gamepad
+
+| | Tomb Raider | Descent |
+|---|---|---|
+| Code | tanmatsu-lara: `main/openlara_tanmatsu.cpp`, `poll_gamepad()` | tanmatsu-descent: `components/dxx/port/usb_hid.c`, `usb_hid_poll_pad()`; `port/sdl12_events.c`, `pump_pad()` |
+| Shape | The engine's own default pad layout, from the named buttons (A, B, X, Y, L1, R1, L3, R3, Select, Start) | One SDL 1.2 joystick: 4 axes, 1 hat from the d-pad, 32 buttons |
+| Sticks | float, with a dead zone of 0.2 | `(byte - 128) * 256` |
+| Triggers | the digital L2 and R2 stand in for the analog ones | buttons |
+| Buttons | levels from `badge_hid_get_state()` | latched, from `badge_hid_take_state()` |
+| Unplug | the port centres the sticks and releases every button, "or Lara keeps running" | the component latches a release for every button that was down |
+
+Descent's defaults for a new pilot are twin-stick: the right stick pitches
+(up is nose up) and turns, the left stick slides left and right and is the
+throttle. Axes: 0 left x, 1 left y, 2 right x, 3 right y. Shadow Warrior,
+Duke Nukem 3D, Red Alert and System Shock take no gamepad. Two traps from
+Descent:
+
+- **Check the engine's array sizes against your counts.** DXX-Rebirth keeps the hat directions and two directions per axis as more buttons after the real ones: 32 + 4 + 8 = 44. Its array had 32 places, so the d-pad wrote past it. `DXX_MAX_BUTTONS_PER_JOYSTICK` is now 48 (tanmatsu-descent: `components/dxx/port/dxxsconf.h`, adac9fe).
+- **Report a joystick that is always there.** The engine looks for joysticks one time, at start, before the USB host is up. The shim gives one whose axes stay centred until a pad is plugged in (`sdl12_events.c`, `SDL_JoystickOpen()`).
+
+## Plug it, pull it, plug it again
+
+The badge has one USB-A port, so every unplug removes the last device. That
+is why the `ALL_FREE` crash hit every unplug. Run this list on the badge with
+the playtester before you call USB input done, and before the long code review, not after it. Descent's USB code went
+through four review rounds that reported 8, 5, 2 and 0 findings. The first
+physical unplug after them crashed the app. No round had reported that.
+
+1. Plug the device in after the game started. Use it in a menu and in play.
+2. Click fast. Tap a pad button fast.
+3. Hold a button and pull the device out. Nothing may stay down.
+4. Plug it in again. Check that it works again, not only that nothing crashed. One session reported "works again after replug" before it had tested that, and withdrew it one message later.
+5. Do the same with the other kind of device. With a hub, if you have one, also pull one device while another stays in; without a hub, this case cannot happen. Shadow Warrior's README once named a crash for a gamepad pulled while a mouse stayed connected; that described the case wrongly. The real case, the only device leaving, was tested in play with a gamepad and a mouse, unplugged and plugged in again, with no crash (a90043f).
+6. Leave the game with the device still plugged in, and one time with none.
+7. Fetch the log and read it. After an unplug with the fixed copy, the log had one line "USB HOST: EP command error: ESP_ERR_INVALID_STATE" and the game went on (seen once, not confirmed as harmless).
+
+Say in the README which of these steps a human did.

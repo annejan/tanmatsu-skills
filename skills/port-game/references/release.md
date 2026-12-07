@@ -1,0 +1,294 @@
+# From playable to published
+
+Read this when the playtester says the game plays and a release is next, and
+before the first version tag. It covers the release build, the tag and the CI
+release, REUSE licensing, the README, game data, `metadata.json`, the pull
+request to Nicolai-Electronics/app-repository, and AppFS room. The base
+`tanmatsu` skill has the metadata schema and the badgelink argument order
+(`references/conventions.md`: "Packaging for the launcher" for the schema,
+"Hardware topology and flashing" for the badgelink argument order): they are
+not repeated here. The checklist at the end is the order to work in.
+
+## Release build and debug build
+
+Five ports build the release with `make build RELEASE=1`. The Makefile adds
+the fragment `sdkconfigs/release`, passes a compile definition, and uses a
+build folder of its own, so both builds exist side by side
+(tanmatsu-duke3d: `Makefile`, `RELEASE`, `VARIANT`, `SDKCONFIG_DEFAULTS`).
+The fragment is the same file in all five.
+
+| What | Debug | Release |
+|---|---|---|
+| `CONFIG_LOG_DEFAULT_LEVEL_*` | `INFO` | `NONE` |
+| `CONFIG_LOG_MAXIMUM_EQUALS_DEFAULT` | not in a fragment | `y` (maximum level 0 in the generated file) |
+| `CONFIG_ESP_CONSOLE_*` | `USB_SERIAL_JTAG` | `NONE` |
+| `CONFIG_ESP_SYSTEM_PANIC_*` | `PRINT_REBOOT` | `SILENT_REBOOT` |
+| `CONFIG_FREERTOS_USE_TRACE_FACILITY` | `y` | not set |
+| Compile definition | none | `DUKE_RELEASE`, `SW_RELEASE`, `DXX_RELEASE`, `SHOCK_RELEASE` or `VC_RELEASE` |
+| Build folder, generated config | `build/<device>`, `sdkconfig_<device>` | `build/<device>-release`, `sdkconfig_<device>-release` |
+
+- **The definition removes the port's debugging aids.** In Duke3D: the SD
+  log, the crash report (`--wrap=esp_panic_handler`) and the statistics
+  (tanmatsu-duke3d: `components/duke3d/port/crashlog.h`, the stubs under
+  `DUKE_RELEASE`; `main/main.c`, `sdlog_start()`).
+- **A release build must still go to the launcher after a crash.** A panic
+  restarts the game, not the launcher. A crash at start-up then loops, and
+  badgelink cannot reach the badge. Five ports link the panic wrapper only in
+  debug builds (tanmatsu-duke3d: `components/duke3d/CMakeLists.txt`,
+  `if(NOT DUKE_RELEASE)`). Two cures. Link the wrapper in every build, as
+  OpenLara does (tanmatsu-lara: `main/CMakeLists.txt`, `main/crash.c`;
+  80ae15e). Or, first thing in `app_main()`, read `esp_reset_reason()`. On
+  `ESP_RST_PANIC`, `ESP_RST_INT_WDT`, `ESP_RST_TASK_WDT` or `ESP_RST_WDT`,
+  call `bsp_device_restart_to_launcher()` and do not start the game. System
+  Shock does this (not yet published when this was written). See
+  `diagnostics.md`, "The crash record".
+- **Keep asserts on, silent.** Some code does real work inside `assert()`.
+  Red Alert's first release build stopped on `'nvs_key' may be used
+  uninitialized` in the wifi-manager component (tanmatsu-redalert:
+  `sdkconfigs/release`, the comment at the top; 1d1ff4c).
+- **Keep one instrument that needs no log.** The frame-rate key works in a
+  release build too (tanmatsu-duke3d: `components/duke3d/port/sdl12_video.c`,
+  `draw_fps()`).
+- **Size.** Duke3D, same code: debug 0x14f990 bytes, release 0x128c70 bytes
+  (the size line of the ESP-IDF build).
+- OpenLara has an older form with no fragment. Copy one of the other five.
+
+**Run the release build on the badge before the tag.** Duke3D did not. Every
+install before its tag was the debug build. The release binary was tagged,
+attached to the GitHub release and put in the pull request first, then
+installed 19 minutes later and not started. System Shock did it in the right
+order: `make install RELEASE=1`, a playtest, then the tag.
+
+A release build writes no log, so the test is the playtester's eyes. Ask one
+closed question: "Does the build that is on the badge right now play
+normally?" `lsusb | grep 16d0:0f9a` is safe. It shows the device only while
+the launcher is in BadgeLink mode, which the user turns on. An absent device
+does not prove the game still runs: after a silent reboot the launcher comes
+back in debug mode and the device stays absent. Ask the playtester.
+
+## Tag and CI release
+
+Each port has one workflow, `.github/workflows/build.yml`, that runs on a push
+to `main`, on a `v*` tag and on pull requests (tanmatsu-shadowwarrior).
+
+| Job | What it does |
+|---|---|
+| `reuse` | `fsfe/reuse-action@v5`; with submodules: `submodules: recursive` and `args: --include-submodules lint` |
+| `build` | container `espressif/idf:v6.0.2`, matrix `tanmatsu` and `konsool`; `make build DEVICE=<device> RELEASE=1 IDF_PATH="$IDF_PATH" IDF_SOURCE="$IDF_PATH/export.sh"`; uploads `<game>-<device>.bin` |
+| `release` | only for `refs/tags/v*`, needs both jobs, `contents: write`; creates the release if it is missing and uploads `<game>-*.bin` with `--clobber` |
+
+- The `IDF_SOURCE` override is needed: the Makefile's defaults are not there.
+- The libADLMIDI component builds a bank generator with the host C++
+  compiler. The `espressif/idf:v6.0.2` container has one: System Shock's CI
+  passed without an install step. Descent, Duke3D and Shadow Warrior keep
+  `command -v c++ || apt-get install -y g++` as a guard.
+- CI builds the Konsool binary. If nobody ran it on a Konsool, say so in the
+  pull request, as Shadow Warrior did.
+
+**Tag first, then let CI build, and publish the CI binary.** The tag is
+compiled in. System Shock's local release build and the CI build of the same
+code differed in 76 of 1,299,680 bytes: the version string (`v0.1.0` against
+a commit hash), the build time, the ELF hash and the image checksum.
+`metadata.json` is not compiled in: a fix to it after the tag does not change
+the binary. The commands are in the checklist.
+
+## REUSE
+
+Each licence in use has its text in `LICENSES/<SPDX-id>.txt`
+(`reuse download <id>` fetches a standard one). A licence with no SPDX id is
+`LICENSES/LicenseRef-<name>.txt`. The port's own files carry SPDX headers.
+`REUSE.toml` covers the rest. `metadata/LICENSE` goes to the app repository.
+
+`REUSE.toml` entries go from the whole to the part, because the last entry
+that matches a file counts (tanmatsu-shadowwarrior: `REUSE.toml`, the comment
+at the top). `closest` lets a file's own header win. `override` makes the
+entry win.
+
+| `path` | `precedence` | Licence |
+|---|---|---|
+| `main/**`, `metadata/**`, `components/<engine>/**`, `README.md`, `REUSE.toml`, `.gitmodules`, `.github/**` | `closest` | the port's licence |
+| `LICENSE`, `metadata/LICENSE` | `override` | the expression for the text itself |
+| `components/<engine>/<submodule>/**` | `closest` | upstream's licence and copyright holders |
+| a part of the submodule with another licence | `closest` | that licence, after the entry for the whole |
+| `Makefile`, `CMakeLists.txt`, `dependencies.lock`, `.gitignore`, `partition_tables/**`, `sdkconfigs/**`, `main/idf_component.yml` | `override` | `CC0-1.0`, as the template |
+| `metadata/icon*.png` | `override` | the licence of the art |
+
+- **A mixed-licence engine has two forms.** One entry for each part: Shadow
+  Warrior has `jfsw/**` as `GPL-2.0-or-later`, then `jfsw/jfbuild/**` as
+  `LicenseRef-BUILD`, then single files as `MIT`, `Zlib` and `BSD-3-Clause`,
+  also for parts that the app does not build. Or one entry with `AND`:
+  `GPL-2.0-or-later AND LicenseRef-BUILD AND MIT` (tanmatsu-duke3d). A choice
+  is `OR`: `MIT OR Unlicense` (tanmatsu-lara).
+- **The BUILD licence is not free and has no SPDX id.** It permits
+  distribution free of charge only, and its text must travel with the
+  program. Put BUILDLIC.TXT in `LICENSES/LicenseRef-BUILD.txt`. Make the root
+  `LICENSE` an explanation, then BUILDLIC.TXT, then the GPL (tanmatsu-duke3d:
+  `LICENSE`). Put `LicenseRef-BUILD` in `license_type`. Say "free of charge
+  only" in the README and in the pull request. Red Alert
+  (`LicenseRef-EA-GPL-Section-7`) and Descent (`LicenseRef-Parallax`) also
+  have a custom licence. Where upstream requires its licence file to travel
+  with the program, the root `LICENSE` is that file unchanged. Write "free of
+  charge only" only where the licence says so.
+- **Plain `reuse lint` skips submodules.** Duke3D got `Unused licenses:
+  BSL-1.0, LGPL-2.1-or-later, LicenseRef-BUILD`. With the flag,
+  `reuse --include-submodules lint` passed with 936 / 936 files. CI needs the
+  flag and a checkout with submodules.
+- **Icons need a known licence.** Duke3D's are made from upstream's icon, so
+  they are `GPL-2.0-or-later`. Shadow Warrior's are drawn by a script and are
+  `CC0-1.0` (tanmatsu-shadowwarrior: `tools/mkicon.py`). Use no game artwork.
+
+## README and game data
+
+All six READMEs have these sections, in this order:
+
+| Section | Content |
+|---|---|
+| Opening | the game, the year, the engine, and one status block: what plays, the measured frame rate, what is not tested |
+| Game data | "This repository and the app do not include game data." Then the files, the folder on the SD card, the tested editions, and where a shop edition keeps the files |
+| Controls | a table of keys; name the frame-rate key and the way back to the launcher |
+| Building | `make build`, `make badgelink`, `make install`, `make run`, `DEVICE=konsool`, what the debug build writes, and `RELEASE=1` |
+| How it works | the port layer, for the next porter |
+| Licence | a table of part and licence, the `reuse` command (OpenLara only links REUSE), the trademark line |
+
+Write "tested" only for what the playtester confirmed. Duke3D's README names
+one tested edition and says of the others "they are not tested yet".
+
+**Game data is never shipped.** Not in the repository, not in a GitHub
+release, not in the app repository entry (no `assets`). A free engine does
+not make the data free.
+
+- Put `/gamedata` in `.gitignore` for a local copy (five of the six ports
+  do). No port tracks a data file.
+- The store description says "Bring your own data - <files> in /<folder> on
+  the SD card", for example `DUKE3D.GRP` in `/duke3d`.
+- Without data, the app shows where to put the files and returns to the
+  launcher on a key (tanmatsu-duke3d: `main/main.c`, `fatal_message()`).
+
+## metadata.json
+
+The fields as all six ports use them (`metadata/metadata.json`):
+
+| Field | Value |
+|---|---|
+| `name` | the game's name, no colon |
+| `description` | what it is, then "Bring your own data - ...", then what is tested |
+| `repository_url` | the port's public repository |
+| `categories`, `icon`, `license_file` | `["games"]`; `icon16.png`, `icon32.png`, `icon64.png`; `LICENSE` |
+| `version` | the tag without the `v` |
+| `author` | the original makers, then "Tanmatsu port by <name>" |
+| `license_type` | every licence in the binary, joined with `AND` |
+| `application[0]` | `targets` `["tanmatsu", "konsool"]`, `revision`, `bsp_version` `2`, `type` `appfs`, `executable` `<game>.bin` |
+
+- `bsp_version` is the major version of badge-bsp in `main/idf_component.yml`.
+  All six use 2.0.3. The schema has `repository_url` and `bsp_version` now.
+- One entry serves both targets with the Tanmatsu binary, under the
+  `executable` name.
+- **`version`, `revision` and the Makefile's `APP_REVISION` are three numbers.
+  Change them together.** OpenLara 0.3.1 has revision 6 in both files
+  (31abbc5). Red Alert's Makefile says 1 while its metadata says 3 (1d1ff4c).
+  Shadow Warrior 0.1.1 kept revision 1 in both files (v0.1.1).
+
+Validator rules that failed a port:
+
+| Rule | What happened |
+|---|---|
+| `description` matches `^[A-Za-z0-9_\- .!@#$%^&*()/\\]+$`: no comma, colon, semicolon or apostrophe | Three repositories needed a fix commit: tanmatsu-redalert 52c90eb, tanmatsu-descent d123826, tanmatsu-shadowwarrior 2b9aba5. OpenLara hit it before its first pull request |
+| `description` has at most 256 characters | Red Alert's rewrites measured 251 (bad characters), 261 and 257 before 250 passed |
+| `validate.js` opens `schema.json` by a relative name | Run from another folder it stops with `syscall: 'open', path: 'schema.json'` |
+| `validate.sh` checks every app | A comma in another app on `main` failed the check of every open pull request |
+
+The validator does not check that the binary or the icons exist, or that
+`revision` went up. Check those by hand.
+
+**Run the validator before the tag.** Shadow Warrior tagged first: it had to
+cancel the run, fix the text, delete the remote tag and tag again. Descent's
+`v0.1.0` tag still holds the text with commas. Write " - " for a colon and
+"and" for a list comma. Check both rules, then run the validator. `rc=0` with
+no output is a pass.
+
+```
+python3 -c 'import json,re,sys; d=json.load(open(sys.argv[1]))["description"]; print(len(d), bool(re.fullmatch(r"[A-Za-z0-9_\- .!@#$%^&*()/\\]+", d)))' metadata/metadata.json
+cd <app-repository>/.validator && npm install    # once
+node validate.js <port>/metadata/metadata.json; echo rc=$?
+```
+
+## Pull request to Nicolai-Electronics/app-repository
+
+**Install the exact CI binary first.** Download `<game>-tanmatsu.bin` from
+the release, ask for the badge (`shared-badge.md`), upload that file with
+`badgelink.sh appfs upload` and the revision from the metadata, and start it
+once. Shadow Warrior did this in the minute before it committed the folder.
+
+1. Ask the human before anything is pushed to the fork.
+2. `git fetch upstream`. Make a branch from `upstream/main` in a worktree of
+   its own: `git worktree add -b add-<game>-<version> <dir> upstream/main`.
+   The main checkout is shared with other sessions.
+3. Make the folder `<slug>/`. Copy `metadata.json`, the three icons and
+   `LICENSE` from the port's `metadata/`.
+4. `gh release download v<version> -R <owner>/<repo> -p <game>-tanmatsu.bin
+   -O <slug>/<game>.bin`.
+5. Run `node validate.js ../<slug>/metadata.json` in `.validator/`. If it
+   fails, fix the port repository too, so both hold the same text.
+6. Commit only the app folder: the workflow `prevent_changes.yml` is there to
+   close pull requests that change `.github`, `.gitignore` or `.validator`.
+   Message: "Add <Name> <version>", and one line that says the binary is the
+   release build from GitHub Actions.
+7. Push the branch. `gh pr create -R Nicolai-Electronics/app-repository
+   --base main --head <owner>:<branch> --title "Add <Name> <version>"`.
+8. `gh pr checks <n> -R Nicolai-Electronics/app-repository --watch` until
+   `verify_metadata` and `license/cla` pass. Then `git worktree remove <dir>`.
+
+The body pattern of the six "Add" pull requests: the game and the engine;
+what works, with a measured frame rate if there is one; what is not tested;
+"No game data included" with the files and the folder; "Built against BSP
+2.0.3 (`bsp_version` 2)"; the repository, the release tag and the commit of
+the binary (five of the six; OpenLara's first pull request had no tag); the
+licence, with any limit in plain words; that the validator passes.
+
+For an update, name the branch `update-<game>-<version>` and the commit
+"Update <Name> to <version> (revision N)". While a pull request is open, push
+the next version to the same branch and change the title with `gh pr edit`.
+
+## AppFS room
+
+- **An app can be at most 0x200000 bytes.** The build checks the image
+  against the 2048K app partition of `partition_tables/16M.csv`. Red Alert
+  0.1.1 was 2087008 bytes, 10144 under the limit.
+- **AppFS holds 8128K**, as `badgelink.sh appfs usage` printed on the test
+  badge. Every usage figure seen was a multiple of 64K.
+- **A badge holds five of these ports in release builds:** 7806K of 8128K
+  (1470K, 1187K, 1852K, 1698K, 1599K). All six do not fit together.
+- **A full AppFS fails with `Out of FLASH space`, and the failed install can
+  erase the old copy of the same app.** Red Alert lost its copy this way.
+- Run `appfs usage` before the first install. Duke3D uploaded 44 MB of data
+  for ten minutes and then found no room for the app.
+- Never delete another app without the human's answer. List the sizes and ask.
+
+## Checklist: from playable to published
+
+1. The playtester says the debug build plays.
+2. README: status, game data, controls, building, licence table.
+   `metadata/`: `metadata.json`, three icons with a known licence, `LICENSE`.
+3. Description: 256 characters at most, allowed characters only, "Bring your
+   own data". Run the validator now.
+4. `version`, `revision` and `APP_REVISION` agree. Both targets. `bsp_version`.
+5. `reuse --include-submodules lint` passes. `license_type` names every
+   licence in the binary.
+6. No game data, private paths or secrets in the tracked files.
+7. `make build RELEASE=1` links for `tanmatsu` and for `konsool`, under
+   0x200000 bytes.
+8. The release build goes to the launcher after a panic: the wrapper in
+   every build, or the reset-reason check.
+9. Install the local release build. The playtester says it plays.
+10. Push `main`. Wait for a green run of `reuse` and both `build` jobs.
+11. `git tag -a v<version> -m "..."` and push the tag. `gh run list --limit 3`,
+    then `gh run watch <id> --exit-status` on the tag's run.
+12. `gh release view v<version> --json assets` shows two files. Replace the
+    generated notes with `gh release edit v<version> --notes-file <file>`:
+    what works, what is not tested, which data.
+13. Ask for the badge. Check `appfs usage`. Install the CI binary and start
+    it once. Ask the playtester. Say when the badge is free.
+14. With the human's go-ahead: the pull request steps above. Then put the
+    link in the README.
+15. Next version: change all three numbers, tag, wait for CI, then push to
+    the open pull request or open an "Update" one.

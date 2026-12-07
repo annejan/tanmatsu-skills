@@ -1,0 +1,256 @@
+# Choosing a game and an engine
+
+This file is the go or no-go check for a candidate game, and the choice of
+the upstream code to port. Read it before the first clone, and again each
+time the human names another game. It covers what fits the badge, what does
+not, the licence checks before the first commit, and the native build that
+comes before any cross build. Hardware facts, flashing and packaging are in
+the `tanmatsu` skill. The evidence is six ports. `+N` means minutes after the
+first prompt of that session. "The session's reason" marks a reason that a
+port session gave and that was not checked again for this file.
+
+## The check, in order
+
+Stop at the first "no" and tell the human. Red Alert's "no" to the engine
+that was asked for, with a route that does fit, came at +1.
+
+1. **List every code base for the game.** Look for the original source
+   release, a maintained source port of it, and a reimplementation. Note the
+   language and the build system of each. Also search for a port to another
+   small machine: its notes name the traps. A Duke3D reader found a
+   microcontroller port that had changed the mixer from `double` to `float`;
+   the badge port did the same before its first run.
+2. **Find the software renderer before you pick anything.** Read the list of
+   renderer backends, the list of platform folders, and the renderer switch
+   in the build file. Do this before you take a cut-down variant: OpenLara's
+   lead chose the GBA engine at +1 and wrote "There may be a software GAPI
+   backend in the tree, but I'm not sure it exists and I haven't checked".
+   One `ls` of `src/gapi` shows `sw.h`.
+3. **Check that the software path still builds.** A path that upstream no
+   longer tests can be broken. See "Build natively first".
+4. **Count the platform calls.** Run this on the engine folders. With a
+   native binary, `nm -D --undefined-only` gives the exact list. Descent's
+   list was about 60 SDL 1.2 functions (the session's count).
+
+   ```
+   grep -rhoE '\bSDL_[A-Za-z0-9_]+|\bMix_[A-Za-z0-9_]+' \
+       --include='*.c' --include='*.h' . | sort | uniq -c | sort -rn
+   ```
+5. **Read the minimum hardware on the box of the original game.** Compare it
+   with "Limits".
+6. **Find the big memory users.** List every large static array, every cache
+   that is sized from the data, and every loader that reads a whole file.
+7. **Read the licences.** See "Licence checks".
+8. **Find the game data.** Search the disk for the archive name first. Then
+   ask the human which edition they own. Check which edition the engine
+   reads.
+9. **Tell the human the choice in three lines and wait for "yes".** Only then
+   start readers or writers. See "Engine decision", and `delegation.md` for
+   the fan-out.
+
+## Limits
+
+| Resource | Number | What was measured, and where |
+|---|---|---|
+| CPU | 2 RISC-V cores at 360 MHz, single-precision FPU | `CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ=360` in the generated sdkconfig of a build. `double` maths runs in software: Duke3D's mixer "does not keep up" in `double` (tanmatsu-duke3d: components/duke3d/CMakeLists.txt, comment at `duke_audio_prefix.h`). |
+| GPU | None | The PPA scales and rotates a finished picture. It draws no triangles. |
+| PSRAM | 32 MB; 28443112 bytes free at the first heartbeat, before the game opens sound and video | Heartbeat line in the log of a Duke3D debug build (tanmatsu-duke3d: components/duke3d/port/duke_tanmatsu.c, `heartbeat_task()`). In the menu and in play 13.6 to 14.3 MB stayed free (about 13.0 MB after video mode changes), with a 12 MB engine cache. |
+| Internal RAM | 330679 bytes free at the first heartbeat; about 64 KB free in play | Same log. 64 KB is the reserve that `CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL=65536` keeps. In Duke3D internal RAM was the tight resource. Red Alert and System Shock hit the PSRAM limit instead (see "Hard signs"). Check both. |
+| App image | 2 MB at most | The build checks against a 2048K app partition ("Smallest app partition is 0x200000 bytes"; `partition_tables/16M.csv` in each port). Duke3D's first build was 0x1375c0 bytes. badgelink listed Descent at 2010K. A Red Alert debug build with network play reached 2079568 bytes. |
+| App flash on the badge | 8128K for all apps together | As badgelink reports it. Four of the six ports took 6428K. See `shared-badge.md`. |
+| Data transfer | About 60 to 73 KB/s over the badge link | Four uploads of level files, timed by the port sessions (`storage-memory.md`). A card reader is the fast way. |
+
+Frame rate follows the pixel count. Duke3D keeps a frame of up to 320x240
+in internal RAM and a larger one in PSRAM. The tanmatsu-lara README says of
+the software renderer that each pixel "reads and writes depth and colour in PSRAM". Plan
+for the game's own resolution, not for 800x480.
+
+No port measured the raw PSRAM bandwidth. Estimate a floor instead: bytes
+that the renderer reads and writes for each pixel, times the pixels in a
+frame, divided by the bandwidth that you measure with a `memcpy` loop on the
+badge. Both cores share PSRAM. Descent moved its 8-bit to RGB565 loop to the
+second core and the game slowed down by as much as the loop took off: "both
+cores share PSRAM bandwidth" (the session's finding; the change was
+reverted).
+
+| Port | Picture | Frames per second | Source |
+|---|---|---|---|
+| Duke Nukem 3D | 320x200, 8-bit | about 45 | README |
+| Duke Nukem 3D | 640x480, 8-bit | about 12 in a level | README |
+| Shadow Warrior | 320x200, 8-bit | 35 to 43 in the first level | README |
+| Shadow Warrior | 800x480, 8-bit | 14 | README |
+| Tomb Raider | 400x240, RGB565 with depth buffer | about 27 to 30 | README |
+| Tomb Raider | 800x480, RGB565 with depth buffer | about 10 | README |
+| Descent | 800x480, 8-bit | about 15 in the levels | README |
+| System Shock | 640x480, 8-bit | "solid 20" | The playtester's reading of the overlay, release build. Not in the README. |
+| Red Alert | 640x400, 8-bit | never measured | The playtester called it playable. |
+
+## Good signs
+
+| Sign | Why it matters | Example |
+|---|---|---|
+| Source released, or a maintained source port of it | Current GCC builds it. The platform sits behind a few files. | All six. Red Alert's video, keyboard and sound backends are separate upstream files; the port adds its own next to them (tanmatsu-redalert: components/vanillaconquer/CMakeLists.txt). |
+| A software renderer in upstream, or a backend for a weak console | No renderer to write. | OpenLara: `_GAPI_SW` is set for `__SDL3__` (a desktop build), `__BITTBOY__`, `__MIYOO__` and `__NDLESS__` (tanmatsu-lara: components/openlara/src/core.h). The SDL3 build gives a native test of the software path. The Bittboy build runs 320x240 in 16-bit colour (upstream OpenLara: src/platform/bittboy/main.cpp). |
+| Original minimum of a 486 or Pentium and 8 MB | The badge has more of everything except fast RAM. | Red Alert: 486/66, 8 MB, 640x400 in 8-bit colour (the session's reason). Duke3D: "The DOS game ran in 8 MB" (tanmatsu-duke3d: components/duke3d/CMakeLists.txt, `tiles.c` patch). |
+| 8-bit paletted output | One byte for each pixel. A 320x240 frame is 76800 bytes and fits in internal RAM, which is "several times faster than PSRAM" for a column renderer (tanmatsu-duke3d: components/duke3d/port/sdl12_video.c, `INTERNAL_SCREEN_SIZE`). The palette step can go to hardware. | Descent: the PPA blend engine converts 8-bit to RGB565 through a 256-entry table, "8 ms a frame instead of 17 ms on the CPU" at 800x480 (tanmatsu-descent: components/esp_driver_ppa/, `ppa_blend_set_l8_clut()`, 3ec8053). How to call it belongs to the video part of the port layer. |
+| Upstream has null or stub drivers | That list of files is the platform contract: each file is one thing that the port must supply. | Vanilla Conquer has `video_null.cpp` and `soundio_null.cpp` (tanmatsu-redalert: components/vanillaconquer/vc/common/). The first Red Alert build ran with the null audio driver. Quake's source release has `*_null.c` files for video, sound, input and system (not one of the six). |
+| The engine loads the original data files | No converter step for the human. | OpenLara's full engine reads the original level files. The console builds of its cut-down engine need a packer tool first. |
+| Data that the human can get legally | The app never ships data. | the CD images that Electronic Arts released as freeware in 2008 (Red Alert), shareware (Descent 1.4, Duke3D 1.3D), or the human's own Steam or GOG copy (all six READMEs). |
+| A sibling port already has the shim | Copy, do not write. | Duke3D took Chocolate Duke3D because it is the SDL 1.2 variant, and Descent had an SDL 1.2 shim (reader report of the Duke3D session). The first boot, at +49, was the playable one. |
+
+## Hard signs
+
+| Sign | What it costs | Example |
+|---|---|---|
+| OpenGL is the only renderer | A renderer must be written. Not done in any of the six. | OpenLara's GL backends were deleted from the vendored tree. Shockolate's `OpenGL.cc` is left out of the build; upstream has stubs for that (tanmatsu-shockolate: components/shockolate/CMakeLists.txt). |
+| The software renderer is old or unused upstream | Expect to repair it. | OpenLara's `sw.h` had its depth buffer commented out, no near-plane clipping and affine textures. The software path also could not load TR2 or TR3 levels. Fixes: tanmatsu-lara 08983b7, b37dfb2, 89eee38. DXX-Rebirth's SDL 1.2 video file did not link (see "Build natively first"). |
+| A managed runtime (.NET, Java) or a large framework | No runtime exists for the target. A rewrite is a new engine, not a port. | OpenRA was asked for and turned down: C# on .NET, an OpenGL GPU, hundreds of MB of RAM (the session's reasons). The original C++ engine was ported in its place. |
+| A JIT or a dynamic recompiler | Not tried in any of the six ports. Treat it as "does not fit" until someone shows it works in an AppFS app. | None. |
+| A loader that reads a whole file and then copies it | Two copies of a big file do not fit. | Shockolate's intro movie is 14.4 MB; upstream loads it and copies it, 29 MB at once. The port reads it straight into the player's buffer (tanmatsu-shockolate: components/shockolate/port/movie_tanmatsu.c, `__wrap_AfilePrepareRes()`, 89cff77). |
+| A cache or buffer sized from the data | It takes the PSRAM that the game needs. | Red Alert kept every sprite frame uncompressed: 12 MB plus 2 MB for each theater. A new game ran out of memory (tanmatsu-redalert: components/vanillaconquer/port/vc_tanmatsu.cpp, `__wrap__Z27Check_Use_Compressed_Shapesv()`, 41e2718). Duke3D's cache would be 20 MB for the Atomic Edition; the port caps it at 12 MB (`DUKE_CACHE_SIZE`). |
+| Large static tables with start values | `.bss` can go to PSRAM with a linker fragment. Data with start values cannot, and lands in internal RAM. | Shadow Warrior has 176,875 bytes (about 173 KiB) of such tables and needed a compiler launcher to move them (tanmatsu-shadowwarrior: components/shadowwarrior/tools/data_image_cc.py, 11e5f4c). Red Alert's native build showed data 32984 and bss 766504 bytes: no problem there. |
+| Hot loops in `double` | Software floating point. | Duke3D's mixer and reverb: a prefix header makes `double` a `float` for the audio files only. |
+| A build system with a configure step | The configure result must be written by hand for the cross build. | DXX-Rebirth (SCons). Solved by a native build first. |
+| The data that the engine reads is not the edition in the shops | The human has to find the right one. | Shockolate needs the DOS CD data; the floppy version does not work (README). Shadow Warrior: the `SW.GRP` in the root of the Redux release is changed and is not the original (README). |
+
+## Engine decision
+
+1. **Take the maintained source port, not the original release.** Descent:
+   DXX-Rebirth builds with a current GCC and hides the platform behind SDL
+   and PhysicsFS; the 1997 release is DOS code with assembly (the session's
+   reason).
+   A software renderer beats maintenance. If no maintained port keeps the
+   software renderer, take the software path of the original release. The
+   badge has no GPU (see "Limits"). Descent's Rebirth on SDL2 was turned
+   down for this reason.
+2. **Take the full engine when it has a software renderer.** OpenLara's full
+   engine at 400x240 gives the PC game. The cut-down engine draws 240x160 to
+   320x240, and its console builds read packed levels (upstream OpenLara:
+   src/fixed/common.h, `FRAME_WIDTH` and `USE_FMT`).
+3. **Take the variant whose platform layer is thinnest, or matches a shim
+   that a sibling port has.** JFShadowWarrior reaches SDL video and input
+   through one file, `sdlayer2.c`; the port replaces that file and has no
+   SDL shim at all.
+4. **Replace the platform library, do not port it.** No port built SDL or
+   OpenAL for the badge. Each wrote only the functions that its engine
+   calls. For SDL 1.2 the headers come from sdl12-compat (Zlib) and only the
+   functions are new. An SDL3 port for the P4 exists: openjazzfortanmatsu
+   uses it (`components/sdl`, `georgik__sdl_bsp`). The six engines needed
+   SDL 1.2, SDL2 or no SDL, so none used it. For an engine on SDL3, try
+   that port first.
+5. **Settle the choice with the human before any fan-out.** OpenLara started
+   5 readers at +3, 3 of them on the GBA engine. At +4 a side agent's note
+   warned that the port would look like the GBA version. The human asked
+   whether the badge could do better than the GBA version, and the lead found
+   `sw.h`. At +6 the human chose the full engine. The
+   3 GBA reports were obsolete. A producer cannot see the screen; the
+   human decides how the game must look.
+6. **Say what the choice leaves out.** Tell the human which features go:
+   network play, movies, music format, add-ons. Descent's README says
+   "Network play is not supported"; Red Alert's says network play is
+   "untested".
+
+## Licence checks
+
+Do these before the first commit. A licence change after publication cost
+OpenLara a commit and a release (tanmatsu-lara: b1bec55, then tag v0.1.1).
+
+| Check | Rule | Example |
+|---|---|---|
+| Engine licence | The port's own code takes the engine's licence. State this as the default and let the human object. | OpenLara: published as MIT, moved to BSD-2-Clause like the engine. Red Alert: corrected to GPL-3.0-or-later "(not -only), like Vanilla Conquer" in the second commit (41e2718). |
+| Extra terms on the engine | Copy them into `LICENSES/` as a `LicenseRef-` file and name them in the SPDX expression. | Red Alert: `LicenseRef-EA-GPL-Section-7`. Descent: `GPL-3.0-only AND LicenseRef-Parallax`. |
+| Non-free engine terms | Ask the human whether the release is non-commercial. Ship the licence text even when upstream does not. | The BUILD licence allows distribution free of charge only, and wants its text and a notice in the archive. Chocolate Duke3D ships no copy of it; the port adds `LICENSES/LicenseRef-BUILD.txt` (tanmatsu-duke3d, 9bae467). The Parallax licence allows non-commercial use only. |
+| GPL with non-free terms | Do not decide this. Tell the human before the release. | Whether GPL code and BUILD-licensed code may be distributed together in one binary is a question for the human. It applies to every Build engine port. |
+| Bundled libraries | Read the header of every bundled library. Drop or replace one that does not match the licence the human wants. | OpenLara bundles an LGPL-2.1 minimp3. The port left it out, so MP3 music was off until dr_mp3 (Unlicense or MIT-0) went in (tanmatsu-lara: components/openlara/CMakeLists.txt, 926b97a). |
+| Libraries the port adds | They can raise the licence of the whole app. | libADLMIDI is GPL-3.0-or-later. Duke3D and Shadow Warrior game code is GPL-2.0-or-later, so the app as a whole is GPL-3.0-or-later (both READMEs). |
+| Files copied from a sibling port or from ESP-IDF | They keep their licence. Record it. | Duke3D lists `port/display.c` as MIT and `port/sdlog.c` as BSD-2-Clause inside a GPL app (README table, and the SPDX header of each file). Descent's patched copy of ESP-IDF's PPA driver is Apache-2.0 (tanmatsu-descent: LICENSES/Apache-2.0.txt). Apache-2.0 code such as this `esp_driver_ppa` copy cannot be combined with a GPL-2.0-only engine. Check the engine headers for "or later" first. At 320x200 a CPU palette loop avoids the copy: Duke3D reaches about 45 frames a second with one (tanmatsu-duke3d: components/duke3d/port/sdl12_video.c, `convert()`). |
+| Game data and names | No data in the repository or the app. Add a trademark line to the README. | All six READMEs. |
+
+REUSE layout, SPDX headers and the app metadata belong to the release step
+and are not repeated here.
+
+## Build natively first
+
+Build the engine on the PC with the options the badge will use, before any
+ESP-IDF work. Descent's native build worked at +6. Red Alert's took about 1
+minute (CMake, with OpenAL and the second game switched off).
+
+1. Switch off OpenGL, the mixer library, the editor and every optional
+   library. Descent's final line:
+
+   ```
+   scons d1x=1 d2x=0 opengl=0 sdl2=0 sdlmixer=0 sdlimage=0 use_udp=1 \
+       use_tracker=0 editor=0 adlmidi=none screenshot=none
+   ```
+2. Keep what the build gives:
+   - the exact source list (Descent: 208 object files) and the flags;
+   - the generated config header, to adapt by hand (tanmatsu-descent:
+     components/dxx/port/dxxsconf.h);
+   - the list of undefined platform symbols, from `nm -D --undefined-only`;
+   - `size` of the binary (Red Alert: text 1863746, data 32984, bss 766504
+     bytes on x86-64; a rough guide for the 2 MB limit and for RAM).
+3. Run a headless smoke test with free data. Descent used the shareware
+   files that upstream's install text links to.
+
+   ```
+   SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./d1x-rebirth -hogdir <data>
+   ```
+
+   An engine without SDL that has null or stub drivers: link those drivers
+   for the host smoke test. Code that is not 64-bit clean: build with `-m32`
+   (needs `gcc-multilib`), or use only the `-fsyntax-only` check below.
+
+What Descent's native build and smoke test showed by +8, before any cross
+build:
+
+| Finding | Result |
+|---|---|
+| `sdl2=1 opengl=0` fails at configure | The software renderer exists on SDL 1.2 only. The port has an SDL 1.2 shim. |
+| `use_udp=0` does not compile | UDP stays on; lwIP has the sockets. |
+| The link fails: `gr_palette_load` is declared `const` and defined without | A patched copy of `gr.cpp` (tanmatsu-descent: components/dxx/CMakeLists.txt, `dxx_patched_copy()`). |
+| `sdlimage=0` also switches off the PCX title pictures | A small PCX reader in the shim (tanmatsu-descent: components/dxx/port/sdl12_image.c, `IMG_LoadPCX_RW()`). |
+| The engine throws and catches C++ exceptions | `CONFIG_COMPILER_CXX_EXCEPTIONS=y` (tanmatsu-descent: sdkconfigs/tanmatsu). |
+
+The cheap form is to compile every upstream file with the target compiler
+and `-fsyntax-only`. One Shadow Warrior reader did this for 72 game files and
+8 library files before any port code existed. Old 32-bit code can fail as a
+64-bit host binary: one reader report says Chocolate Duke3D keeps pointers in
+32-bit integers, which blocks a 64-bit host test and does no harm on the
+32-bit badge.
+
+## Six worked examples
+
+| Port | Upstream engine | Why this engine | Rejected, and the reason given |
+|---|---|---|---|
+| Tomb Raider | OpenLara, full engine with `gapi/sw.h` | Software rasterizer in the tree, used upstream for weak handhelds and an SDL3 desktop build. Reads the original levels. | `src/fixed`, the GBA engine: first pick, dropped at +6. The GL backends: no GPU. |
+| Red Alert | Vanilla Conquer, target `vanillara` | The original 1996 source, made portable. Backends are separate files. | OpenRA: .NET, OpenGL, hundreds of MB of RAM. |
+| System Shock | Shockolate | The portable continuation of the released source. Cloned in the first minute. | No other engine was discussed. The Enhanced Edition data was not used: it belongs to another engine (the session's finding). |
+| Descent | DXX-Rebirth, Descent 1 only | Current GCC, software renderer, platform behind SDL and PhysicsFS. | The 1997 source: DOS code with assembly. Rebirth on SDL2: no software renderer. |
+| Duke Nukem 3D | Chocolate Duke3D | Plain C, software renderer only, SDL 1.2 like the Descent shim. | An SDL2 fork: does not match the shim. JFDuke3D: kept as fallback. An older ESP32 port: old ESP-IDF, used as prior art only. (All from one reader report; none was built.) |
+| Shadow Warrior | JFShadowWarrior with jfbuild, jfaudiolib, jfmact | None recorded: cloned at +1. It builds with `USE_POLYMOST`, `USE_OPENGL` and `USE_ASM` off, and has one platform file. | None recorded. |
+
+| Port | Renderer and picture | Standard | Dependency, and what replaced it | Licence of the app |
+|---|---|---|---|---|
+| Tomb Raider | Software, RGB565, 8-bit texture tiles. 400x240 scaled 2x; 800x480 on a key. | C++, the ESP-IDF default standard, no exceptions, no RTTI. The engine is one translation unit. | SDL is only in upstream's platform files: not vendored; one new platform file. minimp3: dr_mp3. | BSD-2-Clause |
+| Red Alert | Software, 8-bit, fixed 640x400, scaled by 1.1875. | `gnu++17` | SDL2: built with `SDL_BUILD` and `SDL2_BUILD`, own video and keyboard backends, a small `shim/SDL.h`. OpenAL: own `port/minial.cpp` behind `shim/al.h`; upstream's OpenAL sound files build unchanged. | GPL-3.0-or-later with the EA section 7 terms |
+| System Shock | Software, 8-bit, 320x200 or 640x480; the badge runs 640x480. OpenGL file left out. | C and C++ at the ESP-IDF default, `-fpermissive` for C. Upstream asks for C99 and C++11. | SDL2 and SDL2_mixer: `shim/SDL.h`, `shim/SDL_mixer.h`, `port/sdl_*.c`. Bundled libADLMIDI: a shared `components/adlmidi`. | GPL-3.0-or-later |
+| Descent | Software, 8-bit, 320x200 to 800x480 (default 800x480). | `gnu++23`, C++ exceptions on. | SDL 1.2: sdl12-compat headers, `port/sdl12_*.c`. SDL_image: a PCX reader. SDL_mixer: off, music through libADLMIDI. PhysicsFS: built unchanged as a component. | GPL-3.0 with the Parallax licence (engine); port code GPL-3.0-or-later |
+| Duke Nukem 3D | Software, 8-bit, 320x200 (default) to 640x480. | `gnu17`: the code has its own `true` and `false` and old-style declarations that C23 rejects. | SDL 1.2: sdl12-compat headers, `port/sdl12_*.c`. SDL_mixer: own sound driver and libADLMIDI. Network: upstream's single-player stand-ins. | GPL-3.0-or-later and the BUILD licence |
+| Shadow Warrior | Software, 8-bit, 320x200 (default) to 800x480. | `gnu17`, for the same reason. | SDL2: `sdlayer2.c` replaced by `port/sw_layer.c` and `port/sw_input.c`, no shim. Audio driver, MIDI and CD music: `port/sw_audio.c`, `sw_music.c`, `sw_cd.c`. kplib: patched out (250 KB of static buffers). | GPL-3.0-or-later and the BUILD licence |
+
+## Signs that a candidate will not fit
+
+- No source and no reimplementation in C or C++.
+- The only implementation needs .NET, Java or another runtime. The Sims was
+  asked for and turned down at once: the reimplementations found are C# on a
+  GPU framework, and the original asked for 32 MB of RAM, which is all the
+  PSRAM there is (the session's web search; not checked again).
+- OpenGL is the only renderer, and no weak-console backend exists.
+- The original minimum is 32 MB of RAM or more, or a 3D card.
+- The engine with the options the badge needs is far over 2 MB of code.
+- The game is only playable at the full 800x480 and at more than about 15
+  frames a second. No port measured more there: Descent 15, Shadow Warrior
+  14, OpenLara 10.
+- A hot loop that cannot leave `double`.
+- The data that the engine reads cannot be bought or downloaded legally today.
+- The licence forbids what the human wants to do with the port.

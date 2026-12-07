@@ -1,7 +1,7 @@
 {
     "name": "tanmatsu",
-    "description": "Skills for building apps on the Tanmatsu and Konsool badges (ESP32-P4, badge.team BSP)",
-    "version": "0.1.0",
+    "description": "Skills for building apps on the Tanmatsu and Konsool badges (ESP32-P4, badge.team BSP), and for porting 1990s PC games to them",
+    "version": "0.2.0",
     "author": {
         "name": "Anne Jan Brouwer"
     },

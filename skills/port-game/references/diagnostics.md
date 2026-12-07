@@ -1,0 +1,313 @@
+# Diagnostics: logs, crashes and measurement
+
+This file covers how the producer learns what happened on the badge: the SD
+log, the crash record, the stall detector, the profiler, the frame-time line
+and tests on the host. Read it before the first build, because most of it
+belongs in that build. Read it again when the playtester reports something
+with no clear cause. The producer has no serial console (the only tty is the
+radio chip: see the base skill `tanmatsu`) and cannot see the panel. A file on
+the SD card and the playtester's words are all it gets.
+
+Citations give repository, path and symbol, and a commit for a fix.
+"Published" means on the default branch of the public repository on
+2026-12-07. "Minute N" counts from the first prompt of that port. Not in this
+file: SD read speed and memory (`storage-memory.md`), the test brief for the
+playtester (`playtest.md`), the release build (`release.md`).
+
+## Put these in the first build
+
+| Piece | Reason | Start from | State |
+|---|---|---|---|
+| "Game data not found" screen | Proves boot, BSP start, SD mount, blit and text rotation with no game code and no data on the card. It was the first thing on the panel for Red Alert (minute 27) and OpenLara (minute 30). It draws with pax-gfx, so it does not prove the engine's own present path. | tanmatsu-shadowwarrior: `main/main.c`, `show_screen()`, `fatal_message()`, `mount_sd_card()` | Published. The copies in tanmatsu-redalert and tanmatsu-shockolate close on a key release: do not take those. |
+| SD log | The only record of a run. | tanmatsu-duke3d: `components/duke3d/port/sdlog.c` (fcb608c) | Published. Change its fsync rule: see "The SD log". |
+| Heartbeat and failed-allocation line | Shows that the game task lives, and memory running out before the crash. | tanmatsu-duke3d: `components/duke3d/port/duke_tanmatsu.c`, `heartbeat_task()`, `alloc_failed()` | Published. |
+| Crash record that ends in the launcher | A crash at start-up loops without it, and badgelink cannot reach a badge that loops. | tanmatsu-descent: `components/dxx/port/crashlog.c` and `main/main.c`, `app_main()` (3162f4d). Smallest: tanmatsu-lara: `main/crash.c` (added in 80ae15e; take it at 4c9d616). | Published. Descent compiles it out of release builds. OpenLara has it in every build. |
+| Exit that ends in the launcher | The log can only be fetched from the launcher. | tanmatsu-duke3d: `components/duke3d/port/duke_tanmatsu.c`, `__wrap_exit()`, `duke_tanmatsu_quit()` | Published. |
+| Build stamp in the log | Ties a log to a binary. | No port has a good one: see "Build stamp". | Missing. |
+| Frame-time line every 5 s | Says which part of a frame to work on. | tanmatsu-descent: `components/dxx/port/sdl12_video.c`, `SDL_Flip()` | Published. |
+
+## The SD log
+
+- **A log call only copies the line into a ring buffer. A task of its own
+  writes to the card.** A task can log from inside FatFS: the SD driver
+  reports a retry, or an allocation fails. That task holds the volume lock,
+  and a write to the same card from it waits until FatFS gives up
+  (`CONFIG_FATFS_TIMEOUT_MS=10000`: 10 seconds). Red Alert hung at a loading
+  screen for this reason. Fix: tanmatsu-redalert:
+  `components/vanillaconquer/port/sdlog.c`, `sdlog_vprintf()` and
+  `writer_task()` (1d1ff4c). The ring is 32 KB of PSRAM. The file gets a count
+  of the lines that did not fit.
+- **fsync on a timer.** FatFS writes the file size to the directory only on
+  fsync or close. After a crash, a log that was not synced is 0 bytes long.
+  The duke3d copy syncs only after a warning, an
+  error or `sdlog_sync()`. Its debug heartbeat calls `sdlog_sync()` every 2 s,
+  which hides the gap. A build without that heartbeat loses INFO lines.
+  Better rule: set a flag `unsynced` after each write, and fsync when
+  `unsynced && (sync || stopping || 2 s passed since the last fsync)`. That
+  form is in tanmatsu-redalert: `sdlog.c`, `writer_task()` (not yet published
+  when this was written). To use it today, take the published duke3d copy
+  and change the end of its writer loop to this:
+
+  ```c
+  if (wrote) {
+      fflush(log_file);
+      unsynced = true;   /* declared before the loop: bool unsynced = false; */
+  }
+  TickType_t now = xTaskGetTickCount();
+  if (unsynced && (sync || stopping || now - last_sync >= pdMS_TO_TICKS(2000))) {
+      fsync(fileno(log_file));
+      last_sync = now;
+      unsynced  = false;
+  }
+  ```
+
+  The writer must wake at least once a second (`ulTaskNotifyTake()` with a
+  1000 ms timeout), or the timer branch never runs. tanmatsu-lara:
+  `main/sdlog.c`, `writer_task()` (80ae15e) is published but does not use the
+  better rule. It fsyncs on the timer only when it writes, so INFO lines from
+  the last 2 s before a quiet period stay unsynced. It also has no lock and no
+  `sdlog_flush()`.
+- **Flush by hand during start-up.** A crash can come before the writer task
+  runs. Descent's first upload crashed before the writer task ran, and
+  `log.txt`, `log.old.txt` and `stderr.txt` were all 0 bytes. Call `sdlog_flush()` after the crash report and before the engine
+  starts: tanmatsu-descent: `main/main.c`, `app_main()`. Do not call it from
+  code that may hold the card's lock.
+- **Keep the console the hook saw at the start.** If the app later points
+  `stdout` at a file on the card, `vprintf()` in the hook writes to the card
+  after all (tanmatsu-duke3d: `sdlog.c`, `sdlog_vprintf()`, `console`).
+- **Sync the engine's own files too.** A `stdout.txt` that nobody closes is
+  0 bytes after an exit or a crash. Let the heartbeat fsync it
+  (tanmatsu-duke3d: `duke_tanmatsu.c`, `game_messages_sync()`). With picolibc,
+  `freopen()` on `stderr` does not take: assign `stderr = fopen(...)`
+  (tanmatsu-descent: `main/main.c`, `app_main()`).
+- **Log a heartbeat every 2 s.** One line: internal RAM free and largest
+  block, PSRAM free and largest block, game stack left. Log each failed
+  allocation through `heap_caps_register_failed_alloc_callback()`.
+- **Silence a component that floods the log.**
+  `esp_log_level_set("BADGE_HID_HOST", ESP_LOG_WARN)`: that component logs
+  every gamepad report, about 45 lines a second (tanmatsu-lara:
+  `main/main.cpp`, `app_main()`).
+
+## The crash record
+
+Three facts, in this order:
+
+1. The launcher leaves the app to start in RTC retain memory, and a restart
+   keeps it. So a panic restarts the game, not the launcher, and a crash at
+   start-up loops. Descent's first upload did this: a black screen, a light
+   blue screen, about once a second. Way out: hold the power button until the
+   badge is off, then switch it on. A cold start gives the launcher.
+2. `RTC_NOINIT_ATTR` memory survives that restart. A wrapped panic handler
+   (`-Wl,--wrap=esp_panic_handler`) can keep the reason, the task name, MEPC,
+   RA, MCAUSE, MTVAL and words from the stack there.
+3. The record does not survive the launcher, which uses the free RTC memory
+   as heap (`CONFIG_ESP_SYSTEM_ALLOW_RTC_FAST_MEM_AS_HEAP`, the ESP-IDF
+   default). So a panic handler that clears the app slot, to restart into the
+   launcher, loses its own record. OpenLara found this with a test build in
+   which one key crashed on purpose: the report never showed.
+
+So report in a second run of the app, then go to the launcher:
+
+1. In the panic handler: store the record, keep the app slot, call the real
+   handler.
+2. First thing in `app_main()`: call `crashlog_pending()`. True means the
+   previous run crashed. The call marks the record as "reporting".
+3. Mount the card and start the log. Call `crashlog_report()`,
+   `sdlog_flush()`, `sdlog_stop()` and `bsp_device_restart_to_launcher()`. Do
+   not start the game.
+4. A panic while a record is pending or reporting clears the app slot. So two
+   crashes in a row end in the launcher, not in a loop.
+
+After a crash, `log.txt` holds the report and `log.old.txt` holds the run that
+crashed. Descent, on the badge: a crash on a USB unplug, and the failing line
+was known two minutes after the playtester's report (fix: 2d835f8).
+
+| Repository | Debug build | Release build |
+|---|---|---|
+| tanmatsu-lara | Report in a second run (80ae15e). Tested on the badge. | The same code. |
+| tanmatsu-descent | Report in a second run, with stack words and the stall detector code (3162f4d). | No wrapper. |
+| tanmatsu-duke3d | The handler clears the app slot, so the record is likely lost. Not tested again. | No wrapper. |
+| tanmatsu-shadowwarrior | Report in a second run, with stack words. Tested on the badge: the next run reported the `usb_events` unplug crash with MEPC, RA and ten stack words. | No wrapper. |
+| tanmatsu-redalert | Record only. The game starts again, logs the report and plays on. | No wrapper. |
+| tanmatsu-shockolate | Published (89cff77): record, report in the next run, then plays on. A report in a second run, plus a reset-reason check in every build, is local (not yet published when this was written). Copy the second run from tanmatsu-lara or tanmatsu-descent instead. | Published: no wrapper. |
+
+- **A release build without the wrapper can loop.** `sdkconfigs/release` sets
+  `CONFIG_ESP_SYSTEM_PANIC_SILENT_REBOOT`, and nothing clears the app slot, so
+  the game starts again. A crash at start-up would then loop. This is read
+  from the build files and not confirmed on the badge. Two cures: link the
+  wrapper in every build (tanmatsu-lara: `main/CMakeLists.txt`), or check
+  `esp_reset_reason()` at the start and go to the launcher after a panic or
+  watchdog reset (tanmatsu-shockolate:
+  `components/shockolate/port/shock_tanmatsu.c`, `shock_tanmatsu_start()`; not
+  yet published when this was written, and not tested with a real crash).
+  The check is short enough to write from here, after the log has started:
+
+  ```c
+  esp_reset_reason_t reason = esp_reset_reason();
+  if (reason == ESP_RST_PANIC || reason == ESP_RST_INT_WDT ||
+      reason == ESP_RST_TASK_WDT || reason == ESP_RST_WDT) {
+      ESP_LOGW(TAG, "The previous run crashed (reset reason %d)", (int)reason);
+      sdlog_flush();
+      sdlog_stop();
+      bsp_device_restart_to_launcher();
+  }
+  ```
+- **Check the panic setting in the generated `sdkconfig_tanmatsu`, not in the
+  fragments.** The template's `sdkconfigs/general` has
+  `CONFIG_ESP_SYSTEM_PANIC_PRINT_HALT=y`. With that setting a crash freezes
+  the badge and nothing restarts. OpenLara ran that way until 80ae15e. The
+  debug build needs `CONFIG_ESP_SYSTEM_PANIC_PRINT_REBOOT=y`.
+- **Test the crash path before a real crash needs it.** In one test build,
+  let a key write to address 0. Check the log and that the launcher comes up.
+- **Decode with the ELF of that build.**
+  `riscv32-esp-elf-addr2line -pfiaC -e build/tanmatsu/application.elf <addr>...`
+  MEPC is the place of the fault and RA is the caller. Stack words that point
+  into code are a rough backtrace: old return addresses are among them.
+- **Keep the ELF of every build that goes to the badge.** Copy
+  `application.elf` to a numbered name at each install. The next build
+  overwrites it, and another ELF gives a wrong line with no warning.
+- Seen once, not confirmed: the toolchain's ROM ELF did not match the chip.
+  ROM addresses in a System Shock profile fitted only after subtracting 0x5e4.
+
+## Build stamp
+
+Log something at the start that changes at every link. `__DATE__ " " __TIME__`
+in one source file does not: that file is not compiled again when only the
+engine changes. OpenLara's logs showed the same build stamp in runs more than
+a day apart. One of them had frame-time lines from code added 23 minutes after
+that stamp. From the stamp the session concluded, wrongly, that the
+playtester had run an old build.
+
+No port has a link-time stamp. ESP-IDF has one ready:
+`esp_app_get_elf_sha256()` in `esp_app_desc.h` gives the first hex digits of
+the SHA-256 of the ELF file (9 by default, `CONFIG_APP_RETRIEVE_LEN_ELF_SHA`).
+Checked on the build output of three ports, ESP-IDF v6.0.2: the 32 bytes at
+offset 0xb0 of `application.bin` equal `sha256sum application.elf`. Log that
+string; `sha256sum` over the saved ELF files then finds the build. No port
+calls it yet, so it has not run on the badge.
+
+## Stalls and start-up time
+
+- **Stall detector.** The game calls `crashlog_progress()` on each frame and
+  each file read. After 30 s without progress a watch task stores the name,
+  state, core, saved pc, RA and 10 code addresses of every task in RTC memory
+  and calls `esp_restart()`. The next run logs them. Nothing is logged before
+  the restart, because the card may be the thing that hangs. It needs
+  `CONFIG_FREERTOS_USE_TRACE_FACILITY=y`. Call `crashlog_pause()` around a
+  wait that is on purpose (a Wi-Fi join). tanmatsu-redalert:
+  `components/vanillaconquer/port/crashlog.c`, `watch_task()`, started in
+  `vc_tanmatsu.cpp`, `vc_tanmatsu_start()` (08cb968). Published. Descent,
+  Duke3D and Shadow Warrior carry the code and never call `crashlog_watch()`.
+- **Step trace and slow-call warnings.** Wrap the engine's big start-up steps
+  with `-Wl,--wrap=<mangled name>` and log the start and the end of each. No
+  engine source changes. Wrap `fopen`, `fread` and `fseek` the same way: count
+  them for each step, and warn about each call over 300 ms. tanmatsu-redalert:
+  `components/vanillaconquer/port/trace.cpp`, `file_stats()`. Published.
+- **Tick sampling profiler: measure before you explain.** The Red Alert
+  session told the human that about 11 s of the start-up was computation.
+  About 12 hours later the profiler showed that, in the 17 s before the intro,
+  72% of the samples (12.2 s) were waiting, 68% (11.6 s) in the SD driver.
+  The intro then went from 20.5 s to 7.0 s after the start. How: a task with
+  a higher priority on the game's core wakes on every tick (100 Hz) and reads
+  the game task's saved pc, RA and state, and 20 code addresses from its
+  stack. The report lists the samples of the blocked task apart, by the
+  function that waited. tanmatsu-redalert:
+  `components/vanillaconquer/port/profiler.c`, `sample_task()`, and
+  `tools/profile_report.py`; build with `VC_PROFILE_STARTUP=1` (1d1ff4c).
+  Published.
+- **For CPU hot spots in a frame,** sample `mepc` from a 1 kHz gptimer
+  interrupt on the game's core into a ring in PSRAM, and let the heartbeat
+  append it to a file. This does not show where a blocked task waits.
+  tanmatsu-shockolate: `components/shockolate/port/profiler.c` (not yet
+  published when this was written). To write it today: create the gptimer
+  (1 MHz resolution, alarm at 1000 counts, auto-reload) from a task on the
+  game's core, because the interrupt goes to the core that registers the
+  callbacks. In the `IRAM_ATTR` alarm callback, store
+  `RV_READ_CSR(mepc)` (`riscv/csr.h`) in the ring and advance the head: the
+  interrupt entry code saves mepc but does not change it. The heartbeat
+  writes the new words as little-endian 32-bit values and fsyncs. On the
+  host, `addr2line` turns them into functions; count them per function.
+
+## Frame time
+
+- **Log the frame split every 5 s.** Example from Descent, on one line:
+  "24.6 fps at 800x480: 40.7 ms a frame, 28.3 game, 8.6 colour conversion, 3.8
+  waiting for the panel". Add up the time in the conversion and in the present
+  call; "game" is the rest. The line says which of the three to work on.
+  Before the conversion moved to the PPA it read 48.9 ms a frame, 28.0 game,
+  20.5 colour conversion. Copies: tanmatsu-descent: `sdl12_video.c`,
+  `SDL_Flip()`; tanmatsu-duke3d: `components/duke3d/port/sdl12_video.c`,
+  `SDL_UpdateRect()`. A 3D engine with its own pipeline can split further
+  (update, transform, raster, present): tanmatsu-lara:
+  `main/openlara_tanmatsu.cpp`, `openlara_run()`. All published, all in debug
+  builds only.
+- **Give the playtester a key for an fps overlay.** A number on the screen
+  comes back with the scene it belongs to. Use a key that exists: the badge
+  has F1 to F6 only (see the base skill `tanmatsu`). In use: F2 (OpenLara), F6
+  (Descent), Fn+F (Duke3D, Shadow Warrior), Alt+F2 (System Shock). To draw the
+  digits into the RGB565 picture, start from tanmatsu-duke3d: `sdl12_video.c`,
+  `draw_fps()` and `sdl12_video_toggle_fps()`. If the engine has its own
+  counter, toggle that (tanmatsu-descent).
+
+## Fetch the log after every run
+
+Badgelink only works while the launcher runs (see the base skill `tanmatsu`).
+A game that hangs, halts or loops gives no log until someone power-cycles the
+badge. This is why every exit and every crash must end in the launcher.
+
+1. The playtester leaves the game and presses the purple diamond.
+2. Fetch the files:
+   `badgelink/tools/badgelink.sh fs download /sd/<folder>/log.txt <local file>`.
+   Fetch `log.old.txt` and the engine's own files in the same way.
+   `fs stat` shows the size without a download: 0 means it was never synced.
+3. Keep every fetched log, named by build (`run1/log.txt`, `run2/log.txt`).
+   A table or one grep over all saved logs finds the build in which an error
+   first appeared. That is how OpenLara found SD error 0x106: the error was
+   only in that day's builds, and also in a build without the suspect code.
+   One grep over old logs beats any number of new test builds.
+4. Only then start the app again. `sdlog_start()` deletes `log.old.txt` and
+   renames `log.txt` to it, so two starts without a fetch lose a run. The same
+   holds for another port's app: see `shared-badge.md`.
+
+## Test on the host first
+
+- **Build the engine natively before any ESP-IDF work.** Use the options
+  planned for the badge (software renderer, no extras). Descent: the native
+  binary linked at minute 6, and a headless run with shareware data
+  (`SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy`) worked at minute 8. It found
+  two upstream faults before any badge time was spent: one build option did
+  not compile, and the software renderer did not link. It also gives the
+  source list and the generated configuration headers.
+- **Prove a speed-up on the host against the engine's own code.** System
+  Shock: 198 million `fix_div` cases and 30 million `g3_vec_mag` cases, 0
+  differences, before the code went to the badge. The playtester then does not
+  have to judge whether the picture still looks right.
+- A host test cannot see SD timing, memory limits or the panel: use the log.
+
+## Add logging and ask for one more try
+
+When a report has no clear cause, add log lines around the suspect and ask the
+playtester for one more run. Do this before any hunt with many agents. Duke3D:
+8 agents worked 40 minutes on a menu fault and returned "not reproduced, no
+root cause". A build that logged each key and menu row, plus one retest, took
+four minutes, and the fault did not show again. More in `delegation.md`.
+
+## What you want to know, and how to get it
+
+| Question | How to get the answer |
+|---|---|
+| Did the app boot at all? | The "Game data not found" screen on the panel, and the first line of `log.txt`. |
+| Which build made this log? | The build stamp in the log against `sha256sum` of the saved ELF files. |
+| Did it crash, and where? | "The previous run crashed" in `log.txt`, then `addr2line` on MEPC, RA and the stack addresses with the saved ELF. |
+| What happened just before the crash? | `log.old.txt`: the run that crashed. |
+| Why is the log empty? | `fs stat` gives size 0: nothing was synced. Fix the fsync rule and call `sdlog_flush()` during start-up. |
+| Is memory running out? | The heartbeat lines and the failed-allocation line. |
+| Did it hang, and in which task? | The stall report in the next run's log, or the last heartbeat time against the playtester's account. |
+| Which start-up step is slow? | The step trace with file counts for each step, and the warnings for calls over 300 ms. |
+| Is the start-up time CPU or waiting? | The tick profiler: samples of the blocked game task, by function. |
+| Which part of a frame costs the time? | The 5-second frame split line. |
+| Which functions are hot in a frame? | The timer-interrupt profiler, or counters around the suspects. |
+| How fast is it in this scene? | The fps overlay key, read out by the playtester. |
+| Does the engine run with this data at all? | A native build and a headless run on the host. |
+| Is the faster code still correct? | A host test against the engine's own function, case by case. |
+| Why did the playtester see something odd once? | More log lines around it, and one more try. |

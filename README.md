@@ -39,6 +39,23 @@ how apps are packaged.
 hardware and flashing, packaging for the launcher, audio, display, input, and
 pitfalls already documented in other projects.
 
+`skills/port-game/` is for porting a 1990s PC game with released source code
+to the badge. It is written for the producer: the one session that leads a
+port, delegates to sub-agents, shares the badge with other sessions and has a
+human playtest every build. `SKILL.md` has the rules and the playbook; the
+twelve files in `references/` cover choosing an engine, the scaffold, display,
+audio, input, storage and memory, diagnostics, the playtester loop,
+delegation, sharing one badge, release, and a symptom lookup. A thirteenth
+file has what the six producer sessions would tell the next one.
+
+It comes from six ports made in one weekend, all public:
+[Tomb Raider](https://github.com/annejan/tanmatsu-lara),
+[Red Alert](https://github.com/annejan/tanmatsu-redalert),
+[System Shock](https://github.com/annejan/tanmatsu-shockolate),
+[Descent](https://github.com/annejan/tanmatsu-descent),
+[Duke Nukem 3D](https://github.com/annejan/tanmatsu-duke3d) and
+[Shadow Warrior](https://github.com/annejan/tanmatsu-shadowwarrior).
+
 ## Accuracy
 
 The reference reflects what these projects did at the time it was compiled, on
