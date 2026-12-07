@@ -32,6 +32,28 @@ are not repeated here. A session that works alone reads the last section.
 10. **List the sessions again before each new ask.** A session that restarted has a new name and an empty inbox, so it knows nothing of the queue.
 11. **The human can overrule the queue.** Then still announce it before the first command: "Tell me at once if you are in the middle of a badgelink command."
 
+### Other ways to share one board
+
+- **A lease without messages.** gb-riscv32's agents share a board with an
+  atomic `mkdir` lock outside the repository: `board-lock.sh acquire OWNER
+  [WAIT_MIN]` polls every 20 s, only the owner releases, a lease older than
+  120 minutes is taken over and the takeover announced. The rules beside
+  it: hold it for about 30 minutes at most, install your own build at the
+  start of each slot, and never hold it during host-only work
+  (go-go-golems/gb-riscv32 `tools/board-lock.sh:1-30`, `AGENTS.md:53-58`).
+  It suits sessions that cannot message each other; the protocol above
+  stays the one for sessions that can.
+- **Over the network.** cavac's badgenet proxies BadgeLink over TCP (port
+  4003, `badgelink.sh --tcp HOST:PORT`) and both consoles over RFC2217
+  (nullislandspace/tanmatsu-badgenet `README.md`). A remote session is one
+  more client of the same badge: the protocol applies to it.
+- **Back to link mode without the human.** In debug mode the launcher takes a
+  line `BADGELINK` on the P4's console and switches to BadgeLink mode
+  (Nicolai-Electronics/tanmatsu-launcher `main/usb_device.c:206-260`). It
+  works only while the launcher runs, so after the game has exited or
+  crashed back to it, and only on the P4's console, never on a guess
+  (`tanmatsu` skill).
+
 ## Who goes first
 
 | Case | Order | Reason |

@@ -52,7 +52,7 @@ that was asked for, with a route that does fit, came at +1.
 
 | Resource | Number | What was measured, and where |
 |---|---|---|
-| CPU | 2 RISC-V cores at 360 MHz, single-precision FPU | `CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ=360` in the generated sdkconfig of a build. `double` maths runs in software: Duke3D's mixer "does not keep up" in `double` (tanmatsu-duke3d: components/duke3d/CMakeLists.txt, comment at `duke_audio_prefix.h`). |
+| CPU | 2 RISC-V cores at 360 MHz, single-precision FPU | `CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ=360` in the generated sdkconfig of a build. 360 is the ceiling: the badge builds for chips below revision 3 (`CONFIG_ESP32P4_SELECTS_REV_LESS_V3`), and 400 MHz was refused there ("invalid CPU frequency value", annejan/TIC-80 `src/system/tanmatsu/README.md:126-150`). `double` maths runs in software: Duke3D's mixer "does not keep up" in `double` (tanmatsu-duke3d: components/duke3d/CMakeLists.txt, comment at `duke_audio_prefix.h`). Measured since: TIC-80's Lua with float numbers in place of double took a heavy scene from 171 to 57 ms a frame (a6be423). |
 | GPU | None | The PPA scales and rotates a finished picture. It draws no triangles. |
 | PSRAM | 32 MB; 28443112 bytes free at the first heartbeat, before the game opens sound and video | Heartbeat line in the log of a Duke3D debug build (tanmatsu-duke3d: components/duke3d/port/duke_tanmatsu.c, `heartbeat_task()`). In the menu and in play 13.6 to 14.3 MB stayed free (about 13.0 MB after video mode changes), with a 12 MB engine cache. |
 | Internal RAM | 330679 bytes free at the first heartbeat; about 64 KB free in play | Same log. 64 KB is the reserve that `CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL=65536` keeps. In Duke3D internal RAM was the tight resource. Red Alert and System Shock hit the PSRAM limit instead (see "Hard signs"). Check both. |
@@ -65,10 +65,12 @@ in internal RAM and a larger one in PSRAM. The tanmatsu-lara README says of
 the software renderer that each pixel "reads and writes depth and colour in PSRAM". Plan
 for the game's own resolution, not for 800x480.
 
-No port measured the raw PSRAM bandwidth. Estimate a floor instead: bytes
-that the renderer reads and writes for each pixel, times the pixels in a
-frame, divided by the bandwidth that you measure with a `memcpy` loop on the
-badge. Both cores share PSRAM. Descent moved its 8-bit to RGB565 loop to the
+None of the six ports measured the raw PSRAM bandwidth; others did
+(`storage-memory.md`: a cache miss costs about 230 cycles, and past the L2
+cache reads run at about 118 MiB/s on a faster chip). Estimate a floor:
+bytes that the renderer reads and writes for each pixel, times the pixels
+in a frame, divided by the bandwidth that you measure with a `memcpy` loop
+on the badge. Both cores share PSRAM. Descent moved its 8-bit to RGB565 loop to the
 second core and the game slowed down by as much as the loop took off: "both
 cores share PSRAM bandwidth" (the session's finding; the change was
 reverted).
@@ -105,7 +107,7 @@ reverted).
 | OpenGL is the only renderer | A renderer must be written. Not done in any of the six. | OpenLara's GL backends were deleted from the vendored tree. Shockolate's `OpenGL.cc` is left out of the build; upstream has stubs for that (tanmatsu-shockolate: components/shockolate/CMakeLists.txt). |
 | The software renderer is old or unused upstream | Expect to repair it. | OpenLara's `sw.h` had its depth buffer commented out, no near-plane clipping and affine textures. The software path also could not load TR2 or TR3 levels. Fixes: tanmatsu-lara 08983b7, b37dfb2, 89eee38. DXX-Rebirth's SDL 1.2 video file did not link (see "Build natively first"). |
 | A managed runtime (.NET, Java) or a large framework | No runtime exists for the target. A rewrite is a new engine, not a port. | OpenRA was asked for and turned down: C# on .NET, an OpenGL GPU, hundreds of MB of RAM (the session's reasons). The original C++ engine was ported in its place. |
-| A JIT or a dynamic recompiler | Not tried in any of the six ports. Treat it as "does not fit" until someone shows it works in an AppFS app. | None. |
+| A JIT or a dynamic recompiler | Possible, with work. Not in any of the six. | HowBoyAdvance runs a gpSP dynarec in an AppFS app on the badge: it allocates a page-aligned PSRAM block, maps the same physical pages a second time as executable (`esp_mmu_map(..., MMU_MEM_CAP_EXEC, ESP_MMU_MMAP_FLAG_PADDR_SHARED)`), and after writing code syncs the caches and runs `fence.i` (Irak4t0n/HowBoyAdvance `components/gpsp/gpsp_esp.c:82-132`, `cpu_threaded.c:262-298`). It claims 49-69 fps against 28-44 for the interpreter (`DEVLOG.md:9`). |
 | A loader that reads a whole file and then copies it | Two copies of a big file do not fit. | Shockolate's intro movie is 14.4 MB; upstream loads it and copies it, 29 MB at once. The port reads it straight into the player's buffer (tanmatsu-shockolate: components/shockolate/port/movie_tanmatsu.c, `__wrap_AfilePrepareRes()`, 89cff77). |
 | A cache or buffer sized from the data | It takes the PSRAM that the game needs. | Red Alert kept every sprite frame uncompressed: 12 MB plus 2 MB for each theater. A new game ran out of memory (tanmatsu-redalert: components/vanillaconquer/port/vc_tanmatsu.cpp, `__wrap__Z27Check_Use_Compressed_Shapesv()`, 41e2718). Duke3D's cache would be 20 MB for the Atomic Edition; the port caps it at 12 MB (`DUKE_CACHE_SIZE`). |
 | Large static tables with start values | `.bss` can go to PSRAM with a linker fragment. Data with start values cannot, and lands in internal RAM. | Shadow Warrior has 176,875 bytes (about 173 KiB) of such tables and needed a compiler launcher to move them (tanmatsu-shadowwarrior: components/shadowwarrior/tools/data_image_cc.py, 11e5f4c). Red Alert's native build showed data 32984 and bss 766504 bytes: no problem there. |
@@ -137,7 +139,22 @@ reverted).
    functions are new. An SDL3 port for the P4 exists: openjazzfortanmatsu
    uses it (`components/sdl`, `georgik__sdl_bsp`). The six engines needed
    SDL 1.2, SDL2 or no SDL, so none used it. For an engine on SDL3, try
-   that port first.
+   that port first, and know what it lacks
+   (daandobber/openjazzfortanmatsu, fe09314):
+   - The glue to the BSP is 23 lines (`components/georgik__sdl_bsp/esp_bsp_sdl.c`),
+     with the panel reported as landscape and no touch.
+   - Only SDL's dummy audio driver is built (`components/sdl/CMakeLists.txt:15`):
+     the component from the registry is silent. This port patched the dummy
+     driver to write I2S (`SDL_dummyaudio.c:50-107`), and SDL's audio thread
+     needed 16384 bytes of stack where the default is 3 KB
+     (`SDL/src/audio/SDL_audio.c:1853-1857`). OpenJazz itself bypasses SDL
+     audio with its own I2S task.
+   - Its video driver draws with one framebuffer, in 8-line chunks, each a
+     PPA scale and rotate into an internal buffer and a blit: 25 round trips
+     for a 320x200 frame (`src/video/esp-idf/SDL_espidfframebuffer.c:198-248`).
+     Replace it with the two-buffer path of `display.md`.
+   - It shares the DPI panel's one callback slot with the BSP; unregister
+     before freeing the semaphore (`:277-286`, e09c062).
 5. **Settle the choice with the human before any fan-out.** OpenLara started
    5 readers at +3, 3 of them on the GBA engine. At +4 a side agent's note
    warned that the port would look like the GBA version. The human asked
@@ -149,6 +166,30 @@ reverted).
    network play, movies, music format, add-ons. Descent's README says
    "Network play is not supported"; Red Alert's says network play is
    "untested".
+
+## Prior art: other people's ports on the P4
+
+Before you pick, look for someone who already put the engine on an ESP32-P4.
+`other-ports.md` has the list. The ones closest to this skill's games:
+
+| Engine | Port | What it shows |
+|---|---|---|
+| Doom (PrBoom) | nullislandspace/tanmatsu-tadoom, on the badge | A playable Doom with OPL2 music from the WAD's GENMIDI bank. Vendored and edited in place, old BSP, no frame rate recorded. |
+| Duke Nukem 3D (Chocolate Duke3D) | raoulh/esp_duke, Waveshare P4 boards | The same upstream as tanmatsu-duke3d, with 338 measured commits: about 20 fps at 640x480 and 54 at 320x200. |
+| Quake (quakegeneric) | espressif/esp32-quake | 512x300, "20-25fps" on the P4 EV board; a CD-music player that streams the GOG release's cue/bin image. |
+| Quake 2 (quake2generic) | alexkid77/ESP32_QUAKE2 | 320x240, about 25 fps by a code comment; 7 MB hunk in PSRAM. |
+| OpenLara | alexkid77/openlara_esp32p4 | A second OpenLara; its sdkconfig records a failure mode of the default malloc threshold (`storage-memory.md`). |
+| ScummVM | espressif/esp32-scummvm; fiedoruk/tab5adv | Espressif's backend for the P4. The full ScummVM of tab5adv with 13 engines is 8,263,232 bytes (`site/releases/v0.3.0-rc3/source/BUILD.json`): four times the badge's app limit. A badge ScummVM needs one small engine. |
+| OpenJazz | daandobber/openjazzfortanmatsu, on the badge | A real SDL3 library on the badge (below). |
+
+**Running the DOS game under emulation does not replace a source port.**
+The fastest x86 emulator on a P4, tiny386 with its own interpreter and a JIT
+to RISC-V, runs like an early-90s 486, 20-30 million simple instructions a
+second. A ray-caster ran at 42-46 fps; 3D games under a DOS extender at 4 to
+7 fps (yejun/tab5-pc `README.md:296-302`, `CHANGELOG.md`). Plain tiny386
+manages about 1.5 MIPS (winitboonkliang/windows95-esp32p4 `README.md:350-356`).
+Emulation suits real-mode 2D games; a Build- or Quake-era game needs its
+source.
 
 ## Licence checks
 

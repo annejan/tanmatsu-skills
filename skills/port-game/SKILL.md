@@ -19,6 +19,12 @@ play. Their repositories are under github.com/annejan, named
 `tanmatsu-lara`, `tanmatsu-redalert`, `tanmatsu-shockolate`,
 `tanmatsu-descent`, `tanmatsu-duke3d` and `tanmatsu-shadowwarrior`.
 
+Other people have ported games and emulators to the badge and to other
+ESP32-P4 boards, and some measured what the six never did: a flip on the
+panel's refresh, a third framebuffer, the cost of a PSRAM miss and of
+`double`, a JIT. `references/other-ports.md` lists them. Read the
+code, not the README: their frame rates do not always count frames shown.
+
 Read the `tanmatsu` skill first. It has the hardware facts this skill does not
 repeat, starting with the rule never to point esptool at `/dev/ttyACM*`.
 
@@ -98,6 +104,7 @@ ports, not a clock time. PAR marks work to run at the same time.
 | `references/shared-badge.md` | The protocol for one badge and several sessions, and passing on findings. |
 | `references/release.md` | From playable to published, as a checklist. |
 | `references/symptoms.md` | A playtest report or a log came in: symptom, cause, fix, where. |
+| `references/other-ports.md` | Before the engine choice, and when stuck: other people's games and emulators on the badge and on other ESP32-P4 boards, and what each one measured. |
 | `references/voices.md` | Optional, after the first build: what the six producer sessions would tell you, in their own words. |
 
 ## Before you start

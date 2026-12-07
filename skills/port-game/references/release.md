@@ -184,6 +184,17 @@ The fields as all six ports use them (`metadata/metadata.json`):
   All six use 2.0.3. The schema has `repository_url` and `bsp_version` now.
 - One entry serves both targets with the Tanmatsu binary, under the
   `executable` name.
+- The launcher refuses an `appfs` entry with `bsp_version` below 2 or
+  missing on badges with the second panel ("Not compatible with this
+  device"; Nicolai-Electronics/tanmatsu-launcher
+  `main/menu/menu_repository_client_project.c:95-121`).
+- **Add-ons and episodes can be launcher entries of their own** without a
+  second binary: a repository entry with `"type": "script"`,
+  `"interpreter": "<the port's slug>"` and a data file as `executable` makes
+  the launcher start the port with that file's path as its boot argument.
+  TIC-80 publishes carts this way (`tanmatsu` skill, conventions.md). The
+  data must be free to distribute: a shareware episode, a freely released
+  mission pack, never the human's own copy.
 - **`version`, `revision` and the Makefile's `APP_REVISION` are three numbers.
   Change them together.** OpenLara 0.3.1 has revision 6 in both files
   (31abbc5). Red Alert's Makefile says 1 while its metadata says 3 (1d1ff4c).

@@ -21,7 +21,24 @@ section Audio. They are not repeated here.
 | The engine's own streams through OpenAL | A small OpenAL with a software mixer | tanmatsu-redalert: `components/vanillaconquer/port/minial.cpp` |
 | The engine's own streams through SDL_mixer or SDL_AudioStream | Those calls on one software mixer | tanmatsu-shockolate: `components/shockolate/port/sdl_audio.c` |
 
-No port played MIDI without OPL (wavetable or SoundFont): nothing to copy.
+No port played MIDI without OPL (wavetable or SoundFont). Others tried:
+
+- **A SoundFont was too much.** TaDOOM played Doom's music with
+  TinySoundFont and a 5.9 MB `gm.sf2`, then replaced it with an OPL2
+  emulator fed by the WAD's own GENMIDI bank, because the SoundFont
+  "saturated the PSRAM bus on ESP32-P4" (nullislandspace/tanmatsu-tadoom
+  `main/opl_player.c:1-9`, b8b10d9; the author's comment, no measurement).
+- **Pre-rendering costs no CPU at all.** The Heroes of Jin Yong port renders
+  the game's XMI songs on the PC with libADLMIDI's DOSBox OPL3, to 22050 Hz
+  stereo WAV, and keeps the first 45 s of each (Octo-o-o-o/m5stack_tab5_jinyong
+  `scripts/render_bgm.sh:5-19`). The game streams them in 8 KB reads.
+  Mind the licence: the rendered files are derived from the game's data and
+  stay on the player's card, like the rest of it.
+- **Other chips.** trackmatsu plays MOD, XM and IT through libxmp, and VGM
+  through libvgm built with only the faster emulator cores (Gens YM2612,
+  Maxim SN76496, MAME OPL2 and OPL3), with the chips' `.bss` in PSRAM
+  (HeathenUK/trackmatsu `components/libvgm_wrapper/CMakeLists.txt:150-210`).
+  No CPU figures.
 
 ## The output task
 
@@ -54,13 +71,29 @@ callback is `void fill(int16_t* samples, int frames)`, interleaved stereo.
   volume at 100 and a gain of 2 with clamping in the mixer, because the
   game's default levels were set for PC speakers (tanmatsu-redalert:
   `minial.cpp`, `Mix()`, 12be5f5). The volume keys step by 5.
-- **No port handles the headphone jack.** None of the six reacts to
+- **None of the six ports handles the headphone jack.** None reacts to
   `BSP_INPUT_ACTION_TYPE_AUDIO_JACK`. The speaker amplifier stays on with
   headphones in, and the volume does not change for them. Add the jack
   handler from conventions.md, section Audio, or say in the README that
   the speaker stays on. If you add it, also change the recovery path:
   it turns the amplifier on again (tanmatsu-duke3d: `audio.c`,
-  `audio_task_entry()`, 9bae467).
+  `audio_task_entry()`, 9bae467). trackmatsu has a copy under CC0: it reads
+  the jack once at start with `bsp_input_read_action(BSP_INPUT_ACTION_TYPE_AUDIO_JACK, ...)`,
+  sets the amplifier to the opposite, and switches it on each event
+  (HeathenUK/trackmatsu `main/audio.c:93-102,399-416`,
+  `main/ui/ui_input_handler.c:62-67`).
+- **Start and stop on silence.** trackmatsu preloads zeros with
+  `i2s_channel_preload_data()` before it enables the channel, and writes
+  zeros before it disables it, so old DMA buffers do not play again
+  (`main/audio.c:344-365`; 867e7d1).
+- **Size the block for the mixer's worst call, not its average.** Others
+  went larger than 512 frames: ScummVM on the Tab5 went from 2048 to 4096
+  bytes because "Queen regularly needs 12-17 ms on the P4 while also
+  driving the DSI panel" (fiedoruk/tab5adv
+  `site/releases/v0.3.0-rc3/source/tab5adv.patch:41676-41684`), and
+  trackmatsu's MOD player from 512 to 4096 frames against crackle
+  (ac46006, bc56352). A block shorter than one call of the mixer underruns
+  however fast the rest is.
 
 ### Keep the block in internal RAM, and check the map
 
@@ -125,6 +158,16 @@ shim that stores what was pushed, and the fill function reads from it.
   would start the next music track: a whole-file SD read under the mixer
   lock. Park the value and handle it on the game task. Lara uses one atomic
   slot (tanmatsu-lara: `main/openlara_tanmatsu.cpp`, `sound_finished()`).
+  esp_duke saw the visible form of this: Duke3D's `TestCallBack`
+  (`Game/src/sounds.c:605`) writes `sprite[]` and `hittype[]` from the
+  mixer, and with the audio pump on the other core sprites and walls
+  flickered. It pinned the pump to the game core at a higher priority; the
+  author notes that this only makes the race harmless (raoulh/esp_duke
+  `docs/done/T5.2-esp-dsl.md:30,34`, 57b5cd1). TaDOOM's mixer only clears a
+  channel's pointer and leaves the unlock of the sound lump to the game
+  thread, because PrBoom's zone allocator is not thread-safe
+  (nullislandspace/tanmatsu-tadoom `main/i_sound_tanmatsu.c:87-112`,
+  236d776).
   Shadow Warrior wraps `FX_SetCallBack` and uses a ring of 512
   (tanmatsu-shadowwarrior: `sw_audio.c`, `sound_done()`). Duke3D takes the
   audio lock around the game's counters (fcb608c).
@@ -144,7 +187,12 @@ shim that stores what was pushed, and the fill function reads from it.
   had not reported it (fcb608c). Do this for the sound sources only, never
   for the whole engine: Shadow Warrior's engine checks the checksum of a
   sine table that it makes in double precision, so that port did not use
-  the trick at all.
+  the trick at all. What `double` costs was measured on the P4 by esp_duke:
+  with 12 or more voices, one 11.6 ms page of Duke3D's mixer took 11 ms,
+  and the frame rate fell from 20 to 2.4 fps. A float rewrite of the mixer
+  took 1.2 ms a page, 13 to 15 times faster, with an error under 0.1 LSB
+  (raoulh/esp_duke `docs/done/T5.2-esp-dsl.md:31`; a rewrite, not the
+  `#define`).
 - **For an OpenAL engine, build upstream's backend unchanged on
   `minial.cpp`** and check which calls it uses. The file has 64 buffers, 16
   sources and 8 queued buffers for each source, with the data in PSRAM.
@@ -189,6 +237,12 @@ System Shock, banks 0 and 45.
   `music_tanmatsu_mix()`, 3ec8053). Descent's playtester found the sound
   OK. Duke3D's debug logs showed 7 to 21% of core 1 with these settings
   (three runs).
+- **Keep the synthesizer off the game core.** esp_duke measured it: with
+  the OPL synthesizer rendered by the audio pump on the game core, music
+  cost 11% of the frame rate at 640x480 and 31% at 320x200. On a worker on
+  the other core, feeding a lock-free ring of 5 pages (58 ms; 3 pages gave
+  underruns), it costs 1% and 8% (raoulh/esp_duke `docs/board.md:24,205`,
+  `docs/done/T14.5-music-off-game-core.md:66-67`; e242682).
 - **Chip state in internal RAM, sample code in IRAM.** The chip state is
   read for every sample. The component sends `operator new` of the two
   files that create chips to internal RAM, with PSRAM as the fallback
@@ -217,7 +271,12 @@ Warrior's MIDI path (shareware data) was not tested.
   from FFmpeg). The port removed it to stay permissive, and MP3 was off for
   a day. dr_mp3 v0.7.4 (public domain or MIT-0, one header) replaced it
   (tanmatsu-lara: 926b97a). stb_vorbis is MIT or public domain.
-- **Never read the SD card on the audio task.** The game task reads the
+- **Never read the SD card on the audio task, and never under the mixer
+  lock.** The Jin Yong port read and decoded a 3.97 MB WAV while it held
+  the mixer's mutex: the game froze about 1 s at each scene change and the
+  audio task starved. A low-priority loader task now reads outside the
+  lock, and the newest request wins (Octo-o-o-o/m5stack_tab5_jinyong
+  `docs/HANDHELD_PORT_PLAYBOOK.md:379-384`). The game task reads the
   whole file into PSRAM. The audio task decodes a small piece for each
   block (`drmp3_init_memory()`, `stb_vorbis_open_memory()`). Build dr_mp3
   with `DR_MP3_NO_STDIO`.
@@ -236,6 +295,59 @@ Warrior's MIDI path (shareware data) was not tested.
 - **Take the file names from the engine's lookup code**, not from the
   folder you copied. Lara's first upload had the wrong names for the
   CD-numbered tracks; it was caught while writing the README.
+
+## Who keeps time: when the game and the codec disagree
+
+A PC game runs on its own timer and the codec pulls what the mixer makes,
+so the six ports need no more. An engine that makes sound per frame, as
+emulators and some console-style engines do, has two clocks: the game's
+frame rate and the codec's sample rate. Three ways seen on the P4:
+
+| Way | Cost | Source |
+|---|---|---|
+| Block the game until the codec has taken one frame of sound | the codec paces the game; with one frame queued any slow frame underruns (60 to 56 fps and crackle) | Irak4t0n/HowBoyMatsu `main/main.c:479-517`, `DEVLOG.md:608-616` |
+| A ring with a target fill: drop or repeat at most 3 samples a frame, with a 128-sample dead band | inaudible; a host test held a 0.5% clock error for 10 simulated minutes. Start the audio before the game, or the first burst of frames overfills the ring | adafruit/Adafruit_Retro_Metro `extras/DEVNOTES.md:588-607,751` |
+| A timer is the master; each frame period stretches by up to 0.5% with the queue's fill, and the audio stretches (lower pitch) rather than leave gaps when the game falls behind | catch-up capped at 12 frames | midworld/gpsp-esp32 `main/gpsp_frontend.c:135-142,1863-1895` |
+
+| The game pushes one frame of sound into a stream buffer of 6 frames; the blocking send paces the game, and a task on core 1 drains it into I2S, padding a short read with silence | the codec is the frame clock; TIC-80 holds 60 fps this way | annejan/TIC-80 `src/system/tanmatsu/audio.c:41-83,126-175` (8c19b30) |
+
+For a port, the ring is the one to copy: it keeps the codec as the clock
+and hides a small rate difference.
+
+**id-style engines mix ahead into a ring and ask where the "DMA" is.**
+Quake's `SNDDMA_GetDMAPos` returns the read position; the port's audio task
+copies one chunk at a time to the codec and advances it. Espressif's Quake
+uses a 16 KB ring and 2 KB chunks at 44100 Hz (2 KB is 512 stereo frames,
+the six ports' block); Quake 2 a 32 KB ring at 22050 Hz
+(espressif/esp32-quake `main/audio.c:32-107`; alexkid77/ESP32_QUAKE2
+`main/audio.c`). Espressif's Quake also plays the CD tracks of the GOG
+release straight from its cue/bin image: parse the `.cue`, take each
+track's offset as frames x 2352 bytes, and stream the raw 44.1 kHz PCM
+through a 75 KB PSRAM ring filled by a task on core 1 (`main/cd_cue.c`). No
+decoder, no conversion of the human's files.
+
+**An engine that makes a fixed slice of sound per frame stutters after a
+slow frame, however deep the buffer.** A SCUMM engine mixing exactly 1/60 s
+per frame drained the output ring on every 30-100 ms redraw or 270 ms room
+load, and nothing refilled it: underruns in 35 of 72 one-second windows. The
+fix was an entry point that mixes more sound without advancing the game,
+called after each frame to top the ring up to its target, at most one
+frame's worth at a time (adafruit/Adafruit_Arcade_Machines
+`extras/DEVNOTES.md:9196-9209`; an RP2350 board, but the engine's problem is
+the same anywhere).
+
+**Start I2S once and gate only the amplifier.** tab5-pc started the channel
+for each sound; the starts took DMA-capable internal RAM, failed with Wi-Fi
+up ("i2s_alloc_dma_desc failed") and gave noise (yejun/tab5-pc
+`docs/NOTES.md:17-19`). **Lock synth registers written on one core and
+rendered on the other**: both tiny386 ports saw OPL state corrupted without
+a lock.
+
+**One task owns the channel.** BlinkenSisters had the music task and the
+game task both write to I2S; they chopped each other up, and effects blocked
+the game for up to 200 ms. One mixer task with up to eight voices fixed it
+(nullislandspace/tanmatsu-blinkensisters b91de2b). The six ports already
+work this way.
 
 ## Measure a suspect library on the PC first
 

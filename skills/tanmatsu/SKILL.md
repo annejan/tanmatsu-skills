@@ -15,12 +15,27 @@ A connected badge exposes up to **two** USB devices through an internal hub:
 
 | USB id | What it is | How to reach it |
 |---|---|---|
-| `303a:1001` Espressif USB JTAG/serial | the **ESP32-C6 radio coprocessor** | `/dev/ttyACM*` |
+| `303a:1001` Espressif USB JTAG/serial | the **ESP32-C6 radio coprocessor**, or the **ESP32-P4's own console** in USB debug mode; both can be there at once | `/dev/ttyACM*` |
 | `16d0:0f9a MCS Tanmatsu` | the **ESP32-P4 application processor**, while the launcher is in USB (BadgeLink) mode | badgelink, **no tty** |
 
-`make flash`, `idf.py flash` and `esptool` all target `/dev/ttyACM*`, which is
-the C6. Connecting to it resets the radio coprocessor and takes the running
-badge down. `lsusb` is safe; opening the port is not.
+`make flash`, `idf.py flash` and `esptool` all target `/dev/ttyACM*`, and
+opening that port with esptool resets the chip behind it. On the C6 that
+takes the radio, and with it the running badge, down. `lsusb` is safe;
+opening the port is not.
+
+Which chip a `ttyACM` belongs to cannot be read from its name or its USB id:
+the two `303a:1001` devices have identical descriptors except the serial
+number. Since launcher bee651d (2026-04-30) the launcher switches USB to
+debug mode and powers the radio off before it starts an app
+(Nicolai-Electronics/tanmatsu-launcher `main/menu/apps.c`,
+`prepare_device_for_app_launch()`), so while an app runs the one
+`303a:1001` is usually the P4's console, and a second appears when the app
+turns the radio on. That console goes away when the app turns the USB port
+into a host for a mouse or pad. If you need it, learn the P4's serial
+number or hub port in BadgeLink mode and open only that device, with DTR and
+RTS held low; never guess (annejan/tanmatsu-portals-grace
+`tools/p4port.sh`). The rule stands: no esptool, no `make flash`, on any
+`ttyACM`.
 
 Upload a P4 app over badge link instead:
 
@@ -36,7 +51,10 @@ launcher home screen and press the purple diamond.
 
 `16d0:0f9a` is the launcher's own USB device, so `lsusb | grep 16d0:0f9a` is a
 safe test for "ready for badgelink". While an app runs, `lsusb` shows only
-`303a:1001`.
+`303a:1001`. In debug mode the launcher also listens on the P4's console: a
+line `BADGELINK` switches it back to BadgeLink mode without the purple
+diamond (`main/usb_device.c:206-260`). Retry the first transfer after a
+switch: it can fail while the device is still enumerating.
 
 AppFS is one 8192K partition shared by every installed app, with 8128K usable
 in 64K pages. An upload deletes the app with the same slug before it looks for
@@ -68,7 +86,13 @@ F12, but only a USB keyboard sends them.
   already has the Makefile, `sdkconfigs/`, and partition tables wired up, and
   pins badge-bsp 2.x.
 - There are many working apps to copy from. Reading one is almost always
-  faster and more correct than inferring the pattern.
+  faster and more correct than inferring the pattern. The `port-game`
+  skill's `references/other-ports.md` lists other people's games and
+  emulators on the badge and on other ESP32-P4 boards, with what each one
+  teaches.
+- Apps that run as files on the card through cavac's GraceLoader (`"type":
+  "script"`, `"interpreter": "at.cavac.graceloader"`) follow other rules:
+  see `references/conventions.md`, section GraceLoader apps.
 
 ## Things worth knowing before you design
 
@@ -93,9 +117,12 @@ take the I2S handle with `bsp_audio_get_i2s_handle` and set your rate. 16 bit
 signed stereo frames. The BSP sets the slot format (MSB in badge-bsp 2.x,
 Philips in 1.1.0 and 1.4.0) and that does not change what you write. Enable the
 amplifier through `bsp_audio_set_amplifier`. `bsp_audio_set_volume` takes 0 to
-100; badge-bsp 2.x starts at 50. Put the render loop in IRAM and hot buffers
-in internal RAM: instruction fetch and PSRAM share one MSPI bus, so a big
-framebuffer blit and an audio task fight over it.
+100; badge-bsp 2.x starts at 50. Put hot buffers in internal RAM: both
+cores, the PPA and the panel's refresh all share the PSRAM bandwidth, so a
+big framebuffer blit and an audio task fight over it. Flash is on a bus of
+its own on the P4 (ESP-IDF `components/esp_psram/esp32p4/Kconfig.spiram`,
+help of `SPIRAM_XIP_FROM_PSRAM`). The speaker plays little below about
+300 Hz.
 
 **Keyboard.** `.ascii` in a keyboard event is chosen from the base and shift
 layers only. Characters reached through AltGr appear correctly in `.utf8` while
