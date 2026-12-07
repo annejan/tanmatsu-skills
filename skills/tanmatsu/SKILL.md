@@ -11,6 +11,10 @@ everything else combined, so they come first.
 
 ## Never point esptool at the serial port
 
+**The rule: no esptool, no `make flash`, no `idf.py flash`, on any
+`ttyACM` of a connected badge, whichever chip it belongs to.** It holds for
+an `rfc2217://` port that forwards one, too.
+
 A connected badge exposes up to **two** USB devices through an internal hub:
 
 | USB id | What it is | How to reach it |
@@ -18,26 +22,47 @@ A connected badge exposes up to **two** USB devices through an internal hub:
 | `303a:1001` Espressif USB JTAG/serial | the **ESP32-C6 radio coprocessor**, or the **ESP32-P4's own console** in USB debug mode; both can be there at once | `/dev/ttyACM*` |
 | `16d0:0f9a MCS Tanmatsu` | the **ESP32-P4 application processor**, while the launcher is in USB (BadgeLink) mode | badgelink, **no tty** |
 
-`make flash`, `idf.py flash` and `esptool` all target `/dev/ttyACM*`, and
-opening that port with esptool resets the chip behind it. On the C6 that
-takes the radio, and with it the running badge, down. `lsusb` is safe;
-opening the port is not.
+All three tools target `/dev/ttyACM*`, and both chips get hurt:
+
+- On the C6, opening the port with esptool resets the chip. The reset takes
+  the radio and the running badge down.
+- On the P4's console, `make flash` writes the app's bootloader and
+  partition table over the badge's, and writes the app into ota_0 over the
+  launcher. Badgelink goes away with the launcher
+  (Nicolai-Electronics/tanmatsu-template `Makefile`, target `flash`;
+  `partition_tables/esp32p4-16mb.csv`, `ota_0` at 0x20000).
+
+`lsusb` is safe. Opening the port is not.
 
 Which chip a `ttyACM` belongs to cannot be read from its name or its USB id:
 the two `303a:1001` devices have identical descriptors except the serial
-number. The launcher switches USB to debug mode before it starts an app
-(since ce03dec, 2025-07-13), and since bee651d (2026-04-30) it also powers
-the radio off
-(Nicolai-Electronics/tanmatsu-launcher `main/menu/apps.c`,
-`prepare_device_for_app_launch()`), so while an app runs the one
-`303a:1001` is usually the P4's console, and a second appears when the app
-turns the radio on. c64-konsool reports that the console goes away when its
-app turns the USB port into a host for a mouse or pad
-(ranzbak/c64-konsool `CLAUDE.md:127-136`). If you need it, learn the P4's hub port
-in BadgeLink mode (and the C6's serial number beside it) and open only that device, with DTR and
-RTS held low; never guess (annejan/tanmatsu-portals-grace
-`tools/p4port.sh`, `Makefile:459-460`). The rule stands: no esptool, no `make flash`, on any
-`ttyACM`.
+number (nullislandspace/tanmatsu-badgenet `README.md:16-18`, a61329c).
+From launcher v0.0.6 (ce03dec, 2025-07-13) the launcher switches USB to
+debug mode before it starts an app. From v0.1.3 (bee651d, 2026-04-30) it
+also powers the radio off (Nicolai-Electronics/tanmatsu-launcher
+`main/menu/apps.c`, `prepare_device_for_app_launch()`, 3ceac92). So with
+v0.1.3 or later, while an app runs, the one `303a:1001` is usually the P4's
+console, and a second appears when the app turns the radio on. Before
+v0.1.3 the radio stays on, so expect the C6's device beside it.
+c64-konsool reports that the console goes away when its app turns the USB
+port into a host for a gamepad or a drive (ranzbak/c64-konsool
+`CLAUDE.md:131-134`, 5a1e6d8).
+
+Reading the P4's console is the one exception to "do not open the port".
+Open it only after `tools/p4port.sh` has identified it: the script learns
+the P4's hub port in BadgeLink mode, and the C6's serial number beside it
+(annejan/tanmatsu-portals-grace `tools/p4port.sh`). The script only finds
+the device. It opens nothing. Never open a tty you have not identified, and
+never guess. Clear DTR and RTS as soon as the port is open, as
+`make mode_badgelink` does (annejan/tanmatsu-portals-grace
+`Makefile:459-460`, f2f14ff). Read and send text only: the rule above still
+holds.
+
+badgenet (nullislandspace/tanmatsu-badgenet) forwards both consoles over
+RFC2217, and its C6 unit holds the C6's tty open. That proxy opens the C6's
+port, and it is there for remote esptool use, which this skill forbids on a
+running badge. Do not install its C6 unit, and never point esptool,
+`make flash` or `idf.py flash` at either console port it forwards.
 
 Upload a P4 app over badge link instead:
 
@@ -53,10 +78,14 @@ launcher home screen and press the purple diamond.
 
 `16d0:0f9a` is the launcher's own USB device, so `lsusb | grep 16d0:0f9a` is a
 safe test for "ready for badgelink". While an app runs, `lsusb` shows only
-`303a:1001`. While the launcher itself runs in debug mode, it also listens on the P4's console; an app does not. A
+`303a:1001`. While the launcher itself runs in debug mode, it also listens
+on the P4's console, as long as its log output is on; an app does not. A
 line `BADGELINK` switches it back to BadgeLink mode without the purple
-diamond (`main/usb_device.c:206-260`). Retry the first transfer after a
-switch: it can fail while the device is still enumerating.
+diamond (Nicolai-Electronics/tanmatsu-launcher `main/usb_device.c:206-260`,
+3ceac92). Sending it opens the P4's console, so identify the port first, as
+above. Retry the first transfer after a switch: it can fail while the device
+is still enumerating (annejan/tanmatsu-portals-grace
+`tools/badgelink_retry.sh`).
 
 AppFS is one 8192K partition shared by every installed app, with 8128K usable
 in 64K pages. An upload deletes the app with the same slug before it looks for
@@ -92,8 +121,9 @@ F12, but only a USB keyboard sends them.
   skill's `references/other-ports.md` lists other people's games and
   emulators on the badge and on other ESP32-P4 boards, with what each one
   teaches.
-- Apps that run as files on `/int` or the card through cavac's GraceLoader (`"type":
-  "script"`, `"interpreter": "at.cavac.graceloader"`) follow other rules:
+- Apps that run as files on `/int` or the card through GraceLoader
+  (`"type": "script"`, `"interpreter": "at.cavac.graceloader"`) follow
+  other rules:
   see `references/conventions.md`, section GraceLoader apps.
 
 ## Things worth knowing before you design
@@ -119,12 +149,14 @@ take the I2S handle with `bsp_audio_get_i2s_handle` and set your rate. 16 bit
 signed stereo frames. The BSP sets the slot format (MSB in badge-bsp 2.x,
 Philips in 1.1.0 and 1.4.0) and that does not change what you write. Enable the
 amplifier through `bsp_audio_set_amplifier`. `bsp_audio_set_volume` takes 0 to
-100; badge-bsp 2.x starts at 50. Put hot buffers in internal RAM: both
-cores, the PPA and the panel's refresh all share the PSRAM bandwidth, so a
-big framebuffer blit and an audio task fight over it. Flash is on a bus of
-its own on the P4 (ESP-IDF `components/esp_psram/esp32p4/Kconfig.spiram`,
-help of `SPIRAM_XIP_FROM_PSRAM`). The speaker plays little below about
-300 Hz (annejan/tanmatsu-portals-grace 88385bf).
+100; badge-bsp 2.x starts at 50. Put the render loop in IRAM, so a flash-cache
+miss cannot stall it (ESP-IDF `docs/en/api-guides/performance/speed.rst`). Put
+hot buffers in internal RAM: the framebuffers, the panel's DMA refresh and
+both cores all use PSRAM, so a big blit and an audio task fight over it (not
+measured on the badge). Flash is on a bus of its own on the P4 (ESP-IDF
+`components/esp_psram/esp32p4/Kconfig.spiram`, help of
+`SPIRAM_XIP_FROM_PSRAM`). The speaker plays little below about 300 Hz
+(annejan/tanmatsu-portals-grace 88385bf).
 
 **Keyboard.** `.ascii` in a keyboard event is chosen from the base and shift
 layers only. Characters reached through AltGr appear correctly in `.utf8` while

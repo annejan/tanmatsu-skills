@@ -4,15 +4,28 @@ This file covers how the producer learns what happened on the badge: the SD
 log, the crash record, the stall detector, the profiler, the frame-time line
 and tests on the host. Read it before the first build, because most of it
 belongs in that build. Read it again when the playtester reports something
-with no clear cause. The producer has no serial console it can count on and
-cannot see the panel. In USB debug mode, which the launcher sets before it starts an app, the
-P4 shows a console of its own (a 303a:1001 device, with the radio chip's
-beside it only once the app turns the radio on), but it goes away when the app
-turns the USB port into a host for a mouse or pad, and for Portals, a GraceLoader app, it has
-sent nothing (ranzbak/c64-konsool `CLAUDE.md:127-136`;
-annejan/tanmatsu-portals-grace `README.md:233-235`). Never guess which tty
-is which: the base skill `tanmatsu` says why. A file on the SD card and the
-playtester's words are all it gets.
+with no clear cause.
+
+Never run esptool, `make flash` or `idf.py flash` on any `ttyACM` of a
+connected badge. On the C6, the reset takes the radio down, and the running
+badge with it. On the P4's console, `idf.py flash` writes over the
+bootloader and the launcher in `ota_0`, and badgelink goes with them.
+
+The producer has no serial console it can count on, and cannot see the
+panel. Before it starts an app, the launcher puts USB in debug mode (since
+ce03dec, v0.0.6) and turns the radio off (since bee651d, v0.1.3)
+(Nicolai-Electronics/tanmatsu-launcher `main/menu/apps.c`,
+`prepare_device_for_app_launch()`). The P4's console is then a 303a:1001
+device. The C6 adds a second 303a:1001 device when the app turns the radio
+on. Only the serial number tells the two apart, and opening the C6's port
+crashes the badge: see the base skill `tanmatsu`. Read the P4's console
+only after `tools/p4port.sh` has identified it
+(annejan/tanmatsu-portals-grace `tools/p4port.sh`). Never open a tty that
+is not identified. The P4's console goes away when the app makes the USB
+port a host for a gamepad or a drive (ranzbak/c64-konsool
+`CLAUDE.md:131-134`, 5a1e6d8). For Portals, a GraceLoader app, it has sent nothing
+(annejan/tanmatsu-portals-grace `README.md:234-236`). A file on the SD card
+and the playtester's words are all the producer gets.
 
 Citations give repository, path and symbol, and a commit for a fix.
 "Published" means on the default branch of the public repository on
@@ -267,9 +280,11 @@ another build (`tools/testrun.py:9`).
   `extras/DEVNOTES.md:1313-1323`). A port with a refresh-driven flip
   (`display.md`) needs both numbers; with the fixed flip wait they are the
   same.
-- **A logical frame rate hides skipped frames.** retro-go-tab5's
-  "60 fps" GBA logs as "FPS:61 (46+0+15)": 46 frames skipped and 15 drawn
-  (andjiang0083/retro-go-tab5 `README.md:225-247`).
+- **A logical frame rate hides skipped frames.** retro-go-tab5's headline
+  "60 fps" GBA counts emulated frames. Its performance section shows the log
+  line "FPS:61 (46+0+15)": 46 frames skipped and 15 drawn
+  (andjiang0083/retro-go-tab5 `README.md:5,225-247`). Another line of the
+  same README gives about 30 drawn after a later rework (`README.md:102`).
 - **For an A/B on a noisy game, run long and alternate.** A 45 s capture
   measures the scene it caught; 3.2 minutes per build put every percentile
   within about 70 us. A real fixed cost moves the minimum. Alternate the two
@@ -282,9 +297,9 @@ another build (`tools/testrun.py:9`).
   in a release note; the game was fine, its boot just moves no traced
   signal for about 500 frames (same file, `:5854-5897`).
 - **Measure again after every change, and date each published number.**
-  esp_duke had to withdraw an "about 58 fps" figure: a later change that
-  forced a full redraw each frame had brought it to about 30 (raoulh/esp_duke
-  225bd00).
+  esp_duke withdrew "about 58 fps at 320x200". A later change that forced
+  a full redraw each frame had brought it to about 30, and that resolution
+  had not been measured again since (raoulh/esp_duke 225bd00).
 
 ## Fetch the log after every run
 
@@ -322,10 +337,11 @@ badge. This is why every exit and every crash must end in the launcher.
 - **Checksum the picture to prove a renderer change.** esp_duke takes a
   CRC32 of the whole 8-bit frame for 64 frames of the attract demo and
   compares builds frame by frame: 64 of 64 equal against the original
-  `draw.c`. Two catches: the picture depends on the game clock, so frames
-  must be paced on a fixed 150 ms grid; and the frame buffer must be zeroed
-  when allocated, or heap leftovers make frame 1 differ (raoulh/esp_duke
-  f4af9e9, 5f5a887). gpsp-esp32 checksums each 64-frame window of a
+  `draw.c`. Two catches: the picture depends on the game clock, so pace the
+  frames on a fixed grid that is longer than the slowest frame (esp_duke
+  uses 150 ms, `components/duke_platform/esp_display.c`); and the frame
+  buffer must be zeroed when allocated, or heap leftovers make frame 1
+  differ (raoulh/esp_duke f4af9e9, 5f5a887). gpsp-esp32 checksums each 64-frame window of a
   benchmark run (midworld/gpsp-esp32 `docs/benchmark.md:34-36`). c64-konsool
   builds the emulator on the host and requires byte-identical screenshots;
   pacing by sleep made two runs of one binary differ, so it waits until the
@@ -350,8 +366,9 @@ badge. This is why every exit and every crash must end in the launcher.
   tool.
 - **Compare host and badge frame by frame.** Run the same input on both and
   compare a hash of every frame. retro-go-tab5's host interpreter and badge
-  dynarec split at frame 301, before any input: a cycle-accounting bug that
-  no playtest had narrowed down (andjiang0083/retro-go-tab5
+  dynarec split at frame 301, before any input. The cause was a difference
+  in cycle accounting. Users saw only that keys were read but the menu and
+  cursor did not respond (issue #3) (andjiang0083/retro-go-tab5
   `retro-go-p4/gbsp/components/gbsp-libretro/CMakeLists.txt:36-44`). For a
   PC game, the engine's own demo playback is the fixed input. Engines with
   demo playback (Quake's `timedemo`, Duke3D's and Descent's demos) also give

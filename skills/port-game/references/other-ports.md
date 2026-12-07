@@ -1,8 +1,10 @@
-# Other people's ports: what to take from each
+# Other ports: what to take from each
 
-The six ports this skill comes from are one author's. Other projects, two of them by the same author (annejan/TIC-80, annejan/tanmatsu-portals-grace), have put
-games, engines and emulators on the badge and on other ESP32-P4 boards, and
-several measured what the six never did: a refresh-driven flip, a third
+The six ports this skill comes from are one author's. The same author also
+wrote TIC-80's Tanmatsu system layer (nesbox/TIC-80 #3211) and Portals
+(annejan/tanmatsu-portals-grace). Other projects have put games, engines
+and emulators on the badge and on other ESP32-P4 boards, and several
+measured what the six never did: a refresh-driven flip, a third
 framebuffer, PSRAM miss costs, the cost of `double`, a JIT. This file lists
 them with the commit that was read, so a producer can open the right one
 first. The findings are spread through the other references, each with its
@@ -15,36 +17,43 @@ its display and storage code does not drop in. Some other boards run newer
 chip revisions: the badge builds for revisions below 3 at 360 MHz, so a
 number from a 400 MHz rev 3 board is an upper bound.
 
-## Read the code, not the README
+## Check before copying
 
 Other ports are evidence, not authority. Three things to check before
 copying anything:
 
-- **What a frame rate counts.** winitboonkliang/doom-esp32p4's "70 fps" counts
-  flips with no wait for the panel; retro-go-tab5's "60 fps" GBA is 15 frames
-  drawn and 46 skipped (`display.md`, `diagnostics.md`).
+- **What a frame rate counts.** winitboonkliang/doom-esp32p4 gives 70 fps as
+  a "flip rate": it counts calls to `esp_lcd_panel_draw_bitmap` with no wait
+  for the panel, and the game runs at 35 Hz, so a flip is not a new frame on
+  the glass (`main/doom_port.cpp`, `README.md`, e3b8cd3). retro-go-tab5's
+  headline "60 fps" GBA is emulated time: its performance section shows 15
+  frames drawn and 46 skipped, and another line of the same README says
+  about 30 drawn after a later rework (`README.md`, 4e8f0f2; `display.md`,
+  `diagnostics.md`).
 - **Whether the code does what the README says.** alexkid77/ESP32_QUAKE2's
-  README puts the colormap in internal RAM; the code mallocs it, which prefers
-  PSRAM there. Its commits say "measured improvement" with no numbers.
-- **The licence and the data.** TaDOOM's metadata says CC0-1.0 for GPL code
-  and has no LICENSE file, and it lists the shareware `doom1.wad` as an
-  install asset. alexkid77/openlara_esp32p4 builds the LGPL minimp3 into a
-  binary it calls BSD-2-Clause. Do not copy those choices (`release.md`,
-  `choosing.md`).
+  README puts `vid.colormap` in internal RAM; the code loads it with
+  `malloc`, which goes to PSRAM first with `SPIRAM_MALLOC_ALWAYSINTERNAL=0`
+  (`r_main.c:1244`, `sdkconfig.defaults:30`, fcbd56f).
+- **The licence and the data.** Check both before copying. The template's
+  CC0-1.0 text and `license_type` stay unless changed, and a port of a GPL
+  engine needs every licence in the binary in `license_type` (`release.md`).
+  Upstream OpenLara bundles an LGPL-2.1 minimp3 under a BSD-2-Clause
+  project; tanmatsu-lara uses dr_mp3 instead (`choosing.md`). Game data is
+  never shipped, not even as an install asset (`release.md`).
 
 ## On the badge
 
 | Repository (commit) | What | Take from it |
 |---|---|---|
-| nullislandspace/tanmatsu-tadoom (d15df37) | Doom (PrBoom, vendored and edited), badge-bsp 0.9.9, ESP-IDF 5.5 | OPL2 music from the WAD's GENMIDI after a SoundFont "saturated the PSRAM bus" (`audio.md`); PrBoom's zone allocator is not thread-safe; a 1-byte `boolean` that looked like cache corruption (`symptoms.md`); a game task that starved USB HID (`input.md`). No frame rate recorded. |
+| nullislandspace/tanmatsu-tadoom (d15df37) | Doom (PrBoom, vendored and edited), badge-bsp 0.9.9, ESP-IDF 5.5 | OPL2 music from the WAD's GENMIDI after a SoundFont "saturated the PSRAM bus" (`audio.md`); PrBoom's zone allocator is not thread-safe; a 1-byte `boolean` that looked like cache corruption (`symptoms.md`); the game task lowered to priority 1 so that USB HID events come through (c862160, `input.md`). No frame rate recorded. |
 | daandobber/openjazzfortanmatsu (fe09314) | Jazz Jackrabbit on OpenJazz, on a real SDL3 | What the SDL3 component lacks on the badge: silent audio, a 3 KB audio thread, a slow chunked video path (`choosing.md`). |
-| annejan/TIC-80, branch main (8c19b30, upstream #3211) | TIC-80 fantasy console; the platform layer went upstream | 60 fps with no settle wait; PPA ARGB8888 to RGB565 in one pass; CPU-to-PPA present took 32 to 60 fps (`display.md`); the codec paces the game through a stream buffer (`audio.md`); an Fn-held pointer (`input.md`); carts as launcher apps through `interpreter` (`release.md`); upstreaming as the exception to rule 4 (`scaffold.md`). |
-| annejan/tanmatsu-portals-grace (f2f14ff) | Portals, an original puzzle game on GraceLoader and SynthEngine3D | Host tests at the badge's frame rates and replays of reports (`diagnostics.md`); films on the host and physics fingerprints (in the repository only); the SD 0x106 buffer named (`storage-memory.md`); GraceLoader rules (`tanmatsu` skill, conventions.md). |
-| nullislandspace/synthengine3D (9d00f55) | cavac's software 3D engine for GraceLoader apps | Triple buffering on `on_refresh_done`; PPA traps; a bilinear-only scaler (`display.md`). |
+| annejan/TIC-80, a fork of nesbox/TIC-80, branch main (8c19b30, upstream #3211) | TIC-80 fantasy console; the platform layer went upstream | 60 fps with no settle wait; PPA ARGB8888 to RGB565 in one pass; PPA present plus DFS off and a 256 KB L2 took 32 to 60 fps, about two thirds of it from the display path (`display.md`); the codec paces the game through a stream buffer (`audio.md`); an Fn-held pointer (`input.md`); carts as launcher apps through `interpreter` (`release.md`); upstreaming as the exception to rule 4 (`scaffold.md`). |
+| annejan/tanmatsu-portals-grace (f2f14ff) | Portals, a portal puzzle game written for the badge, on GraceLoader and SynthEngine3D | Host tests at the badge's frame rates and replays of reports (`diagnostics.md`); films on the host and physics fingerprints (in the repository only); the SD 0x106 buffer named (`storage-memory.md`); GraceLoader rules (`tanmatsu` skill, conventions.md). |
+| nullislandspace/synthengine3D (9d00f55) | A software 3D engine for GraceLoader apps | Triple buffering on `on_refresh_done`; PPA traps; a bilinear-only scaler (`display.md`). |
 | nullislandspace/tanmatsu-synthminer-grace (df7f217) | A block-world game on that engine; `claudeplans/synthminer.md` is a log of measured findings (F-nn) | Depth plane in internal RAM, `-Os` and `floorf` costs, a small hot struct in PSRAM (`storage-memory.md`, `scaffold.md`). |
 | nullislandspace/tanmatsu-graceloader (6bee924) | The loader for `app.so` apps | The `--wrap` of the DPI callback registration (`display.md`); DFS against SD DMA; SD write retries; SPM and LP RAM bounce buffers (`storage-memory.md`). |
 | nullislandspace/tanmatsu-blinkensisters (c984d24) | A 2D platformer, native | A PPA cost model; one mixer task owns I2S; JPEG MCU padding (`display.md`, `audio.md`, `symptoms.md`). |
-| nullislandspace/tanmatsu-simd-tests (8b1b171) | PIE (SIMD) tests and H.264 kernels | Which PIE operations pay (4.5x for saturating adds on 16-byte rows, none for a 3:1 byte interleave (`convert_image_to_ppa`, 1.06x)) and the rules for writing it: one `asm` block, constants loaded once, `vldbc.8` broadcasts, the `usar` pattern for unaligned loads (the repository's `simd_findings.md`). |
+| nullislandspace/tanmatsu-simd-tests (8b1b171) | PIE (SIMD) tests and H.264 kernels | Which PIE operations pay (4.5x for saturating adds on 16-byte rows, none for a 3:1 byte interleave, which PIE cannot shuffle (`convert_image_to_ppa`: a scalar word-pack gave 1.06x)) and the rules for writing it: one `asm` block, constants loaded once, `vldbc.8` broadcasts, the `usar` pattern for unaligned loads (the repository's `simd_findings.md`). |
 | nullislandspace/tanmatsu-videoplayer (12d0441) | AVI player: software H.264, hardware MJPEG | For FMV: H.264 in software is about 100 ms a frame at 800x336; MJPEG uses the hardware decoder up to 800x480 at 5-10 times the file size (`h264_changes.md:220-228`, `README.md:34-36,103-118`). |
 | ranzbak/c64-konsool (5a1e6d8) | C64 emulator (T-HMI-C64) | Tearing-effect pacing (`tanmatsu` skill, conventions.md); byte-identical screenshots on the host (`diagnostics.md`); `FATFS_VOLUME_COUNT=3` for USB disks (`storage-memory.md`); invisible Kconfig symbols (`scaffold.md`). |
 | ranzbak/konsoolnes (ac60801); Nicolai-Electronics/tanmatsu-nofrendo (27a8950) | NES (nofrendo) | A frame timer in ticks ran at 100 Hz (`scaffold.md`); offset-binary samples on a signed codec (`tanmatsu` skill). |
@@ -52,20 +61,20 @@ copying anything:
 | Irak4t0n/HowBoyAdvance (d2ed744) | Game Boy Advance with a gpSP dynarec | A JIT in an AppFS app: a second, executable mapping of PSRAM (`choosing.md`). Replaces the BSP's I2S channel (`tanmatsu` skill). |
 | Nicolai-Electronics/tanmatsu-xtulator (af9c523) | 80186 PC | PPA colour conversion while rotating; BSP scancodes are PC set 1 (`display.md`, `input.md`). |
 | HeathenUK/trackmatsu (4263f25) | MOD/XM/IT and VGM player | Headphone jack handling under CC0, silence preloaded before I2S starts, larger blocks against crackle (`audio.md`). |
-| daandobber/DiscoMatsu (65006e9) | USB CD audio player | Raw Bulk-Only and SCSI for audio CDs (READ TOC, READ CD of 8 sectors), USB host tasks above ESP-Hosted's priority (`input.md`). For a game with CD music read from a real drive. |
-| nullislandspace/tanmatsu-badgenet (a61329c) | Sharing a badge over the network | BadgeLink over TCP, consoles over RFC2217 matched by USB serial (`shared-badge.md`). |
+| daandobber/DiscoMatsu (65006e9) | USB CD audio player | Raw Bulk-Only and SCSI for audio CDs (READ TOC, READ CD of 8 sectors); USB host tasks at priority 20, just below ESP-Hosted's 23 (`input.md`). For a game with CD music read from a real drive. |
+| nullislandspace/tanmatsu-badgenet (a61329c) | Sharing a badge over the network | BadgeLink over TCP (`shared-badge.md`); use only that port. Warning: badgenet's RFC2217 proxy opens the C6's tty and holds it open, and it is there for remote esptool use. This skill forbids that on a running badge: a C6 reset takes the radio and the running badge down. Do not install the C6 unit, and never point esptool, `make flash` or `idf.py flash` at either console (`tanmatsu` skill). |
 
 ## On other ESP32-P4 boards
 
 | Repository (commit) | What, board | Take from it |
 |---|---|---|
 | raoulh/esp_duke (47add56) | Duke Nukem 3D (Chocolate Duke3D), Waveshare 720x1280 and 800x1280; 338 commits, `docs/done/T*.md` in French | The closest sibling of tanmatsu-duke3d. A refresh-driven flip, PSRAM miss cost, hot globals in internal RAM, `-Og` to `-O2`, QIO, a per-frame CRC, the `double` mixer measured, OPL off the game core (`display.md`, `storage-memory.md`, `scaffold.md`, `audio.md`, `diagnostics.md`). |
-| winitboonkliang/doom-esp32p4, -hd (e3b8cd3, 43d64fd) | Doom (doomgeneric), Guition 800x1280 | A lower pixel clock handed PSRAM bandwidth back; conversion on the other core was slower (`display.md`). Its 70 fps is flips, not frames. |
-| alexkid77/ESP32P4DOOM (b808177) | Doom with blocking PPA calls | Little; a relative save path panicked. |
-| espressif/esp32-quake (fe81f28) | Quake, P4 EV board | A DMA-position sound ring, CD music from cue/bin, a timedemo switch (`audio.md`, `diagnostics.md`). |
+| winitboonkliang/doom-esp32p4, -hd (e3b8cd3, 43d64fd) | Doom (doomgeneric), Guition 800x1280 | A lower pixel clock handed PSRAM bandwidth back; conversion on the other core was slower (`display.md`). Its 70 fps is a flip rate, as its README says. |
+| alexkid77/ESP32P4DOOM (b808177) | Doom, blocking PPA calls | A relative save path (`./temp.dsg`) panicked on the ESP-IDF VFS; save under the mount point (b808177). |
+| espressif/esp32-quake (fe81f28) | Quake, P4 EV board | A DMA-position sound ring, CD music from cue/bin, a commented-out 320x200 option to compare `timedemo demo3` with published DOS results (`audio.md`, `diagnostics.md`). |
 | alexkid77/ESP32_QUAKE2 (fcbd56f) | Quake 2, P4 EV board | Internal 8-bit screen and z-buffer; level-change freeing; mouse defaults for low frame rates (`+set sensitivity 6`, `main/main.c:58-65`). |
 | alexkid77/openlara_esp32p4 (7372f72) | A second OpenLara | The default malloc threshold starved the SD driver (`storage-memory.md`); 400 MHz aborted on early silicon. |
-| espressif/esp32-scummvm (52b4c6f5da); fiedoruk/tab5adv (7629a2c) | ScummVM, EV board and M5Stack Tab5 | A full ScummVM is 8.2 MB (`choosing.md`); ScummVM's own configure as an ExternalProject; a block cache under FatFs; a mixer block for the worst call (`audio.md`). |
+| espressif/esp32-scummvm (52b4c6f5da); fiedoruk/tab5adv (7629a2c) | ScummVM, EV board and M5Stack Tab5 | tab5adv's ScummVM, built with only the engines its game list needs, is 8.2 MB (`choosing.md`); ScummVM's own configure as an ExternalProject; a block cache under FatFs; a mixer block for the worst call (`audio.md`). |
 | Octo-o-o-o/m5stack_tab5_jinyong (7c9db3e) | Heroes of Jin Yong (1996 DOS RPG), Tab5; `docs/HANDHELD_PORT_PLAYBOOK.md` lists 41 traps | Key repeat rules (`input.md`), pre-rendered OPL music, music loaded outside the mixer lock (`audio.md`), C++ exceptions (`symptoms.md`), the largest block (`storage-memory.md`), the header overlay trap (`scaffold.md`). |
 | yejun/tab5-pc (c630772); winitboonkliang/windows95-esp32p4 (022d187) | tiny386 PC, DOS and Windows 95 | Whether emulation can replace a port (`choosing.md`: no, for 3D games); stdio's unbuffered trap and SD command costs (`storage-memory.md`); jump tables (`scaffold.md`). |
 | amcchord/M5Tab-Macintosh (2a1b7a8) | BasiliskII 68k Mac, Tab5 | Cluster size and SD speed; uncached writes to a PSRAM picture; TCM is slower for code (`storage-memory.md`, `display.md`). |
@@ -73,15 +82,16 @@ copying anything:
 | midworld/gpsp-esp32 (0015ff0) | GBA with an RV32 JIT, rev 3.1 at 400 MHz | PSRAM bandwidth (`storage-memory.md`), timer-mastered audio drift control (`audio.md`), JIT cache sync (`choosing.md`). |
 | andjiang0083/retro-go-tab5 (4e8f0f2) | retro-go with the gpSP dynarec, Tab5 | Triple buffering that wedged the panel; PPA traps; host-against-board frame hashes (`display.md`, `diagnostics.md`). |
 | zhing2006/esp-gbx (34593aa) | GB/GBC/GBA from scratch; `docs/esp32p4-performance.md` measures P4 rev 1.3 caches | LP RAM is slow as well as DMA-unsafe; the L2 at 256 KB bought little; nothrow `new` aborts without exceptions (`scaffold.md`). |
-| go-go-golems/gb-riscv32 (1e32fdf) | Game Boy ROMs recompiled to RV32 on the host, PicoCalc P4 rev 1.3 | PIE costs on rev 1.3 (about 2.5 cycles an ALU op, no overlap with scalar code); a board lease for agents (`shared-badge.md`). |
+| go-go-golems/gb-riscv32 (1e32fdf) | Game Boy ROMs recompiled to RV32 on the host, PicoCalc P4 rev 1.3 | PIE costs on rev 1.3 (about 2.5 cycles an ALU op, no overlap with scalar code); a board lease for agents on a PicoCalc; on the badge this skill's shared-badge protocol applies instead (`shared-badge.md`). |
 | adafruit/Adafruit_Retro_Metro (417f289) | Multi-system emulator, Metro P4 | L2 size and line measured; a drift-correcting audio ring; "GAME and DISPLAYED" counters (`scaffold.md`, `audio.md`, `diagnostics.md`). |
 | fcipaq/snes9x_esp32 (0c3a9a1) | Snes9x on retro-go | A panel driver with no PSRAM framebuffers at all: one-line DMA buffers filled in the interrupt. Does not fit badge-bsp. |
 
 ## Not a P4, still worth reading
 
 adafruit/Adafruit_Arcade_Machines (4e8d03d) runs arcade machines, consoles and
-SCUMM adventures on an RP2350. Its `extras/DEVNOTES.md` is the best written
-method in this list: how to A/B a noisy game, a frame limiter that repays
-overruns, an engine that must mix more sound after a slow frame, why a third
-of optimisation guesses measure zero (`audio.md`, `diagnostics.md`). Its
-numbers do not transfer; its method does.
+SCUMM adventures on an RP2350 (Fruit Jam) and a Feather ESP32. Its
+`extras/DEVNOTES.md` writes down its method: how to A/B a noisy game, a frame
+limiter that repays overruns, an engine that must mix more sound after a slow
+frame, and that two of six changes in one round measured nothing, so measure
+after each one (`audio.md`, `diagnostics.md`). Its numbers do not transfer;
+its method does.

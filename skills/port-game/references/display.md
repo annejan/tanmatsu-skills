@@ -104,19 +104,22 @@ flip. The PPA call starts after that wait, with no vsync signal in use.
 | 640x480 (System Shock, menu) | 34.7 fps | "game 0.79 convert 5.60 wait 22.42" |
 
 Waiting above zero means the present path is the limit, not the game. None
-of the six ports tried a refresh signal or a third framebuffer. Other
-people's P4 projects did, and broke this ceiling: next section.
+of the six ports tried a refresh signal or a third framebuffer. Other P4
+projects use the refresh callback. Their gains came from other baselines:
+esp_duke went from one blocking framebuffer to two, and Retro_Metro already
+waited on `on_refresh_done` and split the flip into begin and wait. No
+project measured a refresh wait against a fixed settle timer.
 
 ## Past the ceiling: wait for the refresh, not for a timer
 
 **Flip, then wait for the driver's `on_refresh_done`, not a fixed 16.8 ms.**
-Projects that did so:
+P4 projects that wait on the refresh callback:
 
-| Project | Buffers | Result (the author's numbers) |
+| Project | Buffers | Result (the author's numbers, against the author's own baseline) |
 |---|---|---|
-| raoulh/esp_duke (Duke3D, Waveshare P4 board; its source names the callback `on_frame_buf_complete`) | 2 | menus from 27 to 38 ms (about 30 fps) to 17.6 ms, about 56 fps (`docs/done/T3.5-double-buffering.md:44`) |
+| raoulh/esp_duke (Duke3D, Waveshare P4 board; its source names the callback `on_frame_buf_complete`) | 2 | menus from 27 to 38 ms (about 30 fps) to 17.6 ms, about 56 fps (`docs/done/T3.5-double-buffering.md:37`, 9adb6b8) |
 | adafruit/Adafruit_Retro_Metro (emulators, Metro P4) | 2, flip split into begin and wait | NES from 29 to 58 frames shown a second (`extras/DEVNOTES.md:1043`) |
-| nullislandspace/synthengine3D (cavac's engine, on the Tanmatsu) | 3 | a game slower than 60 Hz never waits (`docs/architecture.md:47-56`) |
+| nullislandspace/synthengine3D (SynthEngine, on the Tanmatsu) | 3 | design, not measured: a game slower than 60 Hz never waits (`docs/architecture.md:47-56`, 9d00f55) |
 
 None of these used the BSP's blit as the six ports do, and on the badge
 that matters:
@@ -130,7 +133,7 @@ that matters:
    Register your own and the BSP's flag is never cleared: the second
    `bsp_display_blit` times out after 1 s and `bsp_display_wait(UINT32_MAX)`
    blocks for ever.
-2. **Take the slot back with `-Wl,--wrap`, as cavac's GraceLoader does.**
+2. **Take the slot back with `-Wl,--wrap`, as GraceLoader does.**
    Wrap `esp_lcd_dpi_panel_register_event_callbacks`, remember the BSP's
    callbacks when it registers, and register IRAM trampolines that call the
    BSP's callback and then yours (nullislandspace/tanmatsu-graceloader:
@@ -150,14 +153,16 @@ that matters:
    `xSemaphoreTake(refresh_sem, 0)` to drop an old give, then
    `xSemaphoreTake(refresh_sem, pdMS_TO_TICKS(100))`: the old buffer is
    free. Clear the semaphore after the draw, not before
-   (nullislandspace/tanmatsu-graceloader `main/graceloader.h:41-53`). From
-   revision 3 the callback comes from the DSI bridge's vsync, and the
-   header says to wait for two.
+   (nullislandspace/tanmatsu-graceloader `main/graceloader.h:41-53`).
+   Retro_Metro clears before the draw
+   (`src/boards/metro_p4/display_metro_p4.cpp:284-285`); do not copy that
+   order. From revision 3 the callback comes from the DSI bridge's vsync,
+   and the header says to wait for two.
 4. **Overlap the conversion with the flip.** esp_duke's frame: wait for the
    PPA job of frame N-1, flip to the buffer it filled, convert frame N
    while the flip is pending, wait until the flip has taken effect, then
    start the PPA for frame N, non-blocking, into the buffer just freed
-   (`docs/done/T3.5-double-buffering.md:55`, 9adb6b8).
+   (`docs/done/T3.5-double-buffering.md:48`, 9adb6b8).
 5. **A third buffer** takes `num_fbs = 3` in the BSP configuration. It
    passes through to the DPI driver, which allows up to three
    (`esp_lcd_panel_dpi.c:191-196`). Three RGB565 buffers take about 2.3 MB of
@@ -178,8 +183,15 @@ that matters:
    is safe only when the CPU did not write the rest: PPA output is fine; a
    CPU fallback or a letterbox fill needs its own `esp_cache_msync`.
 
-Not measured on the badge yet. Whoever tries it first: log the waiting time
-before and after, and pass the result to the other ports.
+An alternative without `--wrap`: the BSP's tearing-effect semaphore (base
+skill, `conventions.md`; badge-bsp 2.0.3
+`badge_bsp_display.c:71-101,225-261`). Not tried in a port, and its phase
+against the DMA restart is not known.
+
+SynthEngine waits on the refresh on the badge, but publishes no
+before-and-after numbers, and no native port with the BSP blit has tried it.
+Whoever tries it first: log the waiting time before and after, and pass the
+result to the other ports.
 
 **TIC-80 on the badge holds 60 fps with no settle wait at all.** Each frame:
 input, the game tick and its sound, an audio write that blocks until the
@@ -187,35 +199,44 @@ codec has room (the audio is the frame clock), a blocking PPA call into the
 back buffer, `bsp_display_blit` as the flip, swap the pointers. No
 `FLIP_SETTLE_US`, no `bsp_display_wait`. Per frame: tick 10.9 ms, present
 4.6 ms (annejan/TIC-80 `src/system/tanmatsu/tic80_tanmatsu.c:304-324`,
-`display.c:252-262`, 8c19b30). The six ports run the settle time in series
-with the PPA; TIC-80 overlaps it with the next frame's work. Read from the
-code, not observed: nothing stops the next PPA write from reaching the old
-front buffer before the panel has let go of it, if a frame takes less than
-one refresh. A refresh callback (above) closes that gap. Espressif's Quake
-and alexkid77's Quake 2 also flip and start the next frame at once, with no
-tearing reported or measured (espressif/esp32-quake `main/display.c`;
+`display.c:252-262` for the order; `src/system/tanmatsu/README.md:123-131`
+for the times; 8c19b30). TIC-80 has no settle time. Its next PPA write
+starts about 12 ms after the flip (tick, sound, audio write;
+`src/system/tanmatsu/README.md:128-131`), and the panel can still read the
+old front buffer for up to 16.7 ms after the flip. Read from the code, not
+observed: in some frames the PPA can write the buffer that the panel still
+scans. A refresh callback (above) closes that gap. Espressif's Quake and
+ESP32_QUAKE2 also flip and start the next frame at once, with no tearing
+reported or measured (espressif/esp32-quake `main/display.c`;
 alexkid77/ESP32_QUAKE2 `main/display.c:101-146`).
 
-**Moving TIC-80 from a CPU rotate and a copying blit to a PPA write into the
-framebuffer took it from 32 to 60 fps.** Present went from 14.2 to 4.6 ms,
-and the game tick from 16.0 to 10.9 ms, because the CPU stopped pushing
-pixels through the cache. About two thirds of the gain was the display path;
-the rest came, in the same change, from the L2 cache at 256 KB and DFS off. The panel driver already holds the CPU at full speed (`storage-memory.md`, Power management), so the L2 is the likely part; the two were not measured apart
-(annejan/TIC-80 06bb323; `src/system/tanmatsu/README.md:121-150`). Here the
-PPA did raise the frame rate: the CPU path it replaced was thrashing PSRAM.
+**One TIC-80 change took it from 32 to 60 fps: a PPA write into the
+framebuffer in place of a CPU rotate and a copying blit, plus DFS off and a
+256 KB L2.** Present went from 14.2 to 4.6 ms, and the game tick from 16.0
+to 10.9 ms, because the CPU stopped pushing pixels through the cache. About
+two thirds of the gain was the display path; the rest came from the L2
+cache at 256 KB and DFS off. The two were not measured apart
+(annejan/TIC-80 `src/system/tanmatsu/README.md:139-150`, 8c19b30; the
+change itself is 06bb323, which is not on a branch). Inferred, not
+measured: the panel driver's PM lock already holds the CPU and APB at full
+speed (`storage-memory.md`, Power management), so the L2 is the likely
+part. Here the PPA did raise the frame rate: the CPU path it replaced was
+thrashing PSRAM.
 
 **A third buffer can also wedge a panel.** On the M5Stack Tab5, a deeper
 present queue with triple buffering took the frames drawn from 15 to 30 a
 second, and was reverted because the panel froze now and then with no
-panic, until a power cycle. The author blames 1280x720 at 60 Hz, about
-106 MB/s of PSRAM reads for the scan-out (andjiang0083/retro-go-tab5
+panic, until a power cycle. The author attributes it to 1280x720 at
+60 Hz, about 106 MB/s of PSRAM reads for the scan-out (andjiang0083/retro-go-tab5
 `README.md:238-247`). The badge's panel reads about 46 MB/s (480 x 800 x 2
 bytes x 60), so the risk should be smaller; test it with long sessions.
 
 **A frame rate above the refresh rate means nothing was waited for.**
-winitboonkliang/doom-esp32p4 reports 70 fps on a panel of about 69 Hz. Its
-loop flips straight after the PPA call and counts flips, not frames shown
-(`main/doom_port.cpp:95-123`, e3b8cd3). Show both numbers, as Retro_Metro's
+winitboonkliang/doom-esp32p4 gives a 70 fps flip rate (its README's term;
+DOOM's logic runs at 35 Hz) on a panel of about 69 Hz
+(`components/lcd/include/esp_lcd_jd9365.h:113`, e3b8cd3). Its loop flips
+straight after the PPA call and counts flips, not frames shown
+(`main/doom_port.cpp:95-123`). Show both numbers, as Retro_Metro's
 overlay does: "GAME 60 DISPLAYED 52" (`extras/DEVNOTES.md:1313-1324`).
 
 **With two buffers, a frame shown once must be presented twice.** A single
@@ -228,21 +249,30 @@ into both buffers, as `layout()` already does for the letterbox.
 
 | Measured (the author's figures) | Source |
 |---|---|
-| Rotation is free: 320x200 rot90 10.02 ms against rot0 10.01 ms; 640x480 18.38 against 18.78 | raoulh/esp_duke `docs/done/T0.3-test-ppa.md:65-73` |
-| The input read dominates: 320x200 (125 KB) to 1280x700 took 10.9 ms, 640x480 (600 KB) to 1280x720 18.5 ms. The cache flush was 0.55 ms; writing into the live framebuffer added 0.9 ms | same file, `:75-82` |
+| Rotation is free: 320x200 rot90 10.02 ms against rot0 10.01 ms; 640x480 18.38 against 18.78 | raoulh/esp_duke `docs/done/T0.3-test-ppa.md:65-73` (Waveshare P4 board, 720x1280 panel; not measured on the badge) |
+| The input read dominates: 320x200 (125 KB) to 1280x700 took 10.9 ms, 640x480 (600 KB) to 1280x720 18.5 ms. The cache flush was 0.55 ms; writing into the live framebuffer added 0.9 ms | same file, `:75-82` (Waveshare P4 board, 720x1280 panel; not measured on the badge) |
 | Fit to four transfers: about 20 ns a pixel plus about 200 MB/s. Going from 32-bit to 16-bit pixels took a frame from 56 to 42 ms, not 28 | nullislandspace/tanmatsu-blinkensisters `PROGRESS.md:24,29-32` (HEAD); the fit is from the message of 040aa6d |
 | PPA rotate 21.3 ms against a CPU rotate of 55.5 ms; the CPU loop, striding the destination by a row, missed the cache on nearly every pixel. Its fallback is now tiled 32x32 | tanmatsu-blinkensisters 6521833, b91de2b |
 
 Descent's 800x480 L8 blend takes 7.8 to 8.7 ms. Other full-screen passes in
 these projects took 4.6 ms (TIC-80) to 18.5 ms (esp_duke at 640x480 in), and
-about 16 ms each in BlinkenSisters (two passes, about 32 ms). The cost grows
-with the input size. Budget for it before adding a second one.
+about 16 ms each in BlinkenSisters (two passes, about 32 ms). The cost
+grows with the pixels the PPA reads and writes: esp_duke saw it follow the
+input at nearly equal output (`T0.3-test-ppa.md:82`), and BlinkenSisters
+fitted it as mostly per pixel, not per byte (040aa6d). Budget for it before
+adding a second pass.
 
 - **The scaler is bilinear.** There is no nearest-neighbour setting: the
   driver offers only `scale_x` and `scale_y` (ESP-IDF v6.0.2
-  `esp_driver_ppa/include/driver/ppa.h:168-188`), and the hardware's debug
-  register names a bilinear stage. A 2x upscale comes out soft. Pixel art
-  that must stay sharp needs a CPU doubling loop or the text layer below.
+  `esp_driver_ppa/include/driver/ppa.h:168-188`), and the SRM "internally
+  uses bilinear scaling algorithm" (ESP-IDF v6.0.2
+  `docs/en/api-reference/peripherals/ppa.rst:99`). A 2x upscale comes out
+  soft (nullislandspace/synthengine3D `docs/ppa.md:70-71`, 9d00f55).
+  midworld/gpsp-esp32 uses the PPA only for its bilinear filter
+  (`components/gpsp_video/dsi.c:498-540`). Pixel art that must stay sharp
+  needs a CPU doubling loop or the text layer below. TIC-80's
+  `display.c:42-43` calls its 3x PPA path nearest-neighbour. That conflicts
+  with the IDF note and was not checked on the panel.
 - **The completion interrupts are on core 0, whoever registers the
   client.** DMA2D allocates every channel interrupt on the core that first
   acquires the pool (`intr_alloc.c:581`, `dma2d.c:437-466`). On the badge
@@ -273,17 +303,19 @@ with the input size. Budget for it before adding a second one.
   with no error (andjiang0083/retro-go-tab5 4dad4d1).
 - **Log a CPU fallback once, loudly.** retro-go-tab5 lost a test round to
   an alignment check that fell back to the CPU while the log said "PPA SRM
-  ready" (37392cb). The same commit found blocking PPA calls per block into the scanned
-  framebuffer about 25 times slower than the CPU transpose. The author blames
-  the PPA competing with the 88 MB/s scan-out for PSRAM, not the number of
-  calls.
+  ready" (37392cb). The same commit found blocking PPA calls per block
+  into the scanned framebuffer about 25 times slower than the CPU
+  transpose. The author attributes it to the PPA competing with the
+  scan-out for PSRAM (88 MB/s in the commit, about 106 MB/s in the README).
 - **Non-blocking needs a wait before the flip.** tanmatsu-xtulator starts a
   non-blocking scale-rotate and blits the same buffer at once
   (`sdlconsole.c:125-140`). `ppa.h:158`: a non-blocking call returns as soon
   as the job is queued.
 - **Never submit from the completion callback.** It runs in interrupt
-  context, and the submit path takes semaphores with `portMAX_DELAY`
-  (`ppa_core.c:430-431`). The PPA also keeps no order between client types
+  context, and the submit path calls task-only FreeRTOS functions
+  (`xQueueReceive` and `xSemaphoreTake`, `ppa_srm.c:273,311`;
+  `ppa_core.c:431`). A blocking submit also waits with `portMAX_DELAY`
+  (`ppa_core.c:430-431,470`). The PPA also keeps no order between client types
   (fill, scale-rotate, blend). SynthEngine serialises them in a pump task
   (nullislandspace/synthengine3D `docs/ppa.md:83-95`). BlinkenSisters later
   found a plain submit-then-wait in the caller a little faster, 33.9 to

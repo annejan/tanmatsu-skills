@@ -34,25 +34,42 @@ are not repeated here. A session that works alone reads the last section.
 
 ### Other ways to share one board
 
-- **A lease without messages.** gb-riscv32's agents share a board with an
-  atomic `mkdir` lock outside the repository: `board-lock.sh acquire OWNER
-  [WAIT_MIN]` polls every 20 s, only the owner releases, a lease older than
-  120 minutes is taken over and the takeover announced. The rules beside
-  it: hold it for about 30 minutes at most, install your own build at the
-  start of each slot, and never hold it during host-only work
-  (go-go-golems/gb-riscv32 `tools/board-lock.sh:1-30`, `AGENTS.md:53-58`).
-  It suits sessions that cannot message each other; the protocol above
-  stays the one for sessions that can.
-- **Over the network.** cavac's badgenet proxies BadgeLink over TCP (port
-  4003, `badgelink.sh --tcp HOST:PORT`) and both consoles over RFC2217
-  (nullislandspace/tanmatsu-badgenet `README.md`, port in `config.mk:55`). A remote session is one
-  more client of the same badge: the protocol applies to it.
-- **Back to link mode without the human.** In debug mode the launcher takes a
-  line `BADGELINK` on the P4's console and switches to BadgeLink mode
-  (Nicolai-Electronics/tanmatsu-launcher `main/usb_device.c:206-260`). It
-  works only while the launcher runs, so after the game has exited or
-  crashed back to it, and only on the P4's console, never on a guess
-  (`tanmatsu` skill).
+Two of the ways below touch the badge's serial devices. The rule of the
+`tanmatsu` skill comes first and has no exception: no esptool, no
+`make flash`, no `idf.py flash`, on any `ttyACM` of a connected badge or on
+a network proxy of one. On the C6, the reset takes the radio and the running
+badge down. On the P4's console, `idf.py flash` writes over the bootloader
+and the launcher in `ota_0`, and badgelink goes with them. The launcher puts
+USB in debug mode before it starts an app since v0.0.6 (ce03dec), and it
+powers the radio off since v0.1.3 (bee651d). Read the P4's console only
+after `tools/p4port.sh` has named its tty (annejan/tanmatsu-portals-grace
+`tools/p4port.sh`, 22eac20). Never open a tty that is not identified.
+
+- **A lease file, for comparison.** gb-riscv32 shares one PicoCalc (a
+  serial-flashed board, not this badge) between agents with an atomic
+  `mkdir` lease (go-go-golems/gb-riscv32 `tools/board-lock.sh:1-30`,
+  `AGENTS.md:53-58`, 1e32fdf). Do not use it for the badge. It takes over a
+  lease after 120 minutes with no answer from anyone, and here only the
+  holder's `done` frees the badge. If sessions cannot message each other,
+  the human is the queue: ask the human before every badgelink command.
+- **Over the network.** badgenet proxies BadgeLink over TCP on port 4003
+  (nullislandspace/tanmatsu-badgenet `config.mk:55`, a61329c). The
+  badgelink tool reaches it with `badgelink.sh --tcp HOST:PORT` (badgelink
+  `tools/badgelink.py`, 3e3e695). Use only that port. badgenet also proxies
+  the P4's and the C6's serial ports over RFC2217 (4001, 4002) for remote
+  esptool use, which this skill forbids on a running badge. Its C6 unit
+  opens the C6's tty and holds it open (`Makefile:60-61`): do not install
+  it. Never point esptool, `make flash` or `idf.py flash` at either proxy
+  with `PORT=rfc2217://...`: the rule above holds for them too. A remote
+  session is one more client of the same badge: the protocol applies to it.
+- **Back to link mode from the console.** In USB debug mode, with its log
+  on, the launcher reads a line `BADGELINK` on the P4's console and
+  switches to BadgeLink mode (Nicolai-Electronics/tanmatsu-launcher
+  `main/usb_device.c:206-260`, 3ceac92). It works only while the launcher
+  runs. It is a badge command: use it only in your own slot, after the asks
+  above, and never while the human is away (rule 3). Open only the P4's
+  port, after `tools/p4port.sh` has named it. Never guess between the two
+  `303a:1001` devices.
 
 ## Who goes first
 

@@ -9,13 +9,15 @@ running the [badge.team BSP](https://github.com/badgeteam/esp32-component-badge-
 Two facts about this hardware cost more time than everything else put together,
 and neither is guessable:
 
-- **Never point `esptool` at a badge's serial port.** A connected badge shows
-  up as up to two `303a:1001` serial devices with identical descriptors: the
-  ESP32-C6 radio coprocessor, and the ESP32-P4's own console in USB debug
-  mode, which the launcher switches to before it starts an app. Opening one
-  with esptool resets the chip behind it; on the C6 that takes the radio and
-  the running badge down. Apps are installed over badgelink, which talks to
-  the launcher on the P4 and needs no tty.
+- **Never point `esptool`, `make flash` or `idf.py flash` at a badge's
+  serial port, on any `ttyACM`.** A connected badge shows up as up to two
+  `303a:1001` serial devices with identical descriptors: the ESP32-C6 radio
+  coprocessor, and the ESP32-P4's own console in USB debug mode, which the
+  launcher switches to before it starts an app. Opening one with esptool
+  resets the chip behind it. On the C6 that takes the radio and the running
+  badge down. On the P4, a flash writes over the bootloader and the
+  launcher, and badgelink goes with them. Apps are installed over badgelink,
+  which talks to the launcher on the P4 and needs no tty.
 - **There is no F7 to F12.** The function keys are six coloured shapes. Binding
   anything above F6 produces a control nobody can press.
 

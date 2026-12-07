@@ -91,7 +91,7 @@ LICENSE  LICENSES/  REUSE.toml  .github/workflows/build.yml
 ```
 
 - `sdkconfigs/tanmatsu` and `sdkconfigs/konsool` differ in one line: `CONFIG_BSP_TARGET_TANMATSU=y` against `CONFIG_BSP_TARGET_KONSOOL=y`.
-- tanmatsu-lara is the exception: no submodule, no `port/`, no `release` fragment. It holds a copy of the engine in `components/openlara/` and edits it in place (1163 lines added and 162 removed in 15 engine files, plus the dr_mp3 decoder added; `git diff --stat d53dabc HEAD -- components/openlara/src`), with the platform layer in `main/`. Do not copy that shape: every upstream update becomes a hand merge.
+- tanmatsu-lara does not follow this layout: no submodule, no `port/`, no `release` fragment. It holds a copy of the engine in `components/openlara/` and edits it in place (1163 lines added and 162 removed in 15 engine files, plus the dr_mp3 decoder added; `git diff --stat d53dabc HEAD -- components/openlara/src`), with the platform layer in `main/`. Do not copy that shape: every upstream update becomes a hand merge.
 
 ## The engine stays unmodified: ways to change it from outside
 
@@ -140,7 +140,12 @@ Never edit a file under the submodule. Reason: `git -C components/<engine>/<upst
   the engine archive to PSRAM. Sizes must match the engine's. esp_duke moved
   ten per-pixel globals of the Build engine this way, about 4.9 KB
   (raoulh/esp_duke `components/duke_platform/esp_hot_globals.c:6-59`; the
-  gain is in `storage-memory.md`).
+  gain is in `storage-memory.md`). esp_duke keeps the file in a separate
+  component that `linker.lf` does not map. In the layout above `port/` is
+  part of the engine's archive: add the new file to `linker.lf` as
+  `<file> (default)`, or its `.bss` goes to PSRAM with the engine
+  (tanmatsu-duke3d: components/duke3d/linker.lf). Check with `nm`: the
+  symbols must be at 0x4ff..., not 0x48....
 - **Replace a whole source file, never a header.** The Jin Yong port builds
   an overlay `.cc` in place of the upstream file of the same name. An
   overlaid header is a trap: quoted includes resolve from the including
@@ -150,15 +155,20 @@ Never edit a file under the submodule. Reason: `git -C components/<engine>/<upst
   `firmware/game/components/hojy_core/CMakeLists.txt:4-29`). esp_duke
   forked `draw.c` the same way, as `duke_draw.c`, to drop a counter that
   never fires and cost 4 instructions a pixel (`docs/done/T7.6-rasterizer-optim.md`,
-  f4af9e9).
+  f4af9e9). A forked copy no longer follows upstream: keep it identical
+  except for the change, name the upstream commit it came from in its
+  header, and diff it against upstream at every submodule bump.
 
 **When upstream takes the platform layer.** TIC-80's Tanmatsu system layer
-went into TIC-80 itself (TIC-80 #3211, commit 8c19b30 in the
-annejan/TIC-80 fork), with CI in the fork's `ci-tanmatsu` branch. That fit
-TIC-80: a maintained project whose source tree has a folder for each system
-and wants new ones. Most 1990s source ports are not like that, so keep the
-submodule and the outside changes above as the default. Offer a platform
-layer upstream only when the project is active and asks for platforms.
+went into TIC-80 itself (nesbox/TIC-80 #3211, merged as 8c19b30), with CI
+in the annejan/TIC-80 fork's `ci-tanmatsu` branch. That fit TIC-80: a
+maintained project with a folder for each system under `src/system/`,
+whose maintainer merged the layer. Most 1990s source ports are not like
+that, so keep the submodule and the outside changes above as the default.
+Offer a platform layer upstream only when the project is active and its
+maintainer agrees to take it. This is the one allowed exception to
+`SKILL.md` rule 4. tanmatsu-lara's in-place edits (section "Layout") are a
+warning, not an exception.
 
 Two other projects carry deep changes differently, and say so: tab5-pc
 keeps a pinned commit plus a numbered patch queue that a fetch script
@@ -192,7 +202,7 @@ Set engine options per source file with `set_source_files_properties(... COMPILE
 
 Warnings: `-w` for upstream sources only. Upstream code is not the port's to fix, and the port's own files keep their warnings.
 
-Optimisation: `-O2` for the component, and `CONFIG_COMPILER_OPTIMIZATION_PERF=y` for ESP-IDF. `-Os` for the whole engine made System Shock 92 KB smaller (1,630,960 to 1,538,768 bytes) and was reverted for speed. `-Os` on files that never run in play is the size tool that held (see "Partition table and size"). Keep an upstream per-file exception: Duke3D builds `premap.c` with `-O0`, as upstream's build does. What it is worth, from others: esp_duke moved its engine from ESP-IDF's default `-Og` to `-O2` and went from 28.5 to 35.5 fps, 65 KB smaller (raoulh/esp_duke `docs/done/T7.4-reglages-compilo.md:23-33`, 9666751). It measured `-O3` on two files at 6% more, rejected it while its only check was a count of non-black pixels, and took it later once a per-frame CRC proved the output the same (`diagnostics.md`). At `-Os`, GCC would not inline SynthEngine's `static inline` span functions, 28,000 calls a frame; `-O2` took a flat fill from 22.0 to 19.4 ms. `ceilf` and `floorf` stayed library calls even at `-O2`, 57,000 a frame; inline integer versions took it on to 13.4 ms (nullislandspace/tanmatsu-synthminer-grace `claudeplans/synthminer.md:3730-3744`, F-39). Grep the renderer's hot loops for `floor`, `ceil` and `round`.
+Optimisation: `-O2` for the component, and `CONFIG_COMPILER_OPTIMIZATION_PERF=y` for ESP-IDF. `-Os` for the whole engine made System Shock 92 KB smaller (1,630,960 to 1,538,768 bytes) and was reverted for speed. `-Os` on files that never run in play is the size tool that held (see "Partition table and size"). Keep an upstream per-file exception: Duke3D builds `premap.c` with `-O0`, as upstream's build does. What it is worth, from others: esp_duke moved its engine from ESP-IDF's default `-Og` to `-O2` and went from 28.5 to 35.5 fps, 65 KB smaller (raoulh/esp_duke `docs/done/T7.4-reglages-compilo.md:23-33`, 9666751). It measured `-O3` on two files at 6% more and held it back until it could check the output, then took it once a per-frame CRC of the framebuffer was the same (raoulh/esp_duke `docs/done/T7.4-reglages-compilo.md`, `docs/done/T7.6-rasterizer-optim.md`; the CRC check is in `diagnostics.md`). At `-Os`, GCC would not inline SynthEngine's `static inline` span functions, 28,000 calls a frame; `-O2` took a flat fill from 22.0 to 19.4 ms. `ceilf` and `floorf` stayed library calls even at `-O2`, 57,000 a frame; inline integer versions took it on to 13.4 ms (nullislandspace/tanmatsu-synthminer-grace `claudeplans/synthminer.md:3730-3744`, F-39). Grep the renderer's hot loops for `floor`, `ceil` and `round`.
 
 More, from others:
 
@@ -214,7 +224,7 @@ More, from others:
   and `memalign` (zhing2006/esp-gbx `components/platform/src/esp/platform.cpp:181-197`).
   An engine that checks for NULL to degrade gracefully needs that, or
   exceptions on.
-- **Where code runs is an untested knob.** Flash and PSRAM are separate buses
+- **Where code runs is not tested on the badge.** Flash and PSRAM are separate buses
   on the P4. Espressif's Quake runs from PSRAM (`CONFIG_SPIRAM_XIP_FROM_PSRAM=y`);
   alexkid77's Quake 2 turned it off; neither measured. The BasiliskII
   emulator copied 500-710 KB of generated code to PSRAM for 4.6% more
@@ -265,15 +275,15 @@ Fragments apply in the order `general`, `<device>`, `release`; a later one wins.
 | `CONFIG_FREERTOS_HZ` | not set: 100 | - | See the trap below. System Shock sets 1000 for the engine's `SDL_Delay(1)` loops and its MIDI sequencer. |
 | `CONFIG_COMPILER_OPTIMIZATION_PERF` | `y` | device | `-O2` for ESP-IDF. |
 | `CONFIG_COMPILER_OPTIMIZATION_ASSERTIONS_SILENT` | `y` | device | Never `..._ASSERTIONS_DISABLE`: the wifi-manager component does real work inside `assert()` (`sdkconfigs/release`, comment). |
-| `CONFIG_CACHE_L2_CACHE_256KB` | `y` | device | Bigger L2 cache for the software renderer. It costs 128 KB of internal RAM (raoulh/esp_duke `sdkconfig.defaults:69-77`); a GBA emulator measured only about 2 points from it, but the same change cut its internal JIT code pool from 192 to 64 KB (zhing2006/esp-gbx `docs/esp32p4-performance.md:64,77`), so a port short of internal RAM should measure. For an SNES emulator Retro_Metro measured 18.90 ms a frame with 128 KB and 64-byte lines, 17.61 with 128-byte lines, and 15.50 with 256 KB and 128-byte lines; the line size is not isolated at 256 KB (adafruit/Adafruit_Retro_Metro `extras/DEVNOTES.md:1295-1307,1352-1359`). The Doom ports on other boards take 512 KB, unmeasured. |
-| `CONFIG_ESPTOOLPY_FLASHMODE_QIO` | `y` | device | In the template and all six ports. esp_duke measured DIO against QIO at 640x480: 17.6 to 19.7 fps; at 320x200, 42.4 to 54.0, because hot loops that miss the 16 KB instruction cache fetch from flash (`sdkconfig.defaults:25-47`, 88499f1). Check the boot log for `flash io: qio`: the generated sdkconfig still says "dio". |
+| `CONFIG_CACHE_L2_CACHE_256KB` | `y` | device | Bigger L2 cache for the software renderer. It costs 128 KB of internal RAM (raoulh/esp_duke `sdkconfig.defaults:69-77`); a GBA emulator measured only about 2 points from it, but the same change cut its internal JIT code pool from 192 to 64 KB (zhing2006/esp-gbx `docs/esp32p4-performance.md:64,77`), so a port short of internal RAM should measure. For an SNES emulator Retro_Metro measured 18.90 ms a frame with 128 KB and 64-byte lines, 17.61 with 128-byte lines, and 15.50 with 256 KB and 128-byte lines; the line size is not isolated at 256 KB (adafruit/Adafruit_Retro_Metro `extras/DEVNOTES.md:1295-1307,1352-1359`). winitboonkliang's two Doom ports (doom-esp32p4, doom-esp32p4-hd) take 512 KB with 128-byte lines (`sdkconfig.defaults:11-12`), unmeasured. |
+| `CONFIG_ESPTOOLPY_FLASHMODE_QIO` | `y` | device | In the template and all six ports. esp_duke measured DIO against QIO at 640x480: 17.6 to 19.7 fps; at 320x200, 42.4 to 54.0, because hot loops that miss the 16 KB instruction cache fetch from flash (`sdkconfig.defaults:25-47`, 88499f1). The generated sdkconfig keeps `CONFIG_ESPTOOLPY_FLASHMODE="dio"` with QIO on; that string only reflects the ROM boot step (esp_duke `sdkconfig.defaults:35-41`). Check `CONFIG_ESPTOOLPY_FLASHMODE_QIO=y`. esp_duke confirmed it live with the boot line `spi_flash: flash io: qio`. On the badge that line is only on the P4's console, so do not open a `ttyACM` for it. Never run esptool, `make flash` or `idf.py flash` on any `ttyACM` of a connected badge: on the C6 the reset takes the radio and the running badge down; on the P4 console `idf.py flash` writes over the bootloader and the launcher in ota_0, and badgelink goes with them (`diagnostics.md`). |
 | `CONFIG_LCD_DSI_ISR_IRAM_SAFE` | `y` | device | In all six. ESP-IDF v6.0.2 renames it `CONFIG_LCD_DSI_ISR_CACHE_SAFE`. It keeps the panel refreshing while flash is written, and makes the driver refuse display callbacks outside IRAM (`display.md`). |
 | `CONFIG_FREERTOS_USE_TRACE_FACILITY` | `y` | device | Task lists for the debug build's stall report. |
 | `CONFIG_SPIRAM_MEMTEST`, `CONFIG_BT_ENABLED`, `CONFIG_ESP_HOSTED_ENABLE_BT_NIMBLE` | `n` | device | The ports turn these off against the template. The files give no reason. |
 
 **After any change to `sdkconfigs/*`, delete the generated `sdkconfig_<device>` and `sdkconfig_<device>-release`.** They are git-ignored and win over the fragments. OpenLara had to edit the LP RAM key in both generated files by hand. `make clean` removes them, and also `managed_components`.
 
-**A timer period is whole 10 ms ticks.** konsoolnes made its NES frame timer with `xTimerCreate(..., configTICK_RATE_HZ / frequency, ...)`: 100 / 60 is 1 tick, so the NTSC games ran at 100 Hz. Forcing PAL made it 2 ticks, an exact 50 Hz (ranzbak/konsoolnes `main/nofrendo/src/esp32/video_audio.c:68-73`, 5b0949e). c64-konsool and gpsp-esp32 set `CONFIG_FREERTOS_HZ=1000`.
+**A timer period is whole 10 ms ticks.** konsoolnes made its NES frame timer with `xTimerCreate(..., configTICK_RATE_HZ / frequency, ...)`: 100 / 60 is 1 tick, so the NTSC games ran at 100 Hz. Forcing PAL made it 2 ticks, an exact 50 Hz (ranzbak/konsoolnes `main/nofrendo/src/esp32/video_audio.c:68-73`, 5b0949e). c64-konsool and gpsp-esp32 set `CONFIG_FREERTOS_HZ=1000`. That does not fix this timer: 1000 / 60 is 16 ticks, 62.5 Hz. Time frames with `esp_timer` (`symptoms.md`).
 
 **An invisible Kconfig symbol cannot be set.** A `config` with no prompt always takes its default, and the build does not warn (ranzbak/c64-konsool `CLAUDE.md:100-106`). Check the symbol in `$IDF_PATH/components/*/Kconfig*` before you believe a change took effect.
 

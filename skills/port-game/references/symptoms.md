@@ -1,12 +1,13 @@
 # Symptom lookup
 
-What the human reported or the log showed in six ports and some others, and what it turned out
-to be. Open this file when a playtest report or a log comes in. Find the group
-that matches the report and read from the top: each group starts with the bugs
-that came back most often or cost the most time. Every row was checked against
-the code or the commit that it names. USB ids, link mode, "Badge not found",
-the panel rotation, `bsp_display_blit` and the metadata schema are in the base
-`tanmatsu` skill and are not repeated here.
+What the human reported or the log showed in six ports and some others, and
+what it turned out to be. Open this file when a playtest report or a log comes
+in. Find the group that matches the report and read from the top: each group
+starts with the bugs that came back most often or cost the most time in the six
+ports. Rows from other ports (`owner/name`) come last in each group. Every row
+was checked against the code or the commit that it names. USB ids, link mode,
+"Badge not found", the panel rotation, `bsp_display_blit` and the metadata
+schema are in the base `tanmatsu` skill and are not repeated here.
 
 ## How to read a row
 
@@ -48,10 +49,6 @@ To get out of a loop, the human starts the badge cold and lands in the launcher.
 
 | Symptom | Cause | Fix | Where |
 |---|---|---|---|
-| Random out-of-range reads, "memory corruption"; the status bar shows garbage. | `boolean` redefined as a 1-byte `_Bool` while the engine keeps `int*` pointers to boolean fields. The same TaDOOM commit also treated it as cache and DMA corruption, and those workarounds are still in its `main.c`. | `typedef int boolean`, as the engine was written for. Check every type the port redefines against how the engine uses it. | nullislandspace/tanmatsu-tadoom: `main/prboom/doomtype.h` (e8aa0c9). |
-| A C++ engine restarts with no message. | An uncaught exception (`std::bad_alloc` from a save path that held four copies) ends in `std::terminate`, then a reboot. | Wrap each task's entry in `try`/`catch`, show `what()` on the screen, and keep `CONFIG_COMPILER_CXX_EXCEPTIONS=y`. | Octo-o-o-o/m5stack_tab5_jinyong: `docs/HANDHELD_PORT_PLAYBOOK.md`, P-36 and P-38. |
-| A hang a few frames into the game after an unrelated change. | A stack overflow on a small stack: the change altered what GCC inlined, and the deepest call chain grew past the stack. | `-fstack-usage`, then move big arrays to `static`. Portals went from about 8 KB to 5.5 KB on GraceLoader's 8 KB main task. | annejan/tanmatsu-portals-grace (3de9e44). |
-| Crash with a corrupted stack canary in maths code. | newlib's `long double` functions (`llroundl`) recurse deeply on this target. | Use `double` or `float` versions. | Octo-o-o-o/m5stack_tab5_jinyong: `docs/HANDHELD_PORT_PLAYBOOK.md`, P-12 (the author's statement). |
 | Crash right after the splash. Log: `vfs_fat: open: no free file descriptors`. | `bsp_storage_mount()` allows 10 open files. The engine keeps its resource files open. The failed open then leads to a NULL read. | `bsp_storage_mount_advanced(type, path, 40, false)`. A file pool (group 4) needs more files again. | tanmatsu-shockolate: main/main.c, `SD_MAX_FILES` (89cff77). |
 | "The intro showed, but then it crashed." `Store access fault`, MTVAL 0, in `memcpy`. | The upstream loader reads the whole 14.4 MB movie and then copies it. That needs 29 MB, and about 25 MB of PSRAM was free. `malloc` returned NULL. | Read the resource from the card straight into the final buffer. Look for "load, then copy" in every loader of big files. | tanmatsu-shockolate: components/shockolate/port/movie_tanmatsu.c, `__wrap_AfilePrepareRes()` (89cff77). |
 | "Out of memory" when a new game starts. The heartbeat lines in the log show PSRAM draining. | Upstream keeps every sprite frame uncompressed: a 12 MB buffer plus 2 MB for each theater. | Make the check that turns this on a no-op, so the sprites stay compressed. | tanmatsu-redalert: components/vanillaconquer/port/vc_tanmatsu.cpp, `__wrap__Z27Check_Use_Compressed_Shapesv()` (41e2718). |
@@ -62,6 +59,9 @@ To get out of a loop, the human starts the badge cold and lands in the launcher.
 | Random corruption with a gamepad. (review) | The hat and stick directions are extra buttons after the 32 real ones. The d-pad wrote past the engine's button array. | Size the array for all of them (48 here). | tanmatsu-descent: components/dxx/port/dxxsconf.h, `DXX_MAX_BUTTONS_PER_JOYSTICK` (adac9fe). |
 | A change of resolution ends the game with an error. (review) | The old screen was freed first, and there was no memory for the new one. | Make the new screen and pictures before the old ones go. Stay in the old mode if that fails. | tanmatsu-duke3d: components/duke3d/port/sdl12_video.c (e571d6a). |
 | Memory goes down at every song change, up to 2.5 MB each. (review) | Upstream's Ogg fallback loads the file for a mixer that cannot play it. | Patch the call out. | tanmatsu-shadowwarrior: components/shadowwarrior/CMakeLists.txt, the `LoadSong(oggtrack)` patch (11e5f4c). |
+| Random out-of-range reads, "memory corruption"; the status bar shows garbage. | `boolean` redefined as a 1-byte `_Bool` while the engine keeps `int*` pointers to boolean fields. It can look like cache or DMA corruption: check the types first. | `typedef int boolean`, as the engine was written for. Check every type the port redefines against how the engine uses it. | nullislandspace/tanmatsu-tadoom: `main/prboom/doomtype.h` (e8aa0c9). |
+| A C++ engine restarts with no message. | An uncaught exception (`std::bad_alloc` from a save path that held four copies) ends in `std::terminate`, then a reboot. | Wrap each task's entry in `try`/`catch`, show `what()` on the screen, and keep `CONFIG_COMPILER_CXX_EXCEPTIONS=y`. | Octo-o-o-o/m5stack_tab5_jinyong: `docs/HANDHELD_PORT_PLAYBOOK.md`, P-36 and P-38. |
+| Crash with a corrupted stack canary in maths code. | With newlib (ESP-IDF 5.x), `long double` functions such as `llroundl` recurse deeply (the author's statement). The six ports build with ESP-IDF 6.0.2 and Picolibc; not checked there. | Use `double` or `float` versions. | Octo-o-o-o/m5stack_tab5_jinyong: `docs/HANDHELD_PORT_PLAYBOOK.md`, P-12. |
 
 ## 4. Hangs or stalls for seconds
 
@@ -79,6 +79,7 @@ To get out of a loop, the human starts the badge cold and lands in the launcher.
 | One extra card command for almost every small read. (review) | Upstream calls `lseek()` before each read. FatFS loads a sector for it. | Drop the seek when the read window can serve the read. The reviewer called the cost modest. | tanmatsu-duke3d: components/duke3d/CMakeLists.txt, the `kread()` patch (fcb608c). |
 | 0.75 s lost at every start. (review) | An upstream busy-wait: `while (clock()<i)`. | Patch it to `while (0)`. | tanmatsu-duke3d: components/duke3d/CMakeLists.txt (fcb608c). |
 | A stall at a change of view size. Predicted, effect not measured. | A set-up function does 65,535 software 64-bit divides. | One 32-bit hardware divide for each entry. | tanmatsu-shadowwarrior: components/shadowwarrior/CMakeLists.txt, the `dosetaspect()` patch (11e5f4c). |
+| A hang a few frames into the game after an unrelated change. | A stack overflow on a small stack: the change altered what GCC inlined, and the deepest call chain grew past the stack. | `-fstack-usage`, then move big arrays to `static`. Portals went from about 8 KB to 5.5 KB on GraceLoader's 8 KB main task. | annejan/tanmatsu-portals-grace (3de9e44). |
 
 ## 5. Wrong colours, garbled or missing picture
 
@@ -119,7 +120,7 @@ Read "Dead ends" before you try a second core or a cache setting. The limit of a
 | A 320x200 game stays near 45 fps. Not a bug. | The present path is the limit: 16.8 ms of flip wait plus the PPA call. Log: "22.4 ms a frame, 16.5 game, 2.8 colour conversion, 3.1 waiting for the panel" (44.7 fps). Waiting above zero means the game is not the limit. | Do not spend time on the renderer. A flip on the panel's refresh may lift the ceiling: display.md, "Past the ceiling" (not yet tried on the badge). | tanmatsu-duke3d: components/duke3d/port/display.c. tanmatsu-lara: main/display.c, `FLIP_SETTLE_US`. |
 | 800x480 runs at 14 fps in an 8-bit engine. Open. | Four times the pixels and the frame in PSRAM: 51 to 54 ms of game time plus 17 ms of CPU conversion. | Not fixed. Start in the small mode with the frame in internal RAM. The PPA row above would take the 17 ms to about 8. | tanmatsu-shadowwarrior. |
 | Menus and briefings at 3 to 10 fps, single frames up to 430 ms. Open. | Not investigated. Card reads on the game task are the likely cause. | See the aligned-read row in group 4. | tanmatsu-descent. |
-| The game runs too fast, at 100 Hz. | A frame timer made with `configTICK_RATE_HZ / 60`: with the 100 Hz tick that is 1 tick. | Time frames with `esp_timer`, or set `CONFIG_FREERTOS_HZ=1000`. | ranzbak/konsoolnes: `main/nofrendo/src/esp32/video_audio.c` (5b0949e forced PAL, 2 ticks, instead). |
+| The game runs too fast, at 100 Hz. | A frame timer made with `configTICK_RATE_HZ / 60`: with the 100 Hz tick that is 1 tick. | Time frames with `esp_timer` (period `1000000 / 60` us). `CONFIG_FREERTOS_HZ=1000` is not enough: 1000 / 60 is 16 ticks, 62.5 Hz. | ranzbak/konsoolnes: `main/nofrendo/src/esp32/video_audio.c` (5b0949e forced PAL, 2 ticks, instead). |
 | Screens with much text drop to about 10 fps. | Text drawn with pax-gfx's bitmap font every frame. | Draw text once into a layer (`display.md`), or with cheap vector text: Portals went from about 10 to 20-35 fps. | annejan/tanmatsu-portals-grace (7653e6b). |
 | A renderer at `-O2` still calls library functions in its inner loop. | `floorf` and `ceilf` stay calls; at `-Os`, `static inline` span functions are not inlined. | Inline integer floor and ceil; `-O2` for the renderer. 22.0 to 13.4 ms for one fill. | nullislandspace/tanmatsu-synthminer-grace: `claudeplans/synthminer.md`, F-39. |
 
@@ -146,8 +147,6 @@ Read "Dead ends" before you try a second core or a cache setting. The limit of a
 |---|---|---|---|
 | "Taking out the mouse dongle crashes." Crash record: `Illegal instruction` in task `usb_events`. | The USB library reports `USB_HOST_LIB_EVENT_FLAGS_ALL_FREE` each time the last device is freed, so on every unplug. `usb_lib_task` took that for shutdown and called `ESP_ERROR_CHECK(usb_host_uninstall())` with the HID client still registered. Every older copy of `badge_hid` has this. | Take a fixed copy of `components/badge_hid`: the host stays up until `badge_hid_deinit()`, and errors are logged. Four review rounds had missed it. The crash record found it in one test. | tanmatsu-descent: components/badge_hid/src/badge_hid_host.c, `usb_lib_task()` (2d835f8). Also tanmatsu-duke3d (e571d6a), tanmatsu-shadowwarrior (a90043f), tanmatsu-lara (655cd79). tanmatsu-shockolate has the fixed copy since c20e453. tanmatsu-redalert still has the old copy; which copy to take is in scaffold.md, Best copy of each shared piece. |
 | The badge goes to the launcher by itself on exit, with a USB device plugged in. Same crash record. | The app cut USB power under a running host. With a device in, `badge_hid_deinit()` refuses to stop, and a device event was posted to a queue that was already deleted. | Do not delete the HID event queue at shutdown. Cut USB power only when `badge_hid_deinit()` returned `ESP_OK`. | tanmatsu-lara: main/main.cpp; components/badge_hid/src/badge_hid_host.c (4c9d616). |
-| One press goes through two menus. | Software key repeat with a short first delay, or key reports of a held key passed on as new presses. | Repeat only the arrows, 400 ms then every 100 ms; mark held reports as repeats (`input.md`). | Octo-o-o-o/m5stack_tab5_jinyong: `docs/HANDHELD_PORT_PLAYBOOK.md`, P-34, P-39. |
-| USB keyboard events do not come through while the game runs. | The game task at or above the USB host tasks' priority, on their core. | Game task below the USB host tasks, or on the other core. | nullislandspace/tanmatsu-tadoom (c862160). |
 | A key stays down after a level load. (review; no playtest report on record) | The BSP input queue holds 32 events and drops the rest. The game does not poll while it loads, so a key release is lost. | A small task that moves events from the BSP queue at once into a larger queue (256 or 512). Stop that task before an error screen that reads the BSP queue itself. | tanmatsu-duke3d: components/duke3d/port/sdl12_events.c, `drain_task()` (9bae467). tanmatsu-lara: main/main.cpp (4c9d616). |
 | The same, mostly with a mouse button held. (review) | `badge_hid` also sends a navigation event for every mouse report while a button is down. That fills the 32 places. | Build `badge_hid` with `BADGE_HID_NO_NAVIGATION` and read the mouse and pad state from its own calls. | tanmatsu-descent: components/badge_hid/CMakeLists.txt (3162f4d). |
 | "Mouse look works, but mouse shooting doesn't." | With no settings file the game gives no function to any mouse button. | Set defaults when no button has a function. Found in one minute by reading the config code. | tanmatsu-duke3d: components/duke3d/port/duke_engine_tanmatsu.c, `duke_tanmatsu_mouse_defaults()` (fcb608c). |
@@ -161,6 +160,8 @@ Read "Dead ends" before you try a second core or a cache setting. The limit of a
 | Wrong keys, no fire key, 800x600 and no music after the game data was copied to the card. (review) | The DOS game's own settings file came with the data and has the name the port uses. FAT ignores case. | Give the port's settings file another name. | tanmatsu-shadowwarrior: components/shadowwarrior/CMakeLists.txt, the `swbadge.cfg` patch (11e5f4c). |
 | A key stays down when it is released while Fn is held. (review) | With Fn the release arrives as another key. | Release the key that went down. | tanmatsu-duke3d: components/duke3d/port/sdl12_events.c (e571d6a). |
 | "Enter does nothing" on one menu option. Cause not found. | The log proved only that the mode-set function never ran. With a build that logs every key in a menu, the same steps worked the first time. | Add key and menu logging and ask for one more run before any hunt. See "Dead ends". | tanmatsu-duke3d (e571d6a): key and menu logging only. |
+| One press goes through two menus. | Software key repeat with a short first delay, or key reports of a held key passed on as new presses. | Repeat only the arrows, 400 ms then every 100 ms; mark held reports as repeats (`input.md`). | Octo-o-o-o/m5stack_tab5_jinyong: `docs/HANDHELD_PORT_PLAYBOOK.md`, P-34, P-39. |
+| USB keyboard events do not come through while the game runs. | The game task at or above the USB host tasks' priority, on their core. | Game task below the USB host tasks, or on the other core. | nullislandspace/tanmatsu-tadoom (c862160). |
 
 ## 9. Install or upload fails
 

@@ -184,10 +184,12 @@ The fields as all six ports use them (`metadata/metadata.json`):
   All six use 2.0.3. The schema has `repository_url` and `bsp_version` now.
 - One entry serves both targets with the Tanmatsu binary, under the
   `executable` name.
-- The launcher refuses an `appfs` entry with `bsp_version` below 2 or
-  missing on badges with the second panel ("Not compatible with this
-  device"; Nicolai-Electronics/tanmatsu-launcher
-  `main/menu/menu_repository_client_project.c:95-121`).
+- On a Tanmatsu with the second panel, the launcher's repository client will
+  not install an `appfs` entry whose `bsp_version` is below 2 or missing
+  ("Not compatible with this device"; Nicolai-Electronics/tanmatsu-launcher:
+  `main/menu/menu_repository_client_project.c:95-121`,
+  `appfs_app_incompatible_with_display()`; 3ceac92). It is an install-time
+  check, not a check when an app starts.
 - **Add-ons and episodes can be launcher entries of their own** without a
   second binary: a repository entry with `"type": "script"`,
   `"interpreter": "<the port's slug>"` and a data file as `executable` makes
