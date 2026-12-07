@@ -126,6 +126,38 @@ F12, but only a USB keyboard sends them.
   other rules:
   see `references/conventions.md`, section GraceLoader apps.
 
+## Where the code is
+
+A repository named as `<owner>/<name>` in this skill is
+`github.com/<owner>/<name>`. The ones every app meets:
+
+| What | Repository |
+|---|---|
+| BSP (`badgeteam/badge-bsp` in the component registry) | https://github.com/badgeteam/esp32-component-badge-bsp |
+| badgelink (the clone in every app's `badgelink/`) | https://github.com/badgeteam/esp32-component-badgelink |
+| AppFS | https://github.com/badgeteam/esp32-component-appfs |
+| USB HID host (`badgeteam/hid-host`) | https://github.com/badgeteam/esp32-component-hid-host |
+| Launcher | https://github.com/Nicolai-Electronics/tanmatsu-launcher |
+| App template | https://github.com/Nicolai-Electronics/tanmatsu-template |
+| App repository (`metadata.json`, the validator) | https://github.com/Nicolai-Electronics/app-repository |
+| pax-gfx (`robotman2412/pax-gfx`) | https://github.com/robotman2412/pax-graphics |
+| GraceLoader | https://github.com/nullislandspace/tanmatsu-graceloader |
+
+The other badge.team components are under https://github.com/badgeteam.
+
+`references/conventions.md` cites some projects by the name of their
+checkout, without the owner:
+
+| Cited as | Repository |
+|---|---|
+| `tanmatsu-launcher`, `tanmatsu-template`, `app-repository` | in the table above |
+| `tanmatsu-lara` and the other game ports | https://github.com/annejan, listed with their URLs in the `port-game` skill |
+| `tanmatsu-scummvm` | https://github.com/annejan/tanmatsu-scummvm |
+| `tanmatsu-strudel` | https://github.com/annejan/tanmatsu-live (the checkout has the older name) |
+| `tanmatsu-markdown-viewer` | https://github.com/Nicolai-Electronics/tanmatsu-markdown-viewer |
+| `tanmatsu-tadoom` | https://github.com/nullislandspace/tanmatsu-tadoom |
+| `c64-konsool` | https://github.com/ranzbak/c64-konsool |
+
 ## Things worth knowing before you design
 
 **Display.** The panel is portrait and the BSP asks for a 270 degree rotation.

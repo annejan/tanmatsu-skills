@@ -15,9 +15,25 @@ Conquer), System Shock (Shockolate), Descent (DXX-Rebirth), Duke Nukem 3D
 (Chocolate Duke3D) and Shadow Warrior (JFShadowWarrior). The last two played
 on their first boot, because they started from the earlier ones. The four before them each needed 8 to 18
 minutes of crash fixes between the first start with game data and the first
-play. Their repositories are under github.com/annejan, named
-`tanmatsu-lara`, `tanmatsu-redalert`, `tanmatsu-shockolate`,
-`tanmatsu-descent`, `tanmatsu-duke3d` and `tanmatsu-shadowwarrior`.
+play. Their repositories are under https://github.com/annejan. In the order
+they were made, with the seventh port, described below:
+
+| Port | Repository |
+|---|---|
+| Tomb Raider | https://github.com/annejan/tanmatsu-lara |
+| Red Alert | https://github.com/annejan/tanmatsu-redalert |
+| System Shock | https://github.com/annejan/tanmatsu-shockolate |
+| Descent | https://github.com/annejan/tanmatsu-descent |
+| Duke Nukem 3D | https://github.com/annejan/tanmatsu-duke3d |
+| Shadow Warrior | https://github.com/annejan/tanmatsu-shadowwarrior |
+| Supaplex | https://github.com/annejan/tanmatsu-supaplex |
+
+The references name them without the owner: `tanmatsu-duke3d` is
+`github.com/annejan/tanmatsu-duke3d`. A repository named as `<owner>/<name>`
+is `github.com/<owner>/<name>`. The BSP, badgelink, the launcher, the
+template and the app repository are listed with their URLs in the `tanmatsu`
+skill, section "Where the code is", with the few other projects that are
+cited without an owner.
 
 A seventh, Supaplex (OpenSupaplex, `tanmatsu-supaplex`), shows the process
 at full speed. It took its scaffold from Shadow Warrior, display, audio and
@@ -26,8 +42,10 @@ OpenLara's fixes. By the Supaplex session's clock it started on the badge 36
 minutes after the first prompt about it. Upstream stayed unchanged.
 
 Other ports of games and emulators run on the badge and on other ESP32-P4
-boards. Two of them, TIC-80's Tanmatsu system layer and Portals, are by the
-author of the six. Some measured what the six never did: a flip on the
+boards. Two of them, TIC-80's Tanmatsu system layer
+(https://github.com/annejan/TIC-80) and Portals
+(https://github.com/annejan/tanmatsu-portals-grace), are by the author of
+the six. Some measured what the six never did: a flip on the
 panel's refresh, a third framebuffer, the cost of a PSRAM miss and of
 `double`, a JIT. `references/other-ports.md` lists them. Read the code as
 well as the README: a frame rate there can count flips, not frames shown.
