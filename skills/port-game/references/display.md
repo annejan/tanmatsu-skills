@@ -17,7 +17,7 @@ in the base `tanmatsu` skill. All six ports use ESP-IDF v6.0.2 and badge-bsp
 | Truecolour software renderer that writes RGB565 | Two RGB565 pictures. PPA scale and rotate on core 1 into the panel framebuffer. Optional sharp text layer. | tanmatsu-duke3d: `port/display.c` (e571d6a), plus `compose_overlay()` from tanmatsu-lara `main/display.c` (f15b3e5) for a sharp text layer |
 | 8-bit paletted, frame up to 400x240 | 8-bit frame in internal RAM. CPU table loop on the game core (2.1 to 3.2 ms at 320x200). Then as above. | tanmatsu-duke3d: `components/duke3d/port/sdl12_video.c`, `present()` and `convert()` (frames up to 320x240); `port/display.c`. tanmatsu-shadowwarrior: `port/sw_layer.c`, `setvideomode()` and `convert()` (up to 400x240) |
 | 8-bit paletted, 640x400 and larger | PPA blend engine converts L8 to RGB565 through a colour table (blocking, on the game core). Then as above. | tanmatsu-descent: `components/esp_driver_ppa/`; `components/dxx/port/sdl12_video.c`, `SDL_UpperBlit()` |
-| 8-bit paletted, large, and the game core is the limit | Game core copies the 8-bit frame with the GDMA. Core 1 does the PPA blend, then scale and rotate. | tanmatsu-shockolate: `components/shockolate/port/sdl_video.c` (not yet published when this was written). Published parts to build it from: tanmatsu-descent, see "On core 1" below |
+| 8-bit paletted, large, and the game core is the limit | Game core copies the 8-bit frame with the GDMA. Core 1 does the PPA blend, then scale and rotate. | tanmatsu-shockolate: `components/shockolate/port/sdl_video.c` and `port/display.c` (4997e4c), with `components/esp_driver_ppa/` (63c074e). See "On core 1" below |
 
 For a new port, take `port/display.c` and `display.h` from tanmatsu-duke3d:
 the newest copy, with fractional scale, non-square pixels and a timer sleep.
@@ -122,7 +122,7 @@ does nothing (not measured).
 **Large frames: let the PPA blend engine read L8 through a colour table.**
 ESP-IDF's driver does not offer this (a TODO in `ppa_blend.c`).
 tanmatsu-descent carries a project component named `esp_driver_ppa` (System
-Shock has a copy too, not yet published when this was written), a copy of
+Shock has a copy too, 63c074e), a copy of
 v6.0.2's driver, which replaces IDF's by name. The patch is one function,
 `void ppa_blend_set_l8_clut(const uint32_t *clut)`, and a few lines in
 `ppa_blend_transaction_on_picked()`: while a table is set, a blend input
@@ -151,8 +151,9 @@ How to call it (tanmatsu-descent: `port/sdl12_video.c`, `SDL_UpperBlit()`,
 - Table entries are `0xFF000000 | r << 16 | g << 8 | b`.
 - The table must stay valid until `ppa_do_blend()` returns. Keep it in
   internal RAM (`DRAM_ATTR`): the driver can start a transaction, and so
-  load the table, from its interrupt. System Shock does this (not yet
-  published when this was written). Descent passes a heap block and also ran.
+  load the table, from its interrupt. System Shock does this
+  (tanmatsu-shockolate: `port/sdl_video.c`, `blend_clut`; 4997e4c). Descent
+  passes a heap block and also ran.
 - Two PPA passes are needed. The scale-rotate engine has no L8 input and the
   blend engine cannot scale.
 - After adding the component folder, force a CMake reconfigure. Seen once,
@@ -169,12 +170,12 @@ the game slowed down by what the conversion took off it (tanmatsu-descent:
 
 **On core 1, snapshot by DMA and convert by PPA: half the game core's
 share, no measured fps gain.** System Shock
-(tanmatsu-shockolate, `port/sdl_video.c`, local commit 4997e4c, not yet
-published when this was written). Build it today from two published parts
-of tanmatsu-descent (d123826): the present task on core 1 in
-`port/display.c`, `display_present_async()`, and the blocking PPA L8 blend
-in `port/sdl12_video.c`, `SDL_UpperBlit()`. Move the blend into the present
-task:
+(tanmatsu-shockolate: `port/sdl_video.c` and `port/display.c`,
+`display_present_render_async()`; 4997e4c). Copy it from there. It joins two
+parts that tanmatsu-descent (d123826) also has: the present task on core 1
+in `port/display.c`, `display_present_async()`, and the blocking PPA L8
+blend in `port/sdl12_video.c`, `SDL_UpperBlit()`. The blend moves into the
+present task:
 
 1. The game core copies the 8-bit frame into a snapshot buffer with
    `esp_async_memcpy` (`esp_async_memcpy_install_gdma_axi`, backlog 1, burst

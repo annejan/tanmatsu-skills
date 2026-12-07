@@ -55,6 +55,8 @@ It comes from six ports made in one weekend, all public:
 [Descent](https://github.com/annejan/tanmatsu-descent),
 [Duke Nukem 3D](https://github.com/annejan/tanmatsu-duke3d) and
 [Shadow Warrior](https://github.com/annejan/tanmatsu-shadowwarrior).
+How that weekend went, with the clock for each port and the sessions' own
+words: [Retro weekend](https://annejan.com/retro/).
 
 ## Accuracy
 

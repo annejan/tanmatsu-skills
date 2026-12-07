@@ -66,10 +66,9 @@ and a play session. It also holds the one badge for every other session.
    count). Its debug build compared the hardware colour conversion with the
    CPU version and logged `0 of 307200 pixels differ`, so nobody had to
    compare pixels by eye
-   (tanmatsu-shockolate: components/shockolate/port/sdl_video.c; 4997e4c,
-   not yet published when this was written). To copy the technique: in the
-   debug build, convert one frame both ways into two buffers, count the
-   pixels that differ, and log the count once.
+   (tanmatsu-shockolate: components/shockolate/port/sdl_video.c, 4997e4c).
+   To copy the technique: in the debug build, convert one frame both ways
+   into two buffers, count the pixels that differ, and log the count once.
 4. **A measurement run is not a playtest. Say so.** "Nothing to judge: let it
    reach the menu, then switch to USB mode." Red Alert ran seven such runs in
    18 minutes while it profiled start-up.

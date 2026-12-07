@@ -192,11 +192,11 @@ without a crash (tanmatsu-shadowwarrior a90043f, commit message).
 | tanmatsu-shadowwarrior | a90043f | fixed | no | on; the drain task drops them | no | none |
 | tanmatsu-lara | 655cd79 | fixed (655cd79) | no | on; the queue of 512 takes them | yes (4c9d616) | none |
 | tanmatsu-redalert | 1d1ff4c | **not fixed** | no | on; no drain task | no | none |
-| tanmatsu-shockolate | 91fc030 | **not fixed** | no | on; no drain task | no | c20e453: the tanmatsu-descent copy, which also sets `BADGE_HID_NO_NAVIGATION` (navigation off) (not yet published when this was written; today copy `components/badge_hid/` from tanmatsu-descent d123826, the same `badge_hid_host.c`) |
+| tanmatsu-shockolate | da86dde | fixed (c20e453) | yes (c20e453) | off (c20e453) | no | none |
 
-- The tanmatsu-descent and tanmatsu-duke3d copies are the same code; only comments differ (one line in `badge_hid_host.c`, two in `CMakeLists.txt`). The header comment of `badge_hid_host.c` lists every change against the original. The tanmatsu-redalert copy is the original, byte for byte.
+- The tanmatsu-descent and tanmatsu-duke3d copies are the same code; only comments differ (one line in `badge_hid_host.c`, two in `CMakeLists.txt`). tanmatsu-shockolate took the tanmatsu-descent copy in c20e453: the same `badge_hid_host.c`, one comment line different in `CMakeLists.txt`. The header comment of `badge_hid_host.c` lists every change against the original. The tanmatsu-redalert copy is the original, byte for byte.
 - "Safe `badge_hid_deinit()`" matters only when the port calls it. The other copies delete the HID event queue in `hid_client_task()` while a device callback can still post to it.
-- The two newer copies also release what a mouse, pad or keyboard held when it is unplugged, do not read a mouse report with another report ID (a battery level) as "all buttons up", and keep a second interface from replacing the pad's layout (adac9fe). The tanmatsu-shadowwarrior copy releases pad and mouse buttons, not the keys of a USB keyboard.
+- The newer copies (tanmatsu-descent, tanmatsu-duke3d, tanmatsu-shockolate) also release what a mouse, pad or keyboard held when it is unplugged, do not read a mouse report with another report ID (a battery level) as "all buttons up", and keep a second interface from replacing the pad's layout (adac9fe). The tanmatsu-shadowwarrior copy releases pad and mouse buttons, not the keys of a USB keyboard.
 
 **Start from** `components/badge_hid/` in tanmatsu-duke3d or tanmatsu-descent
 (five files). Then make two edits, as tanmatsu-lara did in 4c9d616:

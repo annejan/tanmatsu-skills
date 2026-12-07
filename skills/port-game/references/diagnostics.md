@@ -129,7 +129,7 @@ was known two minutes after the playtester's report (fix: 2d835f8).
 | tanmatsu-duke3d | The handler clears the app slot, so the record is likely lost. Not tested again. | No wrapper. |
 | tanmatsu-shadowwarrior | Report in a second run, with stack words. Tested on the badge: the next run reported the `usb_events` unplug crash with MEPC, RA and ten stack words. | No wrapper. |
 | tanmatsu-redalert | Record only. The game starts again, logs the report and plays on. | No wrapper. |
-| tanmatsu-shockolate | Published (89cff77): record, report in the next run, then plays on. A report in a second run, plus a reset-reason check in every build, is local (not yet published when this was written). Copy the second run from tanmatsu-lara or tanmatsu-descent instead. | Published: no wrapper. |
+| tanmatsu-shockolate | Record, report in the next run, then go to the launcher. A second crash before the report is in the log clears the app slot, so the next restart is the launcher (57ff7ff). Not tested with a real crash. The two-run reports of tanmatsu-lara (tested on the badge) and tanmatsu-descent (stack words) are the better copies. | No wrapper. The reset-reason check goes to the launcher after a panic or a watchdog reset (57ff7ff). |
 
 - **A release build without the wrapper can loop.** `sdkconfigs/release` sets
   `CONFIG_ESP_SYSTEM_PANIC_SILENT_REBOOT`, and nothing clears the app slot, so
@@ -138,8 +138,8 @@ was known two minutes after the playtester's report (fix: 2d835f8).
   wrapper in every build (tanmatsu-lara: `main/CMakeLists.txt`), or check
   `esp_reset_reason()` at the start and go to the launcher after a panic or
   watchdog reset (tanmatsu-shockolate:
-  `components/shockolate/port/shock_tanmatsu.c`, `shock_tanmatsu_start()`; not
-  yet published when this was written, and not tested with a real crash).
+  `components/shockolate/port/shock_tanmatsu.c`, `shock_tanmatsu_start()`;
+  57ff7ff, not tested with a real crash).
   The check is short enough to write from here, after the log has started:
 
   ```c
@@ -218,8 +218,8 @@ calls it yet, so it has not run on the badge.
 - **For CPU hot spots in a frame,** sample `mepc` from a 1 kHz gptimer
   interrupt on the game's core into a ring in PSRAM, and let the heartbeat
   append it to a file. This does not show where a blocked task waits.
-  tanmatsu-shockolate: `components/shockolate/port/profiler.c` (not yet
-  published when this was written). To write it today: create the gptimer
+  tanmatsu-shockolate: `components/shockolate/port/profiler.c` (63c074e).
+  How it works: create the gptimer
   (1 MHz resolution, alarm at 1000 counts, auto-reload) from a task on the
   game's core, because the interrupt goes to the core that registers the
   callbacks. In the `IRAM_ATTR` alarm callback, store

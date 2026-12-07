@@ -40,8 +40,9 @@ The fragment is the same file in all five.
   80ae15e). Or, first thing in `app_main()`, read `esp_reset_reason()`. On
   `ESP_RST_PANIC`, `ESP_RST_INT_WDT`, `ESP_RST_TASK_WDT` or `ESP_RST_WDT`,
   call `bsp_device_restart_to_launcher()` and do not start the game. System
-  Shock does this (not yet published when this was written). See
-  `diagnostics.md`, "The crash record".
+  Shock does this (tanmatsu-shockolate:
+  `components/shockolate/port/shock_tanmatsu.c`, `shock_tanmatsu_start()`;
+  57ff7ff). See `diagnostics.md`, "The crash record".
 - **Keep asserts on, silent.** Some code does real work inside `assert()`.
   Red Alert's first release build stopped on `'nvs_key' may be used
   uninitialized` in the wifi-manager component (tanmatsu-redalert:

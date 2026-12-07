@@ -154,9 +154,9 @@ shim that stores what was pushed, and the fill function reads from it.
 `components/adlmidi` builds upstream libADLMIDI (a submodule at 117a2d7,
 unmodified) as an ESP-IDF component. Copy it from tanmatsu-descent,
 tanmatsu-duke3d or tanmatsu-shadowwarrior: the three copies are the same.
-The copy in the public tanmatsu-shockolate is older: it has no
-`adlmidi_pcm_rate.c`, `adlmidi_alloc.cpp` or `adlmidi_internal_new.h` (the newer one was not yet published when this was
-written). The API is upstream's `adlmidi.h`. Set the options before
+tanmatsu-shockolate has the same files since 63c074e; its first copy
+(89cff77) had no `adlmidi_pcm_rate.c`, `adlmidi_alloc.cpp` or
+`adlmidi_internal_new.h`. The API is upstream's `adlmidi.h`. Set the options before
 `project()` in the top-level `CMakeLists.txt`:
 
 | Build property | Effect |
