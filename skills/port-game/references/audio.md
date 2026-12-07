@@ -21,21 +21,21 @@ section Audio. They are not repeated here.
 | The engine's own streams through OpenAL | A small OpenAL with a software mixer | tanmatsu-redalert: `components/vanillaconquer/port/minial.cpp` |
 | The engine's own streams through SDL_mixer or SDL_AudioStream | Those calls on one software mixer | tanmatsu-shockolate: `components/shockolate/port/sdl_audio.c` |
 
-No port played MIDI without OPL (wavetable or SoundFont). Others tried:
+None of the six ports played MIDI without OPL (wavetable or SoundFont). Others tried:
 
 - **A SoundFont was too much.** TaDOOM played Doom's music with
   TinySoundFont and a 5.9 MB `gm.sf2`, then replaced it with an OPL2
   emulator fed by the WAD's own GENMIDI bank, because the SoundFont
   "saturated the PSRAM bus on ESP32-P4" (nullislandspace/tanmatsu-tadoom
   `main/opl_player.c:1-9`, b8b10d9; the author's comment, no measurement).
-- **Pre-rendering costs no CPU at all.** The Heroes of Jin Yong port renders
+- **Pre-rendering takes the synthesizer off the badge.** The Heroes of Jin Yong port renders
   the game's XMI songs on the PC with libADLMIDI's DOSBox OPL3, to 22050 Hz
   stereo WAV, and keeps the first 45 s of each (Octo-o-o-o/m5stack_tab5_jinyong
   `scripts/render_bgm.sh:5-19`). The game streams them in 8 KB reads.
   Mind the licence: the rendered files are derived from the game's data and
   stay on the player's card, like the rest of it.
 - **Other chips.** trackmatsu plays MOD, XM and IT through libxmp, and VGM
-  through libvgm built with only the faster emulator cores (Gens YM2612,
+  through libvgm built with one emulator core per chip (Gens YM2612,
   Maxim SN76496, MAME OPL2 and OPL3), with the chips' `.bss` in PSRAM
   (HeathenUK/trackmatsu `components/libvgm_wrapper/CMakeLists.txt:150-210`).
   No CPU figures.
@@ -92,7 +92,7 @@ callback is `void fill(int16_t* samples, int frames)`, interleaved stereo.
   driving the DSI panel" (fiedoruk/tab5adv
   `site/releases/v0.3.0-rc3/source/tab5adv.patch:41676-41684`), and
   trackmatsu's MOD player from 512 to 4096 frames against crackle
-  (ac46006, bc56352). A block shorter than one call of the mixer underruns
+  (ac46006, bc56352), for headroom while the UI scrolled and rendered. A block that the mixer takes longer to fill than it lasts underruns
   however fast the rest is.
 
 ### Keep the block in internal RAM, and check the map
@@ -159,7 +159,7 @@ shim that stores what was pushed, and the fill function reads from it.
   lock. Park the value and handle it on the game task. Lara uses one atomic
   slot (tanmatsu-lara: `main/openlara_tanmatsu.cpp`, `sound_finished()`).
   esp_duke saw the visible form of this: Duke3D's `TestCallBack`
-  (`Game/src/sounds.c:605`) writes `sprite[]` and `hittype[]` from the
+  (`components/chocolate_duke3D/Game/src/sounds.c:604`) reads `sprite[]` and writes `hittype[]` from the
   mixer, and with the audio pump on the other core sprites and walls
   flickered. It pinned the pump to the game core at a higher priority; the
   author notes that this only makes the race harmless (raoulh/esp_duke
@@ -301,14 +301,13 @@ Warrior's MIDI path (shareware data) was not tested.
 A PC game runs on its own timer and the codec pulls what the mixer makes,
 so the six ports need no more. An engine that makes sound per frame, as
 emulators and some console-style engines do, has two clocks: the game's
-frame rate and the codec's sample rate. Three ways seen on the P4:
+frame rate and the codec's sample rate. Four ways from P4 projects:
 
 | Way | Cost | Source |
 |---|---|---|
 | Block the game until the codec has taken one frame of sound | the codec paces the game; with one frame queued any slow frame underruns (60 to 56 fps and crackle) | Irak4t0n/HowBoyMatsu `main/main.c:479-517`, `DEVLOG.md:608-616` |
-| A ring with a target fill: drop or repeat at most 3 samples a frame, with a 128-sample dead band | inaudible; a host test held a 0.5% clock error for 10 simulated minutes. Start the audio before the game, or the first burst of frames overfills the ring | adafruit/Adafruit_Retro_Metro `extras/DEVNOTES.md:588-607,751` |
-| A timer is the master; each frame period stretches by up to 0.5% with the queue's fill, and the audio stretches (lower pitch) rather than leave gaps when the game falls behind | catch-up capped at 12 frames | midworld/gpsp-esp32 `main/gpsp_frontend.c:135-142,1863-1895` |
-
+| A ring with a target fill: drop or repeat at most 3 samples a frame, with a 128-sample dead band | a host test held a 0.5% clock error for 10 simulated minutes without underruns; not yet run on the board, which was dead. Start the audio before the game, or the first burst of frames overfills the ring | adafruit/Adafruit_Retro_Metro `extras/DEVNOTES.md:588-607,751` |
+| A timer is the master; each frame period stretches by up to 0.5% with the queue's fill, and the audio stretches (up to 6% slower, lower pitch) rather than leave gaps when the game falls behind | catch-up capped at 12 frames | midworld/gpsp-esp32 `main/gpsp_frontend.c:135-142,1863-1895`, `components/gpsp_devices/audio_es8311.c:50-55` |
 | The game pushes one frame of sound into a stream buffer of 6 frames; the blocking send paces the game, and a task on core 1 drains it into I2S, padding a short read with silence | the codec is the frame clock; TIC-80 holds 60 fps this way | annejan/TIC-80 `src/system/tanmatsu/audio.c:41-83,126-175` (8c19b30) |
 
 For a port, the ring is the one to copy: it keeps the codec as the clock
@@ -339,9 +338,10 @@ the same anywhere).
 **Start I2S once and gate only the amplifier.** tab5-pc started the channel
 for each sound; the starts took DMA-capable internal RAM, failed with Wi-Fi
 up ("i2s_alloc_dma_desc failed") and gave noise (yejun/tab5-pc
-`docs/NOTES.md:17-19`). **Lock synth registers written on one core and
+`firmware/tab5_386/audio.h:7-12`). **Lock synth registers written on one core and
 rendered on the other**: both tiny386 ports saw OPL state corrupted without
-a lock.
+a lock (yejun/tab5-pc `docs/NOTES.md:17-19`; winitboonkliang/windows95-esp32p4
+`adlib.c:85-96`).
 
 **One task owns the channel.** BlinkenSisters had the music task and the
 game task both write to I2S; they chopped each other up, and effects blocked

@@ -49,7 +49,9 @@ repeat, starting with the rule never to point esptool at `/dev/ttyACM*`.
    started.
 4. **Keep upstream unmodified.** A pinned submodule, changed from outside by
    configure-time find-and-replace, `-Wl,--wrap` and force-included prefix
-   headers. Then an upstream update is a submodule bump.
+   headers. Then an upstream update is a submodule bump. The one exception:
+   an active upstream that takes the platform layer itself, as TIC-80 did
+   (`scaffold.md`).
 5. **Measure before you optimise, with a tool.** The limit differs per
    engine. OpenLara's raster was bound by PSRAM traffic: a second core gained
    nothing. System Shock's texture mappers were bound by instructions: fewer
@@ -104,7 +106,7 @@ ports, not a clock time. PAR marks work to run at the same time.
 | `references/shared-badge.md` | The protocol for one badge and several sessions, and passing on findings. |
 | `references/release.md` | From playable to published, as a checklist. |
 | `references/symptoms.md` | A playtest report or a log came in: symptom, cause, fix, where. |
-| `references/other-ports.md` | Before the engine choice, and when stuck: other people's games and emulators on the badge and on other ESP32-P4 boards, and what each one measured. |
+| `references/other-ports.md` | Before the engine choice, and when stuck: other people's games and emulators on the badge and on other ESP32-P4 boards, and what each one teaches. |
 | `references/voices.md` | Optional, after the first build: what the six producer sessions would tell you, in their own words. |
 
 ## Before you start

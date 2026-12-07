@@ -114,7 +114,7 @@ Projects that did so:
 
 | Project | Buffers | Result (the author's numbers) |
 |---|---|---|
-| raoulh/esp_duke (Duke3D, Waveshare P4 board) | 2 | menus from 27 to 38 ms (about 30 fps) to 17.6 ms, about 56 fps (`docs/done/T3.5-double-buffering.md:44`) |
+| raoulh/esp_duke (Duke3D, Waveshare P4 board; its source names the callback `on_frame_buf_complete`) | 2 | menus from 27 to 38 ms (about 30 fps) to 17.6 ms, about 56 fps (`docs/done/T3.5-double-buffering.md:44`) |
 | adafruit/Adafruit_Retro_Metro (emulators, Metro P4) | 2, flip split into begin and wait | NES from 29 to 58 frames shown a second (`extras/DEVNOTES.md:1043`) |
 | nullislandspace/synthengine3D (cavac's engine, on the Tanmatsu) | 3 | a game slower than 60 Hz never waits (`docs/architecture.md:47-56`) |
 
@@ -134,7 +134,7 @@ that matters:
    Wrap `esp_lcd_dpi_panel_register_event_callbacks`, remember the BSP's
    callbacks when it registers, and register IRAM trampolines that call the
    BSP's callback and then yours (nullislandspace/tanmatsu-graceloader:
-   `main/display_callbacks.c`, link options in `main/CMakeLists.txt:65-66`;
+   `main/display_callbacks.c`, link options in `main/CMakeLists.txt:69-75`;
    89fb785, GraceLoader 2.6.0). A port already links with `--wrap`
    (`scaffold.md`). In a native app your callback can simply be
    `IRAM_ATTR`; GraceLoader's cache check exists only because its apps run
@@ -160,7 +160,8 @@ that matters:
    (`docs/done/T3.5-double-buffering.md:55`, 9adb6b8).
 5. **A third buffer** takes `num_fbs = 3` in the BSP configuration. It
    passes through to the DPI driver, which allows up to three
-   (`esp_lcd_panel_dpi.c:191-196`), at about 2.3 MB of PSRAM for RGB565.
+   (`esp_lcd_panel_dpi.c:191-196`). Three RGB565 buffers take about 2.3 MB of
+   PSRAM, 0.77 MB more than two.
    Get the pointers with `esp_lcd_dpi_panel_get_frame_buffer(panel, 3, &a,
    &b, &c)`. Do not use `bsp_display_get_framebuffer()` or `_n()` in
    2.0.3: `_n(buffer, ...)` passes `buffer` as the count, so the plain one
@@ -199,7 +200,7 @@ alexkid77/ESP32_QUAKE2 `main/display.c:101-146`).
 framebuffer took it from 32 to 60 fps.** Present went from 14.2 to 4.6 ms,
 and the game tick from 16.0 to 10.9 ms, because the CPU stopped pushing
 pixels through the cache. About two thirds of the gain was the display path;
-the rest came from the L2 cache at 256 KB and DFS off in the same change
+the rest came, in the same change, from the L2 cache at 256 KB and DFS off. The panel driver already holds the CPU at full speed (`storage-memory.md`, Power management), so the L2 is the likely part; the two were not measured apart
 (annejan/TIC-80 06bb323; `src/system/tanmatsu/README.md:121-150`). Here the
 PPA did raise the frame rate: the CPU path it replaced was thrashing PSRAM.
 
@@ -228,12 +229,14 @@ into both buffers, as `layout()` already does for the letterbox.
 | Measured (the author's figures) | Source |
 |---|---|
 | Rotation is free: 320x200 rot90 10.02 ms against rot0 10.01 ms; 640x480 18.38 against 18.78 | raoulh/esp_duke `docs/done/T0.3-test-ppa.md:65-73` |
-| The input read dominates: 320x200 (125 KB) to 1280x700 took 10.9 ms, 640x480 (600 KB) to the same size 18.5 ms. The cache flush was 0.55 ms; writing into the live framebuffer added 0.9 ms | same file, `:75-82` |
-| Fit to four transfers: about 20 ns a pixel plus about 200 MB/s. Going from 32-bit to 16-bit pixels took a frame from 56 to 42 ms, not 28 | nullislandspace/tanmatsu-blinkensisters `PROGRESS.md:24,29-32` (040aa6d) |
+| The input read dominates: 320x200 (125 KB) to 1280x700 took 10.9 ms, 640x480 (600 KB) to 1280x720 18.5 ms. The cache flush was 0.55 ms; writing into the live framebuffer added 0.9 ms | same file, `:75-82` |
+| Fit to four transfers: about 20 ns a pixel plus about 200 MB/s. Going from 32-bit to 16-bit pixels took a frame from 56 to 42 ms, not 28 | nullislandspace/tanmatsu-blinkensisters `PROGRESS.md:24,29-32` (HEAD); the fit is from the message of 040aa6d |
 | PPA rotate 21.3 ms against a CPU rotate of 55.5 ms; the CPU loop, striding the destination by a row, missed the cache on nearly every pixel. Its fallback is now tiled 32x32 | tanmatsu-blinkensisters 6521833, b91de2b |
 
-That fits Descent's 7.8 to 8.7 ms for an 800x480 L8 blend. A full-screen
-PPA pass costs about 8 ms. Budget for it before adding a second one.
+Descent's 800x480 L8 blend takes 7.8 to 8.7 ms. Other full-screen passes in
+these projects took 4.6 ms (TIC-80) to 18.5 ms (esp_duke at 640x480 in), and
+about 16 ms each in BlinkenSisters (two passes, about 32 ms). The cost grows
+with the input size. Budget for it before adding a second one.
 
 - **The scaler is bilinear.** There is no nearest-neighbour setting: the
   driver offers only `scale_x` and `scale_y` (ESP-IDF v6.0.2
@@ -257,8 +260,8 @@ PPA pass costs about 8 ms. Budget for it before adding a second one.
   one-pixel border line with `scale_y = 255` per call until the rest is
   smaller (ranzbak/c64-konsool `main/src/GfxP4.cpp:227-258`).
 - **The panel refresh uses PSRAM bandwidth too.** Lowering the DPI pixel
-  clock from 80 to 60 MHz (refresh from about 69 to 52 Hz) handed back
-  about 37 MB/s. Doom HD went from 32.6-35.7 fps to 34-37 fps, and its PPA
+  clock from 80 to 60 MHz (refresh from about 69 to 52 Hz) handed back,
+  by the author's estimate, about 37 MB/s. Doom HD went from 32.6-35.7 fps to 34-37 fps, and its PPA
   pass from 25.1 to 24.4 ms (winitboonkliang/doom-esp32p4-hd
   `components/lcd/jd9365_lcd.cpp:108-111`, `README.md:71`). On the badge
   the clock is set in the panel driver that the BSP pins; not tried here.
@@ -270,9 +273,10 @@ PPA pass costs about 8 ms. Budget for it before adding a second one.
   with no error (andjiang0083/retro-go-tab5 4dad4d1).
 - **Log a CPU fallback once, loudly.** retro-go-tab5 lost a test round to
   an alignment check that fell back to the CPU while the log said "PPA SRM
-  ready" (37392cb). The same commit found many small blocking PPA calls
-  into the scanned framebuffer about 25 times slower than the CPU: one call
-  for the whole picture, not one per block.
+  ready" (37392cb). The same commit found blocking PPA calls per block into the scanned
+  framebuffer about 25 times slower than the CPU transpose. The author blames
+  the PPA competing with the 88 MB/s scan-out for PSRAM, not the number of
+  calls.
 - **Non-blocking needs a wait before the flip.** tanmatsu-xtulator starts a
   non-blocking scale-rotate and blits the same buffer at once
   (`sdlconsole.c:125-140`). `ppa.h:158`: a non-blocking call returns as soon
@@ -282,7 +286,8 @@ PPA pass costs about 8 ms. Budget for it before adding a second one.
   (`ppa_core.c:430-431`). The PPA also keeps no order between client types
   (fill, scale-rotate, blend). SynthEngine serialises them in a pump task
   (nullislandspace/synthengine3D `docs/ppa.md:83-95`). BlinkenSisters later
-  found a plain submit-then-wait in the caller just as fast (040aa6d).
+  found a plain submit-then-wait in the caller a little faster, 33.9 to
+  32.0 ms, because it never batched jobs (040aa6d).
 - **Let the PPA write only whole buffers.** Handing a result back to the
   CPU means invalidating the range, and an invalidate throws away any dirty
   line in it (tanmatsu-blinkensisters b91de2b).
@@ -366,15 +371,18 @@ afterwards. In the BasiliskII Mac emulator on the Tab5 that one change raised
 the graphics score from 0.398 to 0.492 (amcchord/M5Tab-Macintosh
 `EMULATOR_PERFORMANCE.md:476-483`). It fits the CPU palette loop of Duke3D
 and Shadow Warrior, which writes a PSRAM picture once and never reads it.
-Espressif's Quake tried the uncached alias for reads and writes mixed and
-found it slower (espressif/esp32-quake 772cad1): measure.
+Espressif's Quake tried the uncached alias for the same job, a linear
+palette write into the panel framebuffer, and found it slower: "Nope -
+turns out this is slower" (espressif/esp32-quake 772cad1, `main/main.c`,
+`draw_task()`). Measure before you keep it.
 
 **When the CPU loop must stay, preload the cache.** esp_duke took its 640x480
 conversion from 24.2 to 19.8 ms with the ROM's
 `Cache_Start_L1_DCache_Preload` for the source and
 `Cache_Start_L2_Cache_Preload` for the destination, 4 KB at a time, plus a
-PIE kernel. The author calls the preload "the lever"; no number was taken
-for the preload alone (raoulh/esp_duke
+PIE kernel. The author calls the preload "the lever". In a cold bench the
+plain kernel took 15.3 ms, the byte kernel with the preload 12.4 ms, both
+changes 11.6 ms, and PIE alone 16.1 ms (`:75-82`) (raoulh/esp_duke
 `docs/done/T14.3-depal-preload-pie.md:66`, 0b1437d). The PPA L8 blend above
 is still faster where it fits.
 
@@ -490,7 +498,7 @@ Compile it out of release builds. tanmatsu-duke3d: `port/sdl12_video.c`,
 
 | Reading | Meaning | What to do |
 |---|---|---|
-| Waiting above 0, game small | present ceiling | nothing: Duke3D shipped at about 45 fps |
+| Waiting above 0, game small | present ceiling | Duke3D shipped at about 45 fps; a flip on the panel's refresh may lift it ("Past the ceiling", not yet tried on the badge) |
 | Conversion 14 to 17 ms | CPU loop on a large frame | PPA L8 blend |
 | Conversion small, waiting 0, game large | the renderer | lower the resolution, then profile the game |
 | Game grows when work moves to core 1 | PSRAM bandwidth | move the work to DMA or the PPA, not to a CPU loop |

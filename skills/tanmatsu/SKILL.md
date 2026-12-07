@@ -25,16 +25,18 @@ opening the port is not.
 
 Which chip a `ttyACM` belongs to cannot be read from its name or its USB id:
 the two `303a:1001` devices have identical descriptors except the serial
-number. Since launcher bee651d (2026-04-30) the launcher switches USB to
-debug mode and powers the radio off before it starts an app
+number. The launcher switches USB to debug mode before it starts an app
+(since ce03dec, 2025-07-13), and since bee651d (2026-04-30) it also powers
+the radio off
 (Nicolai-Electronics/tanmatsu-launcher `main/menu/apps.c`,
 `prepare_device_for_app_launch()`), so while an app runs the one
 `303a:1001` is usually the P4's console, and a second appears when the app
-turns the radio on. That console goes away when the app turns the USB port
-into a host for a mouse or pad. If you need it, learn the P4's serial
-number or hub port in BadgeLink mode and open only that device, with DTR and
+turns the radio on. c64-konsool reports that the console goes away when its
+app turns the USB port into a host for a mouse or pad
+(ranzbak/c64-konsool `CLAUDE.md:127-136`). If you need it, learn the P4's hub port
+in BadgeLink mode (and the C6's serial number beside it) and open only that device, with DTR and
 RTS held low; never guess (annejan/tanmatsu-portals-grace
-`tools/p4port.sh`). The rule stands: no esptool, no `make flash`, on any
+`tools/p4port.sh`, `Makefile:459-460`). The rule stands: no esptool, no `make flash`, on any
 `ttyACM`.
 
 Upload a P4 app over badge link instead:
@@ -51,7 +53,7 @@ launcher home screen and press the purple diamond.
 
 `16d0:0f9a` is the launcher's own USB device, so `lsusb | grep 16d0:0f9a` is a
 safe test for "ready for badgelink". While an app runs, `lsusb` shows only
-`303a:1001`. In debug mode the launcher also listens on the P4's console: a
+`303a:1001`. While the launcher itself runs in debug mode, it also listens on the P4's console; an app does not. A
 line `BADGELINK` switches it back to BadgeLink mode without the purple
 diamond (`main/usb_device.c:206-260`). Retry the first transfer after a
 switch: it can fail while the device is still enumerating.
@@ -90,7 +92,7 @@ F12, but only a USB keyboard sends them.
   skill's `references/other-ports.md` lists other people's games and
   emulators on the badge and on other ESP32-P4 boards, with what each one
   teaches.
-- Apps that run as files on the card through cavac's GraceLoader (`"type":
+- Apps that run as files on `/int` or the card through cavac's GraceLoader (`"type":
   "script"`, `"interpreter": "at.cavac.graceloader"`) follow other rules:
   see `references/conventions.md`, section GraceLoader apps.
 
@@ -122,7 +124,7 @@ cores, the PPA and the panel's refresh all share the PSRAM bandwidth, so a
 big framebuffer blit and an audio task fight over it. Flash is on a bus of
 its own on the P4 (ESP-IDF `components/esp_psram/esp32p4/Kconfig.spiram`,
 help of `SPIRAM_XIP_FROM_PSRAM`). The speaker plays little below about
-300 Hz.
+300 Hz (annejan/tanmatsu-portals-grace 88385bf).
 
 **Keyboard.** `.ascii` in a keyboard event is chosen from the base and shift
 layers only. Characters reached through AltGr appear correctly in `.utf8` while

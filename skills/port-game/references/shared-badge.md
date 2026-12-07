@@ -45,7 +45,7 @@ are not repeated here. A session that works alone reads the last section.
   stays the one for sessions that can.
 - **Over the network.** cavac's badgenet proxies BadgeLink over TCP (port
   4003, `badgelink.sh --tcp HOST:PORT`) and both consoles over RFC2217
-  (nullislandspace/tanmatsu-badgenet `README.md`). A remote session is one
+  (nullislandspace/tanmatsu-badgenet `README.md`, port in `config.mk:55`). A remote session is one
   more client of the same badge: the protocol applies to it.
 - **Back to link mode without the human.** In debug mode the launcher takes a
   line `BADGELINK` on the P4's console and switches to BadgeLink mode

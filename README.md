@@ -58,11 +58,11 @@ audio, input, storage and memory, diagnostics, the playtester loop,
 delegation, sharing one badge, release, and a symptom lookup. A thirteenth
 file has what the six producer sessions would tell the next one.
 
-`references/other-ports.md` is what other people's work adds: about thirty
+A fourteenth, `references/other-ports.md`, is what other projects add: about thirty
 games, engines and emulators on the badge and on other ESP32-P4 boards
 (TaDOOM, OpenJazz, TIC-80, Portals, the Game Boy and C64 emulators, a Duke3D
 and a Doom on other boards, Quake, ScummVM, tiny386 and more), each with the
-commit that was read and what it measured. Their findings are folded into
+commit that was read and what it teaches. Their findings are folded into
 the other references with their sources.
 
 The six ports themselves were made in one weekend, all public:

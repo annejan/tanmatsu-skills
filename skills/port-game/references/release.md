@@ -192,9 +192,10 @@ The fields as all six ports use them (`metadata/metadata.json`):
   second binary: a repository entry with `"type": "script"`,
   `"interpreter": "<the port's slug>"` and a data file as `executable` makes
   the launcher start the port with that file's path as its boot argument.
-  TIC-80 publishes carts this way (`tanmatsu` skill, conventions.md). The
-  data must be free to distribute: a shareware episode, a freely released
-  mission pack, never the human's own copy.
+  TIC-80 supports carts this way (`tanmatsu` skill, conventions.md). The
+  data must be the project's own, such as carts or levels made for the port
+  under a free licence; never game data (see "Game data is never shipped")
+  and never the human's own copy.
 - **`version`, `revision` and the Makefile's `APP_REVISION` are three numbers.
   Change them together.** OpenLara 0.3.1 has revision 6 in both files
   (31abbc5). Red Alert's Makefile says 1 while its metadata says 3 (1d1ff4c).

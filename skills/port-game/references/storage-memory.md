@@ -96,7 +96,7 @@ boundaries, so small clusters mean many card commands. On a Tab5, a FAT32
 volume with 512-byte clusters gave 795 KiB/s reads and 183 KiB/s synced
 writes; the same card reformatted with 32 KiB clusters gave 11,963 and 2,074
 (amcchord/M5Tab-Macintosh `SD_STABILITY.md:72-80`). Log `fs->csize` after
-the mount, and tell the human how to format the card if it is small.
+the mount, and tell the human how to format the card if the cluster is small.
 
 **Never `setvbuf(f, NULL, _IONBF, 0)` a file you `fread`.** newlib then
 refills one byte per call: about 0.05 MB/s in tab5-pc, 55 KB/s in the
@@ -207,7 +207,7 @@ mount (tanmatsu-redalert: main/network.c, `network_radio_off()`), and start
 it only when the player picks network play (`start_radio()`,
 `network_join()`). The lobby is up about 8 s later.
 
-The other five ports never start Wi-Fi and do nothing about the radio. Do not
+The other five ports never start Wi-Fi themselves (OpenLara still brings the ESP-Hosted link up at boot: below). Do not
 blame the radio for every SD error: OpenLara switched it off while it chased
 error 0x106, and that was not the cause.
 
@@ -232,8 +232,8 @@ projects saw this:
   that with an end to SD errors and 42 KiB more internal RAM, where
   `idf.py size` predicted 3.7 KiB (nullislandspace/tanmatsu-synthminer-grace
   `claudeplans/synthminer.md:4377-4412`, F-116, 1f28639). The same file
-  later corrects itself: the errors were 0x106, the buffer problem in the
-  next section, and a run without Wi-Fi failed again (F-147,
+  later corrects itself: the errors were 0x106, the buffer problem in
+  "SD error 0x106" below, and a run without Wi-Fi failed again (F-147,
   `:8598-8606`). The RAM figure stands.
 
 A port that needs no network should not link `tanmatsu-wifi` at all.
@@ -248,8 +248,9 @@ panel driver holds an `ESP_PM_CPU_FREQ_MAX` lock for the panel's whole life
 "to ensure PSRAM bandwidth" (`esp_lcd/dsi/esp_lcd_panel_dpi.c:263-270`), so
 once `bsp_device_initialize()` has made the panel, nothing slows down. Only
 work before that call runs slow. cavac saw a 150 KB SD read into PSRAM come
-back corrupted under DFS, and GraceLoader now holds the lock for its whole
-run (nullislandspace/tanmatsu-graceloader `main/main.c:36-72`, 2d2f457).
+back corrupted under DFS, and GraceLoader then held the lock for its whole
+run (nullislandspace/tanmatsu-graceloader `main/main.c:36-80`, 2d2f457).
+It has since turned power management off, as the launcher does (d63be5d).
 In a port: initialise the BSP before the first big read.
 
 ## SD error 0x106: take the LP RAM out of the heap
@@ -286,10 +287,10 @@ Portals, an original game on the badge, named the buffer. It made its own
 message say which step failed and where FatFs's buffer was: "close e5 TCM".
 FatFs takes a sector buffer for each open file with `ff_memalloc()`
 (`fatfs/src/ff.c:3888`), which is plain `malloc` unless
-`CONFIG_FATFS_ALLOC_PREFER_EXTRAM` is set (`fatfs/src/ffsystem.c:18-28`;
+`CONFIG_FATFS_ALLOC_PREFER_EXTRAM` is set (`fatfs/port/freertos/ffsystem.c:18-28`;
 all six ports set it to `n`). Reads failed, and writes failed at `fclose`
 with EIO, while 25 KB of DMA-capable RAM was free (annejan/tanmatsu-portals-grace
-6d4ef37). FatFs also hands whole sectors of a read straight to the driver
+6d4ef37). FatFs also hands whole sectors of a read or write straight to the driver
 in the caller's buffer, so a stdio buffer in SPM can fail the same way
 (synthminer F-148, an inference).
 
@@ -305,7 +306,8 @@ What worked, besides the LP RAM line:
   file, free them (annejan/tanmatsu-portals-grace `main/card.c:9-27`).
 - GraceLoader 2.8.0 copies any buffer that is not cacheable or not aligned
   through an aligned buffer in its SD disk layer (nullislandspace/tanmatsu-graceloader
-  35b59e5; later moved into a forked badge-bsp, 474a14d).
+  35b59e5; moved into a forked badge-bsp in 474a14d and back to
+`main/sdcard_retry.c` in d63be5d).
 - Not tried: `CONFIG_FATFS_ALLOC_PREFER_EXTRAM=y`.
 
 The other symptom to know: a file that writes fine and fails at `fclose`.
@@ -350,7 +352,7 @@ gained nothing (raoulh/esp_duke `docs/done/T14.4-rasterizer-feed-the-core.md:80-
 the author's benchmark). On a rev 3.1 chip at 400 MHz with a 128 KB L2, a
 buffer that fits the L2 reads at 469 MiB/s and writes at 717; past it, 118
 and 86, and a copy runs at 57 (midworld/gpsp-esp32
-`tests/p4-simd-smoke/README.md:20-22`; the badge is rev 1.3 at 360 MHz, so
+`tests/p4-simd-smoke/README.md:20-22`; the badge builds for revisions below 3, runs at 360 MHz and has a 256 KB L2, so
 take these as an upper bound).
 
 **Small hot tables need internal RAM more than big buffers do.** Others
@@ -363,15 +365,15 @@ measured this:
 | The Build engine's per-pixel globals (`asm1` to `asm4`, `ylookup`, `vplce`) | part of 14.4 to 19-21 fps at 640x480, with the other renderer changes | raoulh/esp_duke `docs/done/T7.6-rasterizer-optim.md` (f4af9e9) |
 | Textures | none: 36.0 ms against 35.7 and 37.0 | synthminer F-38 (`:3721`) |
 | An emulator's data, then 26 KB of its code | 19.08 to 18.92 ms, then 18.46 | adafruit/Adafruit_Retro_Metro `extras/DEVNOTES.md:1339-1348` |
-| Hot code in the 8 KB SPM (TCM) | slower: scores 0.360 and 0.266 against about 0.80 and 0.50 from cached internal RAM | amcchord/M5Tab-Macintosh `EMULATOR_PERFORMANCE.md:227-243` |
+| Hot code in the 8 KB SPM (TCM) | slower: scores 0.360 and 0.266 against about 0.80 and 0.49 from cached internal RAM | amcchord/M5Tab-Macintosh `EMULATOR_PERFORMANCE.md:503`; baseline `PERFORMANCE_REPORT.md:96` |
 
 esp_duke moved those globals without touching the linker fragment, which
 works per object file and cannot pull single symbols out of `engine.o`:
 define them with an initialiser in a port file. Under `-fcommon` that
 definition wins over the engine's tentative one, and the port file's
 `.bss` stays internal (`components/duke_platform/esp_hot_globals.c:1-45`).
-A fourth way to change an engine from outside, next to the three in
-`scaffold.md`.
+`scaffold.md` lists this with the other ways to change an engine from
+outside.
 
 One warning from synthminer: a struct under 2 KB in PSRAM, swept tens of
 thousands of times a frame, went from 1.28 to 160 ms once a stall set in,
@@ -386,8 +388,9 @@ ended in `std::bad_alloc` (alexkid77/openlara_esp32p4 `sdkconfig.defaults:4-11`)
 It went to 0 with a 64 KB reserve. tanmatsu-lara still keeps 16384.
 
 **Watch the largest free block, not only the total.** An upstream wanted
-4.1 MB in one block with 1.15 MB free in all (Octo-o-o-o/m5stack_tab5_jinyong
-`docs/HANDHELD_PORT_PLAYBOOK.md:158-160`). Its save path held four copies
+4.1 MB in one block. After the title screen it had 1.15 MB of PSRAM free,
+but the largest block was 576 KB (Octo-o-o-o/m5stack_tab5_jinyong
+`docs/HANDHELD_PORT_PLAYBOOK.md:158-160`, `:520`). Its save path held four copies
 of a 4.5 MB save at once, 13 MB at the peak (`:436-441`).
 
 | Put in PSRAM | How | Evidence |

@@ -5,9 +5,10 @@ log, the crash record, the stall detector, the profiler, the frame-time line
 and tests on the host. Read it before the first build, because most of it
 belongs in that build. Read it again when the playtester reports something
 with no clear cause. The producer has no serial console it can count on and
-cannot see the panel. In USB debug mode the P4 does show a console next to
-the radio chip's (two 303a:1001 devices), but it goes away when the app
-turns the USB port into a host for a mouse or pad, and under GraceLoader it
+cannot see the panel. In USB debug mode, which the launcher sets before it starts an app, the
+P4 shows a console of its own (a 303a:1001 device, with the radio chip's
+beside it only once the app turns the radio on), but it goes away when the app
+turns the USB port into a host for a mouse or pad, and for Portals, a GraceLoader app, it has
 sent nothing (ranzbak/c64-konsool `CLAUDE.md:127-136`;
 annejan/tanmatsu-portals-grace `README.md:233-235`). Never guess which tty
 is which: the base skill `tanmatsu` says why. A file on the SD card and the
@@ -28,7 +29,7 @@ playtester (`playtest.md`), the release build (`release.md`).
 | Heartbeat and failed-allocation line | Shows that the game task lives, and memory running out before the crash. | tanmatsu-duke3d: `components/duke3d/port/duke_tanmatsu.c`, `heartbeat_task()`, `alloc_failed()` | Published. |
 | Crash record that ends in the launcher | A crash at start-up loops without it, and badgelink cannot reach a badge that loops. | tanmatsu-descent: `components/dxx/port/crashlog.c` and `main/main.c`, `app_main()` (3162f4d). Smallest: tanmatsu-lara: `main/crash.c` (added in 80ae15e; take it at 4c9d616). | Published. Descent compiles it out of release builds. OpenLara has it in every build. |
 | Exit that ends in the launcher | The log can only be fetched from the launcher. | tanmatsu-duke3d: `components/duke3d/port/duke_tanmatsu.c`, `__wrap_exit()`, `duke_tanmatsu_quit()` | Published. |
-| Build stamp in the log | Ties a log to a binary. | No port has a good one: see "Build stamp". | Missing. |
+| Build stamp in the log | Ties a log to a binary. | None of the six has a good one; Portals does: see "Build stamp". | Missing. |
 | Frame-time line every 5 s | Says which part of a frame to work on. | tanmatsu-descent: `components/dxx/port/sdl12_video.c`, `SDL_Flip()` | Published. |
 
 ## The SD log
@@ -183,7 +184,7 @@ a day apart. One of them had frame-time lines from code added 23 minutes after
 that stamp. From the stamp the session concluded, wrongly, that the
 playtester had run an old build.
 
-No port has a link-time stamp. ESP-IDF has one ready:
+None of the six ports has a link-time stamp. ESP-IDF has one ready:
 `esp_app_get_elf_sha256()` in `esp_app_desc.h` gives the first hex digits of
 the SHA-256 of the ELF file (9 by default, `CONFIG_APP_RETRIEVE_LEN_ELF_SHA`).
 Checked on the build output of three ports, ESP-IDF v6.0.2: the 32 bytes at
@@ -191,7 +192,7 @@ offset 0xb0 of `application.bin` equal `sha256sum application.elf`. Log that
 string; `sha256sum` over the saved ELF files then finds the build. No port
 calls it yet, so it has not run on the badge.
 
-Portals (a GraceLoader app, so not an ESP-IDF app image) does it in CMake:
+Portals (a GraceLoader app, so not an ESP-IDF app image) stamps its builds another way, in CMake:
 every build writes `git describe --always --dirty --abbrev=10` and the UTC
 build time into a generated `app_version.h`
 (annejan/tanmatsu-portals-grace `CMakeLists.txt:74-92`). Its recordings
@@ -266,14 +267,14 @@ another build (`tools/testrun.py:9`).
   `extras/DEVNOTES.md:1313-1323`). A port with a refresh-driven flip
   (`display.md`) needs both numbers; with the fixed flip wait they are the
   same.
-- **Log the 95th percentile of game time, not only the mean.** retro-go-tab5's
+- **A logical frame rate hides skipped frames.** retro-go-tab5's
   "60 fps" GBA logs as "FPS:61 (46+0+15)": 46 frames skipped and 15 drawn
   (andjiang0083/retro-go-tab5 `README.md:225-247`).
 - **For an A/B on a noisy game, run long and alternate.** A 45 s capture
   measures the scene it caught; 3.2 minutes per build put every percentile
   within about 70 us. A real fixed cost moves the minimum. Alternate the two
-  builds and pool the runs; one pair gave 1.1 sigma, a second alternating
-  pair the same difference at 8.9 sigma (adafruit/Adafruit_Arcade_Machines
+  builds and pool the runs; one pair gave 1.1 sigma; pooled with a second alternating
+  pair, the same difference reached 8.9 sigma (adafruit/Adafruit_Arcade_Machines
   `extras/DEVNOTES.md:1196-1214,5112-5120`; RP2350, the method holds
   anywhere).
 - **An alarm from your own diagnostic is a hypothesis.** A stall detector
@@ -353,7 +354,7 @@ badge. This is why every exit and every crash must end in the launcher.
   no playtest had narrowed down (andjiang0083/retro-go-tab5
   `retro-go-p4/gbsp/components/gbsp-libretro/CMakeLists.txt:36-44`). For a
   PC game, the engine's own demo playback is the fixed input. Engines with
-  a timed demo (Quake's `timedemo`, Duke3D's and Descent's demos) also give
+  demo playback (Quake's `timedemo`, Duke3D's and Descent's demos) also give
   a frame rate that two builds can be compared on, scene for scene
   (espressif/esp32-quake keeps a 320x200 switch "for comparison with" the
   published DOS results).

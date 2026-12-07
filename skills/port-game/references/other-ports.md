@@ -1,6 +1,6 @@
 # Other people's ports: what to take from each
 
-The six ports this skill comes from are one author's. Other people have put
+The six ports this skill comes from are one author's. Other projects, two of them by the same author (annejan/TIC-80, annejan/tanmatsu-portals-grace), have put
 games, engines and emulators on the badge and on other ESP32-P4 boards, and
 several measured what the six never did: a refresh-driven flip, a third
 framebuffer, PSRAM miss costs, the cost of `double`, a JIT. This file lists
@@ -11,7 +11,7 @@ source; this is the index.
 All were read on 2026-12-07 at the commit given. A repository is
 `github.com/<owner>/<name>`. "Badge" means the Tanmatsu or Konsool with
 badge-bsp; "P4" means another ESP32-P4 board with its own panel driver, so
-its display and storage code does not drop in. Most other boards run newer
+its display and storage code does not drop in. Some other boards run newer
 chip revisions: the badge builds for revisions below 3 at 360 MHz, so a
 number from a 400 MHz rev 3 board is an upper bound.
 
@@ -39,16 +39,16 @@ copying anything:
 | nullislandspace/tanmatsu-tadoom (d15df37) | Doom (PrBoom, vendored and edited), badge-bsp 0.9.9, ESP-IDF 5.5 | OPL2 music from the WAD's GENMIDI after a SoundFont "saturated the PSRAM bus" (`audio.md`); PrBoom's zone allocator is not thread-safe; a 1-byte `boolean` that looked like cache corruption (`symptoms.md`); a game task that starved USB HID (`input.md`). No frame rate recorded. |
 | daandobber/openjazzfortanmatsu (fe09314) | Jazz Jackrabbit on OpenJazz, on a real SDL3 | What the SDL3 component lacks on the badge: silent audio, a 3 KB audio thread, a slow chunked video path (`choosing.md`). |
 | annejan/TIC-80, branch main (8c19b30, upstream #3211) | TIC-80 fantasy console; the platform layer went upstream | 60 fps with no settle wait; PPA ARGB8888 to RGB565 in one pass; CPU-to-PPA present took 32 to 60 fps (`display.md`); the codec paces the game through a stream buffer (`audio.md`); an Fn-held pointer (`input.md`); carts as launcher apps through `interpreter` (`release.md`); upstreaming as the exception to rule 4 (`scaffold.md`). |
-| annejan/tanmatsu-portals-grace (f2f14ff) | Portals, an original puzzle game on GraceLoader and SynthEngine3D | Host tests at the badge's frame rates, replays of reports, films on the host, physics fingerprints (`diagnostics.md`); the SD 0x106 buffer named (`storage-memory.md`); GraceLoader rules (`tanmatsu` skill, conventions.md). |
+| annejan/tanmatsu-portals-grace (f2f14ff) | Portals, an original puzzle game on GraceLoader and SynthEngine3D | Host tests at the badge's frame rates and replays of reports (`diagnostics.md`); films on the host and physics fingerprints (in the repository only); the SD 0x106 buffer named (`storage-memory.md`); GraceLoader rules (`tanmatsu` skill, conventions.md). |
 | nullislandspace/synthengine3D (9d00f55) | cavac's software 3D engine for GraceLoader apps | Triple buffering on `on_refresh_done`; PPA traps; a bilinear-only scaler (`display.md`). |
 | nullislandspace/tanmatsu-synthminer-grace (df7f217) | A block-world game on that engine; `claudeplans/synthminer.md` is a log of measured findings (F-nn) | Depth plane in internal RAM, `-Os` and `floorf` costs, a small hot struct in PSRAM (`storage-memory.md`, `scaffold.md`). |
 | nullislandspace/tanmatsu-graceloader (6bee924) | The loader for `app.so` apps | The `--wrap` of the DPI callback registration (`display.md`); DFS against SD DMA; SD write retries; SPM and LP RAM bounce buffers (`storage-memory.md`). |
 | nullislandspace/tanmatsu-blinkensisters (c984d24) | A 2D platformer, native | A PPA cost model; one mixer task owns I2S; JPEG MCU padding (`display.md`, `audio.md`, `symptoms.md`). |
-| nullislandspace/tanmatsu-simd-tests (8b1b171) | PIE (SIMD) tests and H.264 kernels | Which PIE operations pay (4.5x for saturating adds on 16-byte rows, none for a gather) and the rules for writing it: one `asm` block, constants loaded once, `vldbc.8` broadcasts, the `usar` pattern for unaligned loads (`simd_findings.md`). |
-| nullislandspace/tanmatsu-videoplayer (12d0441) | AVI player: software H.264, hardware MJPEG | For FMV: H.264 in software is about 100 ms a frame at 800x336; MJPEG uses the hardware decoder up to 800x480 at 5-10 times the file size (`README.md:22-36`). |
-| ranzbak/c64-konsool (5a1e6d8) | C64 emulator (T-HMI-C64) | Tearing-effect pacing; byte-identical screenshots on the host; `FATFS_VOLUME_COUNT=3` for USB disks; invisible Kconfig symbols (`diagnostics.md`, `scaffold.md`). |
+| nullislandspace/tanmatsu-simd-tests (8b1b171) | PIE (SIMD) tests and H.264 kernels | Which PIE operations pay (4.5x for saturating adds on 16-byte rows, none for a 3:1 byte interleave (`convert_image_to_ppa`, 1.06x)) and the rules for writing it: one `asm` block, constants loaded once, `vldbc.8` broadcasts, the `usar` pattern for unaligned loads (the repository's `simd_findings.md`). |
+| nullislandspace/tanmatsu-videoplayer (12d0441) | AVI player: software H.264, hardware MJPEG | For FMV: H.264 in software is about 100 ms a frame at 800x336; MJPEG uses the hardware decoder up to 800x480 at 5-10 times the file size (`h264_changes.md:220-228`, `README.md:34-36,103-118`). |
+| ranzbak/c64-konsool (5a1e6d8) | C64 emulator (T-HMI-C64) | Tearing-effect pacing (`tanmatsu` skill, conventions.md); byte-identical screenshots on the host (`diagnostics.md`); `FATFS_VOLUME_COUNT=3` for USB disks (`storage-memory.md`); invisible Kconfig symbols (`scaffold.md`). |
 | ranzbak/konsoolnes (ac60801); Nicolai-Electronics/tanmatsu-nofrendo (27a8950) | NES (nofrendo) | A frame timer in ticks ran at 100 Hz (`scaffold.md`); offset-binary samples on a signed codec (`tanmatsu` skill). |
-| Irak4t0n/HowBoyMatsu (f842dbb); Irak4t0n/MatsuMonsterMesh (27f7076) | Game Boy Color (gnuboy) | Poll key levels per frame (`input.md`); a one-frame audio queue underruns (`audio.md`); pax-gfx rotated text at 640 ms for 31 lines, a glyph cache under 5 ms (`DEVLOG.md:416-441`). |
+| Irak4t0n/HowBoyMatsu (f842dbb); Irak4t0n/MatsuMonsterMesh (27f7076) | Game Boy Color (gnuboy) | Poll key levels per frame (`input.md`); a one-frame audio queue underruns (`audio.md`); pax-gfx rotated text at 640 ms for 31 lines, a glyph cache under 5 ms (MatsuMonsterMesh `DEVLOG.md:416-441`). |
 | Irak4t0n/HowBoyAdvance (d2ed744) | Game Boy Advance with a gpSP dynarec | A JIT in an AppFS app: a second, executable mapping of PSRAM (`choosing.md`). Replaces the BSP's I2S channel (`tanmatsu` skill). |
 | Nicolai-Electronics/tanmatsu-xtulator (af9c523) | 80186 PC | PPA colour conversion while rotating; BSP scancodes are PC set 1 (`display.md`, `input.md`). |
 | HeathenUK/trackmatsu (4263f25) | MOD/XM/IT and VGM player | Headphone jack handling under CC0, silence preloaded before I2S starts, larger blocks against crackle (`audio.md`). |
@@ -66,7 +66,7 @@ copying anything:
 | alexkid77/ESP32_QUAKE2 (fcbd56f) | Quake 2, P4 EV board | Internal 8-bit screen and z-buffer; level-change freeing; mouse defaults for low frame rates (`+set sensitivity 6`, `main/main.c:58-65`). |
 | alexkid77/openlara_esp32p4 (7372f72) | A second OpenLara | The default malloc threshold starved the SD driver (`storage-memory.md`); 400 MHz aborted on early silicon. |
 | espressif/esp32-scummvm (52b4c6f5da); fiedoruk/tab5adv (7629a2c) | ScummVM, EV board and M5Stack Tab5 | A full ScummVM is 8.2 MB (`choosing.md`); ScummVM's own configure as an ExternalProject; a block cache under FatFs; a mixer block for the worst call (`audio.md`). |
-| Octo-o-o-o/m5stack_tab5_jinyong (7c9db3e) | Heroes of Jin Yong (1996 DOS RPG), Tab5; `docs/HANDHELD_PORT_PLAYBOOK.md` lists 41 traps | Key repeat rules (`input.md`), pre-rendered OPL music, music loaded outside the mixer lock (`audio.md`), C++ exceptions and the largest block, the header overlay trap (`symptoms.md`, `scaffold.md`). |
+| Octo-o-o-o/m5stack_tab5_jinyong (7c9db3e) | Heroes of Jin Yong (1996 DOS RPG), Tab5; `docs/HANDHELD_PORT_PLAYBOOK.md` lists 41 traps | Key repeat rules (`input.md`), pre-rendered OPL music, music loaded outside the mixer lock (`audio.md`), C++ exceptions (`symptoms.md`), the largest block (`storage-memory.md`), the header overlay trap (`scaffold.md`). |
 | yejun/tab5-pc (c630772); winitboonkliang/windows95-esp32p4 (022d187) | tiny386 PC, DOS and Windows 95 | Whether emulation can replace a port (`choosing.md`: no, for 3D games); stdio's unbuffered trap and SD command costs (`storage-memory.md`); jump tables (`scaffold.md`). |
 | amcchord/M5Tab-Macintosh (2a1b7a8) | BasiliskII 68k Mac, Tab5 | Cluster size and SD speed; uncached writes to a PSRAM picture; TCM is slower for code (`storage-memory.md`, `display.md`). |
 | Layer812/X68KTab5 (b4371e7) | X68000, Tab5 | A guarded configure-time patch of a pinned submodule; a PIE copy at 0.49 cycles a byte. |

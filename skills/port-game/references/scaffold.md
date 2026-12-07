@@ -93,7 +93,7 @@ LICENSE  LICENSES/  REUSE.toml  .github/workflows/build.yml
 - `sdkconfigs/tanmatsu` and `sdkconfigs/konsool` differ in one line: `CONFIG_BSP_TARGET_TANMATSU=y` against `CONFIG_BSP_TARGET_KONSOOL=y`.
 - tanmatsu-lara is the exception: no submodule, no `port/`, no `release` fragment. It holds a copy of the engine in `components/openlara/` and edits it in place (1163 lines added and 162 removed in 15 engine files, plus the dr_mp3 decoder added; `git diff --stat d53dabc HEAD -- components/openlara/src`), with the platform layer in `main/`. Do not copy that shape: every upstream update becomes a hand merge.
 
-## The engine stays unmodified: three ways to change it from outside
+## The engine stays unmodified: ways to change it from outside
 
 Never edit a file under the submodule. Reason: `git -C components/<engine>/<upstream> status` stays clean, an upstream update is a new pin, and every change is one readable entry in `CMakeLists.txt`.
 
@@ -145,7 +145,7 @@ Never edit a file under the submodule. Reason: `git -C components/<engine>/<upst
   an overlay `.cc` in place of the upstream file of the same name. An
   overlaid header is a trap: quoted includes resolve from the including
   file's folder first, so upstream files that were not overlaid still see
-  the old header. Two layouts of one class, no link error, random crashes
+  the old header. Two layouts of one class, no link error, random crashes. The playbook allows a header overlay only once no file left in upstream includes it
   (Octo-o-o-o/m5stack_tab5_jinyong `docs/HANDHELD_PORT_PLAYBOOK.md:457-461`,
   `firmware/game/components/hojy_core/CMakeLists.txt:4-29`). esp_duke
   forked `draw.c` the same way, as `duke_draw.c`, to drop a counter that
@@ -178,7 +178,7 @@ Set engine options per source file with `set_source_files_properties(... COMPILE
 |---|---|---|---|
 | `int32_t` is `long`, not `int`. Old code declares with one and defines with the other. | `error: conflicting types for 'AfileGetAudio'` (System Shock, first compile) | In the prefix header: `#undef` and `#define` `__INT32_TYPE__` as `int`, `__UINT32_TYPE__` as `unsigned int`, and the same for `__INT_LEAST32_TYPE__` and `__UINT_LEAST32_TYPE__`. Both types are 32 bits and C linkage does not see the difference. | tanmatsu-duke3d: port/duke_prefix.h; tanmatsu-descent: port/dxx_prefix.h. System Shock passes `-U__INT32_TYPE__ -D__INT32_TYPE__=int` on the command line. Shadow Warrior compiles without it. |
 | The same, in one file only | `uint32_t*` is `unsigned long*` and does not convert to `unsigned int*` | `-fpermissive` for that file | tanmatsu-redalert: components/vanillaconquer/CMakeLists.txt, `pk.cpp` |
-| The FPU is single precision. `double` runs in software. | Duke3D's mixer and reverb work in `double` for every sample. A port for another microcontroller (pico-duke3D) measured the double mixer at 65% of the output rate, so Duke3D used float from the start. On the P4, raoulh/esp_duke measured it later: 11 ms for an 11.6 ms page at 12 voices, the frame rate from 20 to 2.4 fps (`audio.md`). | For those sources only: a second prefix header that includes the libc headers first and then does `#define double float`, plus `-fsingle-precision-constant` | tanmatsu-duke3d: port/duke_audio_prefix.h |
+| The FPU is single precision. `double` runs in software. | Duke3D's mixer and reverb work in `double` for every sample. A port for another microcontroller (pico-duke3D) measured the double mixer at 65% of the output rate, so Duke3D used float from the start. On the P4, raoulh/esp_duke measured it later: 11 ms for an 11.6 ms page at 12 or more voices, the frame rate from 20 to 2.4 fps (`audio.md`). | For those sources only: a second prefix header that includes the libc headers first and then does `#define double float`, plus `-fsingle-precision-constant` | tanmatsu-duke3d: port/duke_audio_prefix.h |
 | `-Ddouble=float` on the command line | `error: both 'long' and 'float' in declaration specifiers` (libc has `long double`) | The header above, not `-D` | same |
 | `sizeof(double)` written as the number 8 | Sounds on the right came out of the left speaker | Patch `+= 8` to `+= sizeof(double)`; grep the retyped sources for such numbers | tanmatsu-duke3d: CMakeLists.txt, patch of `multivoc.c` (fcb608c) |
 | `double` as `float` where the engine checks its own tables | Shadow Warrior's engine builds its sine table in double precision and checks the checksum | Do not use the trick there | tanmatsu-shadowwarrior: CMakeLists.txt, comment above `engine_opts` |
@@ -192,7 +192,7 @@ Set engine options per source file with `set_source_files_properties(... COMPILE
 
 Warnings: `-w` for upstream sources only. Upstream code is not the port's to fix, and the port's own files keep their warnings.
 
-Optimisation: `-O2` for the component, and `CONFIG_COMPILER_OPTIMIZATION_PERF=y` for ESP-IDF. What it is worth, from others: esp_duke moved its engine from ESP-IDF's default `-Og` to `-O2` and went from 28.5 to 35.5 fps, 65 KB smaller (raoulh/esp_duke `docs/done/T7.4-reglages-compilo.md:23-33`, 9666751). It measured `-O3` on two files at 6% more, rejected it while its only check was a count of non-black pixels, and took it later once a per-frame CRC proved the output the same (`diagnostics.md`). At `-Os`, GCC would not inline SynthEngine's `static inline` span functions, 28,000 calls a frame; `-O2` took a flat fill from 22.0 to 19.4 ms. `ceilf` and `floorf` stayed library calls even at `-O2`, 57,000 a frame; inline integer versions took it on to 13.4 ms (nullislandspace/tanmatsu-synthminer-grace `claudeplans/synthminer.md:3730-3744`, F-39). Grep the renderer's hot loops for `floor`, `ceil` and `round`.
+Optimisation: `-O2` for the component, and `CONFIG_COMPILER_OPTIMIZATION_PERF=y` for ESP-IDF. `-Os` for the whole engine made System Shock 92 KB smaller (1,630,960 to 1,538,768 bytes) and was reverted for speed. `-Os` on files that never run in play is the size tool that held (see "Partition table and size"). Keep an upstream per-file exception: Duke3D builds `premap.c` with `-O0`, as upstream's build does. What it is worth, from others: esp_duke moved its engine from ESP-IDF's default `-Og` to `-O2` and went from 28.5 to 35.5 fps, 65 KB smaller (raoulh/esp_duke `docs/done/T7.4-reglages-compilo.md:23-33`, 9666751). It measured `-O3` on two files at 6% more, rejected it while its only check was a count of non-black pixels, and took it later once a per-frame CRC proved the output the same (`diagnostics.md`). At `-Os`, GCC would not inline SynthEngine's `static inline` span functions, 28,000 calls a frame; `-O2` took a flat fill from 22.0 to 19.4 ms. `ceilf` and `floorf` stayed library calls even at `-O2`, 57,000 a frame; inline integer versions took it on to 13.4 ms (nullislandspace/tanmatsu-synthminer-grace `claudeplans/synthminer.md:3730-3744`, F-39). Grep the renderer's hot loops for `floor`, `ceil` and `round`.
 
 More, from others:
 
@@ -220,7 +220,7 @@ More, from others:
   emulator copied 500-710 KB of generated code to PSRAM for 4.6% more
   (amcchord/M5Tab-Macintosh `EMULATOR_PERFORMANCE.md:322`). Shrinking the L2
   cache does not give a big function room in IRAM: the link still failed
-  for a 135 KB function (winitboonkliang/windows95-esp32p4 `README.md:371-375`). `-Os` for the whole engine made System Shock 92 KB smaller (1,630,960 to 1,538,768 bytes) and was reverted for speed. `-Os` on files that never run in play is the size tool that held (see "Partition table and size"). Keep an upstream per-file exception: Duke3D builds `premap.c` with `-O0`, as upstream's build does.
+  for a 135 KB function (winitboonkliang/windows95-esp32p4 `README.md:371-375`).
 
 ## Engine statics in PSRAM
 
@@ -265,7 +265,7 @@ Fragments apply in the order `general`, `<device>`, `release`; a later one wins.
 | `CONFIG_FREERTOS_HZ` | not set: 100 | - | See the trap below. System Shock sets 1000 for the engine's `SDL_Delay(1)` loops and its MIDI sequencer. |
 | `CONFIG_COMPILER_OPTIMIZATION_PERF` | `y` | device | `-O2` for ESP-IDF. |
 | `CONFIG_COMPILER_OPTIMIZATION_ASSERTIONS_SILENT` | `y` | device | Never `..._ASSERTIONS_DISABLE`: the wifi-manager component does real work inside `assert()` (`sdkconfigs/release`, comment). |
-| `CONFIG_CACHE_L2_CACHE_256KB` | `y` | device | Bigger L2 cache for the software renderer. It costs 128 KB of internal RAM (raoulh/esp_duke `sdkconfig.defaults:69-77`); a GBA emulator measured only about 2 points from it (zhing2006/esp-gbx `docs/esp32p4-performance.md:64,77`), so a port short of internal RAM should measure. For an SNES emulator Retro_Metro measured 18.90 ms a frame with 128 KB and 64-byte lines, 17.61 with 128-byte lines, and 15.50 with 256 KB and 128-byte lines; the line size is not isolated at 256 KB (adafruit/Adafruit_Retro_Metro `extras/DEVNOTES.md:1295-1307,1352-1359`). The Doom ports on other boards take 512 KB, unmeasured. |
+| `CONFIG_CACHE_L2_CACHE_256KB` | `y` | device | Bigger L2 cache for the software renderer. It costs 128 KB of internal RAM (raoulh/esp_duke `sdkconfig.defaults:69-77`); a GBA emulator measured only about 2 points from it, but the same change cut its internal JIT code pool from 192 to 64 KB (zhing2006/esp-gbx `docs/esp32p4-performance.md:64,77`), so a port short of internal RAM should measure. For an SNES emulator Retro_Metro measured 18.90 ms a frame with 128 KB and 64-byte lines, 17.61 with 128-byte lines, and 15.50 with 256 KB and 128-byte lines; the line size is not isolated at 256 KB (adafruit/Adafruit_Retro_Metro `extras/DEVNOTES.md:1295-1307,1352-1359`). The Doom ports on other boards take 512 KB, unmeasured. |
 | `CONFIG_ESPTOOLPY_FLASHMODE_QIO` | `y` | device | In the template and all six ports. esp_duke measured DIO against QIO at 640x480: 17.6 to 19.7 fps; at 320x200, 42.4 to 54.0, because hot loops that miss the 16 KB instruction cache fetch from flash (`sdkconfig.defaults:25-47`, 88499f1). Check the boot log for `flash io: qio`: the generated sdkconfig still says "dio". |
 | `CONFIG_LCD_DSI_ISR_IRAM_SAFE` | `y` | device | In all six. ESP-IDF v6.0.2 renames it `CONFIG_LCD_DSI_ISR_CACHE_SAFE`. It keeps the panel refreshing while flash is written, and makes the driver refuse display callbacks outside IRAM (`display.md`). |
 | `CONFIG_FREERTOS_USE_TRACE_FACILITY` | `y` | device | Task lists for the debug build's stall report. |
@@ -273,7 +273,7 @@ Fragments apply in the order `general`, `<device>`, `release`; a later one wins.
 
 **After any change to `sdkconfigs/*`, delete the generated `sdkconfig_<device>` and `sdkconfig_<device>-release`.** They are git-ignored and win over the fragments. OpenLara had to edit the LP RAM key in both generated files by hand. `make clean` removes them, and also `managed_components`.
 
-**The tick is 10 ms, and it bites timers too.** konsoolnes made its NES frame timer with `xTimerCreate(..., configTICK_RATE_HZ / frequency, ...)`: 100 / 60 is 1 tick, so the NTSC games ran at 100 Hz. Forcing PAL made it 2 ticks, an exact 50 Hz (ranzbak/konsoolnes `main/nofrendo/src/esp32/video_audio.c:68-73`, 5b0949e). c64-konsool and gpsp-esp32 set `CONFIG_FREERTOS_HZ=1000`.
+**A timer period is whole 10 ms ticks.** konsoolnes made its NES frame timer with `xTimerCreate(..., configTICK_RATE_HZ / frequency, ...)`: 100 / 60 is 1 tick, so the NTSC games ran at 100 Hz. Forcing PAL made it 2 ticks, an exact 50 Hz (ranzbak/konsoolnes `main/nofrendo/src/esp32/video_audio.c:68-73`, 5b0949e). c64-konsool and gpsp-esp32 set `CONFIG_FREERTOS_HZ=1000`.
 
 **An invisible Kconfig symbol cannot be set.** A `config` with no prompt always takes its default, and the build does not warn (ranzbak/c64-konsool `CLAUDE.md:100-106`). Check the symbol in `$IDF_PATH/components/*/Kconfig*` before you believe a change took effect.
 
