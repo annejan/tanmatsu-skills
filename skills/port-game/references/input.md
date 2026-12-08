@@ -152,7 +152,11 @@ void badge_hid_take_state(badge_hid_state_t* out, bool mouse, bool gamepad);
 the middle, named buttons, `dpad_*`, and `usage_buttons` with bit n for the
 pad's button n + 1. `badge_hid_take_state()` and the fields `mouse_pressed`,
 `mouse_released`, `gamepad_pressed` and `gamepad_released` exist only in the
-newer copies.
+copies with latched presses (the table below). konsool-HID, where the
+component comes from, does not have them (05bec01): its newer
+`badge_hid_drivers.c` does not drop into a port that uses
+`badge_hid_take_state()` ("mouse_report_t has no member valid", tanmatsu-snes
+803052a).
 
 ### Start it
 
@@ -208,6 +212,10 @@ without a crash (tanmatsu-shadowwarrior a90043f, commit message).
 | tanmatsu-redalert | 8c62ae8 | fixed (8c62ae8) | no | on; no drain task | yes (8c62ae8) | none |
 | tanmatsu-shockolate | da86dde | fixed (c20e453) | yes (c20e453) | off (c20e453) | no | none |
 | tanmatsu-supaplex | 0e458a6 | fixed | yes | off | yes | none |
+| konsool-HID (the source) | 05bec01 | fixed (8d71594) | no | on | not checked | none |
+
+- **Every port copy names the gamepad buttons wrongly.** Its `gamepad_button_names` table has the row `{14, 1u << 6}`: usage 14 is L1, 15 R1, 7 L2, 8 R2, 20 L3 and 19 R3. Found in the seven ports above and in tanmatsu-scummvm, tanmatsu-amiga, tanmatsu-esp32ami and tanmatsu-snes (`components/badge_hid/src/badge_hid_drivers.c`, 2026-12-08). On a Stadia the stick clicks read as L1 and R1, the real L1 and R1 as L2 and R2, and the triggers as R3 and L3 (seen on the badge in konsool-HID before its fix). A, B, X, Y, Select, Start and the d-pad are right on a standard pad, so a game that uses only those needs no change. Only konsool-HID has the right tables (4ab163b, 1bb6239; see Gamepad).
+- konsool-HID had the unplug crash itself until 8d71594 (PR #9), which ports tanmatsu-lara's 655cd79, the queue fix of 4c9d616 and the release of the mouse buttons on unplug. Seen on the badge: a mouse unplug crashed it before, and mice and a gamepad plugged in and out worked after. In the app repository, `com.annejan.usb-hid-host` 1.0.0 has the crash; 1.1.0 has the fix.
 
 - The tanmatsu-descent and tanmatsu-duke3d copies were the same code until 198c234; only comments differed. tanmatsu-shockolate took the tanmatsu-descent copy in c20e453: the same `badge_hid_host.c` as tanmatsu-duke3d, one comment line different in `CMakeLists.txt`. tanmatsu-supaplex has the tanmatsu-descent code of 198c234 but for comments, and resets the queue as well. The header comment of `badge_hid_host.c` lists every change against the original. Since 8c62ae8 the tanmatsu-redalert copy is the tanmatsu-lara copy, byte for byte: the original with the unplug fix and the safe shutdown.
 - "Safe `badge_hid_deinit()`" matters only when the port calls it. The tanmatsu-duke3d, tanmatsu-shockolate and tanmatsu-shadowwarrior copies delete the HID event queue in `hid_client_task()` while a device callback can still post to it.
@@ -219,6 +227,12 @@ files). It has the newer code and the two edits that tanmatsu-lara made in
 
 1. In `hid_client_task()`, `hid_event_queue` is set to NULL and the queue is not deleted.
 2. In `hid_host_device_callback()`, `hid_event_queue` is read into a local one time, and the local is tested and used. This one is from reading the code. It was not seen as a crash.
+
+Then fix the button names, which the tanmatsu-descent copy has wrong too:
+take the three numberings and the detection from konsool-HID, or map in the
+port from `usage_buttons`, as tanmatsu-snes does
+(`components/snes/port/snes_port.c:306-340`; its `badge_hid_drivers.c`,
+`badge_hid_gamepad_ds4_shaped()`). Gamepad, below, has the tables.
 
 Seven ports hold seven copies in four states, because each port copied the
 component at another moment. Before a release, compare your copy with the
@@ -243,6 +257,10 @@ reports had this cause:
 | Descent: mouse and pad work in the menus and not in flight | The pilot file was made by a build without USB input and has mouse and joystick off. On SDL 1.2 the engine turns only the keyboard on for a new pilot. | Delete the pilot file that the older build made. New pilots get both on from the patch of `playsave.cpp` in tanmatsu-descent `components/dxx/CMakeLists.txt` (3162f4d). The README tells owners of an old pilot where to turn them on. |
 | Descent: "right stick does nothing" | The engine's SDL 1.2 joystick defaults bind two axes. | The patch of `kconfig.cpp` in the same file (2d835f8). |
 
+Also try the device on a PC. In konsool-HID a mouse wheel did nothing; the
+wheel of that mouse (Trust Wireless Mouse, 145F:02D5) was dead on Linux too,
+and its descriptor was standard (8-bit wheel, usage 0x38 at bit 24).
+
 A settings file from an older build keeps its old values after a fix of the
 defaults. Delete it before the retest, or tell the playtester which menu to
 open.
@@ -259,10 +277,34 @@ queue as navigation press-and-release pairs, so menus need no new code
 does not name buttons: `gl_input` uses Stadia numbering, so on some pads a
 name lands on another button.
 
+### Button numbering
+
+A HID pad gives button numbers, not names. Three numberings cover the pads
+seen so far (konsool-HID `main/badge_hid_drivers.c:43,50,56`, 4ab163b and
+1bb6239):
+
+| Numbering | Buttons | Source |
+|---|---|---|
+| Standard (Stadia and most pads) | 1 A, 2 B, 4 X, 5 Y, 7 L1, 8 R1, 9 L2, 10 R2, 11 Select, 12 Start, 13 Home, 14 L3, 15 R3. The Stadia has no 9 and 10: its triggers press 19 (L2) and 20 (R2); 17 is Assistant, 18 Capture. | Linux and Android names; SDL `SDL_hidapi_stadia.c` |
+| PlayStation (DualShock 4, DualSense, clones) | 1 Square, 2 Cross, 3 Circle, 4 Triangle, 5 L1, 6 R1, 7 L2, 8 R2, 9 Share, 10 Options, 11 L3, 12 R3, 13 PS, 14 touchpad, 15 mute | the bits Linux `hid-playstation.c` reads |
+| DualShock 3 (054C:0268) | 1 Select, 2 L3, 3 R3, 4 Start, 5 to 8 d-pad, 9 L2, 10 R2, 11 L1, 12 R1, 13 Triangle, 14 Circle, 15 Cross, 16 Square, 17 PS | Linux `hid-sony.c`, `sixaxis_keymap` |
+
+Pick the numbering per pad (`gamepad_numbering()`, `:86`): Sony's vendor
+054C with product 0268 is a DualShock 3; any other 054C product is
+PlayStation; a pad whose descriptor is DS4-shaped is PlayStation too. DS4-shaped
+means a hat, exactly 14 buttons with usages 1 to 14 in order, z, rz, rx and
+ry present, and no brake or accelerator. Every other pad is standard. Tested
+on the badge: a Stadia (konsool-HID, and tanmatsu-snes 803052a) and a cheap
+PlayStation clone whose vendor ID is not known. The DualShock 3 was tested
+only on a PC.
+
+- **Triggers.** The port copies read `lt` and `rt` from brake and accelerator only, and `axis_to_byte()` gives 128 for an absent field (tanmatsu-lara `components/badge_hid/src/badge_hid_drivers.c:58-60`). On a pad without those, such as a DualShock 4, the triggers sit at 128, which Portals' rule counts as held. A DualShock 4's triggers are rx and ry when the right stick took z and rz. konsool-HID reads them so and gives 0 for an absent trigger (`triggers()`, `trigger_to_byte()`, `:148,161`, 1bb6239). Found by reading the code and on a PC; not confirmed on the badge.
+- **The Stadia's d-pad is a hat.** It comes in `dpad_up`, `dpad_down`, `dpad_left` and `dpad_right`. `buttons.up` and the other three merge the hat with the left stick (seen on the badge).
+
 | | Tomb Raider | Descent |
 |---|---|---|
 | Code | tanmatsu-lara: `main/openlara_tanmatsu.cpp`, `poll_gamepad()` | tanmatsu-descent: `components/dxx/port/usb_hid.c`, `usb_hid_poll_pad()`; `port/sdl12_events.c`, `pump_pad()` |
-| Shape | The engine's own default pad layout, from the named buttons (A, B, X, Y, L1, R1, L3, R3, Select, Start) | One SDL 1.2 joystick: 4 axes, 1 hat from the d-pad, 32 buttons |
+| Shape | The engine's own default pad layout, from the named buttons (A, B, X, Y, L1, R1, L3, R3, Select, Start); its copy has the wrong names above, so on a Stadia the shoulder buttons and stick clicks land on other functions | One SDL 1.2 joystick: 4 axes, 1 hat from the d-pad, 32 buttons |
 | Sticks | float, with a dead zone of 0.2 | `(byte - 128) * 256` |
 | Triggers | the digital L2 and R2 stand in for the analog ones | buttons |
 | Buttons | levels from `badge_hid_get_state()` | latched, from `badge_hid_take_state()` |

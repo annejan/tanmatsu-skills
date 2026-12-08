@@ -508,7 +508,12 @@ other session during the upload (see `shared-badge.md`).
 | Card mounted on the PC as a USB drive, Shadow Warrior add-ons | 61 MB | 20 s, with `sync` | the estimate for the badge link was about 14 min |
 
 - After a copy to a mounted card: `sync`, compare the files with `cmp`, and
-  ask the human to eject the volume. After an upload over the badge link:
+  ask the human to eject the volume. Compare against the card, not the page
+  cache: `dd iflag=direct if=<file> | sha256sum` (tanmatsu-scummvm session).
+- Plugins and other files the app needs to start also go by card reader.
+  ScummVM's uploads of 18 plugin files over the badge link timed out at
+  times, and once the app started before every plugin was there: the
+  missing engines were silently absent (tanmatsu-scummvm session). After an upload over the badge link:
   check the file sizes on the card.
 - Game data never goes in the repository or the app package. `release.md`
   has the README rules. The one exception is freeware data whose licence
@@ -542,4 +547,5 @@ other session during the upload (see `shared-badge.md`).
 | A buffer that must be internal is in PSRAM in the map file | `*` in the linker mapping moved the port's own statics | `(default)` entries (tanmatsu-descent 468a499) |
 | Internal heap much smaller than in a sibling port | large `.data` stays internal | data image in PSRAM (tanmatsu-shadowwarrior 11e5f4c) |
 | A crash or a hang where the game task reads flash or NVS | the task's stack is in PSRAM | helper task with an internal stack (tanmatsu-redalert 56ab0b2) |
+| An assert in `spi_flash_enable_interrupts_caches_and_other_cpu`, then an illegal instruction, when the game lists or reads files on `/int` | `/int` is internal flash: a read switches the cache off, and PSRAM with it, under a task whose stack is in PSRAM | `stat()`, list and read `/int` in a short task with its stack in internal RAM while the game task waits (tanmatsu-scummvm c52d5e8; on the badge) |
 | A log or `stdout.txt` on the card is 0 bytes after a crash | FAT writes the file size at `fsync()` or close | `fsync()` every 2 s and before restart (tanmatsu-duke3d: port/duke_tanmatsu.c, `game_messages_sync()`) |

@@ -171,6 +171,39 @@ reverted).
    network play, movies, music format, add-ons. Descent's README says
    "Network play is not supported"; Red Alert's says network play is
    "untested".
+7. **Too big for 50 AppFS pages: put parts in overlays on the card.**
+   tanmatsu-scummvm links each engine as a plugin that runs at one fixed
+   4 MB PSRAM area, against the app's symbols (`ld --just-symbols`). The
+   loader copies the plugin there, syncs the cache and runs its
+   constructors: no relocation and no symbol table. Link the app with
+   `--undefined=<symbol>` for each symbol a plugin needs, or `--gc-sections`
+   drops it. The plugin head holds the app ELF's SHA-256, and the loader
+   refuses a plugin from another build, so every app change means
+   installing all plugins again; keep debug and release plugins in separate
+   folders (`components/scummvm/plugin/link_plugin.py`, `plugin.ld`;
+   `port/tanmatsu_plugins.cpp:58-60` search order, `:122` hash check;
+   29b6eb8; on the badge). The pattern fits any engine with several game
+   modules. The trap: `symptoms.md`, section 12.
+
+## An emulator instead of a PC game
+
+This skill is written for PC games, but the same producer process ported a
+SNES emulator (tanmatsu-snes 803052a). What differs:
+
+- **Pick a core for the P4: speed, the chips it covers, the licence.**
+  Adafruit Retro_Metro's SNES core (`src/machines/snes/core`,
+  pico-snesPlus, C snes9x) builds unchanged as a submodule with
+  `file(GLOB core/*.c)` and `COMPILE_OPTIONS "-w;-O2;-fno-strict-aliasing"`
+  (`components/snes/CMakeLists.txt`). Its port API is plain C:
+  `port_alloc_*`, `S9xInitDisplay`, `S9xReadJoypad` with bit 31 for
+  "connected"; `S9xMixSamples` takes at most 660 stereo frames per call.
+- **Measure the core on the badge first.** At 360 MHz, Donkey Kong Country
+  runs at full speed; a Mario Kart race takes 15.5 ms of emulation of a
+  16.6 ms frame, Mode 7 about 18% of it and the SPC700 about 7%.
+- **The emulator keeps time from the sound.** Measure the codec's real rate
+  and leave room in the ring (`audio.md`, "Who keeps time"). Present with a
+  mailbox and a stride (`display.md`).
+- **Name the pad buttons per pad** (`input.md`, Button numbering).
 
 ## Prior art: other people's ports on the P4
 
@@ -184,7 +217,7 @@ Before you pick, look for someone who already put the engine on an ESP32-P4.
 | Quake (quakegeneric) | espressif/esp32-quake | 512x300, "20-25fps" on the P4 EV board; a CD-music player that streams the GOG release's cue/bin image. |
 | Quake 2 (quake2generic) | alexkid77/ESP32_QUAKE2 | 320x240, about 25 fps by a code comment; 7 MB hunk in PSRAM. |
 | OpenLara | alexkid77/openlara_esp32p4 | A second OpenLara; its sdkconfig records a failure mode of the default malloc threshold (`storage-memory.md`). |
-| ScummVM | espressif/esp32-scummvm; fiedoruk/tab5adv | Espressif's backend for the P4. tab5adv's ScummVM, built with only the engines its game list needs, is 8,263,232 bytes (`site/releases/v0.3.0-rc3/source/BUILD.json`): four times the badge's app limit. A badge ScummVM needs one small engine. |
+| ScummVM | espressif/esp32-scummvm; fiedoruk/tab5adv | Espressif's backend for the P4. tab5adv's ScummVM, built with only the engines its game list needs, is 8,263,232 bytes (`site/releases/v0.3.0-rc3/source/BUILD.json`): four times the badge's app limit. tanmatsu-scummvm fits by putting each engine in a plugin file on the card: the app is 2,915,648 bytes (45 pages) and 18 plugins are 5.96 MB, for about 40 games on 15 engines tested on the badge (29b6eb8, `metadata/metadata.json`; v0.6.0). |
 | OpenJazz | daandobber/openjazzfortanmatsu, on the badge | A real SDL3 library on the badge (above, step 4). |
 
 **Running the DOS game under emulation does not replace a source port.**

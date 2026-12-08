@@ -188,8 +188,33 @@ was known two minutes after the playtester's report (fix: 2d835f8).
 - **Keep the ELF of every build that goes to the badge.** Copy
   `application.elf` to a numbered name at each install. The next build
   overwrites it, and another ELF gives a wrong line with no warning.
+- **A MEPC that decodes as printable ASCII is a buffer overrun into a
+  return address.** ScummVM's crash logger crashed with MEPC 0x34783020,
+  " 0x4": a jump into the text it was printing. `len += snprintf(...)` adds
+  the length snprintf wanted, not what it wrote, and with 64 addresses the
+  loop ran past `line[]`. Stop the loop before the buffer is full
+  (tanmatsu-scummvm `components/scummvm/port/crashlog.c:253-260`, 21f50cc;
+  on the badge).
+- **The SD log cuts a line at about 200 characters.** Print stack addresses
+  8 to a line (same commit).
 - Seen once, not confirmed: the toolchain's ROM ELF did not match the chip.
   ROM addresses in a System Shock profile fitted only after subtracting 0x5e4.
+
+## The exit path
+
+An exit can stop half-way and leave no record. In two SNES builds the
+power-button exit wrote `profile.bin` at 0 bytes, then nothing: no
+"Leaving" line, no battery save, and no crash or stall record at the next
+start. The build after it works, in 1.7 s (tanmatsu-snes
+`components/snes/port/snes_port.c:593-625`, `leave()`, 803052a; on the
+badge). An older build with the other order also worked, so the cause is
+not known. What it does:
+
+1. `crashlog_pause(true)`, so the stall watcher does not fire during the exit.
+2. Write the save first: it is what the player loses.
+3. Stop audio, then the USB host, then write the rest (the profile).
+4. A log line and `sdlog_flush()` after each step, so the log shows where
+   an exit stopped.
 
 ## Build stamp
 
@@ -232,6 +257,12 @@ another build (`tools/testrun.py:9`).
   `components/vanillaconquer/port/crashlog.c`, `watch_task()`, started in
   `vc_tanmatsu.cpp`, `vc_tanmatsu_start()` (08cb968). Published. Descent,
   Duke3D and Shadow Warrior carry the code and never call `crashlog_watch()`.
+- **Scan the stall stack deep.** Ten code addresses from the top of the
+  stack reached only the FatFS and SDMMC frames. ScummVM scans 2048 stack
+  words and keeps up to 64 addresses inside the app (0x40000000 to
+  0x44000000) or its plugin area, and the next stall gave a full dump
+  (tanmatsu-scummvm `components/scummvm/port/crashlog.c:138-143`,
+  `STALL_CODE_WORDS`, 21f50cc; on the badge).
 - **Call `crashlog_progress()` from the event pump, not from the present
   call.** A pause screen or a wait for a key loops without drawing a frame,
   and a detector fed by frames takes that for a stall. Red Alert and System

@@ -2,8 +2,9 @@
 
 The six ports this skill comes from, and a seventh, Supaplex, are one
 author's. The same author also
-wrote TIC-80's Tanmatsu system layer (nesbox/TIC-80 #3211) and Portals
-(annejan/tanmatsu-portals-grace). Other projects have put games, engines
+wrote TIC-80's Tanmatsu system layer (nesbox/TIC-80 #3211), Portals
+(annejan/tanmatsu-portals-grace), ScummVM, a SNES emulator and the USB HID
+host app, all listed below. Other projects have put games, engines
 and emulators on the badge and on other ESP32-P4 boards, and several
 measured what the six never did: a refresh-driven flip, a third
 framebuffer, PSRAM miss costs, the cost of `double`, a JIT. This file lists
@@ -50,6 +51,9 @@ copying anything:
 | nullislandspace/tanmatsu-tadoom (d15df37) | Doom (PrBoom, vendored and edited), badge-bsp 0.9.9, ESP-IDF 5.5 | OPL2 music from the WAD's GENMIDI after a SoundFont "saturated the PSRAM bus" (`audio.md`); PrBoom's zone allocator is not thread-safe; a 1-byte `boolean` that looked like cache corruption (`symptoms.md`); the game task lowered to priority 1 so that USB HID events come through (c862160, `input.md`). No frame rate recorded. |
 | daandobber/openjazzfortanmatsu (fe09314) | Jazz Jackrabbit on OpenJazz, on a real SDL3 | What the SDL3 component lacks on the badge: silent audio, a 3 KB audio thread, a slow chunked video path (`choosing.md`). |
 | annejan/TIC-80, a fork of nesbox/TIC-80, branch main (8c19b30, upstream #3211) | TIC-80 fantasy console; the platform layer went upstream | 60 fps with no settle wait; PPA ARGB8888 to RGB565 in one pass; PPA present plus DFS off and a 256 KB L2 took 32 to 60 fps, about two thirds of it from the display path (`display.md`); the codec paces the game through a stream buffer (`audio.md`); an Fn-held pointer (`input.md`); carts as launcher apps through `interpreter` (`release.md`); upstreaming as the exception to rule 4 (`scaffold.md`). |
+| annejan/tanmatsu-scummvm (f4f73b3, v0.6.0) | ScummVM, about 40 games on 15 engines, by the author of the six | Engines as plugin overlays on the card, past the 50-page limit (`choosing.md`); a game scan only when the folders change; `/int` reads off a PSRAM stack; a deep stall stack (`symptoms.md`, `storage-memory.md`, `diagnostics.md`). |
+| annejan/tanmatsu-snes (803052a) | SNES, Retro_Metro's core as an unchanged submodule, by the same author | The codec's real rate, measured per boot; skip-draw thresholds (`audio.md`); a PPA stride and a mailbox (`display.md`); pad numberings (`input.md`); an exit that logs each step (`diagnostics.md`). |
+| annejan/konsool-HID (05bec01) | The USB HID host app that `badge_hid` comes from | The right gamepad button names for standard, PlayStation and DualShock 3 pads, and triggers on pads without brake and accelerator (`input.md`). |
 | annejan/tanmatsu-portals-grace (f2f14ff) | Portals, a portal puzzle game written for the badge, on GraceLoader and SynthEngine3D | Host tests at the badge's frame rates and replays of reports (`diagnostics.md`); films on the host and physics fingerprints (in the repository only); the SD 0x106 buffer named (`storage-memory.md`); GraceLoader rules (`tanmatsu` skill, conventions.md). |
 | nullislandspace/synthengine3D (9d00f55) | A software 3D engine for GraceLoader apps | Triple buffering on `on_refresh_done`; PPA traps; a bilinear-only scaler (`display.md`). |
 | nullislandspace/tanmatsu-synthminer-grace (df7f217) | A block-world game on that engine; `claudeplans/synthminer.md` is a log of measured findings (F-nn) | Depth plane in internal RAM, `-Os` and `floorf` costs, a small hot struct in PSRAM (`storage-memory.md`, `scaffold.md`). |
@@ -85,7 +89,7 @@ copying anything:
 | andjiang0083/retro-go-tab5 (4e8f0f2) | retro-go with the gpSP dynarec, Tab5 | Triple buffering that wedged the panel; PPA traps; host-against-board frame hashes (`display.md`, `diagnostics.md`). |
 | zhing2006/esp-gbx (34593aa) | GB/GBC/GBA from scratch; `docs/esp32p4-performance.md` measures P4 rev 1.3 caches | LP RAM is slow as well as DMA-unsafe; the L2 at 256 KB bought little; nothrow `new` aborts without exceptions (`scaffold.md`). |
 | go-go-golems/gb-riscv32 (1e32fdf) | Game Boy ROMs recompiled to RV32 on the host, PicoCalc P4 rev 1.3 | PIE costs on rev 1.3 (about 2.5 cycles an ALU op, no overlap with scalar code); a board lease for agents on a PicoCalc; on the badge this skill's shared-badge protocol applies instead (`shared-badge.md`). |
-| adafruit/Adafruit_Retro_Metro (417f289) | Multi-system emulator, Metro P4 | L2 size and line measured; a drift-correcting audio ring; "GAME and DISPLAYED" counters (`scaffold.md`, `audio.md`, `diagnostics.md`). |
+| adafruit/Adafruit_Retro_Metro (417f289) | Multi-system emulator, Metro P4 | Its SNES core drops into a badge port unchanged as a component (annejan/tanmatsu-snes, `choosing.md`). L2 size and line measured; a drift-correcting audio ring; "GAME and DISPLAYED" counters (`scaffold.md`, `audio.md`, `diagnostics.md`). |
 | fcipaq/snes9x_esp32 (0c3a9a1) | Snes9x on retro-go | A panel driver with no PSRAM framebuffers at all: one-line DMA buffers filled in the interrupt. Does not fit badge-bsp. |
 
 ## Not a P4, still worth reading

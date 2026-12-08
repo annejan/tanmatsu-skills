@@ -144,6 +144,13 @@ entry win.
   BSL-1.0, LGPL-2.1-or-later, LicenseRef-BUILD`. With the flag,
   `reuse --include-submodules lint` passed with 936 / 936 files. CI needs the
   flag and a checkout with submodules.
+  The other way: a submodule that is REUSE-compliant by itself (its own
+  `REUSE.toml` and `LICENSES/`) can be left out of the lint, and the port's
+  `LICENSES/` then holds only the licences of its own files. `license_type`
+  still lists every licence in the binary. tanmatsu-snes does this with
+  Retro_Metro: snes9x is `LicenseRef-Snes9x` (non-commercial), with
+  GPL-2.0-or-later and GPL-3.0-or-later parts, and the glue is
+  GPL-3.0-or-later (`REUSE.toml`, `metadata/metadata.json`, 803052a).
 - **Icons need a known licence.** Duke3D's are made from upstream's icon, so
   they are `GPL-2.0-or-later`. Shadow Warrior's are drawn by a script and are
   `CC0-1.0` (tanmatsu-shadowwarrior: `tools/mkicon.py`). Use no game artwork.
@@ -293,8 +300,10 @@ the next version to the same branch and change the title with `gh pr edit`.
 
 ## AppFS room
 
-- **The build refuses an app over 0x200000 bytes.** It checks the image
-  against the 2048K app partition of `partition_tables/16M.csv`. Red Alert
+- **The build refuses an app over 0x200000 bytes**, unless the port
+  enlarges `ota_0`. It checks the image against the 2048K app partition of
+  the template's `partition_tables/16M.csv`; tanmatsu-scummvm's own table
+  gives `ota_0` 3200K. Red Alert
   0.1.1 was 2087008 bytes, 10144 under the limit. The launcher itself
   starts an app of up to 50 pages, 3200K (`scaffold.md`).
 - **AppFS holds 8128K**, as `badgelink.sh appfs usage` printed on the test

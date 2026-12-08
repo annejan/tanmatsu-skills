@@ -76,6 +76,11 @@ launcher is running. After `make run` starts an app the badge leaves USB mode
 and the next upload fails with "Badge not found" until you return to the
 launcher home screen and press the purple diamond.
 
+Only one badgelink command can hold the badge at a time. A second one, from
+another session, fails with `usb.core.USBError: [Errno 16] Resource busy`;
+it works again once the first is done. Agree on who holds the badge before
+an upload.
+
 `16d0:0f9a` is the launcher's own USB device, so `lsusb | grep 16d0:0f9a` is a
 safe test for "ready for badgelink". While an app runs, `lsusb` shows only
 `303a:1001`. While the launcher itself runs in debug mode, it also listens
@@ -189,6 +194,13 @@ measured on the badge). Flash is on a bus of its own on the P4 (ESP-IDF
 `components/esp_psram/esp32p4/Kconfig.spiram`, help of
 `SPIRAM_XIP_FROM_PSRAM`). The speaker plays little below about 300 Hz
 (annejan/tanmatsu-portals-grace 88385bf).
+
+pax-gfx also builds on a PC, so a screen can be checked before it goes to
+the badge: `cmake -S managed_components/robotman2412__pax-gfx -B build
+-DPAX_STATIC=ON`, then `cmake --build build`, gives `libpax_gfx.a` and
+`libpax_gui.a`. Keep the drawing in a file without BSP calls, and let a host
+program draw into the same pax buffer and write it as an image
+(annejan/konsool-HID `main/screen.c`, `tools/screenshot/`, 4ab163b).
 
 **Keyboard.** `.ascii` in a keyboard event is chosen from the base and shift
 layers only. Characters reached through AltGr appear correctly in `.utf8` while

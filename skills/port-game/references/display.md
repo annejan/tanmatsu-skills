@@ -47,7 +47,7 @@ rotates and scales touches every panel pixel in PSRAM. The PPA does it by DMA.
 
 | Field | Value |
 |---|---|
-| `in.buffer`, `in.pic_w/h`, `in.block_w/h` | the whole game picture, offsets 0 |
+| `in.buffer`, `in.pic_w/h`, `in.block_w/h` | the whole game picture, offsets 0; or a stride, below |
 | `in.srm_cm`, `out.srm_cm` | `PPA_SRM_COLOR_MODE_RGB565` |
 | `out.buffer` | the framebuffer that is not on screen |
 | `out.buffer_size` | `panel_width * panel_height * 2` |
@@ -66,6 +66,18 @@ rotates and scales touches every panel pixel in PSRAM. The PPA does it by DMA.
 8. Keep the CPU fallback (`present_cpu()` and a scratch buffer). It makes a
    PPA error a slow picture instead of a black one.
 
+**Let the PPA read the engine's own buffer, with a stride.** `in.pic_w` is
+the row length in memory and `in.block_w` the width to take, so a picture
+inside a wider buffer needs no copy. The SNES emulator renders 256 pixels
+into rows of 512: `in.pic_w = 512`, `in.block_w = 256`. Its per-frame
+`memcpy` into a game picture was 8.6% of a Mario Kart race (profile on the
+badge). Without it, races drew 35 to 38 frames a second, up from 28 to 33.
+The emulator renders into one of three screen blocks and takes one that
+the display is not reading. A host test gave byte-identical frames with the
+blocks rotated and every 4th frame skipped (tanmatsu-snes
+`components/snes/port/display.c:184`, `display_set_picture_stride()`;
+`snes_port.c:546,563`, `pick_screen()`, `present_frame()`; 803052a).
+
 **The PPA scales in steps of 1/16, each direction by itself.** Round the
 factor down to a sixteenth. Add a small amount before `floorf()`: `200 *
 1.2f` is a little over 240, and the first Duke3D run logged "1.9375x by
@@ -83,6 +95,14 @@ game thread went from about 6 ms (commit message, 1a5d4ce) to 0.03 ms (log:
 "present 0.03" in a level). tanmatsu-lara: `main/display.c`,
 `display_present_async_overlay()`.
 
+- **A game that runs faster than the present path: a one-slot mailbox.**
+  The newest picture replaces one that waits, and the game draws into a
+  third picture. The SNES emulator presented only when the present task
+  was idle: 60 frames run, 32 to 40 drawn. With the mailbox, menus drew 57
+  to 62 (on the badge). The panel stays double-buffered: the third buffer is
+  a source picture, not a deeper present queue, so the Tab5 wedge below
+  does not apply (tanmatsu-snes `components/snes/port/display.c`,
+  `display_present_async()`, `display_picture_busy()`, 803052a).
 - An engine that does not redraw the whole frame needs the previous picture.
   OpenLara copies it when a frame starts without a clear (tanmatsu-lara:
   `components/openlara/src/gapi/sw.h`, `swFreshen()`). System Shock redraws
