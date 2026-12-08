@@ -215,8 +215,11 @@ that matters:
 
 An alternative without `--wrap`: the BSP's tearing-effect semaphore (base
 skill, `conventions.md`; badge-bsp 2.0.3
-`badge_bsp_display.c:71-101,225-261`). Not tried in a port, and its phase
-against the DMA restart is not known.
+`badge_bsp_display.c:71-101,225-261`). Not tried for a flip in a port, and its phase
+against the DMA restart is not known. Do not take it as a 60 Hz clock:
+tanmatsu-c64 paced its emulator on it, measured 30 signals a second on the
+badge, and ran at half speed until a timer took over (badgeteam/tanmatsu-c64
+f8f78a4).
 
 SynthEngine waits on the refresh on the badge, but publishes no
 before-and-after numbers, and no native port with the BSP blit has tried it.
@@ -316,9 +319,9 @@ adding a second pass.
 - **The scale-rotate engine converts colour on the way.**
   Nicolai-Electronics/tanmatsu-xtulator feeds ARGB8888 in and gets RGB565
   out in the same call (`main/xtulator/modules/video/sdlconsole.c:99-127`).
-- **A scale factor is at most 255 per call.** c64-konsool stretches a
+- **A scale factor is at most 255 per call.** tanmatsu-c64 stretches a
   one-pixel border line with `scale_y = 255` per call until the rest is
-  smaller (ranzbak/c64-konsool `main/src/GfxP4.cpp:227-258`).
+  smaller (badgeteam/tanmatsu-c64 `main/src/GfxP4.cpp:229-260`, 5ef8625).
 - **The panel refresh uses PSRAM bandwidth too.** Lowering the DPI pixel
   clock from 80 to 60 MHz (refresh from about 69 to 52 Hz) handed back,
   by the author's estimate, about 37 MB/s. Doom HD went from 32.6-35.7 fps to 34-37 fps, and its PPA

@@ -539,7 +539,7 @@ other session during the upload (see `shared-badge.md`).
 | Saves stop working after about 25 minutes | a `FILE*` leaked on every save until the mount's open-file places (5 there) were gone | close every path (Irak4t0n/HowBoyMatsu `DEVLOG.md:218-222`) |
 | A scan of hundreds of files takes tens of seconds | each `stat()` searches the folder again, 7 to 15 ms | `stat()` each file straight after `readdir()` returns it: ESP-IDF answers that one from what `readdir()` read (adafruit/Adafruit_Retro_Metro 49e9e2d: 21.5 s to 0.3 s) |
 | A sequential read is slow although it uses stdio | the engine seeks to where it already is, and the C library's `fseek` drops the read buffer | skip a seek to the current position (Octo-o-o-o/m5stack_tab5_jinyong `docs/HANDHELD_PORT_PLAYBOOK.md:393-398`: 4 MB had become about 2500 reads) |
-| A USB stick never mounts: `msc_host_vfs_register failed: ESP_ERR_NOT_FOUND` | FatFs has 2 volumes by default, and `/int` and the SD card take both | `CONFIG_FATFS_VOLUME_COUNT=3` (ranzbak/c64-konsool `CLAUDE.md:108-123`) |
+| A USB stick never mounts: `msc_host_vfs_register failed: ESP_ERR_NOT_FOUND` | FatFs has 2 volumes by default, and `/int` and the SD card take both | `CONFIG_FATFS_VOLUME_COUNT=3` (badgeteam/tanmatsu-c64 `CLAUDE.md:108-123`, 5ef8625) |
 | The link fails: internal RAM overflows | the engine's `.bss` is not in PSRAM | linker fragment with its own scheme (tanmatsu-redalert 7c39908) |
 | "Out of memory" at new game; PSRAM falls in the heartbeat | an upstream buffer sized for a PC | wrap it away or cap it (tanmatsu-redalert 41e2718) |
 | `Store access fault`, MTVAL 0, in `memcpy` when a movie starts | load a whole file, then copy it; malloc gave NULL | read straight into the final buffer (tanmatsu-shockolate 89cff77) |

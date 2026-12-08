@@ -44,9 +44,9 @@ also powers the radio off (Nicolai-Electronics/tanmatsu-launcher
 v0.1.3 or later, while an app runs, the one `303a:1001` is usually the P4's
 console, and a second appears when the app turns the radio on. Before
 v0.1.3 the radio stays on, so expect the C6's device beside it.
-c64-konsool reports that the console goes away when its app turns the USB
-port into a host for a gamepad or a drive (ranzbak/c64-konsool
-`CLAUDE.md:131-134`, 5a1e6d8).
+tanmatsu-c64 reports that the console goes away when its app turns the USB
+port into a host for a gamepad or a drive (badgeteam/tanmatsu-c64
+`CLAUDE.md:131-134`, 5ef8625).
 
 Reading the P4's console is the one exception to "do not open the port".
 Open it only after `tools/p4port.sh` has identified it: the script learns
@@ -161,7 +161,7 @@ checkout, without the owner:
 | `tanmatsu-strudel` | https://github.com/annejan/tanmatsu-live (the checkout has the older name) |
 | `tanmatsu-markdown-viewer` | https://github.com/Nicolai-Electronics/tanmatsu-markdown-viewer |
 | `tanmatsu-tadoom` | https://github.com/nullislandspace/tanmatsu-tadoom |
-| `c64-konsool` | https://github.com/ranzbak/c64-konsool |
+| `tanmatsu-c64` | https://github.com/badgeteam/tanmatsu-c64 (a fork of ranzbak/c64-konsool, which holds the older history) |
 
 ## Things worth knowing before you design
 

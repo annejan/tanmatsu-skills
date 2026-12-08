@@ -22,8 +22,8 @@ crashes the badge: see the base skill `tanmatsu`. Read the P4's console
 only after `tools/p4port.sh` has identified it
 (annejan/tanmatsu-portals-grace `tools/p4port.sh`). Never open a tty that
 is not identified. The P4's console goes away when the app makes the USB
-port a host for a gamepad or a drive (ranzbak/c64-konsool
-`CLAUDE.md:131-134`, 5a1e6d8). For Portals, a GraceLoader app, it has sent nothing
+port a host for a gamepad or a drive (badgeteam/tanmatsu-c64
+`CLAUDE.md:131-134`, 5ef8625). For Portals, a GraceLoader app, it has sent nothing
 (annejan/tanmatsu-portals-grace `README.md:234-236`). A file on the SD card
 and the playtester's words are all the producer gets.
 
@@ -396,10 +396,10 @@ badge. This is why every exit and every crash must end in the launcher.
   uses 150 ms, `components/duke_platform/esp_display.c`); and the frame
   buffer must be zeroed when allocated, or heap leftovers make frame 1
   differ (raoulh/esp_duke f4af9e9, 5f5a887). gpsp-esp32 checksums each 64-frame window of a
-  benchmark run (midworld/gpsp-esp32 `docs/benchmark.md:34-36`). c64-konsool
+  benchmark run (midworld/gpsp-esp32 `docs/benchmark.md:34-36`). tanmatsu-c64
   builds the emulator on the host and requires byte-identical screenshots;
   pacing by sleep made two runs of one binary differ, so it waits until the
-  emulation thread is parked (ranzbak/c64-konsool `CLAUDE.md:191-222`).
+  emulation thread is parked (badgeteam/tanmatsu-c64 `CLAUDE.md:191-222`, 5ef8625).
 - **Test at the badge's frame rate, not the PC's.** Portals' host tests ran
   at 50 fps while the badge ran 15 to 25, and a class of physics bugs showed
   only on the badge: a floor portal that pulled below 30 fps, faith plates
