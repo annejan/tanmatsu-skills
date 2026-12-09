@@ -277,6 +277,19 @@ queue as navigation press-and-release pairs, so menus need no new code
 does not name buttons: `gl_input` uses Stadia numbering, so on some pads a
 name lands on another button.
 
+**Bluetooth pads.** badgeteam/esp32-component-ble-hid-host brings up the
+C6 radio, ESP-Hosted and NimBLE, pairs, and hands over the report map and
+each input report as a USB device sends them: the USB HID parser reads
+Bluetooth pads unchanged. Pairings are in the badge's one NVS partition, so
+a pad paired in one app reconnects in every app that uses the component:
+`if (ble_hid_paired()) ble_hid_start(&config);`. It costs about 640K of
+flash (10 AppFS pages), 21K of static internal RAM and about 45K of
+internal heap while it runs. It needs the sdkconfig block in its README,
+including `CONFIG_BT_NIMBLE_CRYPTO_STACK_MBEDTLS=y`: with TinyCrypt a Stadia
+pad refused to pair. Bluetooth LE only, so no DualShock 4, DualSense or
+Switch Pro; one device at a time (fa3311c; tested on the badge with a
+Stadia pad, not yet in a game).
+
 ### Button numbering
 
 A HID pad gives button numbers, not names. Three numberings cover the pads

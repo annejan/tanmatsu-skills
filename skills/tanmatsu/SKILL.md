@@ -170,6 +170,7 @@ A repository named as `<owner>/<name>` in this skill is
 | badgelink (the clone in every app's `badgelink/`) | https://github.com/badgeteam/esp32-component-badgelink |
 | AppFS | https://github.com/badgeteam/esp32-component-appfs |
 | USB HID host (`badgeteam/hid-host`) | https://github.com/badgeteam/esp32-component-hid-host |
+| Bluetooth LE HID host (not in the registry yet: a git dependency) | https://github.com/badgeteam/esp32-component-ble-hid-host |
 | Launcher | https://github.com/Nicolai-Electronics/tanmatsu-launcher |
 | App template | https://github.com/Nicolai-Electronics/tanmatsu-template |
 | App repository (`metadata.json`, the validator) | https://github.com/Nicolai-Electronics/app-repository |
