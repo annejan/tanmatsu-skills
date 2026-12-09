@@ -87,7 +87,34 @@ game reads from two archives in turn.
 The pool: with `CONFIG_FATFS_USE_FASTSEEK=y` (all six ports) every read-only
 open walks the whole cluster chain of the file (`f_lseek(file,
 CREATE_LINKMAP)` in `vfs_fat.c`). Close the pooled files before any write,
-remove or rename.
+remove or rename. Fallout's 300 MB `master.dat` took 68 ms an open, up to
+1.3 s while other reads waited, and the engine opened it again for every
+file in it: 4663 opens and 264 s of file time in 5 minutes of play. When
+the engine's file code is not yours to edit, pool behind the C library:
+`-Wl,--wrap=fclose` keeps up to 4 read handles of `*.dat`, and the next
+`fopen(path, "rb")` of that path gets one back after `clearerr()` and
+`fseek(f, 0, SEEK_SET)`. Result: 6.6 s of file time in 80 s of play, first
+picture at 7 s instead of 15 s; the playtester: "a million times better"
+(tanmatsu-fallout `components/fallout_port/port/fo_tanmatsu.cpp`,
+`__wrap_fclose()`, NOTES.md builds 20 to 24, not yet committed; on the
+badge).
+
+A name that is not there costs about 10 ms per `stat()` or `access()`:
+FatFS reads the whole folder. Fallout 2 asks for `patch000.dat` to
+`patch999.dat` at start, 10 s; answer "not there" from a folder list read
+once, cleared at any write, delete, rename or mkdir. Engine code that finds
+the case of each path part by reading folders does nothing useful on FatFS,
+which ignores case: Fallout CE's `compat_resolve_path()` cost 13 s at
+Fallout 2's start and is now a no-op (tanmatsu-fallout
+`components/fallout2/CMakeLists.txt:60-67`, same builds).
+
+Two rules for such wrappers. Create their lock when the game starts
+(`xSemaphoreCreateRecursiveMutex()`) and pass earlier calls straight
+through: a C++ `std::mutex`, or anything made lazily, in a libc wrapper
+that runs before the game sent Fallout's build 21 back to the launcher at
+once, with no log and no crash record. And to find the slow calls, time
+`fopen`, `open`, `opendir`, `stat` and `access` in the wrappers, log each
+call of 5 ms or more, and put the totals in the heartbeat.
 
 | What was measured | Before | After | Where |
 |---|---|---|---|
