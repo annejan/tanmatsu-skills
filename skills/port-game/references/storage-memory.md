@@ -470,9 +470,12 @@ always check what malloc returns, so the crash is a write through NULL.
 4. Register `heap_caps_register_failed_alloc_callback()` and log size, caps
    and free memory. Limit it to 5 lines a second, or step 3 floods the log
    (tanmatsu-shockolate: port/shock_tanmatsu.c, `alloc_failed()`). Log free
-   internal RAM, free PSRAM, the largest block of each and the game stack's
-   low-water mark every 2 s (tanmatsu-duke3d: port/duke_tanmatsu.c,
-   `heartbeat_task()`).
+   internal RAM, free PSRAM and the game stack's low-water mark every 2 s
+   (tanmatsu-duke3d: port/duke_tanmatsu.c, `heartbeat_task()`). Not the
+   largest block: `heap_caps_get_largest_free_block()` walks the heap with
+   interrupts off, and called every 2 s it made Fallout's panel blink
+   (`diagnostics.md`, "Log a heartbeat"). The largest-block numbers in this
+   file were taken that way; take one once, when you need it.
 
 ### Stack sizes that were needed
 

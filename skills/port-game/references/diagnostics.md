@@ -99,9 +99,18 @@ playtester (`playtest.md`), the release build (`release.md`).
   (tanmatsu-duke3d: `duke_tanmatsu.c`, `game_messages_sync()`). With picolibc,
   `freopen()` on `stderr` does not take: assign `stderr = fopen(...)`
   (tanmatsu-descent: `main/main.c`, `app_main()`).
-- **Log a heartbeat every 2 s.** One line: internal RAM free and largest
-  block, PSRAM free and largest block, game stack left. Log each failed
+- **Log a heartbeat every 2 s.** One line: internal RAM free, PSRAM free
+  (`heap_caps_get_free_size()`), game stack left. Log each failed
   allocation through `heap_caps_register_failed_alloc_callback()`.
+  **Never call `heap_caps_get_largest_free_block()` in it**, nor
+  `heap_caps_get_info()`, `heap_caps_print_heap_info()` or
+  `heap_caps_check_integrity()`: each walks every heap block under the heap
+  lock with interrupts off. In Fallout, with thousands of small blocks, one
+  walk took 15 to 27 ms, and the panel blinked light blue (`symptoms.md`,
+  section 5). Older ports log the largest block and did not blink because
+  their heaps have few, large blocks; they are at risk all the same
+  (tanmatsu-fallout `components/fallout_port/port/fo_tanmatsu.cpp:159-167`, NOTES.md builds 3 to 15; on the badge). Take the largest block once, at a moment you
+  choose, if you need it.
 - **Silence a component that floods the log.**
   `esp_log_level_set("BADGE_HID_HOST", ESP_LOG_WARN)`: that component logs
   every gamepad report, about 45 lines a second (tanmatsu-lara:
@@ -298,6 +307,23 @@ another build (`tools/testrun.py:9`).
   interrupt entry code saves mepc but does not change it. The heartbeat
   writes the new words as little-endian 32-bit values and fsyncs. On the
   host, `addr2line` turns them into functions; count them per function.
+
+## Late refreshes: interrupts off, or slow memory?
+
+A late refresh has two causes that look the same on the panel: the DMA
+cannot read PSRAM in time, or the interrupt that restarts it runs late. The
+Fallout session told them apart in three steps (tanmatsu-fallout NOTES.md,
+builds 10 to 15; on the badge):
+
+1. Time each refresh in the refresh-done callback, and log the longest gap
+   and the count over 20 ms every 2 s. Late ones were 25 to 40 ms apart.
+2. Run a 1 kHz gptimer interrupt on each core and log how late it fires.
+   Late at the same moments as the refresh: interrupts were off. On time:
+   the DMA is short of bandwidth.
+3. Set `CONFIG_ESP_INT_WDT_TIMEOUT_MS=20` (a FreeRTOS tick is 10 ms) in a
+   test build, so that interrupts off for longer panic. The MEPC of the
+   panic names the culprit: here `spinlock_acquire` under
+   `multi_heap_malloc_impl`.
 
 ## Frame time
 
