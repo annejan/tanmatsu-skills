@@ -95,9 +95,9 @@ the engine's file code is not yours to edit, pool behind the C library:
 `fopen(path, "rb")` of that path gets one back after `clearerr()` and
 `fseek(f, 0, SEEK_SET)`. Result: 6.6 s of file time in 80 s of play, first
 picture at 7 s instead of 15 s; the playtester: "a million times better"
-(tanmatsu-fallout `components/fallout_port/port/fo_tanmatsu.cpp`,
-`__wrap_fclose()`, NOTES.md builds 20 to 24, not yet committed; on the
-badge).
+(tanmatsu-fallout `components/fallout_port/port/fo_tanmatsu.cpp:561`,
+`__wrap_fclose()`, and the `foreach(sym ...)` wrap list in
+`components/fallout_port/CMakeLists.txt`, a2c5c46; on the badge).
 
 A name that is not there costs about 10 ms per `stat()` or `access()`:
 FatFS reads the whole folder. Fallout 2 asks for `patch000.dat` to
@@ -106,13 +106,14 @@ once, cleared at any write, delete, rename or mkdir. Engine code that finds
 the case of each path part by reading folders does nothing useful on FatFS,
 which ignores case: Fallout CE's `compat_resolve_path()` cost 13 s at
 Fallout 2's start and is now a no-op (tanmatsu-fallout
-`components/fallout2/CMakeLists.txt:60-67`, same builds).
+`components/fallout2/CMakeLists.txt:60-67`, a2c5c46).
 
 Two rules for such wrappers. Create their lock when the game starts
 (`xSemaphoreCreateRecursiveMutex()`) and pass earlier calls straight
 through: a C++ `std::mutex`, or anything made lazily, in a libc wrapper
 that runs before the game sent Fallout's build 21 back to the launcher at
-once, with no log and no crash record. And to find the slow calls, time
+once, with no log and no crash record (`fo_tanmatsu.cpp:641`, a2c5c46).
+And to find the slow calls, time
 `fopen`, `open`, `opendir`, `stat` and `access` in the wrappers, log each
 call of 5 ms or more, and put the totals in the heartbeat.
 
