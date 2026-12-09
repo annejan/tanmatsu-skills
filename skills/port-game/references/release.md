@@ -81,7 +81,7 @@ to `main`, on a `v*` tag and on pull requests (tanmatsu-shadowwarrior).
 | Job | What it does |
 |---|---|
 | `reuse` | `actions/checkout@v7`, `fsfe/reuse-action@v6`; with submodules: `submodules: recursive` and `args: --include-submodules lint` |
-| `build` | container `espressif/idf:v6.0.2`, matrix `tanmatsu` and `konsool`; `make build DEVICE=<device> RELEASE=1 IDF_PATH="$IDF_PATH" IDF_SOURCE="$IDF_PATH/export.sh"`; uploads `<game>-<device>.bin` with `actions/upload-artifact@v7` |
+| `build` | container `espressif/idf:v6.0.2`, matrix `tanmatsu` (the ports so far also build `konsool`, which can be dropped: see below); `make build DEVICE=<device> RELEASE=1 IDF_PATH="$IDF_PATH" IDF_SOURCE="$IDF_PATH/export.sh"`; uploads `<game>-<device>.bin` with `actions/upload-artifact@v7` |
 | `release` | only for `refs/tags/v*`, needs both jobs, `contents: write`; `actions/download-artifact@v8` with `merge-multiple: true`; creates the release if it is missing and uploads `<game>-*.bin` with `--clobber` |
 
 - The `IDF_SOURCE` override is needed: the Makefile's defaults are not there.
@@ -89,8 +89,11 @@ to `main`, on a `v*` tag and on pull requests (tanmatsu-shadowwarrior).
   compiler. The `espressif/idf:v6.0.2` container has one: System Shock's CI
   passed without an install step. Descent, Duke3D and Shadow Warrior keep
   `command -v c++ || apt-get install -y g++` as a guard.
-- CI builds the Konsool binary. If nobody ran it on a Konsool, say so in the
-  pull request, as Shadow Warrior did.
+- **Konsool support can be dropped.** badge.team will not make a Konsool
+  until the ESP32-P4X is stable (the human, 2026-12-09). A new port needs
+  no Konsool build, no `konsool` target and no `sdkconfigs/konsool`. A port
+  that still builds the Konsool binary says in the pull request that
+  nobody ran it on a Konsool, as Shadow Warrior did.
 - **Use the action versions above.** The v4 and v5 actions run on Node.js 20,
   which GitHub deprecates. The versions in the table run on Node.js 24;
   Shadow Warrior's CI was green after the change (tanmatsu-shadowwarrior:
@@ -208,7 +211,7 @@ The fields as all six ports use them (`metadata/metadata.json`):
 | `version` | the tag without the `v` |
 | `author` | the original makers, then "Tanmatsu port by <name>" |
 | `license_type` | every licence in the binary, joined with `AND` |
-| `application[0]` | `targets` `["tanmatsu", "konsool"]`, `revision`, `bsp_version` `2`, `type` `appfs`, `executable` `<game>.bin` |
+| `application[0]` | `targets` `["tanmatsu"]` (the ports so far also list `"konsool"`; optional now), `revision`, `bsp_version` `2`, `type` `appfs`, `executable` `<game>.bin` |
 
 - `bsp_version` is the major version of badge-bsp in `main/idf_component.yml`.
   All six use 2.0.3. The schema has `repository_url` and `bsp_version` now.
@@ -334,8 +337,8 @@ the next version to the same branch and change the title with `gh pr edit`.
    licence in the binary.
 6. No game data, private paths or secrets in the tracked files. Assets only
    for freeware data that upstream distributes.
-7. `make build RELEASE=1` links for `tanmatsu` and for `konsool`, under
-   0x200000 bytes.
+7. `make build RELEASE=1` links for `tanmatsu` (and `konsool`, if the port
+   still builds it), under 0x200000 bytes.
 8. The release build goes to the launcher after a panic: the wrapper in
    every build, or the reset-reason check.
 9. Install the local release build. The playtester says it plays.

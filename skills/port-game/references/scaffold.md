@@ -90,7 +90,7 @@ metadata/                  metadata.json, icon16.png, icon32.png, icon64.png, LI
 LICENSE  LICENSES/  REUSE.toml  .github/workflows/build.yml
 ```
 
-- `sdkconfigs/tanmatsu` and `sdkconfigs/konsool` differ in one line: `CONFIG_BSP_TARGET_TANMATSU=y` against `CONFIG_BSP_TARGET_KONSOOL=y`.
+- `sdkconfigs/tanmatsu` and `sdkconfigs/konsool` differ in one line: `CONFIG_BSP_TARGET_TANMATSU=y` against `CONFIG_BSP_TARGET_KONSOOL=y`. A new port can leave out `sdkconfigs/konsool`: badge.team will not make a Konsool until the ESP32-P4X is stable (the human, 2026-12-09; `release.md`).
 - tanmatsu-lara does not follow this layout: no submodule, no `port/`, no `release` fragment. It holds a copy of the engine in `components/openlara/` and edits it in place (1163 lines added and 162 removed in 15 engine files, plus the dr_mp3 decoder added; `git diff --stat d53dabc HEAD -- components/openlara/src`), with the platform layer in `main/`. Do not copy that shape: every upstream update becomes a hand merge.
 
 ## The engine stays unmodified: ways to change it from outside
@@ -260,7 +260,7 @@ entries:
 
 ## sdkconfig audit for day one
 
-Fragments apply in the order `general`, `<device>`, `release`; a later one wins. Put the same change in `tanmatsu` and `konsool`.
+Fragments apply in the order `general`, `<device>`, `release`; a later one wins. Put the same change in `tanmatsu` and, if the port still has it, `konsool`.
 
 | Key | Value | File | Reason |
 |---|---|---|---|

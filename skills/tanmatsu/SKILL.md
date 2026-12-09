@@ -221,9 +221,14 @@ the launcher's record of every installed app.
 Apps are listed by a `metadata.json` validated on every PR to the app
 repository. `name` and `description` must match
 `^[A-Za-z0-9_\- .!@#$%^&*()/\\]+$`, which rejects commas, colons and
-apostrophes. Target `["tanmatsu", "konsool"]` together unless there is a reason
-not to; they are the same board. The full schema and its limits are in
+apostrophes. Target `["tanmatsu"]`. The full schema and its limits are in
 `references/conventions.md`.
+
+**Konsool support can be dropped.** badge.team will not make a Konsool until
+the ESP32-P4X is stable (the human, 2026-12-09). A new app needs no
+`konsool` target, no `sdkconfigs/konsool`, no `DEVICE=konsool` build and no
+Konsool CI job. Apps that already list `konsool` can keep it; nobody can
+test it.
 
 Build new apps on badge-bsp 2.x and put `"bsp_version": 2` in each
 `application[]` entry: only BSP 2 knows the updated Tanmatsu display.
