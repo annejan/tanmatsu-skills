@@ -82,6 +82,11 @@ A seventh port followed on 7 December by the same process:
 played on the badge 36 minutes after the first prompt about it, and its app
 repository package brings the freeware game data along.
 
+An eighth, [Diablo](https://github.com/annejan/tanmatsu-devilutionx) on
+DevilutionX, followed on 8 December. It was the first port to flip on the
+panel's refresh signal instead of a fixed wait: from 34 to 40 frames a
+second at 640x480.
+
 ## Accuracy
 
 The reference reflects what these projects did at the time it was compiled, on

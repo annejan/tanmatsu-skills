@@ -27,6 +27,7 @@ they were made, with the seventh port, described below:
 | Duke Nukem 3D | https://github.com/annejan/tanmatsu-duke3d |
 | Shadow Warrior | https://github.com/annejan/tanmatsu-shadowwarrior |
 | Supaplex | https://github.com/annejan/tanmatsu-supaplex |
+| Diablo | https://github.com/annejan/tanmatsu-devilutionx |
 
 The references name them without the owner: `tanmatsu-duke3d` is
 `github.com/annejan/tanmatsu-duke3d`. A repository named as `<owner>/<name>`

@@ -89,6 +89,7 @@ reverted).
 | System Shock | 640x480, 8-bit | 28 to 31 in play | Debug log on the badge, version 0.2.0 (tanmatsu-shockolate 35481ff), from the port session. Exact faster mappers raised it from about 20. |
 | Red Alert | 640x400, 8-bit | 34, steady | Debug log on the badge (tanmatsu-redalert d6f119b, issue #4). The present task is the limit (`display.md`). |
 | Supaplex | 320x200, 8-bit | 35 to 47 in the levels | Debug log on the badge, version 0.2.0, from the port session. |
+| Diablo | 640x480, 8-bit | 40 to 41 in town | Debug log on the badge, build 4 (tanmatsu-devilutionx 1e1e891): PPA colour conversion and a flip on the panel's refresh signal (`display.md`). 30 to 31 with the CPU conversion and the fixed flip wait. |
 
 ## Good signs
 

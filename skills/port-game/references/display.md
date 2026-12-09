@@ -132,6 +132,7 @@ flip. The PPA call starts after that wait, with no vsync signal in use.
 | 320x200 (Duke3D) | 44.7 fps | "22.4 ms a frame, 16.5 game, 2.8 colour conversion, 3.1 waiting for the panel" |
 | 640x480 (System Shock, menu) | 34.7 fps | "game 0.79 convert 5.60 wait 22.42" |
 | 640x400 (Red Alert, PPA L8 blend in the present task) | 34 fps, steady | tanmatsu-redalert issue #4: present task about 29 ms (5.8 conversion, 23 scale, rotate and flip); the game thread waits 12 to 21 ms |
+| 640x480 (Diablo, PPA L8 blend in the game task) | 33 to 34 fps | tanmatsu-devilutionx build 3: "29.4 ms a frame, 11.9 game, 6.4 colour conversion, 11.2 waiting for the panel" |
 
 Waiting above zero means the present path is the limit, not the game. None
 of the six ports tried a refresh signal or a third framebuffer. Other P4
@@ -150,6 +151,7 @@ P4 projects that wait on the refresh callback:
 | raoulh/esp_duke (Duke3D, Waveshare P4 board; its source names the callback `on_frame_buf_complete`) | 2 | menus from 27 to 38 ms (about 30 fps) to 17.6 ms, about 56 fps (`docs/done/T3.5-double-buffering.md:37`, 9adb6b8) |
 | adafruit/Adafruit_Retro_Metro (emulators, Metro P4) | 2, flip split into begin and wait | NES from 29 to 58 frames shown a second (`extras/DEVNOTES.md:1043`) |
 | nullislandspace/synthengine3D (SynthEngine, on the Tanmatsu) | 3 | design, not measured: a game slower than 60 Hz never waits (`docs/architecture.md:47-56`, 9d00f55) |
+| annejan/tanmatsu-devilutionx (Diablo, on the Tanmatsu, with the BSP blit) | 2 | measured on the badge, same build otherwise: 33 to 34 fps to 40 to 41 fps at 640x480. The flip wait went from a fixed 16.8 ms to 6.8 to 10.3 ms a frame, and the game's wait for the panel from 11 ms to 4 to 7 ms. No flip in 300 went without a signal (`components/devilutionx/port/panel_refresh.c`, `display.c`; 1e1e891) |
 
 None of these used the BSP's blit as the six ports do, and on the badge
 that matters:
@@ -222,9 +224,24 @@ badge, and ran at half speed until a timer took over (badgeteam/tanmatsu-c64
 f8f78a4).
 
 SynthEngine waits on the refresh on the badge, but publishes no
-before-and-after numbers, and no native port with the BSP blit has tried it.
-Whoever tries it first: log the waiting time before and after, and pass the
-result to the other ports.
+before-and-after numbers. tanmatsu-devilutionx was the first native port
+with the BSP blit to try it, and measured it (table above). What it does,
+in one file to copy (`components/devilutionx/port/panel_refresh.c`, MIT,
+1e1e891):
+
+- `__wrap_esp_lcd_dpi_panel_register_event_callbacks` keeps the BSP's
+  callbacks and registers IRAM trampolines. The refresh trampoline calls
+  the BSP's `on_refresh_done` (it has none in 2.0.3), then gives a static
+  binary semaphore from the interrupt. If the registration fails, it
+  registers the BSP's own callbacks, so that the blit still works.
+- `display.c` clears the semaphore right after `bsp_display_blit` and
+  `bsp_display_wait`, and takes it with a 100 ms time-out before the next
+  PPA call into the old buffer. On a time-out it falls back to the fixed
+  16.8 ms wait. It logs the average wait and the time-outs every 300
+  frames.
+
+The ports at the 34 fps ceiling (Red Alert, System Shock, Descent at 640
+wide and up) can take the same file and the same two calls.
 
 **TIC-80 on the badge holds 60 fps with no settle wait at all.** Each frame:
 input, the game tick and its sound, an audio write that blocks until the
