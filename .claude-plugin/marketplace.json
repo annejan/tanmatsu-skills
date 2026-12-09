@@ -1,6 +1,6 @@
 {
   "name": "tanmatsu",
-  "description": "Claude Code skills for the Tanmatsu and Konsool badges (ESP32-P4): app development, and porting 1990s PC games",
+  "description": "Claude Code skills for the Tanmatsu badge (ESP32-P4): app development, game and emulator ports, and a serial-flash guard",
   "owner": {
     "name": "Anne Jan Brouwer"
   },
@@ -8,7 +8,7 @@
     {
       "name": "tanmatsu",
       "source": "./",
-      "description": "Skills for building apps on the Tanmatsu and Konsool badges (ESP32-P4, badge.team BSP), and for porting 1990s PC games to them"
+      "description": "Skills for building apps on the Tanmatsu badge (ESP32-P4, badge.team BSP) and porting games and emulators to it, with a hook that keeps serial flashing off the badge"
     }
   ]
 }

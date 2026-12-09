@@ -1,0 +1,6 @@
+[Unit]
+Description=Count new Tanmatsu lessons in ~/Projects/*/NOTES.md and notify
+
+[Service]
+Type=oneshot
+ExecStart=%h/Projects/tanmatsu-skills/tools/harvest-lessons.sh --notify

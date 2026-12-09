@@ -153,6 +153,12 @@ Which file for which work:
   other rules:
   see `references/conventions.md`, section GraceLoader apps.
 
+**Write down what you learn.** Keep a `## Lessons for the skill` section
+in the project's `NOTES.md`: one bullet per lesson with the fact, its
+source, "Badge: yes" if seen on the badge, and the skill file it belongs in
+(`port-game` SKILL.md, "Before you start", has the format). The skills
+repository collects these sections.
+
 ## Where the code is
 
 A repository named as `<owner>/<name>` in this skill is

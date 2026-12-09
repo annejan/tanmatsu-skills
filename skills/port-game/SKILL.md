@@ -166,6 +166,14 @@ ports, not a clock time. PAR marks work to run at the same time.
   protocol, and the build list with what each build changed. Each of the six
   sessions lost its context to compaction one to four times, and a fresh
   context must not ask again.
+- Give `NOTES.md` a fifth part, `## Lessons for the skill`: one bullet for
+  each thing a next session would need, written when you learn it. The
+  fact, its source (file:line or commit), "Badge: yes" if it was seen on the
+  badge, and the skill file it belongs in:
+  `- The codec takes 31970 to 34080 Hz for 32000. Source: snes_port.c:730 (803052a). Badge: yes. Belongs: audio.md.`
+  The skills repository's `tools/harvest-lessons.sh` collects these
+  sections from every project, so a lesson reaches the next port without
+  anyone asking for it.
 - The ports change after they are written. Where a reference disagrees with
   the code in front of you, the code is right. Read the newest commits of the
   sibling ports before each release: two crashes that Shadow Warrior would

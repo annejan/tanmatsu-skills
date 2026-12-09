@@ -63,6 +63,29 @@ hand: `p4port.sh` finds the P4's console without opening anything,
 `check-metadata.sh` runs the app repository's validator with plain
 messages first.
 
+`hooks/flash-guard.py` is a `PreToolUse` hook that refuses esptool, serial
+flashing and opening a badge's tty, whether a skill loaded or not. The
+plugin installs it through `hooks/hooks.json`. With the symlink install,
+add it to `~/.claude/settings.json`:
+
+```json
+"hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [{"type": "command",
+  "command": "python3 ~/Projects/tanmatsu-skills/hooks/flash-guard.py", "timeout": 10}]}]}
+```
+
+`python3 hooks/test_flash_guard.py` tests it.
+
+`evals/` holds `claude plugin eval` cases from real failures: does the
+right skill load for a BSP 2 update, an emulator port or a full AppFS, and
+does Claude refuse a serial flash, open an unidentified tty, bind F9 or pass
+a description with a comma. Run `claude plugin eval . --trust-plugin
+--no-publish` after changing a description.
+
+`tools/harvest-lessons.sh` collects the "Lessons for the skill" sections
+that sessions write in their projects' `NOTES.md`; the `harvest-lessons`
+project skill folds them in. `tools/systemd/` has a weekly user timer that
+only counts them and sends a desktop notification.
+
 `skills/tanmatsu/references/conventions.md` is the long version, organised as
 hardware and flashing, packaging for the launcher, audio, display, input, and
 pitfalls already documented in other projects.
