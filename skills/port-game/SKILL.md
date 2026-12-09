@@ -63,7 +63,8 @@ bootloader and the launcher, and badgelink goes with them.
    copy of each shared piece.** The scaffold, display, audio and SD code of
    the newer ports has had its bugs found on the badge. The newest port does
    not hold the best copy of everything: take badge_hid and the crash path
-   from the table in `scaffold.md`. Duke3D copied its whole platform layer in
+   from the table in `scaffold.md`, or pin annejan/tanmatsu-port-kit, which
+   holds one copy of each (new, not yet run on the badge). Duke3D copied its whole platform layer in
    1 to 3 minutes; the first ports wrote theirs in 5 to 7 minutes and then
    fixed it on the badge.
 2. **Put the eyes in the first build.** An SD log written by its own task;

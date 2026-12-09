@@ -58,6 +58,18 @@ Files to copy: `Makefile`, `CMakeLists.txt`, `.gitignore`, `esp_idf_project_conf
 
 ## Best copy of each shared piece
 
+**Or pin the port kit instead of copying.** annejan/tanmatsu-port-kit
+(https://github.com/annejan/tanmatsu-port-kit, 6017341) holds one copy of
+the display path (refresh flip, stride, mailbox), audio output, the ring
+that measures the codec's rate, badge_hid with the right button names, the
+SD log, the crash record and the profiler, as ESP-IDF components split by
+licence, and `port-kit.mk` with the badgelink targets and a flash guard.
+Add it as a submodule and `EXTRA_COMPONENT_DIRS`; its `examples/minimal`
+builds with ESP-IDF v6.0.2. Not yet run on the badge, and no port uses it
+yet: the first port that does, tell the skill what broke. The table below
+stays the source for what the kit does not have (the PPA L8 driver, USB
+glue, adlmidi, the "game data not found" screen).
+
 No sibling has the best copy of every piece. Each port copied a piece at another moment, and the fixes went from session to session as messages. Copy the scaffold, then replace each piece below. Every source in the "Copy from" column is published. `port/` is short for `components/<engine>/port/` of that repository.
 
 An app that contains a GPL file must be released under the GPL as a whole. For a port under a permissive licence, take the MIT, BSD or CC0 copy where the table gives one, or write the piece again.

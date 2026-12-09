@@ -124,7 +124,7 @@ Which file for which work:
 
 | Work | Read |
 |---|---|
-| A new app | the template (below), then `references/conventions.md` |
+| A new app | the template (below), then `references/conventions.md`; for display, audio, USB HID, SD log and crash record, the components of annejan/tanmatsu-port-kit |
 | Moving an app to badge-bsp 2 or ESP-IDF 6 | "Updating an app to badge-bsp 2 and ESP-IDF 6", below |
 | Porting a PC game | the `port-game` skill |
 | An emulator, or more engines or games in an existing port | `port-game`: `SKILL.md`, "Which references for which work" |
