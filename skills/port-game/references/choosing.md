@@ -116,6 +116,7 @@ reverted).
 | A cache or buffer sized from the data | It takes the PSRAM that the game needs. | Red Alert kept every sprite frame uncompressed: 12 MB plus 2 MB for each theater. A new game ran out of memory (tanmatsu-redalert: components/vanillaconquer/port/vc_tanmatsu.cpp, `__wrap__Z27Check_Use_Compressed_Shapesv()`, 41e2718). Duke3D's cache would be 20 MB for the Atomic Edition; the port caps it at 12 MB (`DUKE_CACHE_SIZE`). |
 | Large static tables with start values | `.bss` can go to PSRAM with a linker fragment. Data with start values cannot, and lands in internal RAM. | Shadow Warrior has 176,875 bytes (about 173 KiB) of such tables and needed a compiler launcher to move them (tanmatsu-shadowwarrior: components/shadowwarrior/tools/data_image_cc.py, 11e5f4c). Red Alert's native build showed data 32984 and bss 766504 bytes: no problem there. |
 | Hot loops in `double` | Software floating point. | Duke3D's mixer and reverb: a prefix header makes `double` a `float` for the audio files only. |
+| A modern rewrite with raised limits | Static arrays far past the original's RAM: read `.bss` first. | KeeperFX 1.4.0 (86038e0): 77 MB of static arrays (12,288 things of 2,244 bytes, 170x170 maps, a 16 MB polygon pool) and 98 MB of heap in level 1, where Dungeon Keeper needed 16 MB (tanmatsu-keeperfx NOTES.md, not published). |
 | A build system with a configure step | The configure result must be written by hand for the cross build. | DXX-Rebirth (SCons). Solved by a native build first. |
 | The data that the engine reads is not the edition in the shops | The human has to find the right one. | Shockolate needs the DOS CD data; the floppy version does not work (README). Shadow Warrior: the `SW.GRP` in the root of the Redux release is changed and is not the original (README). |
 
@@ -205,6 +206,37 @@ SNES emulator (tanmatsu-snes 803052a). What differs:
   and leave room in the ring (`audio.md`, "Who keeps time"). Present with a
   mailbox and a stride (`display.md`).
 - **Name the pad buttons per pad** (`input.md`, Button numbering).
+- **A coprocessor can go to the second core unchanged.** tanmatsu-snes runs
+  the Super FX on core 1 by wrapping the core's entry points
+  (`-Wl,--wrap=S9xSuperFXExec,--wrap=FxFlushCache,--wrap=fx_dirtySCBR,--wrap=fx_updateRamBank,--wrap=FxReset`):
+  the CPU sees GO set while the job runs, as on the real chip. Star Fox went
+  from 46 to 60 frames a second run. The two cores share PSRAM: drawing a
+  Star Fox picture took about 38.6 ms with the Super FX on core 1 against
+  35.5 ms on core 0, about 8% dearer, and the offload still won (60-63
+  against 44-51 frames a second). The Amiga saw the same: at 50 pictures a
+  second on core 0, the heaviest scene put core 1 at 89-94% with gaps in
+  the sound, not at 44 (`components/snes/CMakeLists.txt`,
+  `port/superfx_async.c`, 1b5db0f, log of 8a0f99a; tanmatsu-amiga 0.3.1
+  debug figures; all on the badge, the Amiga's a correlation).
+- **Skip drawing by cost, not by the ring alone.** Keep running averages of
+  what a drawn and a skipped frame cost, draw at least 1 frame in k, and
+  draw an extra one only when the ring holds its low mark plus the draw's
+  own cost. A ring-only trigger kept drawing 38 ms frames and starved the
+  sound; with the averages a Star Fox run drew 12 to 15 frames a second
+  with 0 underruns (`snes_port.c:722-750`, 1b5db0f; on the badge).
+- **Raise the starting task while it creates a core-0 task of equal or
+  higher priority.** The SNES emulator task (priority 5, core 0) starved
+  `app_main`, and the USB host started 50 s late, so the gamepad was dead
+  after a resume. The fix sets the creating task to 6 for the set-up
+  (`snes_port.c:987-1000`, da0ef6b; on the badge).
+- **Save state on leave, load it on start.** A battery save changes only at
+  the game's save points, and players expect to resume. Check the core's
+  state loader for pointers saved in the file: snes9x's `S9xLoadState`
+  reads the SPC RAM through the `IAPU.RAM` pointer of the run that saved,
+  a stale address in the next run; tanmatsu-snes copies the loader and
+  reads into this run's `IAPU.RAM` (`port/snes_state.c:71-93`, da0ef6b; on
+  the badge). Write states from an aligned buffer (`storage-memory.md`,
+  "Read speed").
 
 ## Prior art: other people's ports on the P4
 
@@ -283,6 +315,15 @@ minute (CMake, with OpenAL and the second game switched off).
    An engine without SDL that has null or stub drivers: link those drivers
    for the host smoke test. Code that is not 64-bit clean: build with `-m32`
    (needs `gcc-multilib`), or use only the `-fsyntax-only` check below.
+4. Measure the memory in a level, not at the menu: peak RSS and the heap
+   and anonymous lines of `/proc/<pid>/smaps`, with a start-level option
+   and `SDL_VIDEODRIVER=dummy`, a number in a minute (KeeperFX: 98 MB of
+   heap, 79 MB anonymous, peak 227 MB). Traps: the desktop GL stack adds
+   to the heap, the game may refuse the dummy driver, and on Wayland SDL2
+   opens on the real screen even with `DISPLAY` on Xvfb: set
+   `SDL_VIDEODRIVER=x11` there (`import -window root` takes screenshots;
+   with SDL's OpenGL renderer they are black) (tanmatsu-keeperfx and
+   tanmatsu-fallout NOTES.md).
 
 What Descent's native build and smoke test showed by +8, before any cross
 build:
@@ -301,6 +342,13 @@ and `-fsyntax-only`. One Shadow Warrior reader did this for 72 game files and
 64-bit host binary: one reader report says Chocolate Duke3D keeps pointers in
 32-bit integers, which blocks a 64-bit host test and does no harm on the
 32-bit badge.
+
+For code size, compile every upstream file with the badge's compiler and
+sum `riscv32-esp-elf-size -t` over the objects: an upper bound in minutes,
+without the engine's dependencies. For C++ it is far too high: OpenXcom's
+objects sum to 3.83 MB of text, a trial link with
+`-nostartfiles -Wl,--gc-sections,-e,main,--unresolved-symbols=ignore-all`
+gives 2.43 MB (tanmatsu-xcom and tanmatsu-keeperfx NOTES.md).
 
 ## Worked examples
 

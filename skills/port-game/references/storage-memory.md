@@ -50,13 +50,19 @@ line: 64 bytes in these ports, whose L2 cache of 256 KB keeps the default
 is a safe multiple. For every other buffer the driver reads through the
 BSP's bounce buffer of 2 KB (`host.dma_aligned_buffer`, `512 * 4` bytes):
 four sectors per command. A 1990s engine reads into buffers anywhere in
-memory, so almost every read takes the slow path.
+memory, so almost every read takes the slow path. Writes too: the Amiga's
+5.7 MB save state took seconds through `fwrite` from a plain PSRAM buffer,
+and 1.5 s to write, 0.9 s to read, from
+`heap_caps_aligned_alloc(128, ..., MALLOC_CAP_SPIRAM)` with `write()` and
+`read()`. Use 128: `esp_cache_get_alignment()` is private in ESP-IDF 6
+(tanmatsu-amiga `components/port/port.c`, b4794e8; on the badge).
 
 | The engine reads with | Use | Copy from |
 |---|---|---|
 | stdio (`fread`) | `-Wl,--wrap=fread`: a read of 16 KB or more goes around stdio | tanmatsu-lara: main/fastread.c, `__wrap_fread()` (4c9d616). It has a mutex and a fallback to stdio. tanmatsu-redalert: port/trace.cpp, `big_read()` (1d1ff4c) is the first version, mixed with statistics. |
 | `lseek()` + `read()` for each field | one aligned window on the archive, under the engine's read function | tanmatsu-shadowwarrior: port/sw_engine.c, `sw_tanmatsu_grp_read()` (one window for each open archive, 4 at most). tanmatsu-duke3d: port/duke_engine_tanmatsu.c, `duke_tanmatsu_grp_read()` (one window). |
 | one big archive, opened again for each asset | a pool that keeps closed read-only files open | tanmatsu-redalert: port/filepool.c, `filepool_take()` (1d1ff4c) |
+| everything, and you do not want to touch the engine | `-Wl,--wrap=sdmmc_read_sectors` with a read cache of 16 KB lines: the FAT's directory walks and 512-byte stream reads hit it | tanmatsu-xcom: port/sdcache.c, `components/openxcom/CMakeLists.txt:162` (a8f67af). Not yet measured. |
 | many opens of files that are not there | a directory listing in RAM | tanmatsu-redalert: port/dircache.c, `dircache_missing()` (08cb968). One folder only: tanmatsu-duke3d: port/duke_tanmatsu.c, `known_missing()`. |
 
 The `fread` wrapper, in order:
@@ -520,6 +526,9 @@ other session during the upload (see `shared-badge.md`).
 - After a copy to a mounted card: `sync`, compare the files with `cmp`, and
   ask the human to eject the volume. Compare against the card, not the page
   cache: `dd iflag=direct if=<file> | sha256sum` (tanmatsu-scummvm session).
+  A copy that `sync` finished can still differ: 1 of 8578 files (3.5 GB by
+  `rsync`) read back wrong, and a second copy fixed it (tanmatsu-scummvm
+  session, 2026-12-09).
 - Plugins and other files the app needs to start also go by card reader.
   ScummVM's uploads of 18 plugin files over the badge link timed out at
   times, and once the app started before every plugin was there: the

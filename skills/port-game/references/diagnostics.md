@@ -196,7 +196,11 @@ was known two minutes after the playtester's report (fix: 2d835f8).
   into code are a rough backtrace: old return addresses are among them.
 - **Keep the ELF of every build that goes to the badge.** Copy
   `application.elf` to a numbered name at each install. The next build
-  overwrites it, and another ELF gives a wrong line with no warning.
+  overwrites it, and another ELF gives a wrong line with no warning. If it
+  is gone: revert the files changed since, rebuild, and compare the ELF's
+  SHA with the one in the log. ScummVM got the tested ELF back exactly
+  (780907d2bd725744) and `addr2line` worked (tanmatsu-scummvm session,
+  2026-12-09).
 - **A MEPC that decodes as printable ASCII is a buffer overrun into a
   return address.** ScummVM's crash logger crashed with MEPC 0x34783020,
   " 0x4": a jump into the text it was printing. `len += snprintf(...)` adds
@@ -391,6 +395,11 @@ badge. This is why every exit and every crash must end in the launcher.
 4. Only then start the app again. `sdlog_start()` deletes `log.old.txt` and
    renames `log.txt` to it, so two starts without a fetch lose a run. The same
    holds for another port's app: see `shared-badge.md`.
+
+`grep` on this machine is ugrep, which prints the matches of several files
+in the order it finishes them, not in the order of the arguments. It made
+two logs look swapped (tanmatsu-devilutionx session). Grep one log at a
+time when the order matters.
 
 ## Test on the host first
 

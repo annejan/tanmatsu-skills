@@ -332,8 +332,8 @@ For a port, the ring is the one to copy: it keeps the codec as the clock
 and hides a small rate difference.
 
 **On the badge the difference is not small, and it changes from boot to
-boot.** The SNES emulator asked for 32000 Hz and measured 31979, 31970 and
-34080 Hz on three boots. Its first build did not measure and ran at 64 fps
+boot.** The SNES emulator asked for 32000 Hz and measured 31900 to 34100 Hz
+over its boots (31979, 31970 and 34080 on the first three). Its first build did not measure and ran at 64 fps
 instead of 60.1: the codec took about 34130 Hz. The cause is not known
 (the codec's clock or PLL set-up is a guess). Retro_Metro's 31,999 Hz above
 is one board on one boot. The fix: for 1 s after the audio starts, count
@@ -348,7 +348,9 @@ SNES ring holds 4096 stereo frames. Above HIGH the emulator waits; below
 LOW the next frame runs but is not drawn, with at least every 4th frame
 drawn. With LOW 600 and HIGH 1600, a Mario Kart race (17.2 ms frames) had
 41 to 46 underruns per 5 s; with 1100 and 2200, 0 to 9 (`snes_port.c:184-186`,
-`emu_task()`; on the badge).
+`emu_task()`; on the badge). Thresholds alone still failed in Star Fox,
+whose drawn frames cost 38 ms: decide to draw from the measured cost of a
+frame (`choosing.md`, "Skip drawing by cost").
 
 **id-style engines mix ahead into a ring and ask where the "DMA" is.**
 Quake's `SNDDMA_GetDMAPos` returns the read position; the port's audio task

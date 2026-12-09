@@ -314,6 +314,11 @@ For an update, name the branch `update-<game>-<version>` and the commit
 "Update <Name> to <version> (revision N)". While a pull request is open, push
 the next version to the same branch and change the title with `gh pr edit`.
 
+Write a merge message to its file in a step of its own, then
+`gh pr merge --body-file <file>`. Amiga's `--body "$(sed ... file)"` read a
+file that a refused earlier command was to have made: the squash commit
+got only its title (tanmatsu-amiga b4794e8).
+
 ## AppFS room
 
 - **The build refuses an app over 0x200000 bytes**, unless the port

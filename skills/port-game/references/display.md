@@ -151,6 +151,9 @@ P4 projects that wait on the refresh callback:
 | raoulh/esp_duke (Duke3D, Waveshare P4 board; its source names the callback `on_frame_buf_complete`) | 2 | menus from 27 to 38 ms (about 30 fps) to 17.6 ms, about 56 fps (`docs/done/T3.5-double-buffering.md:37`, 9adb6b8) |
 | adafruit/Adafruit_Retro_Metro (emulators, Metro P4) | 2, flip split into begin and wait | NES from 29 to 58 frames shown a second (`extras/DEVNOTES.md:1043`) |
 | nullislandspace/synthengine3D (SynthEngine, on the Tanmatsu) | 3 | design, not measured: a game slower than 60 Hz never waits (`docs/architecture.md:47-56`, 9d00f55) |
+| annejan/tanmatsu-amiga (Amiga emulator, BSP blit) | 2 | 44 to 50 pictures a second; flip wait at most 13.3 down to 0.9 ms (`components/port/panel.c`, `panel_refresh.c`, 869ea44; on the badge) |
+| annejan/tanmatsu-scummvm (BSP blit) | 2 | "Flip wait: 0.5 ms a frame on average, 0 of 600 without a refresh signal", was a fixed 16.8 ms (d91fe21; on the badge) |
+| annejan/tanmatsu-snes (BSP blit) | 2 | no measurable change in Star Fox, where the emulator is the limit: the refresh flip pays only when the flip wait is on the critical path (`display.c`, `present_now()`, 8a0f99a; on the badge) |
 | annejan/tanmatsu-devilutionx (Diablo, on the Tanmatsu, with the BSP blit) | 2 | measured on the badge, same build otherwise: 33 to 34 fps to 40 to 41 fps at 640x480. The flip wait went from a fixed 16.8 ms to 6.8 to 10.3 ms a frame, and the game's wait for the panel from 11 ms to 4 to 7 ms. No flip in 300 went without a signal (`components/devilutionx/port/panel_refresh.c`, `display.c`; 1e1e891) |
 
 None of these used the BSP's blit as the six ports do, and on the badge
@@ -529,7 +532,24 @@ while the game waits).
 **Render at the game's own size first.** Pixels cost twice: the renderer
 writes them and the conversion reads them. Shadow Warrior in one run: 35 to
 43 fps at 320x200, 14 fps at 800x480 (game 51 to 54 ms, conversion 17 ms).
-Descent at 800x480: 14 to 16 fps in a level. Offer larger modes as a choice.
+Descent at 800x480: 14 to 16 fps in a level. Diablo in town: 12.5 ms of
+game time a frame at 640x480, 25 to 28 ms at 800x480, so 40 fps against 30
+(tanmatsu-devilutionx, debug log of build 4; on the badge). Offer larger
+modes as a choice.
+
+**Accept small video modes.** Films often ask for a mode of the film's own
+size in the panel's shape (DevilutionX: 320x192 for Diablo's, 400x240 for
+Hellfire's). A shim that refuses small modes gets the film drawn small in
+the middle; accept them and let the PPA scale (tanmatsu-devilutionx
+`port/sdl12_video.c`, `SDL_VideoModeOK()`, b70f8bf; on the badge).
+
+**Offer the screen format the engine's decoders write.** ScummVM's backend
+offered RGB555 first, for Z-Vision. Its films are TrueMotion1, which
+decodes to RGB565, so every film frame went through a generic per-pixel
+conversion and films got "way worse". RGB565 first, RGB555 second, fixed
+it; so did building ScummVM's blit and surface files at `-O2`, where `-Os`
+had left the pixel-format helpers out of line (tanmatsu-scummvm 75d57ae;
+three profiles on the badge, `symptoms.md`, section 6).
 
 **A mode switch allocates first, frees last.** The engine reads its new size
 from the surface that the set-mode call returns. If the switch frees the old

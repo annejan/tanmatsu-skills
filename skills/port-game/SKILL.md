@@ -171,7 +171,7 @@ ports, not a clock time. PAR marks work to run at the same time.
   each thing a next session would need, written when you learn it. The
   fact, its source (file:line or commit), "Badge: yes" if it was seen on the
   badge, and the skill file it belongs in:
-  `- The codec takes 31970 to 34080 Hz for 32000. Source: snes_port.c:730 (803052a). Badge: yes. Belongs: audio.md.`
+  `- The codec takes 31900 to 34100 Hz for 32000. Source: snes_port.c:198,804 (803052a). Badge: yes. Belongs: audio.md.`
   The skills repository's `tools/harvest-lessons.sh` collects these
   sections from every project, so a lesson reaches the next port without
   anyone asking for it.
