@@ -7,7 +7,10 @@ request to Nicolai-Electronics/app-repository, and AppFS room. The base
 `tanmatsu` skill has the metadata schema and the badgelink argument order
 (`references/conventions.md`: "Packaging for the launcher" for the schema,
 "Hardware topology and flashing" for the badgelink argument order): they are
-not repeated here. The checklist at the end is the order to work in.
+not repeated here. **The checklist at the end is the order to work in:
+start there** ("Checklist: from playable to published"), and come back to a
+section when a step sends you. Target `tanmatsu` only: the app repository
+removed `konsool` from every entry (618f43b, 2026-12-08).
 
 ## Release build and debug build
 
@@ -81,7 +84,7 @@ to `main`, on a `v*` tag and on pull requests (tanmatsu-shadowwarrior).
 | Job | What it does |
 |---|---|
 | `reuse` | `actions/checkout@v7`, `fsfe/reuse-action@v6`; with submodules: `submodules: recursive` and `args: --include-submodules lint` |
-| `build` | container `espressif/idf:v6.0.2`, matrix `tanmatsu` (the ports so far also build `konsool`, which can be dropped: see below); `make build DEVICE=<device> RELEASE=1 IDF_PATH="$IDF_PATH" IDF_SOURCE="$IDF_PATH/export.sh"`; uploads `<game>-<device>.bin` with `actions/upload-artifact@v7` |
+| `build` | container `espressif/idf:v6.0.2`, matrix `tanmatsu`; `make build DEVICE=<device> RELEASE=1 IDF_PATH="$IDF_PATH" IDF_SOURCE="$IDF_PATH/export.sh"`; uploads `<game>-<device>.bin` with `actions/upload-artifact@v7` |
 | `release` | only for `refs/tags/v*`, needs both jobs, `contents: write`; `actions/download-artifact@v8` with `merge-multiple: true`; creates the release if it is missing and uploads `<game>-*.bin` with `--clobber` |
 
 - The `IDF_SOURCE` override is needed: the Makefile's defaults are not there.
@@ -89,11 +92,11 @@ to `main`, on a `v*` tag and on pull requests (tanmatsu-shadowwarrior).
   compiler. The `espressif/idf:v6.0.2` container has one: System Shock's CI
   passed without an install step. Descent, Duke3D and Shadow Warrior keep
   `command -v c++ || apt-get install -y g++` as a guard.
-- **Konsool support can be dropped.** badge.team will not make a Konsool
-  until the ESP32-P4X is stable (the human, 2026-12-09). A new port needs
-  no Konsool build, no `konsool` target and no `sdkconfigs/konsool`. A port
-  that still builds the Konsool binary says in the pull request that
-  nobody ran it on a Konsool, as Shadow Warrior did.
+- **Tanmatsu only.** badge.team will not make a Konsool until the
+  ESP32-P4X is stable (the human, 2026-12-09), and the app repository
+  removed `konsool` from every entry (618f43b). No Konsool build, no
+  `konsool` target, no `sdkconfigs/konsool`. The first six ports still
+  build one; drop it at their next release.
 - **Use the action versions above.** The v4 and v5 actions run on Node.js 20,
   which GitHub deprecates. The versions in the table run on Node.js 24;
   Shadow Warrior's CI was green after the change (tanmatsu-shadowwarrior:
@@ -167,7 +170,7 @@ All six READMEs have these sections, in this order:
 | Opening | the game, the year, the engine, and one status block: what plays, the measured frame rate, what is not tested |
 | Game data | "This repository and the app do not include game data." Then the files, the folder on the SD card, the tested editions, and where a shop edition keeps the files |
 | Controls | a table of keys; name the frame-rate key and the way back to the launcher |
-| Building | `make build`, `make badgelink`, `make install`, `make run`, `DEVICE=konsool`, what the debug build writes, and `RELEASE=1` |
+| Building | `make build`, `make badgelink`, `make install`, `make run`, what the debug build writes, and `RELEASE=1` |
 | How it works | the port layer, for the next porter |
 | Licence | a table of part and licence, the `reuse` command (OpenLara only links REUSE), the trademark line |
 
@@ -211,7 +214,7 @@ The fields as all six ports use them (`metadata/metadata.json`):
 | `version` | the tag without the `v` |
 | `author` | the original makers, then "Tanmatsu port by <name>" |
 | `license_type` | every licence in the binary, joined with `AND` |
-| `application[0]` | `targets` `["tanmatsu"]` (the ports so far also list `"konsool"`; optional now), `revision`, `bsp_version` `2`, `type` `appfs`, `executable` `<game>.bin` |
+| `application[0]` | `targets` `["tanmatsu"]`, `revision`, `bsp_version` `2`, `type` `appfs`, `executable` `<game>.bin` |
 
 - `bsp_version` is the major version of badge-bsp in `main/idf_component.yml`.
   All six use 2.0.3. The schema has `repository_url` and `bsp_version` now.
@@ -275,12 +278,22 @@ the new binary.
 2. `git fetch upstream`. Make a branch from `upstream/main` in a worktree of
    its own: `git worktree add -b add-<game>-<version> <dir> upstream/main`.
    The main checkout is shared with other sessions.
+   For an update, compare upstream's `<slug>/metadata.json` with the port's
+   first: upstream edits merged entries (618f43b took `konsool` out of 66
+   apps). Take its changes into the port's `metadata/` before you copy.
 3. Make the folder `<slug>/`. Copy `metadata.json`, the three icons and
-   `LICENSE` from the port's `metadata/`.
+   `LICENSE` from the port's `metadata/`. That `LICENSE` holds the full
+   text of every licence in the binary, not only an overview: the GPL, the
+   LGPL and the Sustainable Use License each ask that their text travel
+   with the program. tanmatsu-devilutionx `tools/mklicense.sh` (MIT) writes
+   it from `LICENSE` and `LICENSES/*.txt`.
 4. `gh release download v<version> -R <owner>/<repo> -p <game>-tanmatsu.bin
    -O <slug>/<game>.bin`.
-5. Run `node validate.js ../<slug>/metadata.json` in `.validator/`. If it
-   fails, fix the port repository too, so both hold the same text.
+5. Run the `tanmatsu` skill's `scripts/check-metadata.sh <dir>/<slug>/metadata.json`.
+   It gives plain messages for the pattern, the lengths, the targets and
+   `bsp_version`, then runs `node validate.js` from the main checkout's
+   `.validator/`: the worktree has no `node_modules`. If it fails, fix the
+   port repository too, so both hold the same text.
 6. Commit only the app folder: the workflow `prevent_changes.yml` is there to
    close pull requests that change `.github`, `.gitignore` or `.validator`.
    Message: "Add <Name> <version>", and one line that says the binary is the
@@ -331,24 +344,26 @@ the next version to the same branch and change the title with `gh pr edit`.
 2. README: status, game data, controls, building, licence table.
    `metadata/`: `metadata.json`, three icons with a known licence, `LICENSE`.
 3. Description: 256 characters at most, allowed characters only, "Bring your
-   own data". Run the validator now.
-4. `version`, `revision` and `APP_REVISION` agree. Both targets. `bsp_version`.
+   own data". Run the `tanmatsu` skill's `scripts/check-metadata.sh` now.
+4. `version`, `revision` and `APP_REVISION` agree. Targets `["tanmatsu"]`.
+   `bsp_version` 2. `metadata/LICENSE` has the full text of every licence.
 5. `reuse --include-submodules lint` passes. `license_type` names every
    licence in the binary.
 6. No game data, private paths or secrets in the tracked files. Assets only
    for freeware data that upstream distributes.
-7. `make build RELEASE=1` links for `tanmatsu` (and `konsool`, if the port
-   still builds it), under 0x200000 bytes.
+7. `make build RELEASE=1` links for `tanmatsu`, under 0x200000 bytes (or
+   the port's own `ota_0`).
 8. The release build goes to the launcher after a panic: the wrapper in
    every build, or the reset-reason check.
 9. Install the local release build. The playtester says it plays.
-10. Push `main`. Wait for a green run of `reuse` and both `build` jobs.
+10. Push `main`. Wait for a green run of `reuse` and `build`.
 11. `git tag -a v<version> -m "..."` and push the tag. `gh run list --limit 3`,
     then `gh run watch <id> --exit-status` on the tag's run.
-12. `gh release view v<version> --json assets` shows two files. Replace the
+12. `gh release view v<version> --json assets` shows the binary. Replace the
     generated notes with `gh release edit v<version> --notes-file <file>`:
     what works, what is not tested, which data.
-13. Ask for the badge. Check `appfs usage`, or install on the SD card. Install
+13. Ask for the badge. Run the `tanmatsu` skill's `scripts/appfs-fit.sh
+    <bin> <slug>`, or install on the SD card. Install
     the CI binary and start it once. Ask the playtester. Say when the badge
     is free.
 14. With the human's go-ahead: the pull request steps above. Then put the

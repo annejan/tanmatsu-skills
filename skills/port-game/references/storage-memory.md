@@ -507,6 +507,13 @@ other session during the upload (see `shared-badge.md`).
 | `badgelink.sh fs upload`, Shadow Warrior | 47,536,148 bytes | 10 min 48 s | 73 KB/s |
 | Card mounted on the PC as a USB drive, Shadow Warrior add-ons | 61 MB | 20 s, with `sync` | the estimate for the badge link was about 14 min |
 
+- **No card reader: make the badge a USB disk.** The app repository's "USB
+  disk drive" app (`nl.nicolaielectronics.usbmsc`) shows the card to the PC
+  as mass storage, at about 675 KB/s: 517 MB took about 13 minutes, where
+  the badge link would take hours (tanmatsu-devilutionx session). Write with
+  direct I/O (`dd oflag=direct`, or `cp` then `sync` per file) and read back
+  with `iflag=direct`: a buffered `rsync` ran 200 MB ahead of the device,
+  and the tail was lost when the disk went away.
 - After a copy to a mounted card: `sync`, compare the files with `cmp`, and
   ask the human to eject the volume. Compare against the card, not the page
   cache: `dd iflag=direct if=<file> | sha256sum` (tanmatsu-scummvm session).

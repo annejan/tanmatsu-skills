@@ -1,6 +1,6 @@
 ---
 name: port-game
-description: Port a mid-to-late-1990s PC game with released or reimplemented source code (Build engine, Quake-era, Westwood, Looking Glass, Parallax, DOS games) to the Tanmatsu or Konsool badge (ESP32-P4, no GPU), as the producer session that scouts, starts from a sibling port, delegates to sub-agents, shares the badge with other sessions and has a human playtest every build. Use when asked "can we port X to the Tanmatsu", when starting or continuing a game port for the badge, when a playtester reports a crash, stall, wrong colours, no sound or a stuck key in a port, or before releasing a port to the app repository.
+description: Port a game, engine or emulator to the Tanmatsu badge (ESP32-P4, no GPU) - a 1990s PC game with released or reimplemented source (Build engine, Quake-era, Westwood, Looking Glass, Parallax, DOS, Diablo), ScummVM-style engines, or a console or home-computer emulator core (NES, SNES, C64, Amiga) - as the producer session that scouts, starts from a sibling port, delegates to sub-agents, shares the badge with other sessions and has a human playtest every build. Use when asked "can we port X to the Tanmatsu", when starting, continuing or extending a port (more engines, games or features), when a playtester reports a crash, stall, wrong colours, no sound, slow SD or a stuck key, when a port's frame rate or audio pacing is wrong, or when releasing or updating a port in the app repository.
 ---
 
 # Porting a 1990s PC game to the Tanmatsu
@@ -127,6 +127,16 @@ ports, not a clock time. PAR marks work to run at the same time.
 | 6. First boot | 2 to 20 | Ask for the badge, install, send the test brief, fetch the log. `shared-badge.md`, `diagnostics.md`. |
 | 7. Polish | open | One thing per round, measured before and after. Send every finding that is not about this game to the other ports the same hour. |
 | 8. Release | 5 to 10 | Validator, play the local release build, tag, CI builds, CI binary on the badge and the human confirms, pull request. `release.md`. |
+
+## Which references for which work
+
+| Work | Read first | Skip |
+|---|---|---|
+| A new port of a PC game | this file, then the playbook below | nothing |
+| An emulator core | `choosing.md`, "An emulator instead of a PC game"; `display.md` (refresh flip, stride, mailbox); `audio.md`, "Who keeps time"; `input.md`, Button numbering | most of `choosing.md`, `voices.md` |
+| More engines, games or features in a port that runs | `symptoms.md`, `storage-memory.md`, `release.md`, `shared-badge.md` | `choosing.md`, most of `scaffold.md` |
+| A release or an update in the app repository | `release.md`: the checklist at its end; the `tanmatsu` skill's `scripts/check-metadata.sh` | the rest |
+| Slow: under 35 fps, or the SD card | `display.md`, "Past the ceiling"; `storage-memory.md`, "Read speed" (aligned buffers: one SD command per sector otherwise) | |
 
 ## What goes where
 

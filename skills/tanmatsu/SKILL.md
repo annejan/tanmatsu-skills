@@ -1,9 +1,9 @@
 ---
 name: tanmatsu
-description: Building apps for the Tanmatsu and Konsool badges (ESP32-P4, badge.team BSP). Use when working in a project that depends on badgeteam/badge-bsp, targets DEVICE=tanmatsu or konsool, uses badgelink, or touches ESP32-P4 badge hardware - audio over the ES8156 codec, the 800x480 MIPI-DSI panel with pax-gfx, the built-in keyboard, AppFS packaging, or the app repository metadata schema.
+description: Building, updating, debugging or releasing an app, game or emulator for the Tanmatsu badge (ESP32-P4 with an ESP32-C6 radio, badge.team BSP; the Konsool is the same board). Use in any project that depends on badgeteam/badge-bsp, builds with DEVICE=tanmatsu, uses badgelink or make install/run, or is about to open a /dev/ttyACM of a connected badge; when moving an app to badge-bsp 2 or ESP-IDF 6; when writing metadata.json or a pull request for the badge app repository; or when touching the hardware - ES8156 audio, the 800x480 MIPI-DSI panel, pax-gfx, the keyboard, the SD card, AppFS.
 ---
 
-# Tanmatsu and Konsool app development
+# Tanmatsu app development
 
 Badges built around an ESP32-P4 application processor with an ESP32-C6 radio
 coprocessor alongside it. The two facts below cause more lost time than
@@ -49,14 +49,18 @@ port into a host for a gamepad or a drive (badgeteam/tanmatsu-c64
 `CLAUDE.md:131-134`, 5ef8625).
 
 Reading the P4's console is the one exception to "do not open the port".
-Open it only after `tools/p4port.sh` has identified it: the script learns
-the P4's hub port in BadgeLink mode, and the C6's serial number beside it
-(annejan/tanmatsu-portals-grace `tools/p4port.sh`). The script only finds
-the device. It opens nothing. Never open a tty you have not identified, and
-never guess. Clear DTR and RTS as soon as the port is open, as
-`make mode_badgelink` does (annejan/tanmatsu-portals-grace
-`Makefile:459-460`, f2f14ff). Read and send text only: the rule above still
-holds.
+Open it only after `scripts/p4port.sh` (in this skill's folder) has
+identified it. Run it from the app's project folder: `p4port.sh --learn`
+with the badge in BadgeLink mode stores the P4's hub port, and the C6's
+serial number beside it, in `./build`. Later, in debug mode, `p4port.sh`
+prints the P4's tty or fails. It only finds the device. It opens nothing.
+Never open a tty you have not identified, and never guess.
+`scripts/p4console.py --seconds 10 --out console.txt` reads the console:
+it asks `p4port.sh` first, clears DTR and RTS before the open, and sends
+text only (`--send BADGELINK`). Run it with badgelink's
+`tools/.venv/bin/python`, which has pyserial. Both come from
+annejan/tanmatsu-portals-grace (`tools/p4port.sh`; `Makefile:459-460`,
+f2f14ff), whose checkout may be `~/Projects/tanmatsu-portal`.
 
 badgenet (nullislandspace/tanmatsu-badgenet) forwards both consoles over
 RFC2217, and its C6 unit holds the C6's tty open. That proxy opens the C6's
@@ -95,7 +99,13 @@ is still enumerating (annejan/tanmatsu-portals-grace
 AppFS is one 8192K partition shared by every installed app, with 8128K usable
 in 64K pages. An upload deletes the app with the same slug before it looks for
 room, so an upload that fails because AppFS is full leaves that slug with no
-app. `badgelink.sh appfs usage` shows the room.
+app. `badgelink.sh appfs usage` shows the room; `scripts/appfs-fit.sh
+<app.bin> <slug>` says in 64K pages whether the app fits, before you upload.
+To remove an app: `badgelink.sh appfs delete <slug>` (there is no `rm`).
+
+**Before you upload, ask.** Other sessions may share the badge. Say who you
+are, what you upload and for how long, which app you would delete for room,
+and send "free" when done (`port-game` skill, `references/shared-badge.md`).
 
 ## The function keys are coloured shapes
 
@@ -109,6 +119,18 @@ Delete or Caps Lock. `bsp/input.h` has scancodes for those keys and for F7 to
 F12, but only a USB keyboard sends them.
 
 ## Getting oriented
+
+Which file for which work:
+
+| Work | Read |
+|---|---|
+| A new app | the template (below), then `references/conventions.md` |
+| Moving an app to badge-bsp 2 or ESP-IDF 6 | "Updating an app to badge-bsp 2 and ESP-IDF 6", below |
+| Porting a PC game | the `port-game` skill |
+| An emulator, or more engines or games in an existing port | `port-game`: `SKILL.md`, "Which references for which work" |
+| A release or an app repository pull request | "Publishing an app", below; `port-game` `references/release.md`, its checklist at the end |
+| Sharing the badge with other sessions | `port-game` `references/shared-badge.md` |
+| A crash, stall, no sound or a slow SD card | `port-game` `references/symptoms.md` |
 
 - `references/conventions.md` is the detailed reference: flashing and badgelink
   argument order, the app repository metadata schema, audio, display, input,
@@ -172,6 +194,16 @@ against `pax_buf_get_width()`/`pax_buf_get_height()`, and pass the panel
 dimensions only to `bsp_display_blit`. Mixing these up puts the right third of
 the screen off the edge.
 
+Draw into the panel's own framebuffers, not into a copy: with `.display.num_fbs = 2`
+in the `bsp_configuration_t`, get them with
+`esp_lcd_dpi_panel_get_frame_buffer(bsp_display_get_panel(), 2, &fb0, &fb1)`;
+a blit of one of them makes the DPI driver switch to it without copying
+(`port-game` `references/display.md`). Not with
+`bsp_display_get_framebuffer_n()`: in badge-bsp 2.0.3 it passes its index
+as the number of buffers (`targets/tanmatsu/badge_bsp_display.c:327-328`),
+so index 0 fails and `bsp_display_get_framebuffer()` with it (konsoolnes
+12f5367).
+
 `bsp_display_blit(x_start, y_start, x_end, y_end, buffer)` takes **end
 coordinates**, not included. The header of badge-bsp 1.4.0 and older names the
 last two `width` and `height`; 1.5.0 and later name them correctly. They
@@ -216,19 +248,73 @@ and does not format; `bsp_storage_mount_advanced` takes both as arguments.
 Never mount either with `format_if_mount_failed = true`: `locfd` also holds
 the launcher's record of every installed app.
 
+## Updating an app to badge-bsp 2 and ESP-IDF 6
+
+From ranzbak/konsoolnes ca6d3cd (badge-bsp 2.0.3, ESP-IDF 6.0.2) and the
+ports in the `port-game` skill:
+
+1. `main/idf_component.yml`: `badgeteam/badge-bsp: "=2.0.3"`,
+   `robotman2412/pax-gfx: "=2.2.2"`; take pax-codecs from the registry
+   (`=1.0.1`, as the launcher does) instead of a copy.
+2. Renames: `lcd_color_rgb_pixel_format_t` and `LCD_COLOR_FMT_RGB565`
+   become `bsp_display_color_format_t` and
+   `BSP_DISPLAY_COLOR_FORMAT_16_565RGB`; `lcd_rgb_data_endian_t` becomes
+   `bsp_display_endianness_t`; `bsp_display_get_parameters()` takes a
+   fourth argument (the endianness, or `NULL`).
+3. `bsp_device_initialize(&config)` takes a `bsp_configuration_t`
+   (`.display.requested_color_format`, `.display.num_fbs`;
+   `bsp/display.h:60-61`). It now sets up the LEDs,
+   the codec and I2S channel, and the GPIO interrupt service: remove the
+   app's own `bsp_led_initialize()`, `bsp_audio_initialize()` and
+   `gpio_install_isr_service()`.
+4. The BSP owns the SD card's power: mount with `bsp_storage_mount()`
+   (Storage, below).
+5. The framebuffers: not through `bsp_display_get_framebuffer_n()` (Display,
+   below). A blit returns early: `bsp_display_wait()` before reusing the
+   buffer.
+6. `sdkconfigs/tanmatsu`: `CONFIG_ESP32P4_SELECTS_REV_LESS_V3=y`,
+   `CONFIG_ESP32P4_REV_MIN_1=y`, `CONFIG_ESP32P4_REV_MIN_FULL=1`,
+   `CONFIG_ESP_REV_MIN_FULL=1`. ESP-IDF 6 otherwise builds for a chip
+   revision the badge does not have, and the bootloader drops the image:
+   a reset loop with a dark screen. Also `CONFIG_COMPILER_OPTIMIZATION_PERF=y`
+   (with `-Og` the NES emulator fell below 50 fps, and its music played slow
+   and low) and `CONFIG_CACHE_L2_CACHE_256KB=y` (konsoolnes
+   `sdkconfigs/tanmatsu:38-48`).
+7. GCC 15 defaults to C23, which rejects old code's own `bool`, `true` and
+   `false` and K&R definitions: `-std=gnu17` for that component
+   (`target_compile_options(${COMPONENT_LIB} PRIVATE
+   $<$<COMPILE_LANGUAGE:C>:-std=gnu17>)`). pax-codecs' zlib fails
+   `-Werror=old-style-definition`: copy the launcher's
+   `foreach(zlib_target zlib zlibstatic)` block with
+   `-Wno-error=old-style-definition` and `-Wno-error=implicit-fallthrough`,
+   after `project()` (tanmatsu-launcher `CMakeLists.txt:6-14`).
+8. `metadata.json`: `"bsp_version": 2`, targets `["tanmatsu"]`, a new
+   `revision`; `scripts/check-metadata.sh` (Publishing, below).
+
 ## Publishing an app
 
 Apps are listed by a `metadata.json` validated on every PR to the app
 repository. `name` and `description` must match
 `^[A-Za-z0-9_\- .!@#$%^&*()/\\]+$`, which rejects commas, colons and
-apostrophes. Target `["tanmatsu"]`. The full schema and its limits are in
+apostrophes, and `description` is at most 256 characters. Target
+`["tanmatsu"]`. The full schema and its limits are in
 `references/conventions.md`.
 
-**Konsool support can be dropped.** badge.team will not make a Konsool until
-the ESP32-P4X is stable (the human, 2026-12-09). A new app needs no
-`konsool` target, no `sdkconfigs/konsool`, no `DEVICE=konsool` build and no
-Konsool CI job. Apps that already list `konsool` can keep it; nobody can
-test it.
+`scripts/check-metadata.sh <metadata.json>` checks the pattern, the lengths,
+the targets and `bsp_version` with plain messages, then runs the
+repository's own validator from `~/Projects/app-repository/.validator` (or
+the checkout you name). A git worktree of the app repository has no
+`.validator/node_modules`: give the main checkout. Run it before the tag.
+
+**Tanmatsu only.** The app repository removed `konsool` from every entry
+(Nicolai-Electronics/app-repository 618f43b, 2026-12-08), and badge.team
+will not make a Konsool until the ESP32-P4X is stable (the human,
+2026-12-09). A new app needs no `konsool` target, no `sdkconfigs/konsool`,
+no `DEVICE=konsool` build and no Konsool CI job.
+
+**Upstream edits merged entries.** 618f43b changed the metadata of 66 apps
+under their authors. Before an update pull request, fetch upstream and
+start from its current `<slug>/metadata.json`, not from your own copy.
 
 Build new apps on badge-bsp 2.x and put `"bsp_version": 2` in each
 `application[]` entry: only BSP 2 knows the updated Tanmatsu display.

@@ -39,13 +39,29 @@ add the marketplace first:
 /plugin install tanmatsu@tanmatsu
 ```
 
-Or point Claude Code at a local checkout during development.
+Or link a checkout into your personal skills, so every session has the
+checkout's current state:
+
+```
+ln -s ~/Projects/tanmatsu-skills/skills/tanmatsu ~/.claude/skills/tanmatsu
+ln -s ~/Projects/tanmatsu-skills/skills/port-game ~/.claude/skills/port-game
+```
+
+A skill that is not installed does not load. Sessions that worked without
+it found its traps again on the badge, one of them by opening the C6's tty.
 
 ## What is in it
 
 `skills/tanmatsu/SKILL.md` is the short version: the two traps above, the
 display rotation, the audio path, the keyboard's AltGr behaviour, storage, and
 how apps are packaged.
+
+`skills/tanmatsu/scripts/` has the steps that sessions kept redoing by
+hand: `p4port.sh` finds the P4's console without opening anything,
+`p4console.py` reads it with DTR and RTS cleared, `appfs-fit.sh` says in
+64K pages whether an app fits before an upload deletes the old one, and
+`check-metadata.sh` runs the app repository's validator with plain
+messages first.
 
 `skills/tanmatsu/references/conventions.md` is the long version, organised as
 hardware and flashing, packaging for the launcher, audio, display, input, and
