@@ -14,7 +14,11 @@ description: Fold what Tanmatsu port and app sessions wrote in their NOTES.md "L
 3. Put each checked fact in the file the bullet names, or a better one, in
    the style of the file around it: the fact, then its source in the
    repository-and-commit form the skills use, and "on the badge" only when
-   the bullet says so. Correct an older statement it contradicts rather than
+   the bullet says so. Cite only what a reader can open: a pushed commit
+   of a public repository (`git branch -r --contains <commit>`). A NOTES.md
+   that is gitignored, or a project with no remote, is not a source for
+   others: cite the code it points to once that is pushed, or say
+   "(<project> NOTES.md, not published)". Correct an older statement it contradicts rather than
    adding a second one.
 4. Keep the skills short: a fact that only one project can use goes in
    `port-game/references/other-ports.md` as part of that project's row.
@@ -22,4 +26,5 @@ description: Fold what Tanmatsu port and app sessions wrote in their NOTES.md "L
    evals (`claude plugin eval . --trust-plugin --no-publish`) if a SKILL.md
    description changed.
 6. Commit with a message that names the projects and the lessons. Then run
-   `tools/harvest-lessons.sh --mark`. Ask the human before pushing.
+   `tools/harvest-lessons.sh --mark`: it marks what step 1 printed, so
+   bullets written since stay new. Ask the human before pushing.

@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+# SPDX-License-Identifier: MIT
 # The Tanmatsu's ESP32-P4 debug console: print its tty, or fail.
 #
 #   p4port.sh              print the P4's console

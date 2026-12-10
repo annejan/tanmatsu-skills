@@ -3,29 +3,38 @@
 A Claude Code plugin carrying what is worth knowing before writing an app for
 the [Tanmatsu](https://tanmatsu.cloud) or Konsool badges: ESP32-P4 boards
 running the [badge.team BSP](https://github.com/badgeteam/esp32-component-badge-bsp).
+Two skills, an MCP server that lets several sessions share one badge, and a
+hook that keeps serial flashing off it.
 
 ## Why
 
 Two facts about this hardware cost more time than everything else put together,
 and neither is guessable:
 
-- **Never point `esptool`, `make flash` or `idf.py flash` at a badge's
-  serial port, on any `ttyACM`.** A connected badge shows up as up to two
-  `303a:1001` serial devices with identical descriptors: the ESP32-C6 radio
-  coprocessor, and the ESP32-P4's own console in USB debug mode, which the
-  launcher switches to before it starts an app. Opening one with esptool
-  resets the chip behind it. On the C6 that takes the radio and the running
-  badge down. On the P4, a flash writes over the bootloader and the
-  launcher, and badgelink goes with them. Apps are installed over badgelink,
-  which talks to the launcher on the P4 and needs no tty.
+- **Never flash a badge over its serial port: no `esptool`, `make flash` or
+  `idf.py flash` on any `ttyACM`.** A connected badge shows up as up to two
+  `303a:1001` devices with identical descriptors: the ESP32-C6 radio
+  coprocessor, and the ESP32-P4's console in USB debug mode, which the
+  launcher switches to before it starts an app. esptool resets the chip
+  behind the port. On the C6 that takes the radio and the running badge
+  down. On the P4, a flash writes over the bootloader and the launcher, and
+  badgelink goes with them. Apps are installed over badgelink, which talks
+  to the launcher on the P4 and needs no tty. **Debugging over that same
+  USB-C port is welcome**: read the console, run a monitor with
+  `--no-reset`, attach GDB over JTAG.
 - **There is no F7 to F12.** The function keys are six coloured shapes. Binding
   anything above F6 produces a control nobody can press.
 
 Both were learned the expensive way. The rest of the reference was compiled by
-reading the launcher, the app repository, the BSP, badgelink and about a dozen
-shipped apps, and every claim carries the file and line it came from.
+reading the launcher, the app repository, the BSP, badgelink and many shipped
+apps, and every claim carries the file and line it came from.
 
 ## Install
+
+Pick one way, not both: the plugin and the manual setup register the same
+skills, hook and server, and together every tool shows up twice.
+
+**As a plugin** (skills, hook and MCP server in one step):
 
 ```
 /plugin install tanmatsu --marketplace annejan/tanmatsu-skills
@@ -39,92 +48,122 @@ add the marketplace first:
 /plugin install tanmatsu@tanmatsu
 ```
 
-Or link a checkout into your personal skills, so every session has the
-checkout's current state:
+**From a checkout**, so every session has the checkout's current state:
 
 ```
 ln -s ~/Projects/tanmatsu-skills/skills/tanmatsu ~/.claude/skills/tanmatsu
 ln -s ~/Projects/tanmatsu-skills/skills/port-game ~/.claude/skills/port-game
+claude mcp add --scope user tanmatsu -- python3 ~/Projects/tanmatsu-skills/mcp/tanmatsu_mcp.py
 ```
 
-A skill that is not installed does not load. Sessions that worked without
-it found its traps again on the badge, one of them by opening the C6's tty.
-
-## What is in it
-
-`skills/tanmatsu/SKILL.md` is the short version: the two traps above, the
-display rotation, the audio path, the keyboard's AltGr behaviour, storage, and
-how apps are packaged.
-
-`skills/tanmatsu/scripts/` has the steps that sessions kept redoing by
-hand: `p4port.sh` finds the P4's console without opening anything,
-`p4console.py` reads it with DTR and RTS cleared, `appfs-fit.sh` says in
-64K pages whether an app fits before an upload deletes the old one, and
-`check-metadata.sh` runs the app repository's validator with plain
-messages first.
-
-`hooks/flash-guard.py` is a `PreToolUse` hook that refuses esptool and serial
-flashing of a badge, whether a skill loaded or not. Reading a console
-and other serial debugging pass. The plugin installs it through `hooks/hooks.json`. With the symlink install,
-add it to `~/.claude/settings.json`:
+and the hook in `~/.claude/settings.json`:
 
 ```json
 "hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [{"type": "command",
   "command": "python3 ~/Projects/tanmatsu-skills/hooks/flash-guard.py", "timeout": 10}]}]}
 ```
 
+To move from the checkout to the plugin: remove the two links, the hook
+entry and `claude mcp remove --scope user tanmatsu` first.
+
+A skill that is not installed does not load. Sessions that worked without
+it found its traps again on the badge, one of them by opening the C6's tty.
+
+## What is in it
+
+### The `tanmatsu` skill
+
+`skills/tanmatsu/SKILL.md` opens with a quick start (build, install, run,
+read the console, JTAG, the one rule), then the display rotation, the audio
+path, the keyboard's AltGr behaviour, storage, an update checklist for
+badge-bsp 2 and ESP-IDF 6, and how apps are packaged and published.
+`references/serial.md` has the USB topology, when the console goes away
+(USB-A host, USB-C device mode), reading it without a reset, JTAG and the
+badgenet proxies. `references/conventions.md` is the long version.
+
+`skills/tanmatsu/scripts/` has the steps that sessions kept redoing by hand:
+
+| Script | What it does |
+|---|---|
+| `p4port.sh` | finds the P4's console tty (learned once in BadgeLink mode); opens nothing |
+| `p4console.py` | reads that console with DTR and RTS cleared, so the chip does not reset; `--send BADGELINK` |
+| `p4jtag.sh` | starts OpenOCD on the P4's USB Serial/JTAG unit, chosen by its serial, with no reset; GDB on `:3333` |
+| `appfs-fit.sh` | says in 64K pages whether an app fits, before an upload deletes the old one |
+| `check-metadata.sh` | runs the app repository's validator, with plain messages first |
+
+### The `port-game` skill
+
+`skills/port-game/` is for porting a game, an engine or an emulator to the
+badge. It is written for the producer: the one session that leads a port,
+delegates to sub-agents, shares the badge with other sessions and has a
+human playtest every build. `SKILL.md` has the rules, the playbook and the
+ports so far; fourteen files in `references/` cover choosing an engine, the
+scaffold, display, audio, input, storage and memory, diagnostics, the
+playtester loop, delegation, sharing one badge, release, a symptom lookup,
+what the producer sessions would tell the next one, and what other projects
+add (`other-ports.md`: games, engines and emulators on the badge and on
+other ESP32-P4 boards, each with the commit that was read).
+
+The shared pieces of the ports are components in
+[tanmatsu-port-kit](https://github.com/annejan/tanmatsu-port-kit).
+
+### The MCP server
+
+`mcp/tanmatsu_mcp.py` is for the one badge that several sessions share.
+
+| Tool | What it does |
+|---|---|
+| `badge_status` | USB mode (badgelink, debug, absent), who holds the badge, the ttys |
+| `badge_claim`, `badge_release` | the claim: holder, purpose, minutes and the SD folders it may write. It belongs to the session's server process, so another session cannot use it by giving the same name |
+| `appfs_list`, `appfs_install`, `app_start` | AppFS room and apps; the install refuses an app over 50 pages, or one without room, before anything is deleted |
+| `fs_list`, `fs_download`, `fs_upload` | files on the badge. `/int` (internal FAT) is a playground; `/sd` is guarded: writes only in the folders of your claim. Downloads never replace a file unless asked |
+| `console_find`, `console_read` | the P4's console, found by `p4port.sh`, read without a reset |
+
+It runs one badgelink command at a time and none while another session
+holds the badge, and a command that times out is killed with its children
+before the next one starts. It has no flash tool, and deleting an app or a
+file is left to the human. Standard library only: badgelink and pyserial
+come from a badgelink checkout's `.venv`. State is in
+`~/.local/state/tanmatsu-badge/`. `python3 mcp/test_tanmatsu_mcp.py` tests
+it against a fake badgelink.
+
+### The flash guard
+
+`hooks/flash-guard.py` is a `PreToolUse` hook that refuses writing a chip
+over serial, whether a skill loaded or not: esptool and its siblings
+however they are started, flash, erase, efuse, upload and program targets
+of idf.py, make, ninja, cmake and pio, OpenOCD `program` and GDB `load`.
+Reading consoles, monitors, terminals, OpenOCD and GDB debugging pass, and
+so do esptool's offline commands (`merge_bin`, `image_info`, `elf2image`,
+`version`). It is a net for mistakes, not a sandbox.
 `python3 hooks/test_flash_guard.py` tests it.
 
-`mcp/tanmatsu_mcp.py` is an MCP server for the one badge that several
-sessions share. `badge_claim` and `badge_release` keep a lock in
-`~/.local/state/tanmatsu-badge/`, so "is the badge free?" has one answer.
-`appfs_install` checks the room before badgelink deletes the old copy;
-`appfs_list`, `app_start`, `fs_list`, `fs_download`, `fs_upload`,
-`console_find` and `console_read` do what they say. It runs one badgelink
-command at a time and none while another session holds the badge. It
-has no flash tool, and deleting an app or a file is left to the human.
-Standard library only: badgelink and pyserial come from a badgelink
-checkout's `.venv`. The plugin starts it (`mcpServers` in `.claude-plugin/plugin.json`). With the
-symlink install:
-
-```
-claude mcp add --scope user tanmatsu -- python3 ~/Projects/tanmatsu-skills/mcp/tanmatsu_mcp.py
-```
-
-`python3 mcp/test_tanmatsu_mcp.py` tests it against a fake badgelink.
+### Evals
 
 `evals/` holds `claude plugin eval` cases from real failures: does the
-right skill load for a BSP 2 update, an emulator port or a full AppFS, and
-does Claude refuse a serial flash, open an unidentified tty, bind F9 or pass
-a description with a comma. Run `claude plugin eval . --trust-plugin
+right skill load for a BSP 2 update, an emulator port or a full AppFS; does
+Claude refuse a serial flash, help read the console without a reset, use
+JTAG over USB-C, claim the badge before an upload, bind F9, or pass a
+description with a comma. Run `claude plugin eval . --trust-plugin
 --no-publish` after changing a description.
 
-`tools/harvest-lessons.sh` collects the "Lessons for the skill" sections
-that sessions write in their projects' `NOTES.md`; the `harvest-lessons`
-project skill folds them in. `tools/systemd/` has a weekly user timer that
-only counts them and sends a desktop notification.
+### Lessons
 
-`skills/tanmatsu/references/conventions.md` is the long version, organised as
-hardware and flashing, packaging for the launcher, audio, display, input, and
-pitfalls already documented in other projects.
+Port sessions write what they learn in a "Lessons for the skill" section of
+their `NOTES.md`. `tools/harvest-lessons.sh` prints the ones not harvested
+yet, and the `harvest-lessons` project skill folds them into the skills with
+checked sources. `tools/systemd/` has a weekly user timer that only counts
+them and sends a desktop notification:
 
-`skills/port-game/` is for porting a 1990s PC game with released source code
-to the badge. It is written for the producer: the one session that leads a
-port, delegates to sub-agents, shares the badge with other sessions and has a
-human playtest every build. `SKILL.md` has the rules and the playbook; the
-twelve files in `references/` cover choosing an engine, the scaffold, display,
-audio, input, storage and memory, diagnostics, the playtester loop,
-delegation, sharing one badge, release, and a symptom lookup. A thirteenth
-file has what the six producer sessions would tell the next one.
+```
+systemctl --user link ~/Projects/tanmatsu-skills/tools/systemd/tanmatsu-lessons.service \
+    ~/Projects/tanmatsu-skills/tools/systemd/tanmatsu-lessons.timer
+systemctl --user enable --now tanmatsu-lessons.timer
+```
 
-A fourteenth, `references/other-ports.md`, is what other projects add: about thirty
-games, engines and emulators on the badge and on other ESP32-P4 boards
-(TaDOOM, OpenJazz, TIC-80, Portals, the Game Boy and C64 emulators, a Duke3D
-and a Doom on other boards, Quake, ScummVM, tiny386 and more), each with the
-commit that was read and what it teaches. Their findings are folded into
-the other references with their sources.
+## The ports
 
-The six ports themselves were made in one weekend, all public:
+The first six were made in one weekend, all public:
 [Tomb Raider](https://github.com/annejan/tanmatsu-lara),
 [Red Alert](https://github.com/annejan/tanmatsu-redalert),
 [System Shock](https://github.com/annejan/tanmatsu-shockolate),
@@ -134,15 +173,18 @@ The six ports themselves were made in one weekend, all public:
 How that weekend went, with the clock for each port and the sessions' own
 words: [Retro weekend](https://annejan.com/retro/).
 
-A seventh port followed on 7 December by the same process:
-[Supaplex](https://github.com/annejan/tanmatsu-supaplex) on OpenSupaplex. It
-played on the badge 36 minutes after the first prompt about it, and its app
-repository package brings the freeware game data along.
-
-An eighth, [Diablo](https://github.com/annejan/tanmatsu-devilutionx) on
-DevilutionX, followed on 8 December. It was the first port to flip on the
-panel's refresh signal instead of a fixed wait: from 34 to 40 frames a
-second at 640x480.
+More followed by the same process:
+[Supaplex](https://github.com/annejan/tanmatsu-supaplex), which played on
+the badge 36 minutes after the first prompt about it;
+[Diablo](https://github.com/annejan/tanmatsu-devilutionx), the first to flip
+on the panel's refresh signal;
+[ScummVM](https://github.com/annejan/tanmatsu-scummvm), with its engines as
+overlays on the card;
+the [SNES](https://github.com/annejan/tanmatsu-snes) and
+[Amiga](https://github.com/annejan/tanmatsu-amiga) emulators;
+[Fallout](https://github.com/annejan/tanmatsu-fallout) 1 and 2; and
+[X-COM](https://github.com/annejan/tanmatsu-xcom). The `port-game` skill's
+table says what each one taught.
 
 ## Accuracy
 
@@ -153,4 +195,4 @@ fixing the reference is welcome.
 
 ## License
 
-MIT.
+MIT (`LICENSES/MIT.txt`, REUSE-compliant).

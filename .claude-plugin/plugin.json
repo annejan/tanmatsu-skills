@@ -1,7 +1,7 @@
 {
     "name": "tanmatsu",
     "description": "Skills for building apps on the Tanmatsu badge (ESP32-P4, badge.team BSP) and porting games and emulators to it, an MCP server that shares one badge between sessions (claim, safe AppFS install, console), and a hook that keeps serial flashing off the badge",
-    "version": "0.4.0",
+    "version": "0.5.0",
     "author": {
         "name": "Anne Jan Brouwer"
     },

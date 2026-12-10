@@ -48,7 +48,7 @@ import sys
 import tempfile
 import time
 
-VERSION = "0.4.1"
+VERSION = "0.5.0"
 PROTOCOLS = ("2025-06-18", "2025-03-26", "2024-11-05")
 SCRIPTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "skills", "tanmatsu", "scripts")
 PAGE = 65536
