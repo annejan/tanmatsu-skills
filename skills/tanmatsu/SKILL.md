@@ -80,6 +80,20 @@ app. `badgelink.sh appfs usage` shows the room; `scripts/appfs-fit.sh
 <app.bin> <slug>` says in 64K pages whether the app fits, before you upload.
 To remove an app: `badgelink.sh appfs delete <slug>` (there is no `rm`).
 
+**Large files go by size.** `badgelink.sh fs upload` moves about 60 to
+78 KB/s and holds the badge from every other session. Up to about 5 MB:
+`fs upload`. Above that: the app repository's USB disk drive app
+(`nl.nicolaielectronics.usbmsc`, about 675 KB/s; `port-game`
+`references/storage-memory.md`, "Put the game data on the card with a card
+reader"). From a few hundred MB: ask the human to put the card in a card
+reader. badgelink is gone while usbmsc runs, so install your app first,
+then `badgelink.sh start nl.nicolaielectronics.usbmsc`. A 97 MB CD image
+took about 20 minutes over `fs upload` (the human: "why not via USB disk
+app? that would have been way faster"; tanmatsu-amiga NOTES.md, not
+published). After each `fs upload`, `fs stat` the file and compare the
+size: an upload cut off when the badge left link mode leaves a truncated
+file, with no error (`port-game` `references/symptoms.md`, group 9).
+
 **Before you upload, ask.** Other sessions may share the badge. Say who you
 are, what you upload and for how long, which app you would delete for room,
 and send "free" when done (`port-game` skill, `references/shared-badge.md`).
@@ -149,7 +163,7 @@ A repository named as `<owner>/<name>` in this skill is
 | AppFS | https://github.com/badgeteam/esp32-component-appfs |
 | HID report parser, USB and BLE (`badgeteam/hid-host`; ble-hid-host hands it BLE reports, its `README.md:11-14`, 4d14e47) | https://github.com/badgeteam/esp32-component-hid-host |
 | USB keyboards, mice and pads on USB-A (`badgeteam/usb-input`, from the TIC-80 port) | https://github.com/badgeteam/esp32-component-usb-input |
-| Bluetooth LE HID host (`badgeteam/ble-hid-host`; not in the registry: its v0.2.0 README asks for `^0.2.0`, but the upload failed, so take it from git, as konsool-HID `main/idf_component.yml:8-11` does, 195f765) | https://github.com/badgeteam/esp32-component-ble-hid-host |
+| Bluetooth LE HID host (`badgeteam/ble-hid-host`; not in the registry: its v0.2.0 README asks for `^0.2.0`, but the upload failed: "You do not have upload permissions for the "badgeteam" namespace", so the `IDF_COMPONENT_API_TOKEN` secret must come from an account with rights there (Publish run 48443545127). Take it from git, as konsool-HID `main/idf_component.yml:8-11` does, 195f765; its CMake name is still `badgeteam__ble-hid-host` (`CMakeLists.txt:51`, 692707e), while a checkout in `components/` is named after its folder (the component's `examples/gamepad/CMakeLists.txt`, 4d14e47)) | https://github.com/badgeteam/esp32-component-ble-hid-host |
 | Launcher | https://github.com/Nicolai-Electronics/tanmatsu-launcher |
 | App template | https://github.com/Nicolai-Electronics/tanmatsu-template |
 | App repository (`metadata.json`, the validator) | https://github.com/Nicolai-Electronics/app-repository |
@@ -234,6 +248,12 @@ and does not format; `bsp_storage_mount_advanced` takes both as arguments.
 Never mount either with `format_if_mount_failed = true`: `locfd` also holds
 the launcher's record of every installed app.
 
+**Bluetooth.** Bluetooth LE works, through the C6 (NimBLE on the P4 over
+ESP-Hosted); there is no Bluetooth Classic. For a HID device use
+badgeteam/ble-hid-host. It doubles an app (571K to 1213K) and takes 42K to
+48K of internal heap. Setup, call order and the `esp_hid` bugs:
+`references/conventions.md`, "Bluetooth".
+
 ## Updating an app to badge-bsp 2 and ESP-IDF 6
 
 From ranzbak/konsoolnes ca6d3cd (badge-bsp 2.0.3, ESP-IDF 6.0.2) and the
@@ -265,7 +285,12 @@ ports in the `port-game` skill:
    a reset loop with a dark screen. Also `CONFIG_COMPILER_OPTIMIZATION_PERF=y`
    (with `-Og` the NES emulator fell below 50 fps, and its music played slow
    and low) and `CONFIG_CACHE_L2_CACHE_256KB=y` (konsoolnes
-   `sdkconfigs/tanmatsu:33-41`, ca6d3cd).
+   `sdkconfigs/tanmatsu:33-41`, ca6d3cd). The L2 cache comes out of
+   internal RAM, and the default is 128K (ESP-IDF
+   `components/esp_system/port/soc/esp32p4/Kconfig.cache`): with 256K and
+   `-O2`, konsool-HID's free internal heap went from 432K to 304K
+   (`README.md`, 0bcbbc8, on the badge). An app short of internal RAM
+   weighs that against the speed.
 7. GCC 15 defaults to C23, which rejects old code's own `bool`, `true` and
    `false` and K&R definitions: `-std=gnu17` for that component
    (`target_compile_options(${COMPONENT_LIB} PRIVATE

@@ -128,6 +128,27 @@ playtester (`playtest.md`), the release build (`release.md`).
   message: "The calls left run once, when an allocation fails"). An engine
   that fails mallocs on purpose, as System Shock does at start, makes those
   walks often: log free sizes only there.
+- **Put the free PSRAM on every engine log line while a load runs out of
+  memory.** A heartbeat every 2 s shows only that the load used it all.
+  `heap_caps_get_free_size()` and `heap_caps_get_minimum_free_size()` read
+  counters and walk nothing, so they can go on each line. Commander Keen 5's
+  load ended in a NULL surface; with "cg: <line> [PSRAM n free, lowest n]"
+  one run showed the graphics step taking 16.5 MB (tanmatsu-keen
+  `components/commandergenius/port/keen_tanmatsu.cpp:161-165`,
+  `keen_cg_note()`, and the `GsLogging.cpp` patch in
+  `components/commandergenius/CMakeLists.txt`, 9364174; NOTES.md build 4; on
+  the badge). The cause is in `storage-memory.md`, "Symptom, cause, fix".
+- **Count failed allocations; let the heartbeat log them.** The callback
+  runs on the stack of whatever task asked, which may be a small one, so
+  Keen's only counts and keeps the size, caps and caller of the last one
+  under a spinlock; the heartbeat logs "n allocations failed; the last: …"
+  and resets the count (tanmatsu-keen
+  `components/commandergenius/port/keen_tanmatsu.cpp:140-178`,
+  `alloc_failed()`, `log_alloc_failure()`, 9364174). It showed hundreds of
+  failed 3,022,856-byte allocations a second in a Keen 5 level, with no
+  crash and nothing on screen: `GsTilemap::drawTileBlended()` copied the
+  whole tile sheet to change its alpha, and tried again for every tile
+  (NOTES.md builds 8 and 9; on the badge).
 - **Silence a component that floods the log.**
   `esp_log_level_set("BADGE_HID_HOST", ESP_LOG_WARN)`: that component logs
   every gamepad report, about 45 lines a second (tanmatsu-lara:
@@ -484,6 +505,22 @@ time when the order matters.
 - **Check the tests too.** A review of Portals changed the code 21 times on
   purpose; 4 of the changes still passed `make check`, and each got a test
   (051446b).
+- **Use an emulator's slow path as the oracle for its fast path.** Force
+  every line through the cycle-exact path, render the same frame with the
+  normal build, and diff the two pictures line by line. In tanmatsu-c64 the
+  fast path read screen RAM where the VIC draws from the matrix it buffered
+  on the bad line: 116 lines of an Edge of Disgrace frame differed, 0 after
+  the fix (badgeteam/tanmatsu-c64 `main/src/VIC.cpp`, 950e9ed; PR #18, not
+  merged; host build).
+- **Stub the badge for a front end of your own.** Frotz's text front end ran
+  on the host with stubs of the BSP, pax and FreeRTOS headers: key events
+  come from a script file through `xQueueReceive`, and the cell grid is
+  dumped. Timed reads must get the script's keys too, because Beyond Zork
+  waits with a time-out. For a pixel screen, a pax stand-in of about 60
+  lines (a rotated 480x800 buffer, rect, set and get pixel, an 8x16 font)
+  and a PPM dump of the panel buffer show what the badge will show,
+  rotation copy included. The first badge build worked
+  (tanmatsu-frotz NOTES.md, not published; 431b768, 540739f).
 - A host test cannot see SD timing, memory limits or the panel: use the log.
 
 ## Add logging and ask for one more try
@@ -493,6 +530,15 @@ playtester for one more run. Do this before any hunt with many agents. Duke3D:
 8 agents worked 40 minutes on a menu fault and returned "not reproduced, no
 root cause". A build that logged each key and menu row, plus one retest, took
 four minutes, and the fault did not show again. More in `delegation.md`.
+
+**When an emulated program spins, read the loop it sits in.** Dump the
+emulated machine's RAM, disassemble the loop (undocumented opcodes
+included), and work its exit condition through by hand. In tanmatsu-c64 that
+found a wrong `LAX zp,Y` in one pass, after probes of the hardware state had
+given three wrong explanations (`symptoms.md`, section 4; badgeteam/tanmatsu-c64
+`CLAUDE.md:275-301`, 144623d). A probe build with every member public
+(`-Dprivate=public -Dprotected=public`) reads that state without a change to
+the source (c64-konsool-harness `lab_probe/Makefile:5`, not published).
 
 ## What you want to know, and how to get it
 

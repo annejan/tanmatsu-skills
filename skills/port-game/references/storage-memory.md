@@ -63,7 +63,7 @@ and 1.5 s to write, 0.9 s to read, from
 | stdio (`fread`) | `-Wl,--wrap=fread`: a read of 16 KB or more goes around stdio | tanmatsu-lara: main/fastread.c, `__wrap_fread()` (4c9d616). It has a mutex and a fallback to stdio. tanmatsu-redalert: port/trace.cpp, `big_read()` (1d1ff4c) is the first version, mixed with statistics. |
 | `lseek()` + `read()` for each field | one aligned window on the archive, under the engine's read function | tanmatsu-shadowwarrior: port/sw_engine.c, `sw_tanmatsu_grp_read()` (one window for each open archive, 4 at most). tanmatsu-duke3d: port/duke_engine_tanmatsu.c, `duke_tanmatsu_grp_read()` (one window). |
 | one big archive, opened again for each asset | a pool that keeps closed read-only files open | tanmatsu-redalert: port/filepool.c, `filepool_take()` (1d1ff4c) |
-| everything, and you do not want to touch the engine | `-Wl,--wrap=sdmmc_read_sectors` with a read cache of 16 KB lines: the FAT's directory walks and 512-byte stream reads hit it | tanmatsu-xcom: port/sdcache.c, `components/openxcom/CMakeLists.txt:162` (a8f67af). Not yet measured. |
+| everything, and you do not want to touch the engine | `-Wl,--wrap=sdmmc_read_sectors` with a read cache of 16 KB lines: the FAT's directory walks and 512-byte stream reads hit it | tanmatsu-xcom: port/sdcache.c, `components/openxcom/CMakeLists.txt:162` (a8f67af). On the badge UFO's start went from 52 s to 26 s, 58,685 hits to 1,484 misses (NOTES.md, build 4, 6ca9ded). |
 | many opens of files that are not there | a directory listing in RAM | tanmatsu-redalert: port/dircache.c, `dircache_missing()` (08cb968). One folder only: tanmatsu-duke3d: port/duke_tanmatsu.c, `known_missing()`. |
 
 The `fread` wrapper, in order:
@@ -99,15 +99,49 @@ picture at 7 s instead of 15 s; the playtester: "a million times better"
 (tanmatsu-fallout `components/fallout_port/port/fo_tanmatsu.cpp:561`,
 `__wrap_fclose()`, and the `foreach(sym ...)` wrap list in
 `components/fallout_port/CMakeLists.txt`, a2c5c46; on the badge).
+ScummVM's Z-Vision does the same with its `.zfs` archives: it opens the
+archive again for every member it reads
+(`engines/zvision/file/zfs_archive.cpp`,
+`ZfsArchive::createReadStreamForMember()`). There the pool keeps any read
+handle of a file of 1 MB or more under `/sd`, up to 4, and replaces the
+oldest idle one. A write closes the idle handles, and marks the ones in use
+to close at their `fclose()`. `EMFILE` or `ENFILE` closes the idle ones and
+opens again. In 5
+minutes of Grand Inquisitor only 43 opens took over 5 ms (15 to 53 ms), and
+the playtester called Nemesis's video "smooth as silk" (tanmatsu-scummvm
+`components/scummvm/port/dircache.c`, `__wrap_fopen()`, `__wrap_fclose()`,
+de0ae75; on the badge).
+Kept handles count against the mount's open files, 10 with
+`bsp_storage_mount()`, and a save's `fopen(..., "wb")` can then fail with
+`EMFILE`. Fallout mounts with `bsp_storage_mount_advanced(...,
+20, false)` and retries a failed `fopen()` after closing the idle handles
+(tanmatsu-fallout `main/main.c:121`, `dat_files_close_idle()`, e631e61; not
+proven on the badge: that save failure had another cause, `chdir()`, in
+"ESP-IDF has no working directory" below).
 
 A name that is not there costs about 10 ms per `stat()` or `access()`:
 FatFS reads the whole folder. Fallout 2 asks for `patch000.dat` to
 `patch999.dat` at start, 10 s; answer "not there" from a folder list read
-once, cleared at any write, delete, rename or mkdir. Engine code that finds
+once, cleared at any write, delete, rename or mkdir. One list for the top
+folder is not enough: Fallout 2 also looks in `data/` first for every file
+it then reads from `master.dat`, 1462 misses in 3 minutes of play. Keep a
+list per folder under the game folder (up to 24, hashes of the lower-case
+names, sorted, in PSRAM) and answer `fopen()` and `open()` for reading,
+`stat()` and `access()` from them: file time 10 s in 2 minutes of play, was
+92 s in 3 minutes (tanmatsu-fallout
+`components/fallout_port/port/fo_tanmatsu.cpp`, `folder_names`,
+`path_missing()`, f02202f; on the badge). Engine code that finds
 the case of each path part by reading folders does nothing useful on FatFS,
 which ignores case: Fallout CE's `compat_resolve_path()` cost 13 s at
 Fallout 2's start and is now a no-op (tanmatsu-fallout
-`components/fallout2/CMakeLists.txt:60-67`, a2c5c46).
+`components/fallout2/CMakeLists.txt:60-67`, a2c5c46). When such code
+starts its walk at `/`, every lookup fails: ESP-IDF has no file system at
+`/` to open (only mount prefixes such as `/sd` match, `get_vfs_for_path()`
+in ESP-IDF v6.0.2 `components/vfs/vfs.c:834-870`). Commander Genius's
+`GetExactFileName()` does this (`GsKit/base/interface/FindFile.cpp:393-490`);
+tanmatsu-keen replaces it with a `stat()`-only lookup
+(`components/commandergenius/CMakeLists.txt:109-119`,
+`port/keen_findfile.inc`, 9364174).
 
 Two rules for such wrappers. Create their lock when the game starts
 (`xSemaphoreCreateRecursiveMutex()`) and pass earlier calls straight
@@ -228,6 +262,15 @@ the CPU. Measure before you change engine code.
   front of a relative path. Turn backslashes into slashes and remove a slash
   at the end: FatFS refuses `"dir/"` (tanmatsu-duke3d: port/duke_tanmatsu.c,
   `absolute()`; System Shock and Shadow Warrior wrap the same list).
+  Grep the engine for `getcwd` and `chdir` too. In ESP-IDF v6.0.2
+  `getcwd()` always gives `/` and `chdir()` fails with `ENOSYS`
+  (`components/esp_libc/src/realpath.c:111-125`). Fallout 2 CE adds its
+  `data` folder to the search list only if `chdir()` into it works
+  (`src/xfile.cc:533-551`, `xbaseOpen()`): `data/` was never searched or
+  written, and saves failed with "Error saving game". Wrap both: `getcwd()`
+  gives the game folder, `chdir()` succeeds for a folder and changes nothing
+  (tanmatsu-fallout `components/fallout_port/port/fo_tanmatsu.cpp`,
+  `__wrap_getcwd()`, `__wrap_chdir()`, e631e61; on the badge).
 - **FAT does not tell capitals from small letters, so an open needs no case
   handling.** A name list in RAM does: compare with `strcasecmp`
   (tanmatsu-lara: components/openlara/src/utils.h, the `fileList` lookup;
@@ -596,7 +639,9 @@ other session during the upload (see `shared-badge.md`).
 | "Out of memory" at new game; PSRAM falls in the heartbeat | an upstream buffer sized for a PC | wrap it away or cap it (tanmatsu-redalert 41e2718) |
 | `Store access fault`, MTVAL 0, in `memcpy` when a movie starts | load a whole file, then copy it; malloc gave NULL | read straight into the final buffer (tanmatsu-shockolate 89cff77) |
 | The log is flooded with failed allocations at start | the engine probes for memory | limit the logger to 5 lines a second |
-| A PC engine needs more than the free PSRAM: OpenXcom's UFO took 38.5 MiB in the menu, 46.2 on the globe, 44 to 47 in battle (measured natively, 32-bit) | its mixer keeps sounds at 22 kHz 16-bit stereo (11.7 MB), the globe has a surface cache, the font has every script, autosave makes a spike | own `Mix_*` that keeps the u8 11025 Hz mono chunks; `-globeSurfaceCache false` (-7.4 MB); a Latin-only `Font.dat` (-7.3 MB); `-autosave false` (a spike of 3.6 to 6.7 MB): under 28 MB (tanmatsu-xcom NOTES.md, "Lessons for the skill", a8f67af; not on the badge) |
+| A PC engine needs more than the free PSRAM: OpenXcom's UFO took 38.5 MiB in the menu, 46.2 on the globe, 44 to 47 in battle (measured natively, 32-bit) | its mixer keeps sounds at 22 kHz 16-bit stereo (11.7 MB), the globe has a surface cache, the font has every script, autosave makes a spike | own `Mix_*` that keeps the u8 11025 Hz mono chunks; `-globeSurfaceCache false` (-7.4 MB); a Latin-only `Font.dat` (-7.3 MB); `-autosave false` (a spike of 3.6 to 6.7 MB): under 28 MB (tanmatsu-xcom NOTES.md, "Lessons for the skill", a8f67af; measured natively). Trim the font in a build step, not by asking players to edit `Font.dat`: `tools/mkfont.py` in `make assets` drops the Japanese, Korean and Chinese sheets, 7.5 MB of PSRAM that Terror from the Deep needs (cdd3795; on the badge) |
+| An SDL 1.2 engine with thousands of 8-bit sprite surfaces runs out of PSRAM: OpenXcom's TFTD fell to 0.86 MB free while loading fonts | the shim gave every 8-bit surface its own 256-colour palette, 1 KB each | intern the palettes: a refcounted table keyed by an FNV hash; `SDL_SetColors` on a shared one builds the new colours on the stack and swaps. Keep the screen and image-loaded surfaces private, since the game writes colour 255 into them. About 6 MB saved in TFTD, about 7 MB free at the same point (tanmatsu-xcom `components/openxcom/port/sdl12_video.c`, `palette_find()`, `palette_release()`, f8f1619; NOTES.md, builds 5 and 6, 6ca9ded; on the badge) |
+| Out of PSRAM while a game loads: Commander Keen 5 went from 25.5 MB free to 3.5 MB, then a NULL surface | Commander Genius renders every AdLib sound effect to PCM at load, in the mixer's format: at 44100 Hz stereo more than 13 MB (`GsKit/base/audio/CAudioResources.cpp:58-66`). Its Galaxy loader keeps 4 copies of every sprite (players 2 to 4, Hard and Expert enemy colours; `src/engine/keen/galaxy/res/CEGAGraphicsGalaxy.cpp:1741`), each an 8-bit surface with its own palette: graphics took 16.5 MB. Each legacy font is kept at 1x, 2x, 3x and 4x, 30 times the 1x surface: 4.6 MB (`GsKit/graphics/GsFontLegacy.cpp:30-45`, `:338-358`) | report a 22050 Hz mono mix format from `Mix_QuerySpec()`, which the engine adopts, and widen it in the fill function (a quarter of the memory; `audio.md`); keep only sprite set 0 and let an empty set fall back to it (3.8 MB saved); keep each font at 1x only, the scale `CVideoDriver::getOptimalScaling()` picks for a 320x200 picture (0.43 MB). Found with the free PSRAM on every engine log line (`diagnostics.md`) (tanmatsu-keen `components/commandergenius/port/sdl2_mixer.c:7-19`, `CMakeLists.txt:128-146` and `:158-170`, 9364174; NOTES.md builds 2 to 7; on the badge) |
 | A new hero cannot be saved: "Unable to open archive" (DevilutionX 1.5.5) | `UNPACKED_SAVES` never makes the save folder | the default MPQ saves, which make their folder (tanmatsu-devilutionx: components/devilutionx/CMakeLists.txt:193-195, 4da65d2; NOTES.md builds 1 and 2; on the badge) |
 | A buffer that must be internal is in PSRAM in the map file | `*` in the linker mapping moved the port's own statics | `(default)` entries (tanmatsu-descent 468a499) |
 | Internal heap much smaller than in a sibling port | large `.data` stays internal | data image in PSRAM (tanmatsu-shadowwarrior 11e5f4c) |

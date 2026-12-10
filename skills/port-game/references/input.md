@@ -21,7 +21,7 @@ The key list is in badge-bsp: `targets/tanmatsu/badge_bsp_input.c`,
 - **Fn is a key with its own scancode**, `BSP_INPUT_SCANCODE_FN` (0x55), with press and release. Use it as the layer key. Do not pass it to the game.
 - **The three space-bar keys share one SPACE scancode**, down while any of them is down. Each also sends its own NAVIGATION event: `SPACE_L`, `SPACE_M`, `SPACE_R`. To tell them apart, take them from the navigation events and ignore the scancode. The volume keys are navigation events too.
 - **Then the space bar of a USB keyboard is dead**, because the original `badge_hid` sends only the scancode. Found in review of Duke Nukem 3D (fcb608c). Two fixes exist: the newer `badge_hid` also sends `SPACE_M`, or the port counts the badge's own space keys and takes a SPACE scancode with none of them down as a USB space bar (tanmatsu-shadowwarrior: `components/shadowwarrior/port/sw_input.c`, `handle_scancode()`). Duke3D used that second fix too and dropped it for the newer `badge_hid` (e571d6a).
-- **The power button is an ACTION event.** The ports leave the game on it.
+- **The power button is an ACTION event.** The ports leave the game on it. An app with a list of games can go back to the list instead: tanmatsu-frotz asks on the panel's bottom row, drawn over the story in the panel buffer only, and redraws everything after a "no"; a "yes" restarts the app into the list. Users asked for it at the first badge test with several stories (tanmatsu-frotz bf877f8; on the badge).
 
 ### Missing PC key and the mapping each port uses
 
@@ -230,6 +230,7 @@ without a crash (tanmatsu-shadowwarrior a90043f, commit message).
 - The tanmatsu-descent and tanmatsu-duke3d copies were the same code until 198c234; only comments differed. tanmatsu-shockolate took the tanmatsu-descent copy in c20e453: the same `badge_hid_host.c` as tanmatsu-duke3d, one comment line different in `CMakeLists.txt`. tanmatsu-supaplex has the tanmatsu-descent code of 198c234 but for comments, and resets the queue as well. The header comment of `badge_hid_host.c` lists every change against the original. Since 8c62ae8 the tanmatsu-redalert copy is the tanmatsu-lara copy, byte for byte: the original with the unplug fix and the safe shutdown.
 - "Safe `badge_hid_deinit()`" matters only when the port calls it. The tanmatsu-duke3d, tanmatsu-shockolate and tanmatsu-shadowwarrior copies delete the HID event queue in `hid_client_task()` while a device callback can still post to it.
 - The newer copies (tanmatsu-descent, tanmatsu-duke3d, tanmatsu-shockolate, tanmatsu-supaplex) also release what a mouse, pad or keyboard held when it is unplugged, do not read a mouse report with another report ID (a battery level) as "all buttons up", and keep a second interface from replacing the pad's layout (adac9fe). The tanmatsu-shadowwarrior copy releases pad and mouse buttons, not the keys of a USB keyboard.
+- Espressif's `hid_host` example, as copied into tanmatsu-c64 (`components/hidhost/src/hid_keyboard.c`), had three faults that the newer `badge_hid` copies do not have, now fixed there: on `HID_HOST_INTERFACE_EVENT_DISCONNECTED` of a boot keyboard, an all-zero boot report fed to the report handler releases every key and modifier (6dba837); `ESP_ERROR_CHECK_WITHOUT_ABORT` replaces `ESP_ERROR_CHECK`, so a device that cannot be opened is skipped and one that refuses `SET_IDLE` or `SET_PROTOCOL` is started anyway; and the event queue is made before `hid_host_install()`, or a CONNECTED event that comes first is dropped and that device is never opened (52dd1be).
 
 **Start from** `components/badge_hid/` in tanmatsu-descent (198c234, five
 files). It has the newer code and the two edits that tanmatsu-lara made in
@@ -290,15 +291,25 @@ name lands on another button.
 **Bluetooth pads.** badgeteam/esp32-component-ble-hid-host brings up the
 C6 radio, ESP-Hosted and NimBLE, pairs, and hands over the report map and
 each input report as a USB device sends them: the USB HID parser reads
-Bluetooth pads unchanged. Pairings are in the badge's one NVS partition, so
-a pad paired in one app reconnects in every app that uses the component:
-`if (ble_hid_paired()) ble_hid_start(&config);`. It costs about 640K of
-flash (10 AppFS pages), 21K of static internal RAM and about 45K of
-internal heap while it runs. It needs the sdkconfig block in its README,
+Bluetooth pads unchanged. Pairings are in the badge's one NVS partition
+(namespace `ble-hid-host`), so a pad paired in one app reconnects in every
+app that uses the component:
+`if (ble_hid_paired()) ble_hid_start(&config);`. Pair in konsool-HID, the
+badge's HID test app; a game needs no pairing page. Keep
+`CONFIG_BT_NIMBLE_MAX_BONDS` at its default 3 in every app: NVS is one 16K
+partition for the launcher and all apps (`README.md:16-26`, 4d14e47;
+carry-over between apps not yet tested on the badge). The launcher cannot
+pair: v0.3.1's `launcher.bin` is 1886K of its 2048K `ota_0` slot
+(Nicolai-Electronics/tanmatsu-launcher release v0.3.1, `tanmatsu.zip`;
+`partition_tables/esp32p4-16mb.csv`). It costs about 640K of
+flash (10 AppFS pages), 21K of static internal RAM and 42K to 48K of
+internal heap while it runs, no PSRAM (konsool-HID `README.md`, 0bcbbc8). It needs the sdkconfig block in its README,
 including `CONFIG_BT_NIMBLE_CRYPTO_STACK_MBEDTLS=y`: with TinyCrypt a Stadia
 pad refused to pair. Bluetooth LE only, so no DualShock 4, DualSense or
-Switch Pro; one device at a time (fa3311c; tested on the badge with a
-Stadia pad, not yet in a game).
+Switch Pro. Up to three devices at once, each in a slot that stays the same
+while it is connected, so a slot can be a player number
+(`BLE_HID_MAX_CONNECTED`, v0.2.0, 874c5b1; on the badge, a Stadia pad over
+Bluetooth beside a USB mouse and a USB pad, not yet in a game).
 
 ### Button numbering
 

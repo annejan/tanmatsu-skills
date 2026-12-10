@@ -84,6 +84,14 @@ factor down to a sixteenth. Add a small amount before `floorf()`: `200 *
 2.3125x as 462x620" where 2.0 by 2.375 fits (tanmatsu-duke3d:
 `port/display.c`, `layout()`, 9bae467). Log that layout line once per mode.
 
+**Without the PPA: measure where pax puts a pixel.** To copy an upright
+canvas into pax's rotated buffer by hand, clear the buffer to black, set
+(0,0), (1,0) and (0,1) with `pax_set_pixel()`, and find each in the raw
+memory: a pixel goes to origin + x * step_x + y * step_y. A red pixel at
+the origin reads 0xF800 when the buffer keeps the CPU's byte order
+(tanmatsu-frotz `components/frotz/port/tm_v6.c:44-76`, `find_layout()`,
+540739f).
+
 ## Present from a task on core 1
 
 **Hand the picture to a present task and draw the next frame at once.** The
@@ -587,6 +595,16 @@ for good after a switch, and now keeps one screen for every mode up to
   1.2 is not a sixteenth. The closest fill is 1.25 by 1.1875 (800x475),
   with pixels 5% wider than tall, which no original version had
   (tanmatsu-redalert issue #1, closed).
+- **An engine that redraws in square pixels needs square pixels.**
+  OpenXcom draws the globe round in square pixels, so the DOS shape (1.2)
+  makes it 20% taller than wide. tanmatsu-xcom shows 320x200 as 760x475 by
+  default; Fn + A cycles to the full panel and to DOS 4:3. The human liked
+  square best (on the badge). A switch at run time redoes the layout on the
+  present task: `display_relayout()` sets a flag that `present_now()`
+  checks, so no frame is drawn with half of it. Present again when the game
+  draws nothing (tanmatsu-xcom `components/openxcom/port/display.c:89-90,313-322`;
+  `port/sdl12_video.c`, `sdl12_video_cycle_aspect()`, `sdl12_video_idle()`;
+  f5e3dd7).
 
 ## Sharp text over a scaled picture
 
@@ -600,6 +618,16 @@ one per picture, and clear only the old box. Known limit: the text does not
 darken in a fade. tanmatsu-lara: `main/display.c`, `compose_overlay()`;
 `main/display.h`, `display_overlay_t` (f15b3e5).
 
+**A pax pause screen over a PPA picture.** When the PPA writes the game
+straight into the panel framebuffers, the pax buffer has no frame under
+an overlay. On pause, copy the front panel buffer into the pax buffer
+once, with `esp_cache_msync(..., ESP_CACHE_MSYNC_FLAG_DIR_M2C)` before the
+CPU reads what the PPA wrote; on resume, clear both panel buffers, or the
+overlay text stays in the borders the game does not draw
+(badgeteam/tanmatsu-nofrendo `main/nofrendo/src/esp32/mipi_gfx.c`,
+`mipi_copy_screen()`, `mipi_cls()`; `main/nofrendo/src/nes/nes.c`,
+`system_video()`; 3ba8af2, on the badge).
+
 ## bsp_display_blit returns early
 
 The rule is in the base `tanmatsu` skill (from badge-bsp 2.0.1: call
@@ -607,6 +635,20 @@ The rule is in the base `tanmatsu` skill (from badge-bsp 2.0.1: call
 new for ports: a flip into the driver's own framebuffers completes at once.
 Error and loading screens drawn with pax-gfx into a temporary buffer must
 wait, then free. tanmatsu-lara: `main/main.cpp`, `draw_screen()` (e42255d).
+
+**Do not let pax draw turned.** In a pax buffer set to the panel's rotation,
+every line pax draws runs down a column in PSRAM. In annejan/konsool-HID a
+repaint of the whole 800x480 24-bit screen took about 450 ms, and one card
+on it 40 to 85 ms; the blit took under 1 ms ("Slow frame" in
+`main/main.c`, 50289bd; on the badge). The fix, for a menu or a UI as for
+a game: pax draws upright into an 800x480 PSRAM buffer
+(`heap_caps_aligned_calloc(128, ...)`), one PPA call turns it by 270
+degrees into the back panel framebuffer, and the blit swaps without a
+copy, as above. Each part of the screen clears and redraws only its own
+area when its values change; a host test compares a partial redraw with a
+whole one, 0 pixels differ. The human: "this does feel a lot better"
+(konsool-HID `main/main.c`, `main/screen.c`, `tools/screenshot/screenshot.c`
+`check_partial()`, debf238; on the badge).
 
 ## Log the frame split from the first build
 

@@ -56,6 +56,17 @@ The fragment is the same file in all six, Supaplex included.
   Red Alert's first release build stopped on `'nvs_key' may be used
   uninitialized` in the wifi-manager component (tanmatsu-redalert:
   `sdkconfigs/release`, the comment at the top; 1d1ff4c).
+- **Build `RELEASE=1` before every push that adds debug-only code.** CI
+  builds the release; the badge tests usually run the debug build. A
+  `static const char TAG[]` used only inside `#ifndef SCUMMVM_RELEASE`
+  stopped CI: `error: 'TAG' defined but not used
+  [-Werror=unused-const-variable=]`. Put the name under the same `#ifndef`
+  (tanmatsu-scummvm `components/scummvm/port/dircache.c`, ff0ca80; CI run
+  48430837834). The other way round: a patch to an upstream file that calls
+  a debug-only port function breaks only the release link. Commander
+  Genius's log patch calls `keen_cg_note()`, so the release build keeps an
+  empty one under `#else` (tanmatsu-keen
+  `components/commandergenius/port/keen_tanmatsu.cpp:209-212`, 9364174).
 - **Keep one instrument that needs no log.** The frame-rate key works in a
   release build too (tanmatsu-duke3d: `components/duke3d/port/sdl12_video.c`,
   `draw_fps()`).
@@ -157,6 +168,17 @@ entry win.
   Retro_Metro: snes9x is `LicenseRef-Snes9x` (non-commercial), with
   GPL-2.0-or-later and GPL-3.0-or-later parts, and the glue is
   GPL-3.0-or-later (`REUSE.toml`, `metadata/metadata.json`, 803052a).
+  A big upstream that is not REUSE-clean leaves no choice: OpenXcom and
+  yaml-cpp have 767 files without licence information (DLLs, shaders, the
+  installer, CC-BY-SA art, gtest), so `--include-submodules` cannot pass.
+  tanmatsu-xcom's CI runs plain `reuse lint`, and its `REUSE.toml` names the
+  licences of the submodule parts built into the app
+  (`.github/workflows/build.yml`, `REUSE.toml`, cdd3795; NOTES.md, 6ca9ded).
+  Plain `reuse lint` then calls a licence unused when only a submodule file
+  uses it, and fails. Commander Genius's `GsKit/base/interface/Unicode.cpp`
+  is W3C, and its text must stay in `LICENSES/` to go into the app's
+  `LICENSE`. tanmatsu-keen's `tools/reuse-check.sh` runs `reuse lint --json`
+  and lets only that named licence through (9364174).
 - **Icons need a known licence.** Duke3D's are made from upstream's icon, so
   they are `GPL-2.0-or-later`. Shadow Warrior's are drawn by a script and are
   `CC0-1.0` (tanmatsu-shadowwarrior: `tools/mkicon.py`). Use no game artwork.
@@ -213,7 +235,7 @@ The fields as all six ports use them (`metadata/metadata.json`):
 | `categories`, `icon`, `license_file` | `["games"]`; `icon16.png`, `icon32.png`, `icon64.png`; `LICENSE` |
 | `version` | the tag without the `v` |
 | `author` | the original makers, then "Tanmatsu port by <name>" |
-| `license_type` | every licence in the binary, joined with `AND` |
+| `license_type` | every licence in the binary, joined with `AND`. Plugins and other `assets` count: FreeType is linked into ScummVM's `zvision.plg` only, and still has a row in the README's licence table, with the option used, "FTL OR GPL-2.0-or-later; used here under the GPL" (tanmatsu-scummvm `README.md`, 5f876ff) |
 | `application[0]` | `targets` `["tanmatsu"]`, `revision`, `bsp_version` `2`, `type` `appfs`, `executable` `<game>.bin` |
 
 - `bsp_version` is the major version of badge-bsp in `main/idf_component.yml`.
@@ -230,8 +252,13 @@ The fields as all six ports use them (`metadata/metadata.json`):
   second binary: a repository entry with `"type": "script"`,
   `"interpreter": "<the port's slug>"` and a data file as `executable` makes
   the launcher start the port with that file's path as its boot argument.
-  TIC-80 supports carts this way (`tanmatsu` skill, conventions.md). The
-  data must be the project's own, such as carts or levels made for the port
+  TIC-80 supports carts this way (`tanmatsu` skill, conventions.md). An
+  entry installed to internal flash passes `/int/apps/<slug>/<file>`, and a
+  port that mounts only the SD card cannot `stat()` or open it: let the
+  file name pick the game. Fallout 1 and 2 are two such entries for one
+  engine, `fallout.game` and `fallout2.game` (tanmatsu-fallout
+  `components/fallout_port/port/fo_tanmatsu.cpp`, `fo_tanmatsu_select()`,
+  f35e000; on the badge). The data must be the project's own, such as carts or levels made for the port
   under a free licence; never game data (see "Game data is never shipped")
   and never the human's own copy.
 - **`version`, `revision` and the Makefile's `APP_REVISION` are three numbers.
@@ -244,7 +271,7 @@ Validator rules that failed a port:
 
 | Rule | What happened |
 |---|---|
-| `description` matches `^[A-Za-z0-9_\- .!@#$%^&*()/\\]+$`: no comma, colon, semicolon or apostrophe | Three repositories needed a fix commit: tanmatsu-redalert 52c90eb, tanmatsu-descent d123826, tanmatsu-shadowwarrior 2b9aba5. OpenLara hit it before its first pull request |
+| `description` matches `^[A-Za-z0-9_\- .!@#$%^&*()/\\]+$`: no comma, colon, semicolon or apostrophe | Four repositories needed a fix commit: tanmatsu-redalert 52c90eb, tanmatsu-descent d123826, tanmatsu-shadowwarrior 2b9aba5, tanmatsu-fallout 1cc2116. OpenLara hit it before its first pull request |
 | `description` has at most 256 characters | Red Alert's rewrites measured 251 (bad characters), 261 and 257 before 250 passed |
 | `validate.js` opens `schema.json` by a relative name | Run from another folder it stops with `syscall: 'open', path: 'schema.json'` |
 | `validate.sh` checks every app | A comma in another app on `main` failed the check of every open pull request |
@@ -289,11 +316,20 @@ the new binary.
    it from `LICENSE` and `LICENSES/*.txt`.
 4. `gh release download v<version> -R <owner>/<repo> -p <game>-tanmatsu.bin
    -O <slug>/<game>.bin`.
+   Every other file the app needs, such as an engine plugin, needs its own
+   `assets` entry (`source_file`, `target_file`) and its file in the
+   folder; a file without an entry is not installed. ScummVM 0.7.0 added
+   `engines/made.plg` and `engines/zvision.plg` there (tanmatsu-scummvm
+   `metadata/metadata.json`, 865d761).
 5. Run the `tanmatsu` skill's `scripts/check-metadata.sh <dir>/<slug>/metadata.json`.
    It gives plain messages for the pattern, the lengths, the targets and
    `bsp_version`, then runs `node validate.js` from the main checkout's
    `.validator/`: the worktree has no `node_modules`. If it fails, fix the
-   port repository too, so both hold the same text.
+   port repository too, so both hold the same text. Run it on the copy in
+   the app repository folder, after step 4: the validator also checks that
+   each `assets` `source_file` is there (Nicolai-Electronics/app-repository
+   `.validator/validate.js:16-35`), so in the port's own `metadata/` every
+   file that only CI builds shows as "Missing asset files". That is expected.
 6. Commit only the app folder: the workflow `prevent_changes.yml` is there to
    close pull requests that change `.github`, `.gitignore` or `.validator`.
    Message: "Add <Name> <version>", and one line that says the binary is the
@@ -352,7 +388,7 @@ got only its title (tanmatsu-amiga b4794e8).
    own data". Run the `tanmatsu` skill's `scripts/check-metadata.sh` now.
 4. `version`, `revision` and `APP_REVISION` agree. Targets `["tanmatsu"]`.
    `bsp_version` 2. `metadata/LICENSE` has the full text of every licence.
-5. `reuse --include-submodules lint` passes. `license_type` names every
+5. `reuse --include-submodules lint` passes, or, for an upstream that is not REUSE-clean, plain `reuse lint` with `REUSE.toml` naming the built-in submodule parts (see "Plain `reuse lint` skips submodules"). `license_type` names every
    licence in the binary.
 6. No game data, private paths or secrets in the tracked files. Assets only
    for freeware data that upstream distributes.

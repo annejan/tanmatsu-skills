@@ -104,6 +104,7 @@ names it (annejan/tanmatsu-portals-grace `tools/p4port.sh`, 22eac20).
 - **Estimate from measured speed.** Game data to the SD card over badgelink ran at about 60 to 73 KB/s (four uploads measured; see `storage-memory.md`). 44 MB took 10 minutes. 67 MB took at most 16 minutes. An app install takes 30 seconds to 2 minutes.
 - **Give an end time, and correct it.** One session asked for "about 25 minutes". Two minutes into the job it gave an end time 17 minutes ahead, and it finished 3 minutes early.
 - **Send `go` the moment the upload ends**, before your first run, if a short job waits. No log download can run during your upload.
+- **Install with `--chunk-timeout 5`.** After other sessions had used the badge, an app install failed four times in a row at badgelink's default of 0.5 s per chunk, and a failed install has already deleted the old app (`tanmatsu` skill, conventions.md; tanmatsu-frotz `Makefile:70`, f910a38).
 - **If you stop an upload, say exactly which commands ran**, so the holder knows what to check. The next command after a killed upload answered "Invalid sync" once and worked on the retry (seen once, cause not confirmed).
 
 ## When AppFS is full

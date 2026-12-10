@@ -161,6 +161,7 @@ shim that stores what was pushed, and the fill function reads from it.
 | tanmatsu-descent | an SDL 1.2 audio callback | `port/sdl12_audio.c` | 11025 Hz, unsigned 8 bit | linear interpolation |
 | tanmatsu-duke3d | MultiVoc on SDL 1.2 | `port/dsl_tanmatsu.c`, `port/sdl12_audio.c` | 22050 Hz, patched from 44100 | each frame doubled, linear |
 | tanmatsu-shadowwarrior | jfaudiolib MultiVoc | `port/sw_audio.c`, under the name of the SDL driver | 22050 Hz, patched from 44100 | each frame doubled, linear |
+| tanmatsu-keen | SDL2 `Mix_*` (Commander Genius) | `port/sdl2_mixer.c` | 22050 Hz mono, reported by `Mix_QuerySpec()` whatever the engine asked | each frame doubled to stereo, linear |
 
 - **Keep the codec at 44100 Hz unless the engine has one fixed rate.**
   Shockolate hard-codes 48000 Hz in its sound and music code, so that port
@@ -170,6 +171,14 @@ shim that stores what was pushed, and the fill function reads from it.
   Nukem 3D and Shadow Warrior mix at 22050 Hz and the shim doubles each
   frame. That halves the mixer's work (tanmatsu-duke3d:
   `components/duke3d/CMakeLists.txt`, the `MixRate` patch of `config.c`).
+  An engine that renders its sounds to PCM at load, in the mix format, also
+  needs a quarter of the memory at 22050 Hz mono: Commander Genius renders
+  every AdLib effect at the rate and channels of the audio spec, more than
+  13 MB of PSRAM for Keen 5 at 44100 Hz stereo
+  (`GsKit/base/audio/CAudioResources.cpp:58-66`). An own `Mix_*` that
+  reports 22050 Hz mono from `Mix_QuerySpec()` makes the engine adopt it,
+  with no patch (tanmatsu-keen `components/commandergenius/port/sdl2_mixer.c:7-19`,
+  `widen()`, 9364174; NOTES.md build 3; on the badge).
 - **Never let a "sound finished" callback run game code on the audio
   task.** The engine calls it from inside the mixer. In Tomb Raider it
   would start the next music track: a whole-file SD read under the mixer
@@ -342,6 +351,17 @@ and pace at the measured rate, and log it ("codec took N Hz") in the
 heartbeat. After the fix: 60.0 to 60.4 fps (tanmatsu-snes
 `components/snes/port/snes_port.c:730`, `measure_codec_rate()`, called at
 `:828`, 803052a; on the badge, builds 1 to 4).
+
+**To only measure, count what the DMA sends.** Register `on_sent` and
+`on_send_q_ovf` in an `i2s_event_callbacks_t` with
+`i2s_channel_register_event_callback()`, allowed only while the channel is
+disabled (between `i2s_channel_disable()` and `i2s_channel_enable()`). Sum
+`event->size` in the ISR and log bytes / 4 per second: 4 bytes are one
+stereo frame. The audio path does not change (badgeteam/tanmatsu-c64
+`main/src/sid/i2s.cpp:80-95`, 8283cd1). On one boot, asked for 22050 Hz,
+the codec took 22031 to 22056 Hz with 0 or 1 send queue overflows per 10 s
+(on the badge; `NOTES.md`, accb8ea). One boot does not settle whether
+22050 Hz drifts from boot to boot as 32000 Hz did.
 
 **An audio-paced emulator needs room between its two thresholds.** The
 SNES ring holds 4096 stereo frames. Above HIGH the emulator waits; below

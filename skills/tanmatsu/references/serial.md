@@ -47,7 +47,11 @@ BSP's mode switch swaps only the Full-Speed PHYs behind USB-C, and
 `usb_host_install()` picks the High-Speed controller by default
 (`references/conventions.md`), so where the loss comes from is not known.
 When the console is gone in a USB-host app, log to the SD card instead
-(`port-game`, `diagnostics.md`).
+(`port-game`, `diagnostics.md`), and show the last lines on the screen
+too: an `esp_log_set_vprintf()` hook keeps them in a ring, the app draws
+the ring, and a task at priority 2 writes it to `/sd/<app>/log.txt` for
+`badgelink.sh fs download` afterwards. It found three `esp_hid` bugs on the
+badge (annejan/konsool-HID `main/logtail.c`, 50289bd).
 
 **When USB-C is a device, there is no console on it.** The P4's USB Serial
 JTAG and its Full-Speed OTG controller share the PHY behind USB-C, and
