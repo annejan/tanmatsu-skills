@@ -108,7 +108,9 @@ another session, fails with `usb.core.USBError: [Errno 16] Resource busy`;
 it works again once the first is done. Agree on who holds the badge before
 an upload. With the `tanmatsu` MCP server (this repository's
 `mcp/tanmatsu_mcp.py`), that is `badge_claim` and `badge_release` instead
-of messages, and `appfs_install` checks the room before it uploads.
+of messages, and `appfs_install` checks the room before it uploads. The
+SD card is guarded, since every app keeps its data, saves and logs there:
+write only in your own folders. The internal FAT (`/int`) is a playground.
 
 `16d0:0f9a` is the launcher's own USB device, so `lsusb | grep 16d0:0f9a` is a
 safe test for "ready for badgelink". While an app runs, `lsusb` shows only

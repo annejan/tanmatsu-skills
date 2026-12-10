@@ -13,7 +13,10 @@ This server gives them:
 - an AppFS install that checks the room before badgelink deletes the old
   copy, and refuses apps over 50 pages;
 - the P4's console, read without a reset, found by the tanmatsu skill's
-  p4port.sh.
+  p4port.sh;
+- the SD card guarded: it holds every port's game data, saves and logs, so
+  a write there needs a claim that names the folder. The internal FAT
+  (/int) is a playground: writes there need no claim.
 
 It has no flash tool: apps go on the badge over badgelink only. Deleting an
 app or a file is left to the human.
@@ -201,11 +204,19 @@ def t_claim(args):
     if not holder or not purpose:
         raise Refused("give `holder` (your session's name) and `purpose` (what you will do)")
     minutes = max(1, min(int(args.get("minutes") or 15), 120))
+    folders = []
+    for folder in args.get("sd_folders") or []:
+        folder = "/" + os.path.normpath(folder).strip("/")
+        if not folder.startswith("/sd/") or folder.count("/") < 2:
+            raise Refused(f"sd_folders must be folders under /sd, such as /sd/<game> or /sd/apps/<slug>: {folder}")
+        folders.append(folder)
     claim = read_claim()
     if claim and claim["holder"] != holder:
         raise Refused(f"the badge is {claim_text(claim)}")
-    write_claim({"holder": holder, "purpose": purpose, "since": time.time(), "expires": time.time() + 60 * minutes})
-    return f"claimed by {holder} for {minutes} min: {purpose}. Call badge_release when done."
+    write_claim({"holder": holder, "purpose": purpose, "sd_folders": folders,
+                 "since": time.time(), "expires": time.time() + 60 * minutes})
+    sd = f" SD writes allowed in: {', '.join(folders)}." if folders else " No SD folder named: SD writes refused."
+    return f"claimed by {holder} for {minutes} min: {purpose}.{sd} Call badge_release when done."
 
 
 def t_release(args):
@@ -268,8 +279,27 @@ def t_fs_download(args):
     return f"{args['badge_file']} -> {host} ({os.path.getsize(host)} bytes)"
 
 
+def badge_path(path):
+    path = "/" + os.path.normpath(path).strip("/")
+    if path.startswith("//"):
+        path = path[1:]
+    return path
+
+
 def t_fs_upload(args):
-    need_claim(args)
+    target = badge_path(args["badge_file"])
+    if target == "/int" or target.startswith("/int/"):
+        not_held_by_other(args)
+    elif target.startswith("/sd/"):
+        need_claim(args)
+        folders = read_claim().get("sd_folders") or []
+        if not any(target.startswith(f + "/") for f in folders):
+            raise Refused(f"{target} is outside the SD folders of your claim ({', '.join(folders) or 'none'}). "
+                          "The SD card holds every port's data: claim again with sd_folders naming your own "
+                          "folder (/sd/<game>, /sd/apps/<slug>). /int is free to write.")
+    else:
+        raise Refused(f"{target}: write under /int (free) or under your own /sd folder")
+    args = dict(args, badge_file=target)
     host = os.path.abspath(args["host_file"])
     if not os.path.isfile(host):
         raise Refused(f"no file {host}")
@@ -319,9 +349,12 @@ TOOLS = {
     "badge_status": (t_status, "Is a Tanmatsu on USB, in which mode (badgelink, debug, absent), who holds it, which ttys exist.",
                      {}, []),
     "badge_claim": (t_claim, "Claim the shared badge before uploading, starting or playtesting. Fails while another "
-                    "session holds it. Claim again to extend.",
+                    "session holds it. Claim again to extend or to change the SD folders.",
                     {"holder": HOLDER, "purpose": {"type": "string", "description": "what you will do, for the others"},
-                     "minutes": {"type": "integer", "description": "how long, 1 to 120 (default 15)"}},
+                     "minutes": {"type": "integer", "description": "how long, 1 to 120 (default 15)"},
+                     "sd_folders": {"type": "array", "items": {"type": "string"},
+                                    "description": "your own folders on the SD card that you may write, "
+                                                   "e.g. /sd/<game>, /sd/apps/<slug>"}},
                     ["holder", "purpose"]),
     "badge_release": (t_release, "Release your claim when done.", {"holder": HOLDER}, ["holder"]),
     "appfs_list": (t_appfs_list, "AppFS room and the installed apps (badgelink).", {"holder": HOLDER}, []),
@@ -339,8 +372,9 @@ TOOLS = {
     "fs_download": (t_fs_download, "Copy a file from the badge (an SD log, a crash record) to this machine.",
                     {"holder": HOLDER, "badge_file": {"type": "string"}, "host_file": {"type": "string"},
                      "project_dir": PROJECT}, ["badge_file", "host_file"]),
-    "fs_upload": (t_fs_upload, "Copy a file to the badge. Slow (about 70 KB/s): big game data goes by card "
-                  "reader. Needs your claim.",
+    "fs_upload": (t_fs_upload, "Copy a file to the badge. /int (internal FAT) is a playground: no claim needed. "
+                  "/sd is guarded: needs your claim with that folder in sd_folders. Slow (about 70 KB/s): big "
+                  "game data goes by card reader.",
                   {"holder": HOLDER, "badge_file": {"type": "string"}, "host_file": {"type": "string"},
                    "project_dir": PROJECT}, ["holder", "badge_file", "host_file"]),
     "console_find": (t_console_find, "Find the P4's console tty (p4port.sh). In BadgeLink mode it learns the P4's "

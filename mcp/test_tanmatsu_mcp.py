@@ -111,6 +111,18 @@ def main():
         check("fits with the old copy's pages", e, False, t, "installed com.example.old")
         e, t = call("fs_upload", holder="b", badge_file="/sd/x", host_file=bin_of(1))
         check("upload needs own claim", e, True, t, "claim the badge first")
+        e, t = call("fs_upload", holder="a", badge_file="/sd/other/save.dat", host_file=bin_of(1))
+        check("SD outside claimed folders", e, True, t, "outside the SD folders")
+        e, t = call("badge_claim", holder="a", purpose="test", sd_folders=["/sd/game"])
+        check("claim with folder", e, False, t, "/sd/game")
+        e, t = call("fs_upload", holder="a", badge_file="/sd/game/../other/x", host_file=bin_of(1))
+        check("no escape with ..", e, True, t, "outside the SD folders")
+        e, t = call("fs_upload", holder="a", badge_file="/sd/game/data.bin", host_file=bin_of(1))
+        check("SD inside claimed folder", e, False, t, "/sd/game/data.bin")
+        e, t = call("badge_claim", holder="a", purpose="test", sd_folders=["/sd"])
+        check("whole card refused", e, True, t, "folders under /sd")
+        e, t = call("fs_upload", holder="b", badge_file="/int/test.txt", host_file=bin_of(1))
+        check("/int blocked while another holds", e, True, t, "held by a")
 
         e, t = call("badge_release", holder="b")
         check("release by other refused", e, True, t, "not yours")
@@ -120,8 +132,12 @@ def main():
         check("free again", e, False, t, "claim: free")
         e, t = call("appfs_list", holder="b")
         check("list when free", e, False, t, "pages of 64K free")
+        e, t = call("fs_upload", badge_file="/int/test.txt", host_file=bin_of(1))
+        check("/int free without claim", e, False, t, "/int/test.txt")
+        e, t = call("fs_upload", badge_file="/flash/x", host_file=bin_of(1))
+        check("other roots refused", e, True, t, "write under /int")
 
-    total = 18
+    total = 26
     print(f"{total - failed}/{total} passed" if not failed else f"{failed} failed")
     return 1 if failed else 0
 

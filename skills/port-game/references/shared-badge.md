@@ -22,7 +22,9 @@ are not repeated here. A session that works alone reads the last section.
 
 **With the `tanmatsu` MCP server** (tanmatsu-skills `mcp/tanmatsu_mcp.py`),
 steps 1 to 4 are one call: `badge_claim` with your session's name, what you
-will do and for how long. It fails while another session holds the badge,
+will do, for how long, and the SD folders you will write (`sd_folders`:
+`/sd/<game>`, `/sd/apps/<slug>`); `fs_upload` refuses any other place on
+the card, and needs no claim for `/int`. It fails while another session holds the badge,
 and says who and for what. Its badgelink tools refuse while someone else
 holds it, and `appfs_install` checks the room before it uploads. Steps 5
 to 9 still hold: keep the claim through the playtest, change only your own
@@ -35,7 +37,7 @@ send the ask below.
 3. **Wait for every answer, and chase the missing one.** No reply is not consent. A heads-up that says "no reply needed" is not an ask. When a peer stays silent or is gone, ask the human: when the human says the badge is free, that settles it. When the human says they are away or going to bed, all badge work stops, for every session.
 4. **Answer an ask with one word first: `free`, `busy until ...`, `wait` or `go`.** Then say what you know. If you do not hold the badge, say who you think does, and say that it is a belief: one such answer named the wrong holder. Only the holder's own `done` frees the badge.
 5. **Hold the badge until your test is over, not until your upload is over.** Keep it while the human plays and until you have the log. A release build that writes no log needs no second slot.
-6. **While you hold it, change only your own AppFS slot and your own SD folders** (`/sd/<game>` and `/sd/apps/<slug>`). The other ports keep logs, saves and game data on the same card.
+6. **While you hold it, change only your own AppFS slot and your own SD folders** (`/sd/<game>` and `/sd/apps/<slug>`). The other ports keep logs, saves and game data on the same card: the SD card is guarded. The internal FAT (`/int`) is a playground for tests and scratch files (the human).
 7. **Hand back with `done` and the state of the badge.** Say: in the launcher or not, link mode on or not, which build of yours is installed, the AppFS numbers, what you did not touch, and who is next. Tell the next session in the queue yourself.
 8. **Leave the badge reachable.** Hand it back in the launcher with link mode on. An app that restarts into itself after a crash locks every session out until the human holds the power button and starts the badge cold.
 9. **Give up a slot out loud** when you no longer need it, and say who moves up.
