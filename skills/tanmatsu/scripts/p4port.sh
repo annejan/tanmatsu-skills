@@ -12,8 +12,10 @@
 #
 # A Tanmatsu shows two Espressif USB-serial/JTAG units (303a:1001) behind
 # its internal hub once the P4 is in debug mode: the P4's and the ESP32-C6
-# radio coprocessor's. Opening the C6's resets the radio and crashes the
-# running badge, so "the first /dev/ttyACM*" is never good enough.
+# radio coprocessor's. Reading either one is fine. A DTR/RTS toggle (a
+# monitor's reset, esptool) resets the chip on the other end: the P4 back
+# to the launcher, or the C6 with the radio. So know which tty is which:
+# "the first /dev/ttyACM*" is never good enough.
 #
 # What tells them apart is the hub port. In BadgeLink mode the P4 is the
 # 16d0:0f9a device; its port is remembered (build/.p4_usb_port), and in
@@ -28,7 +30,9 @@
 # the P4's port is never put on that list.
 #
 # Only /sys and /dev names are read; no serial port is ever opened.
-# (P4PORT_TEST_ROOT is tests/p4port_test.sh's fake /sys, /dev and build/.)
+# (P4PORT_TEST_ROOT is the fake /sys, /dev and build/ of
+# tests/p4port_test.sh in annejan/tanmatsu-portals-grace, f2f14ff. That test
+# is not in this skill; it tests that repository's copy of this script.)
 set -eu
 root="${P4PORT_TEST_ROOT:-}"
 dir="${P4PORT_DIR:-${root:+$root/build}}"

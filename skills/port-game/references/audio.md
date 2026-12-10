@@ -350,7 +350,8 @@ drawn. With LOW 600 and HIGH 1600, a Mario Kart race (17.2 ms frames) had
 41 to 46 underruns per 5 s; with 1100 and 2200, 0 to 9 (`snes_port.c:184-186`,
 `emu_task()`; on the badge). Thresholds alone still failed in Star Fox,
 whose drawn frames cost 38 ms: decide to draw from the measured cost of a
-frame (`choosing.md`, "Skip drawing by cost").
+frame (`choosing.md`, "An emulator instead of a PC game", bullet "Skip
+drawing by cost, not by the ring alone").
 
 **id-style engines mix ahead into a ring and ask where the "DMA" is.**
 Quake's `SNDDMA_GetDMAPos` returns the read position; the port's audio task

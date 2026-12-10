@@ -228,7 +228,11 @@ SNES emulator (tanmatsu-snes 803052a). What differs:
   higher priority.** The SNES emulator task (priority 5, core 0) starved
   `app_main`, and the USB host started 50 s late, so the gamepad was dead
   after a resume. The fix sets the creating task to 6 for the set-up
-  (`snes_port.c:987-1000`, da0ef6b; on the badge).
+  (`snes_port.c:923-940`, da0ef6b; on the badge). Where the USB host
+  starts and on which core: `input.md`, "USB devices:
+  components/badge_hid", section "Start it", and the bullet "Keep the game
+  task off the USB host tasks' core, or below them" under "The BSP queue
+  has 32 places and drops events".
 - **Save state on leave, load it on start.** A battery save changes only at
   the game's save points, and players expect to resume. Check the core's
   state loader for pointers saved in the file: snes9x's `S9xLoadState`

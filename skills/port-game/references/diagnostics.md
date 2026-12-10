@@ -11,8 +11,10 @@ connected badge. On the C6, the reset takes the radio down, and the running
 badge with it. On the P4's console, `idf.py flash` writes over the
 bootloader and the launcher in `ota_0`, and badgelink goes with them.
 
-The producer has no serial console it can count on, and cannot see the
-panel. Before it starts an app, the launcher puts USB in debug mode (since
+The producer cannot see the panel. It has the P4's serial console over
+USB-C while the app runs, unless the app takes the USB port as a host or as
+a device. The SD log is what survives a crash, and a playtest away from the
+PC. Before it starts an app, the launcher puts USB in debug mode (since
 ce03dec, v0.0.6) and turns the radio off (since bee651d, v0.1.3)
 (Nicolai-Electronics/tanmatsu-launcher `main/menu/apps.c`,
 `prepare_device_for_app_launch()`). The P4's console is then a 303a:1001
@@ -21,11 +23,17 @@ on. Only the serial number tells the two apart, and a reset of the C6's
 port takes the badge down: see the base skill `tanmatsu`. Serial debugging
 over USB-C is welcome: name the P4's tty with `tools/p4port.sh`
 (annejan/tanmatsu-portals-grace) and read it with
-`idf.py -p <tty> monitor --no-reset` or `p4console.py`. The P4's console goes away when the app makes the USB
-port a host for a gamepad or a drive (badgeteam/tanmatsu-c64
-`CLAUDE.md:131-134`, 5ef8625). For Portals, a GraceLoader app, it has sent nothing
-(annejan/tanmatsu-portals-grace `README.md:234-236`). A file on the SD card
-and the playtester's words are all the producer gets.
+`idf.py -p <tty> monitor --no-reset` or `p4console.py`, or with the
+tanmatsu-skills MCP server's `console_find` and `console_read`. Only
+writing a chip over serial is forbidden. The P4's console goes away when
+the app makes the USB port a host for a gamepad or a drive
+(badgeteam/tanmatsu-c64 `CLAUDE.md:131-134`, 5ef8625), and when the app
+makes it a USB device (base skill `tanmatsu`, `references/serial.md`,
+"When the console goes away"). JTAG runs over the same cable
+(`serial.md`, "JTAG over USB-C"). For Portals, a GraceLoader app, it has sent nothing
+(annejan/tanmatsu-portals-grace `README.md:234-236`). Then, and after a
+crash or a playtest away from the PC, a file on the SD card and the
+playtester's words are all the producer gets.
 
 Citations give repository, path and symbol, and a commit for a fix.
 "Published" means on the default branch of the public repository on
@@ -39,7 +47,7 @@ playtester (`playtest.md`), the release build (`release.md`).
 |---|---|---|---|
 | "Game data not found" screen | Proves boot, BSP start, SD mount, blit and text rotation with no game code and no data on the card. It was the first thing on the panel for Red Alert (minute 27) and OpenLara (minute 30). It draws with pax-gfx, so it does not prove the engine's own present path. | tanmatsu-shadowwarrior: `main/main.c`, `show_screen()`, `fatal_message()`, `mount_sd_card()` | Published. The copies in tanmatsu-redalert and tanmatsu-shockolate close on a key release: do not take those. |
 | SD log | The only record of a run. | tanmatsu-duke3d: `components/duke3d/port/sdlog.c` (fcb608c) | Published. Change its fsync rule: see "The SD log". |
-| Heartbeat and failed-allocation line | Shows that the game task lives, and memory running out before the crash. | tanmatsu-duke3d: `components/duke3d/port/duke_tanmatsu.c`, `heartbeat_task()`, `alloc_failed()` | Published. |
+| Heartbeat and failed-allocation line | Shows that the game task lives, and memory running out before the crash. | tanmatsu-fallout: `components/fallout_port/port/fo_tanmatsu.cpp`, `heartbeat_task()`, `alloc_failed()` (a2c5c46). Not Duke3D's `heartbeat_task()`: it logs the largest block (see "Log a heartbeat every 2 s" below). | Published. |
 | Crash record that ends in the launcher | A crash at start-up loops without it, and badgelink cannot reach a badge that loops. | tanmatsu-descent: `components/dxx/port/crashlog.c` and `main/main.c`, `app_main()` (3162f4d). Smallest: tanmatsu-lara: `main/crash.c` (added in 80ae15e; take it at 4c9d616). | Published. Descent compiles it out of release builds. OpenLara has it in every build. |
 | Exit that ends in the launcher | The log can only be fetched from the launcher. | tanmatsu-duke3d: `components/duke3d/port/duke_tanmatsu.c`, `__wrap_exit()`, `duke_tanmatsu_quit()` | Published. |
 | Build stamp in the log | Ties a log to a binary. | None of the six has a good one. tanmatsu-supaplex, a seventh port: `components/opensupaplex/port/sp_tanmatsu.c`, `sp_tanmatsu_start()` (0e458a6). Portals too: see "Build stamp". | Published in tanmatsu-supaplex only. |
@@ -109,8 +117,17 @@ playtester (`playtest.md`), the release build (`release.md`).
   walk took 15 to 27 ms, and the panel blinked light blue (`symptoms.md`,
   section 5). Older ports log the largest block and did not blink because
   their heaps have few, large blocks; they are at risk all the same
-  (tanmatsu-fallout `components/fallout_port/port/fo_tanmatsu.cpp:159-167`, NOTES.md builds 3 to 15; on the badge). Take the largest block once, at a moment you
-  choose, if you need it.
+  (tanmatsu-fallout `components/fallout_port/port/fo_tanmatsu.cpp:195-217`,
+  `heartbeat_task()`, a2c5c46; NOTES.md builds 3 to 15; on the badge). Take
+  the largest block once, at a moment you choose, if you need it. The
+  failed-allocation callback is that moment: Fallout's `alloc_failed()`
+  still logs the largest block of both heaps (`fo_tanmatsu.cpp:150-168`,
+  a2c5c46). It runs only when an allocation fails, and logs at most 5 lines
+  a second, so a burst of failures walks the heaps at most 10 times a
+  second. tanmatsu-snes kept the same walk in its callback (a394517, commit
+  message: "The calls left run once, when an allocation fails"). An engine
+  that fails mallocs on purpose, as System Shock does at start, makes those
+  walks often: log free sizes only there.
 - **Silence a component that floods the log.**
   `esp_log_level_set("BADGE_HID_HOST", ESP_LOG_WARN)`: that component logs
   every gamepad report, about 45 lines a second (tanmatsu-lara:

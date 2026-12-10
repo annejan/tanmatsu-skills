@@ -1,0 +1,130 @@
+# The badge's USB ports and serial consoles
+
+The rule from `SKILL.md`: no esptool, no `make flash`, no `idf.py flash`,
+on any `ttyACM` of a connected badge, whichever chip it belongs to. It holds
+for an `rfc2217://` port that forwards one, too. Serial debugging over the
+USB-C port is welcome: read the console, run a monitor, send a line.
+
+## What a connected badge shows
+
+A connected badge exposes up to **two** USB devices through an internal hub:
+
+| USB id | What it is | How to reach it |
+|---|---|---|
+| `303a:1001` Espressif USB JTAG/serial | the **ESP32-C6 radio coprocessor**, or the **ESP32-P4's own console** in USB debug mode; both can be there at once | `/dev/ttyACM*` |
+| `16d0:0f9a MCS Tanmatsu` | the **ESP32-P4 application processor**, while the launcher is in USB (BadgeLink) mode | badgelink, **no tty** |
+
+All three tools target `/dev/ttyACM*`, and both chips get hurt:
+
+- On the C6, opening the port with esptool resets the chip. The reset takes
+  the radio and the running badge down.
+- On the P4's console, `make flash` writes the app's bootloader and
+  partition table over the badge's, and writes the app into ota_0 over the
+  launcher. Badgelink goes away with the launcher
+  (Nicolai-Electronics/tanmatsu-template `Makefile`, target `flash`;
+  `partition_tables/esp32p4-16mb.csv`, `ota_0` at 0x20000).
+
+`lsusb` is safe, and so is reading a console. Writing a chip is not.
+
+Which chip a `ttyACM` belongs to cannot be read from its name or its USB id:
+the two `303a:1001` devices have identical descriptors except the serial
+number (nullislandspace/tanmatsu-badgenet `README.md:16-18`, a61329c).
+From launcher v0.0.6 (ce03dec, 2025-07-13) the launcher switches USB to
+debug mode before it starts an app. From v0.1.3 (bee651d, 2026-04-30) it
+also powers the radio off (Nicolai-Electronics/tanmatsu-launcher
+`main/menu/apps.c`, `prepare_device_for_app_launch()`, 3ceac92). So with
+v0.1.3 or later, while an app runs, the one `303a:1001` is usually the P4's
+console, and a second appears when the app turns the radio on. Before
+v0.1.3 the radio stays on, so expect the C6's device beside it.
+
+## When the console goes away
+
+**Mind the USB-A port.** It is the host port for keyboards, pads and
+drives, and an app that runs USB host on it changes what the USB-C side
+shows: tanmatsu-c64 reports that the console goes away when its app turns
+on host mode (badgeteam/tanmatsu-c64 `CLAUDE.md:131-134`, 5ef8625). The
+BSP's mode switch swaps only the Full-Speed PHYs behind USB-C, and
+`usb_host_install()` picks the High-Speed controller by default
+(`references/conventions.md`), so where the loss comes from is not known.
+When the console is gone in a USB-host app, log to the SD card instead
+(`port-game`, `diagnostics.md`).
+
+**When USB-C is a device, there is no console on it.** The P4's USB Serial
+JTAG and its Full-Speed OTG controller share the PHY behind USB-C, and
+`bsp_usb_device_mode_set(BSP_USB_MODE_DEVICE)` gives it to OTG
+(badge-bsp 2.0.3 `targets/tanmatsu/badge_bsp_usb_device.c:13-42`). The
+launcher's BadgeLink mode and every TinyUSB app do that, so their console
+is gone; the app repository's "USB HID keyboard" and "USB disk drive" say
+so in their READMEs (Nicolai-Electronics/tanmatsu-usb-keyboard 566bd53,
+tanmatsu-usb-msc 4a5e349; ignore the `make flashmonitor` lines there).
+Log over a UART then. The app repository's "USB CDC serial port"
+(`nl.nicolaielectronics.usbserial`, Nicolai-Electronics/tanmatsu-usb-cdc-app
+2c8a5f5) makes a second Tanmatsu a USB-to-UART adapter: CATT D5 is TX, D1
+is RX, and the PC's baud rate and framing apply live.
+
+## Reading the console
+
+Read the console with whatever you like: `idf.py -p <tty> monitor
+--no-reset`, `picocom`, `cat`. `--no-reset` matters: a monitor that toggles
+DTR and RTS resets the chip on the other end, the P4 back to the launcher
+or the C6 with the radio ("IDF Monitor will not reset the MCU target by
+toggling DTR/RTS lines on startup if this option is set", ESP-IDF v6.0.2
+`tools/idf_py_actions/serial_ext.py:1136-1143`). The apps' `make monitor`
+runs `idf.py monitor -p $(PORT)` without `--no-reset`, and `PORT ?=
+/dev/ttyACM0` can be the C6 (ssh-konsool `Makefile:3,102-104`, 9b062b0).
+Know which tty is which first.
+
+`scripts/p4port.sh` (in this skill's folder) tells them apart. Run it from
+the app's project folder: `p4port.sh --learn` with the badge in BadgeLink
+mode stores the P4's hub port, and the C6's serial number beside it, in
+`./build`. Later, in debug mode, `p4port.sh` prints the P4's tty. It opens
+nothing. `scripts/p4console.py --seconds 10 --out console.txt` reads the
+P4's console in one step: it asks `p4port.sh` first, clears DTR and RTS
+before the open, and sends text only (`--send BADGELINK`). Run it with
+badgelink's `tools/.venv/bin/python`, which has pyserial.
+`scripts/p4port.sh` is `tools/p4port.sh` of annejan/tanmatsu-portals-grace
+(f2f14ff), whose checkout may be `~/Projects/tanmatsu-portal`.
+`scripts/p4console.py` is derived from the `mode_badgelink` one-liner there
+(`Makefile:459-460`, f2f14ff); that repository has no `p4console.py`.
+
+With the `tanmatsu` MCP server (this repository's `mcp/tanmatsu_mcp.py`),
+`console_find` runs `p4port.sh` and `console_read` runs `p4console.py`;
+`badge_status` says the mode, who holds the badge and which ttys exist.
+
+## JTAG over USB-C
+
+The P4's `303a:1001` unit is a USB Serial/JTAG unit: JTAG runs over the
+same USB-C cable as the console, with no probe. ESP-IDF's `openocd-esp32`
+has `board/esp32p4-builtin.cfg` for it. The C6's unit answers on the same
+USB id, so pick the P4's by its USB serial: `adapter serial <serial>`.
+
+`scripts/p4jtag.sh` does that. Run it in debug mode from the project
+folder, after `p4port.sh --learn` once in BadgeLink mode: it asks
+`p4port.sh` for the P4's tty, reads that device's serial from sysfs, and
+starts OpenOCD with no reset (GDB on `:3333`, telnet on `:4444`). Then:
+
+```
+riscv32-esp-elf-gdb -ex 'target extended-remote :3333' build/tanmatsu/application.elf
+```
+
+Ctrl-C halts both cores; `bt`, `info threads` (FreeRTOS tasks), `c`.
+Never `load`, `monitor program_esp` or `monitor flash write_image`: they
+write the P4's flash over the launcher, and the flash guard refuses them
+on the command line. `monitor reset` restarts the badge into the launcher.
+
+Seen on the badge (2026-12-10, launcher in debug mode via `badgelink.sh
+mode debug`): OpenOCD found both cores (`esp32p4.hp.cpu0`, `cpu1`, chip
+revision v1.0), halted them at PC `0x4ff06c9e` and resumed. The console
+read after it began with a boot log, most likely held in the USB console
+since the mode switch (the unit keeps output until a host reads); not
+confirmed. `BADGELINK` on the console brought link mode back.
+
+## badgenet
+
+badgenet (nullislandspace/tanmatsu-badgenet) forwards both consoles over
+RFC2217, and its C6 unit (`rfc2217proxy-c6@ttyACM1.service`, `README.md:72`,
+a61329c) holds the C6's tty open. Both proxies exist for "remote flashing
+and debugging ... via esptool" (`README.md:3-4`), which this skill forbids
+on a running badge. Reading the forwarded consoles is fine. Never point
+esptool, `make flash` or `idf.py flash` at either port it forwards. Do
+not install its C6 unit: it is there for remote esptool use.

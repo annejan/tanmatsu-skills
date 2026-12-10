@@ -32,7 +32,10 @@ agents". The record shows read-only readers and a lead that wrote the files.
    fixer edited a file outside the places its task named.
 2. **Forbid hardware in plain words.** No badgelink, no `make install`,
    `make run` or `make flash`, no esptool, no `idf.py flash` or `monitor`, no
-   `/dev/ttyACM*`. The reason for the serial port is in the `tanmatsu` skill.
+   `/dev/ttyACM*`. No MCP tool that changes the badge: `badge_claim`,
+   `appfs_install`, `app_start`, `fs_upload` (tanmatsu-skills
+   `mcp/tanmatsu_mcp.py`). The reason for the serial port is in the
+   `tanmatsu` skill.
 3. **No messages to peer sessions.** A sub-agent reports to the lead only.
    The lead checks a finding and sends it on. Duke3D's readers found two bugs
    in the Descent tree; the lead passed them on at +19.

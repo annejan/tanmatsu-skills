@@ -36,7 +36,7 @@ The fragment is the same file in all six, Supaplex included.
   `DUKE_RELEASE`; `main/main.c`, `sdlog_start()`).
 - **A release build must still go to the launcher after a crash.** A panic
   restarts the game, not the launcher. A crash at start-up then loops, and
-  badgelink cannot reach the badge. Five of the seven ports link the panic wrapper only in
+  badgelink cannot reach the badge. Five of the first seven ports (the six and Supaplex) link the panic wrapper only in
   debug builds (tanmatsu-duke3d: `components/duke3d/CMakeLists.txt`,
   `if(NOT DUKE_RELEASE)`). Two cures. Link the wrapper in every build, as
   OpenLara does (tanmatsu-lara: `main/CMakeLists.txt`, `main/crash.c`;
@@ -100,7 +100,7 @@ to `main`, on a `v*` tag and on pull requests (tanmatsu-shadowwarrior).
 - **Use the action versions above.** The v4 and v5 actions run on Node.js 20,
   which GitHub deprecates. The versions in the table run on Node.js 24;
   Shadow Warrior's CI was green after the change (tanmatsu-shadowwarrior:
-  `.github/workflows/build.yml`, 5ff22bb). All seven ports use them now.
+  `.github/workflows/build.yml`, 5ff22bb). All thirteen ports in `SKILL.md`'s table use them now (their `build.yml`, read on 2026-12-10).
 
 **Tag first, then let CI build, and publish the CI binary.** The tag is
 compiled in. System Shock's local release build and the CI build of the same

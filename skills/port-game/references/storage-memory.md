@@ -43,19 +43,20 @@ the text says otherwise. BSP facts are from badge-bsp 2.0.3,
 ## Read speed: give the SD driver an aligned buffer
 
 The SD controller can only DMA into a buffer that is aligned to the cache
-line: 64 bytes in these ports, whose L2 cache of 256 KB keeps the default
-64-byte line (ESP-IDF v6.0.2
-`esp_system/port/soc/esp32p4/Kconfig.cache:23-41`; the SD host asks for
-`esp_cache_get_alignment()`, `sd_host_sdmmc.c:455-480`). The 128 used below
-is a safe multiple. For every other buffer the driver reads through the
+line. Align to 128 bytes, for one reason: 128 covers either L2 line size.
+The line is 64 bytes in these ports, whose L2 cache of 256 KB keeps the
+default; the P4 also offers a 128-byte line (ESP-IDF v6.0.2
+`esp_system/port/soc/esp32p4/Kconfig.cache:23-41`). The SD host asks
+`esp_cache_get_alignment()` for the line (`sd_host_sdmmc.c:455-480`), but
+that function is private in ESP-IDF 6 (`esp_mm/include/esp_private/esp_cache_private.h:92`),
+so a port uses the constant. For every other buffer the driver reads through the
 BSP's bounce buffer of 2 KB (`host.dma_aligned_buffer`, `512 * 4` bytes):
 four sectors per command. A 1990s engine reads into buffers anywhere in
 memory, so almost every read takes the slow path. Writes too: the Amiga's
 5.7 MB save state took seconds through `fwrite` from a plain PSRAM buffer,
 and 1.5 s to write, 0.9 s to read, from
 `heap_caps_aligned_alloc(128, ..., MALLOC_CAP_SPIRAM)` with `write()` and
-`read()`. Use 128: `esp_cache_get_alignment()` is private in ESP-IDF 6
-(tanmatsu-amiga `components/port/port.c`, b4794e8; on the badge).
+`read()` (tanmatsu-amiga `components/port/port.c`, b4794e8; on the badge).
 
 | The engine reads with | Use | Copy from |
 |---|---|---|
@@ -461,7 +462,9 @@ tanmatsu-lara still keeps 16384.
 4.1 MB in one block. After the title screen it had 1.15 MB of PSRAM free,
 but the largest block was 576 KB (Octo-o-o-o/m5stack_tab5_jinyong
 `docs/HANDHELD_PORT_PLAYBOOK.md:158-160`, `:520`). Its save path held four
-copies of a 4.5 MB save at once, 13 MB at the peak (`:436-441`).
+copies of a 4.5 MB save at once, 13 MB at the peak (`:436-441`). Read the
+largest block once, when you need it, not in the heartbeat (`diagnostics.md`,
+"The SD log", bullet "Log a heartbeat every 2 s").
 
 | Put in PSRAM | How | Evidence |
 |---|---|---|
@@ -505,10 +508,12 @@ always check what malloc returns, so the crash is a write through NULL.
    and free memory. Limit it to 5 lines a second, or step 3 floods the log
    (tanmatsu-shockolate: port/shock_tanmatsu.c, `alloc_failed()`). Log free
    internal RAM, free PSRAM and the game stack's low-water mark every 2 s
-   (tanmatsu-duke3d: port/duke_tanmatsu.c, `heartbeat_task()`). Not the
-   largest block: `heap_caps_get_largest_free_block()` walks the heap with
-   interrupts off, and called every 2 s it made Fallout's panel blink
-   (`diagnostics.md`, "Log a heartbeat"). The largest-block numbers in this
+   (tanmatsu-fallout: components/fallout_port/port/fo_tanmatsu.cpp,
+   `heartbeat_task()`, a2c5c46). Not the largest block:
+   `heap_caps_get_largest_free_block()` walks the heap with interrupts off,
+   and called every 2 s it made Fallout's panel blink (`diagnostics.md`,
+   "The SD log", bullet "Log a heartbeat every 2 s"). Duke3D's
+   `heartbeat_task()` still calls it: remove those calls if you copy it. The largest-block numbers in this
    file were taken that way; take one once, when you need it.
 
 ### Stack sizes that were needed
@@ -591,6 +596,8 @@ other session during the upload (see `shared-badge.md`).
 | "Out of memory" at new game; PSRAM falls in the heartbeat | an upstream buffer sized for a PC | wrap it away or cap it (tanmatsu-redalert 41e2718) |
 | `Store access fault`, MTVAL 0, in `memcpy` when a movie starts | load a whole file, then copy it; malloc gave NULL | read straight into the final buffer (tanmatsu-shockolate 89cff77) |
 | The log is flooded with failed allocations at start | the engine probes for memory | limit the logger to 5 lines a second |
+| A PC engine needs more than the free PSRAM: OpenXcom's UFO took 38.5 MiB in the menu, 46.2 on the globe, 44 to 47 in battle (measured natively, 32-bit) | its mixer keeps sounds at 22 kHz 16-bit stereo (11.7 MB), the globe has a surface cache, the font has every script, autosave makes a spike | own `Mix_*` that keeps the u8 11025 Hz mono chunks; `-globeSurfaceCache false` (-7.4 MB); a Latin-only `Font.dat` (-7.3 MB); `-autosave false` (a spike of 3.6 to 6.7 MB): under 28 MB (tanmatsu-xcom NOTES.md, "Lessons for the skill", a8f67af; not on the badge) |
+| A new hero cannot be saved: "Unable to open archive" (DevilutionX 1.5.5) | `UNPACKED_SAVES` never makes the save folder | the default MPQ saves, which make their folder (tanmatsu-devilutionx: components/devilutionx/CMakeLists.txt:193-195, 4da65d2; NOTES.md builds 1 and 2; on the badge) |
 | A buffer that must be internal is in PSRAM in the map file | `*` in the linker mapping moved the port's own statics | `(default)` entries (tanmatsu-descent 468a499) |
 | Internal heap much smaller than in a sibling port | large `.data` stays internal | data image in PSRAM (tanmatsu-shadowwarrior 11e5f4c) |
 | A crash or a hang where the game task reads flash or NVS | the task's stack is in PSRAM | helper task with an internal stack (tanmatsu-redalert 56ab0b2) |

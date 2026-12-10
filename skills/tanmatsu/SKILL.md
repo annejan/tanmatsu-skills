@@ -9,6 +9,21 @@ Badges built around an ESP32-P4 application processor with an ESP32-C6 radio
 coprocessor alongside it. The two facts below cause more lost time than
 everything else combined, so they come first.
 
+## Quick start
+
+1. Build: `make build DEVICE=tanmatsu`.
+2. Install: `make install DEVICE=tanmatsu` (a badgelink AppFS upload), or
+   with the `tanmatsu` MCP server `badge_claim`, then `appfs_install`.
+3. Run: `make run DEVICE=tanmatsu`, or `app_start`.
+4. Read the P4's console: `scripts/p4console.py`, or `console_read`, or
+   `idf.py -p <P4 tty> monitor --no-reset` (not `make monitor`: it resets
+   the chip and guesses the port).
+5. Debug with JTAG over the same USB-C port: `scripts/p4jtag.sh`, then
+   `riscv32-esp-elf-gdb -ex 'target extended-remote :3333' <app ELF>`
+   (`references/serial.md`, "JTAG over USB-C").
+6. The one rule: never flash, erase or burn efuses over serial. The SD card
+   is guarded: write only your own folders. `/int` is a playground.
+
 ## Flash over badgelink, debug over serial
 
 **The rule: no esptool, no `make flash`, no `idf.py flash`, on any
@@ -17,79 +32,14 @@ an `rfc2217://` port that forwards one, too. **Serial debugging over the
 USB-C port is welcome**: read the console, run a monitor, send a line. The
 human encourages it; only writing the chips over serial is forbidden.
 
-A connected badge exposes up to **two** USB devices through an internal hub:
-
-| USB id | What it is | How to reach it |
-|---|---|---|
-| `303a:1001` Espressif USB JTAG/serial | the **ESP32-C6 radio coprocessor**, or the **ESP32-P4's own console** in USB debug mode; both can be there at once | `/dev/ttyACM*` |
-| `16d0:0f9a MCS Tanmatsu` | the **ESP32-P4 application processor**, while the launcher is in USB (BadgeLink) mode | badgelink, **no tty** |
-
-All three tools target `/dev/ttyACM*`, and both chips get hurt:
-
-- On the C6, opening the port with esptool resets the chip. The reset takes
-  the radio and the running badge down.
-- On the P4's console, `make flash` writes the app's bootloader and
-  partition table over the badge's, and writes the app into ota_0 over the
-  launcher. Badgelink goes away with the launcher
-  (Nicolai-Electronics/tanmatsu-template `Makefile`, target `flash`;
-  `partition_tables/esp32p4-16mb.csv`, `ota_0` at 0x20000).
-
-`lsusb` is safe, and so is reading a console. Writing a chip is not.
-
-Which chip a `ttyACM` belongs to cannot be read from its name or its USB id:
-the two `303a:1001` devices have identical descriptors except the serial
-number (nullislandspace/tanmatsu-badgenet `README.md:16-18`, a61329c).
-From launcher v0.0.6 (ce03dec, 2025-07-13) the launcher switches USB to
-debug mode before it starts an app. From v0.1.3 (bee651d, 2026-04-30) it
-also powers the radio off (Nicolai-Electronics/tanmatsu-launcher
-`main/menu/apps.c`, `prepare_device_for_app_launch()`, 3ceac92). So with
-v0.1.3 or later, while an app runs, the one `303a:1001` is usually the P4's
-console, and a second appears when the app turns the radio on. Before
-v0.1.3 the radio stays on, so expect the C6's device beside it.
-**Mind the USB-A port.** It is the host port for keyboards, pads and
-drives, and an app that runs USB host on it changes what the USB-C side
-shows: tanmatsu-c64 reports that the console goes away when its app turns
-on host mode (badgeteam/tanmatsu-c64 `CLAUDE.md:131-134`, 5ef8625). The
-BSP's mode switch swaps only the Full-Speed PHYs behind USB-C, and
-`usb_host_install()` picks the High-Speed controller by default
-(`references/conventions.md`), so where the loss comes from is not known.
-When the console is gone in a USB-host app, log to the SD card instead
-(`port-game`, `diagnostics.md`).
-
-**When USB-C is a device, there is no console on it.** The P4's USB Serial
-JTAG and its Full-Speed OTG controller share the PHY behind USB-C, and
-`bsp_usb_device_mode_set(BSP_USB_MODE_DEVICE)` gives it to OTG
-(badge-bsp 2.0.3 `targets/tanmatsu/badge_bsp_usb_device.c:13-42`). The
-launcher's BadgeLink mode and every TinyUSB app do that, so their console
-is gone; the app repository's "USB HID keyboard" and "USB disk drive" say
-so in their READMEs (Nicolai-Electronics/tanmatsu-usb-keyboard 566bd53,
-tanmatsu-usb-msc 4a5e349; ignore the `make flashmonitor` lines there).
-Log over a UART then. The app repository's "USB CDC serial port"
-(`nl.nicolaielectronics.usbserial`, Nicolai-Electronics/tanmatsu-usb-cdc-app
-2c8a5f5) makes a second Tanmatsu a USB-to-UART adapter: CATT D5 is TX, D1
-is RX, and the PC's baud rate and framing apply live.
-
-Read the console with whatever you like: `idf.py -p <tty> monitor
---no-reset`, `picocom`, `cat`. `--no-reset` matters: a monitor that toggles
-DTR and RTS resets the chip on the other end, the P4 back to the launcher
-or the C6 with the radio. Know which tty is which first.
-`scripts/p4port.sh` (in this skill's folder) tells them apart. Run it from
-the app's project folder: `p4port.sh --learn` with the badge in BadgeLink
-mode stores the P4's hub port, and the C6's serial number beside it, in
-`./build`. Later, in debug mode, `p4port.sh` prints the P4's tty. It opens
-nothing. `scripts/p4console.py --seconds 10 --out console.txt` reads the
-P4's console in one step: it asks `p4port.sh` first, clears DTR and RTS
-before the open, and sends text only (`--send BADGELINK`). Run it with badgelink's
-`tools/.venv/bin/python`, which has pyserial. Both come from
-annejan/tanmatsu-portals-grace (`tools/p4port.sh`; `Makefile:459-460`,
-f2f14ff), whose checkout may be `~/Projects/tanmatsu-portal`.
-
-badgenet (nullislandspace/tanmatsu-badgenet) forwards both consoles over
-RFC2217, and its C6 unit holds the C6's tty open. That proxy opens the C6's
-port, and it is there for remote esptool use, which this skill forbids on a
-running badge. Do not install its C6 unit, and never point esptool,
-`make flash` or `idf.py flash` at either console port it forwards. Reading
-them is fine.
+A connected badge can show the ESP32-C6 radio and the ESP32-P4's console
+as two `303a:1001` ttys that cannot be told apart by name or USB id, and
+the P4 as `16d0:0f9a` (no tty) in BadgeLink mode. `references/serial.md`
+has the topology, when the console goes away (USB-A host, USB-C device
+mode), how to read it without a reset (`scripts/p4port.sh`,
+`scripts/p4console.py`, `idf.py -p <P4 tty> monitor --no-reset`) and the
+badgenet proxies, and JTAG. With the MCP server, `console_find` and `console_read`
+do the same, and `badge_status` shows the mode, the holder and the ttys.
 
 Upload a P4 app over badge link instead:
 
@@ -119,8 +69,8 @@ on the P4's console, as long as its log output is on; an app does not. A
 line `BADGELINK` switches it back to BadgeLink mode without the purple
 diamond (Nicolai-Electronics/tanmatsu-launcher `main/usb_device.c:206-260`,
 3ceac92). Send it to the P4's console, not the C6's: identify the port
-first, as above. Retry the first transfer after a switch: it can fail while the device
-is still enumerating (annejan/tanmatsu-portals-grace
+first (`references/serial.md`). Retry the first transfer after a switch: it
+can fail while the device is still enumerating (annejan/tanmatsu-portals-grace
 `tools/badgelink_retry.sh`).
 
 AppFS is one 8192K partition shared by every installed app, with 8128K usable
@@ -157,6 +107,7 @@ Which file for which work:
 | An emulator, or more engines or games in an existing port | `port-game`: `SKILL.md`, "Which references for which work" |
 | A release or an app repository pull request | "Publishing an app", below; `port-game` `references/release.md`, its checklist at the end |
 | Sharing the badge with other sessions | `port-game` `references/shared-badge.md` |
+| Reading the console, which tty is the P4's, USB-A and USB-C modes, badgenet | `references/serial.md` |
 | A crash, stall, no sound or a slow SD card | `port-game` `references/symptoms.md` |
 
 - `references/conventions.md` is the detailed reference: flashing and badgelink
@@ -196,9 +147,9 @@ A repository named as `<owner>/<name>` in this skill is
 | BSP (`badgeteam/badge-bsp` in the component registry) | https://github.com/badgeteam/esp32-component-badge-bsp |
 | badgelink (the clone in every app's `badgelink/`) | https://github.com/badgeteam/esp32-component-badgelink |
 | AppFS | https://github.com/badgeteam/esp32-component-appfs |
-| USB HID host (`badgeteam/hid-host`) | https://github.com/badgeteam/esp32-component-hid-host |
+| HID report parser, USB and BLE (`badgeteam/hid-host`; ble-hid-host hands it BLE reports, its `README.md:11-14`, 4d14e47) | https://github.com/badgeteam/esp32-component-hid-host |
 | USB keyboards, mice and pads on USB-A (`badgeteam/usb-input`, from the TIC-80 port) | https://github.com/badgeteam/esp32-component-usb-input |
-| Bluetooth LE HID host (not in the registry yet: a git dependency) | https://github.com/badgeteam/esp32-component-ble-hid-host |
+| Bluetooth LE HID host (`badgeteam/ble-hid-host`; not in the registry: its v0.2.0 README asks for `^0.2.0`, but the upload failed, so take it from git, as konsool-HID `main/idf_component.yml:8-11` does, 195f765) | https://github.com/badgeteam/esp32-component-ble-hid-host |
 | Launcher | https://github.com/Nicolai-Electronics/tanmatsu-launcher |
 | App template | https://github.com/Nicolai-Electronics/tanmatsu-template |
 | App repository (`metadata.json`, the validator) | https://github.com/Nicolai-Electronics/app-repository |
@@ -303,9 +254,9 @@ ports in the `port-game` skill:
    app's own `bsp_led_initialize()`, `bsp_audio_initialize()` and
    `gpio_install_isr_service()`.
 4. The BSP owns the SD card's power: mount with `bsp_storage_mount()`
-   (Storage, below).
+   (Storage, above).
 5. The framebuffers: not through `bsp_display_get_framebuffer_n()` (Display,
-   below). A blit returns early: `bsp_display_wait()` before reusing the
+   above). A blit returns early: `bsp_display_wait()` before reusing the
    buffer.
 6. `sdkconfigs/tanmatsu`: `CONFIG_ESP32P4_SELECTS_REV_LESS_V3=y`,
    `CONFIG_ESP32P4_REV_MIN_1=y`, `CONFIG_ESP32P4_REV_MIN_FULL=1`,
@@ -314,7 +265,7 @@ ports in the `port-game` skill:
    a reset loop with a dark screen. Also `CONFIG_COMPILER_OPTIMIZATION_PERF=y`
    (with `-Og` the NES emulator fell below 50 fps, and its music played slow
    and low) and `CONFIG_CACHE_L2_CACHE_256KB=y` (konsoolnes
-   `sdkconfigs/tanmatsu:38-48`).
+   `sdkconfigs/tanmatsu:33-41`, ca6d3cd).
 7. GCC 15 defaults to C23, which rejects old code's own `bool`, `true` and
    `false` and K&R definitions: `-std=gnu17` for that component
    (`target_compile_options(${COMPONENT_LIB} PRIVATE

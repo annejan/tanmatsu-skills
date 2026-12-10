@@ -10,24 +10,29 @@ or press a key. One human does that for every build, and the badge is one
 device that other sessions may want too. Everything below follows from those
 two facts.
 
-Six ports were made this way: Tomb Raider (OpenLara), Red Alert (Vanilla
-Conquer), System Shock (Shockolate), Descent (DXX-Rebirth), Duke Nukem 3D
-(Chocolate Duke3D) and Shadow Warrior (JFShadowWarrior). The last two played
-on their first boot, because they started from the earlier ones. The four before them each needed 8 to 18
-minutes of crash fixes between the first start with game data and the first
-play. Their repositories are under https://github.com/annejan. In the order
-they were made, with the seventh port, described below:
+Thirteen ports were made this way. Their repositories are under
+https://github.com/annejan. The first six, Tomb Raider to Shadow Warrior,
+are "the six" in the references: most numbers in this skill were measured
+in them. Duke Nukem 3D and Shadow Warrior played on their first boot,
+because they started from the earlier ones. The four before them each
+needed 8 to 18 minutes of crash fixes between the first start with game
+data and the first play. In the order of their first commit:
 
-| Port | Repository |
-|---|---|
-| Tomb Raider | https://github.com/annejan/tanmatsu-lara |
-| Red Alert | https://github.com/annejan/tanmatsu-redalert |
-| System Shock | https://github.com/annejan/tanmatsu-shockolate |
-| Descent | https://github.com/annejan/tanmatsu-descent |
-| Duke Nukem 3D | https://github.com/annejan/tanmatsu-duke3d |
-| Shadow Warrior | https://github.com/annejan/tanmatsu-shadowwarrior |
-| Supaplex | https://github.com/annejan/tanmatsu-supaplex |
-| Diablo | https://github.com/annejan/tanmatsu-devilutionx |
+| Port | Repository | Engine | What it taught | Read |
+|---|---|---|---|---|
+| Tomb Raider | https://github.com/annejan/tanmatsu-lara | OpenLara | A raster bound by PSRAM traffic gains nothing from a second core; the smallest crash record | rule 5; `diagnostics.md` |
+| Red Alert | https://github.com/annejan/tanmatsu-redalert | Vanilla Conquer | The palette step on the PPA; a sampling profiler; an SD log written by its own task | `display.md`; `diagnostics.md` |
+| System Shock | https://github.com/annejan/tanmatsu-shockolate | Shockolate | Fewer instructions per pixel, proved bit-exact on the host | `symptoms.md`, "Dead ends" |
+| Descent | https://github.com/annejan/tanmatsu-descent | DXX-Rebirth | A two-run crash report; mouse and gamepad glue | `scaffold.md`; `input.md` |
+| Duke Nukem 3D | https://github.com/annejan/tanmatsu-duke3d | Chocolate Duke3D | The whole platform layer copied from a sibling in 1 to 3 minutes | `scaffold.md` |
+| Shadow Warrior | https://github.com/annejan/tanmatsu-shadowwarrior | JFShadowWarrior | Parallel writers with a strict contract; the "game data not found" screen | `delegation.md` |
+| ScummVM | https://github.com/annejan/tanmatsu-scummvm | ScummVM | Engines as plugin overlays on the card, past the 50-page limit | `choosing.md`; `symptoms.md` |
+| Supaplex | https://github.com/annejan/tanmatsu-supaplex | OpenSupaplex | The process at full speed (below); freeware data as `assets` | `release.md` |
+| Amiga | https://github.com/annejan/tanmatsu-amiga | esp32ami, Musashi 68000 | A refresh-signal flip at 44 to 50 pictures a second; 5.7 MB save states in 1.5 s | `display.md`; `storage-memory.md` |
+| SNES | https://github.com/annejan/tanmatsu-snes | snes9x from Retro_Metro, an unchanged submodule | The codec's real rate, measured per boot; skip drawing by cost | `audio.md`, "Who keeps time"; `choosing.md` |
+| Diablo | https://github.com/annejan/tanmatsu-devilutionx | DevilutionX 1.5.5 | The refresh-signal flip: 33-34 to 40-41 fps at 640x480 | `display.md`, "Past the ceiling" |
+| Fallout | https://github.com/annejan/tanmatsu-fallout | fallout1-ce and fallout2-ce | A heap walk in the heartbeat made the panel blink | `diagnostics.md`; `symptoms.md`, section 5 |
+| X-COM | https://github.com/annejan/tanmatsu-xcom | OpenXcom | `shared_ptr` without mutexes; a PC engine brought under 28 MB | `symptoms.md`, section 3; `storage-memory.md` |
 
 The references name them without the owner: `tanmatsu-duke3d` is
 `github.com/annejan/tanmatsu-duke3d`. A repository named as `<owner>/<name>`
@@ -36,11 +41,11 @@ template and the app repository are listed with their URLs in the `tanmatsu`
 skill, section "Where the code is", with the few other projects that are
 cited without an owner.
 
-A seventh, Supaplex (OpenSupaplex, `tanmatsu-supaplex`), shows the process
-at full speed. It took its scaffold from Shadow Warrior, display, audio and
-SD log from Duke3D, the crash record from Descent and badge_hid with
-OpenLara's fixes. By the Supaplex session's clock it started on the badge 36
-minutes after the first prompt about it. Upstream stayed unchanged.
+Supaplex (`tanmatsu-supaplex`) shows the process at full speed. It took its
+scaffold from Shadow Warrior, display, audio and SD log from Duke3D, the
+crash record from Descent and badge_hid with OpenLara's fixes. By the
+Supaplex session's clock it started on the badge 36 minutes after the first
+prompt about it. Upstream stayed unchanged.
 
 Other ports of games and emulators run on the badge and on other ESP32-P4
 boards. Two of them, TIC-80's Tanmatsu system layer
@@ -59,14 +64,18 @@ bootloader and the launcher, and badgelink goes with them.
 
 ## The rules that cost the most to learn
 
-1. **Copy the newest sibling port, not the template, then swap in the best
-   copy of each shared piece.** The scaffold, display, audio and SD code of
-   the newer ports has had its bugs found on the badge. The newest port does
-   not hold the best copy of everything: take badge_hid and the crash path
-   from the table in `scaffold.md`, or pin annejan/tanmatsu-port-kit, which
-   holds one copy of each (new, not yet run on the badge). Duke3D copied its whole platform layer in
-   1 to 3 minutes; the first ports wrote theirs in 5 to 7 minutes and then
-   fixed it on the badge.
+1. **Start from tanmatsu-port-kit's components plus the closest sibling
+   port, not the template.** annejan/tanmatsu-port-kit holds one copy of
+   each shared piece: `tpk_display`, `tpk_audio`, `tpk_audio_ring`,
+   `tpk_sdlog`, `tpk_crashlog`, `tpk_profiler`, `tpk_badge_hid` (built, not
+   yet run on the badge). The closest sibling is the port in the table
+   above with the same kind of engine: the same SDL version, the same
+   engine family, or an emulator. Take its scaffold, its engine glue and its
+   `NOTES.md`. Without the kit, take each shared piece from `scaffold.md`,
+   "Best copy of each shared piece": no one port holds the best copy of
+   everything. Duke3D copied its whole platform layer in 1 to 3 minutes;
+   the first ports wrote theirs in 5 to 7 minutes and then fixed it on the
+   badge.
 2. **Put the eyes in the first build.** An SD log written by its own task;
    after a crash, a next start that reports the crash and then returns to the
    launcher (tanmatsu-lara `main/crash.c`: a panic handler that clears the
@@ -99,7 +108,11 @@ bootloader and the launcher, and badgelink goes with them.
    the SD card. `diagnostics.md`.
 6. **Ask before every badgelink command, and wait for every answer.** If
    a peer is silent or gone, the human's "the badge is free" settles it. A
-   badge that shows up in `lsusb` is not a free badge.
+   badge that shows up in `lsusb` is not a free badge. With the
+   tanmatsu-skills MCP server, take the badge with `badge_claim` (name
+   your own SD folders in `sd_folders`) and install with `appfs_install`,
+   which checks the room first. While some sessions run without the
+   server, ask them as well (`shared-badge.md`, "The protocol").
 7. **The human plays, the producer manages.** One build per playtest with
    every fix in it, a test brief of at most six lines, the log fetched and
    read by you. Never ask the human to review code or to read a log.
@@ -125,7 +138,7 @@ ports, not a clock time. PAR marks work to run at the same time.
 | 3. Decide | about 4 | Write down once, in `NOTES.md`: data folder, engine defines, video mode, audio rate, tasks and cores, what goes to PSRAM. |
 | 4. Write | 7 to 37 | One writer (you) when the sibling's shim fits: 7 minutes in Duke3D. Parallel writers with a strict contract when a new platform layer is needed: 37 minutes in Shadow Warrior. `delegation.md`. |
 | 5. After link | 10 to 35 | PAR: review workflow; game data onto the card (card reader if possible); AppFS room, or an install on the SD card (`release.md`); README, REUSE, CI. |
-| 6. First boot | 2 to 20 | Ask for the badge, install, send the test brief, fetch the log. `shared-badge.md`, `diagnostics.md`. |
+| 6. First boot | 2 to 20 | Ask for the badge (`badge_claim` with `sd_folders`, when the MCP server runs), install (`appfs_install`), send the test brief, fetch the log. `shared-badge.md`, `diagnostics.md`. |
 | 7. Polish | open | One thing per round, measured before and after. Send every finding that is not about this game to the other ports the same hour. |
 | 8. Release | 5 to 10 | Validator, play the local release build, tag, CI builds, CI binary on the badge and the human confirms, pull request. `release.md`. |
 
@@ -171,7 +184,7 @@ ports, not a clock time. PAR marks work to run at the same time.
   each thing a next session would need, written when you learn it. The
   fact, its source (file:line or commit), "Badge: yes" if it was seen on the
   badge, and the skill file it belongs in:
-  `- The codec takes 31900 to 34100 Hz for 32000. Source: snes_port.c:198,804 (803052a). Badge: yes. Belongs: audio.md.`
+  `- The codec takes 31900 to 34100 Hz for 32000. Source: snes_port.c:730,828 (803052a). Badge: yes. Belongs: audio.md.`
   The skills repository's `tools/harvest-lessons.sh` collects these
   sections from every project, so a lesson reaches the next port without
   anyone asking for it.

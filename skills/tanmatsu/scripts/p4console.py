@@ -8,13 +8,14 @@
 The tty comes from p4port.sh, next to this script, run in the current
 directory (the app's project directory, where `p4port.sh --learn` stored
 the P4's USB port). Without an answer from p4port.sh nothing is opened:
-the other 303a:1001 tty on a badge is the ESP32-C6, and opening it resets
-the radio and takes the running badge down.
+the other 303a:1001 tty on a badge can be the ESP32-C6. Reading a console
+is fine, but a DTR/RTS toggle (a monitor's reset, esptool) resets the chip
+on the other end, so know which tty is which.
 
 DTR and RTS are cleared before the port opens, so opening it does not reset
 the P4. Text only: --send writes one line (for example BADGELINK, which
 puts a launcher in debug mode back in BadgeLink mode). This script never
-flashes anything, and nothing else may be pointed at the port either.
+flashes anything. Never point esptool or a flash at the port either.
 
 Needs pyserial: badgelink's tools/.venv has it
 (badgelink/tools/.venv/bin/python p4console.py ...).

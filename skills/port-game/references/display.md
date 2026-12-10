@@ -134,12 +134,14 @@ flip. The PPA call starts after that wait, with no vsync signal in use.
 | 640x400 (Red Alert, PPA L8 blend in the present task) | 34 fps, steady | tanmatsu-redalert issue #4: present task about 29 ms (5.8 conversion, 23 scale, rotate and flip); the game thread waits 12 to 21 ms |
 | 640x480 (Diablo, PPA L8 blend in the game task) | 33 to 34 fps | tanmatsu-devilutionx build 3: "29.4 ms a frame, 11.9 game, 6.4 colour conversion, 11.2 waiting for the panel" |
 
-Waiting above zero means the present path is the limit, not the game. None
-of the six ports tried a refresh signal or a third framebuffer. Other P4
-projects use the refresh callback. Their gains came from other baselines:
-esp_duke went from one blocking framebuffer to two, and Retro_Metro already
-waited on `on_refresh_done` and split the flip into begin and wait. No
-project measured a refresh wait against a fixed settle timer.
+Waiting above zero means the present path is the limit, not the game. The
+first six ports use the fixed settle timer, and none tried a third
+framebuffer. Four later ports replaced the timer with a wait on the panel's
+refresh signal and measured the result on the badge: Diablo, ScummVM, the
+SNES and the Amiga (next section). Other P4 projects use the
+refresh callback too, against other baselines: esp_duke went from one
+blocking framebuffer to two, and Retro_Metro already waited on
+`on_refresh_done` and split the flip into begin and wait.
 
 ## Past the ceiling: wait for the refresh, not for a timer
 
@@ -156,8 +158,9 @@ P4 projects that wait on the refresh callback:
 | annejan/tanmatsu-snes (BSP blit) | 2 | no measurable change in Star Fox, where the emulator is the limit: the refresh flip pays only when the flip wait is on the critical path (`display.c`, `present_now()`, 8a0f99a; on the badge) |
 | annejan/tanmatsu-devilutionx (Diablo, on the Tanmatsu, with the BSP blit) | 2 | measured on the badge, same build otherwise: 33 to 34 fps to 40 to 41 fps at 640x480. The flip wait went from a fixed 16.8 ms to 6.8 to 10.3 ms a frame, and the game's wait for the panel from 11 ms to 4 to 7 ms. No flip in 300 went without a signal (`components/devilutionx/port/panel_refresh.c`, `display.c`; 1e1e891) |
 
-None of these used the BSP's blit as the six ports do, and on the badge
-that matters:
+The first three do not use the BSP's blit. The four Tanmatsu ports in the
+table keep the BSP's blit, as the first six ports do, and on the badge that
+matters:
 
 1. **The driver has one callback set, and the BSP holds it.** badge-bsp
    2.0.3 registers `on_color_trans_done = bsp_display_flush_ready`
@@ -616,7 +619,7 @@ Compile it out of release builds. tanmatsu-duke3d: `port/sdl12_video.c`,
 
 | Reading | Meaning | What to do |
 |---|---|---|
-| Waiting above 0, game small | present ceiling | Duke3D shipped at about 45 fps; a flip on the panel's refresh may lift it ("Past the ceiling", not yet tried on the badge) |
+| Waiting above 0, game small | present ceiling | Duke3D shipped at about 45 fps; a flip on the panel's refresh may lift it ("Past the ceiling": Diablo went from 33-34 to 40-41 fps at 640x480 on the badge; not tried in Duke3D) |
 | Waiting above 0, conversion in the present task | the present task | Red Alert at 34 fps. Overlap the conversion with the flip ("Past the ceiling", step 4) |
 | Conversion 14 to 17 ms | CPU loop on a large frame | PPA L8 blend |
 | Conversion small, waiting 0, game large | the renderer | lower the resolution, then profile the game |

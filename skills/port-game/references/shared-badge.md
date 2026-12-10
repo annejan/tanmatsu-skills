@@ -30,7 +30,12 @@ holds it, and `appfs_install` checks the room before it uploads. Steps 5
 to 9 still hold: keep the claim through the playtest, change only your own
 slot and folders, and `badge_release` with the state of the badge. Sessions
 without the server do not see the claim, so while some lack it, also
-send the ask below.
+send the ask below. The tools that need no claim (`appfs_list`, `fs_list`,
+`fs_download`, `console_read` without `send`, and `fs_upload` to `/int`)
+still run badgelink commands (`mcp/tanmatsu_mcp.py`, `badgelink()`). A
+session without the server cannot see them, and any other request during
+a transfer cancels it (first table). So while some sessions lack the
+server, ask before those too.
 
 1. **Before the first badgelink command of a slot, list the live sessions and ask every session that shares the badge.** In Claude Code that is `ListAgents`, then one `SendMessage` to each. Asking one session is not enough: in the incident the session that was asked did not hold the badge.
 2. **Say in the ask: what you do, how big, how long, what it touches, and whether it needs the human.** The others can only order the queue with these facts. Name the reply words you want.
@@ -67,9 +72,10 @@ names it (annejan/tanmatsu-portals-grace `tools/p4port.sh`, 22eac20).
 - **Over the network.** badgenet proxies BadgeLink over TCP on port 4003
   (nullislandspace/tanmatsu-badgenet `config.mk:55`, a61329c). The
   badgelink tool reaches it with `badgelink.sh --tcp HOST:PORT` (badgelink
-  `tools/badgelink.py`, 3e3e695). Use only that port. badgenet also proxies
-  the P4's and the C6's serial ports over RFC2217 (4001, 4002) for remote
-  esptool use, which this skill forbids on a running badge. Its C6 unit
+  `tools/badgelink.py`, 3e3e695). badgenet also proxies the P4's and the
+  C6's serial ports over RFC2217 (4001, 4002). Reading a console through
+  them is fine; they are there for remote esptool use, which this skill
+  forbids on a running badge. Its C6 unit
   opens the C6's tty and holds it open (`Makefile:60-61`): do not install
   it. Never point esptool, `make flash` or `idf.py flash` at either proxy
   with `PORT=rfc2217://...`: the rule above holds for them too. A remote
