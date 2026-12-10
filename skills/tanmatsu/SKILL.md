@@ -106,7 +106,9 @@ launcher home screen and press the purple diamond.
 Only one badgelink command can hold the badge at a time. A second one, from
 another session, fails with `usb.core.USBError: [Errno 16] Resource busy`;
 it works again once the first is done. Agree on who holds the badge before
-an upload.
+an upload. With the `tanmatsu` MCP server (this repository's
+`mcp/tanmatsu_mcp.py`), that is `badge_claim` and `badge_release` instead
+of messages, and `appfs_install` checks the room before it uploads.
 
 `16d0:0f9a` is the launcher's own USB device, so `lsusb | grep 16d0:0f9a` is a
 safe test for "ready for badgelink". While an app runs, `lsusb` shows only

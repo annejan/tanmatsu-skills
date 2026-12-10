@@ -1,10 +1,18 @@
 {
     "name": "tanmatsu",
-    "description": "Skills for building apps on the Tanmatsu badge (ESP32-P4, badge.team BSP) and porting games and emulators to it, with a hook that keeps serial flashing off the badge",
-    "version": "0.3.0",
+    "description": "Skills for building apps on the Tanmatsu badge (ESP32-P4, badge.team BSP) and porting games and emulators to it, an MCP server that shares one badge between sessions (claim, safe AppFS install, console), and a hook that keeps serial flashing off the badge",
+    "version": "0.4.0",
     "author": {
         "name": "Anne Jan Brouwer"
     },
     "homepage": "https://github.com/annejan/tanmatsu-skills",
-    "license": "MIT"
+    "license": "MIT",
+    "mcpServers": {
+        "tanmatsu": {
+            "command": "python3",
+            "args": [
+                "${CLAUDE_PLUGIN_ROOT}/mcp/tanmatsu_mcp.py"
+            ]
+        }
+    }
 }

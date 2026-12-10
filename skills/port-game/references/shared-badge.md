@@ -20,6 +20,16 @@ are not repeated here. A session that works alone reads the last section.
 
 ## The protocol
 
+**With the `tanmatsu` MCP server** (tanmatsu-skills `mcp/tanmatsu_mcp.py`),
+steps 1 to 4 are one call: `badge_claim` with your session's name, what you
+will do and for how long. It fails while another session holds the badge,
+and says who and for what. Its badgelink tools refuse while someone else
+holds it, and `appfs_install` checks the room before it uploads. Steps 5
+to 9 still hold: keep the claim through the playtest, change only your own
+slot and folders, and `badge_release` with the state of the badge. Sessions
+without the server do not see the claim, so while some lack it, also
+send the ask below.
+
 1. **Before the first badgelink command of a slot, list the live sessions and ask every session that shares the badge.** In Claude Code that is `ListAgents`, then one `SendMessage` to each. Asking one session is not enough: in the incident the session that was asked did not hold the badge.
 2. **Say in the ask: what you do, how big, how long, what it touches, and whether it needs the human.** The others can only order the queue with these facts. Name the reply words you want.
 3. **Wait for every answer, and chase the missing one.** No reply is not consent. A heads-up that says "no reply needed" is not an ask. When a peer stays silent or is gone, ask the human: when the human says the badge is free, that settles it. When the human says they are away or going to bed, all badge work stops, for every session.

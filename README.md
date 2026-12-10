@@ -65,8 +65,7 @@ messages first.
 
 `hooks/flash-guard.py` is a `PreToolUse` hook that refuses esptool and serial
 flashing of a badge, whether a skill loaded or not. Reading a console
-and other serial debugging pass. The
-plugin installs it through `hooks/hooks.json`. With the symlink install,
+and other serial debugging pass. The plugin installs it through `hooks/hooks.json`. With the symlink install,
 add it to `~/.claude/settings.json`:
 
 ```json
@@ -75,6 +74,24 @@ add it to `~/.claude/settings.json`:
 ```
 
 `python3 hooks/test_flash_guard.py` tests it.
+
+`mcp/tanmatsu_mcp.py` is an MCP server for the one badge that several
+sessions share. `badge_claim` and `badge_release` keep a lock in
+`~/.local/state/tanmatsu-badge/`, so "is the badge free?" has one answer.
+`appfs_install` checks the room before badgelink deletes the old copy;
+`appfs_list`, `app_start`, `fs_list`, `fs_download`, `fs_upload`,
+`console_find` and `console_read` do what they say. It runs one badgelink
+command at a time and none while another session holds the badge. It
+has no flash tool, and deleting an app or a file is left to the human.
+Standard library only: badgelink and pyserial come from a badgelink
+checkout's `.venv`. The plugin starts it (`mcpServers` in `.claude-plugin/plugin.json`). With the
+symlink install:
+
+```
+claude mcp add --scope user tanmatsu -- python3 ~/Projects/tanmatsu-skills/mcp/tanmatsu_mcp.py
+```
+
+`python3 mcp/test_tanmatsu_mcp.py` tests it against a fake badgelink.
 
 `evals/` holds `claude plugin eval` cases from real failures: does the
 right skill load for a BSP 2 update, an emulator port or a full AppFS, and
