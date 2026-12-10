@@ -111,7 +111,7 @@ to `main`, on a `v*` tag and on pull requests (tanmatsu-shadowwarrior).
 - **Use the action versions above.** The v4 and v5 actions run on Node.js 20,
   which GitHub deprecates. The versions in the table run on Node.js 24;
   Shadow Warrior's CI was green after the change (tanmatsu-shadowwarrior:
-  `.github/workflows/build.yml`, 5ff22bb). All thirteen ports in `SKILL.md`'s table use them now (their `build.yml`, read on 2026-12-10).
+  `.github/workflows/build.yml`, 5ff22bb). All fourteen ports in `SKILL.md`'s table use them now (their `build.yml`, read on 2026-12-10).
 
 **Tag first, then let CI build, and publish the CI binary.** The tag is
 compiled in. System Shock's local release build and the CI build of the same

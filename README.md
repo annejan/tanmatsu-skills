@@ -182,8 +182,9 @@ on the panel's refresh signal;
 overlays on the card;
 the [SNES](https://github.com/annejan/tanmatsu-snes) and
 [Amiga](https://github.com/annejan/tanmatsu-amiga) emulators;
-[Fallout](https://github.com/annejan/tanmatsu-fallout) 1 and 2; and
-[X-COM](https://github.com/annejan/tanmatsu-xcom). The `port-game` skill's
+[Fallout](https://github.com/annejan/tanmatsu-fallout) 1 and 2;
+[X-COM](https://github.com/annejan/tanmatsu-xcom); and
+[Commander Keen](https://github.com/annejan/tanmatsu-keen) 1 to 5. The `port-game` skill's
 table says what each one taught.
 
 ## Accuracy

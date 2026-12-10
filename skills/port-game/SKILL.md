@@ -33,6 +33,7 @@ data and the first play. In the order of their first commit:
 | Diablo | https://github.com/annejan/tanmatsu-devilutionx | DevilutionX 1.5.5 | The refresh-signal flip: 33-34 to 40-41 fps at 640x480 | `display.md`, "Past the ceiling" |
 | Fallout | https://github.com/annejan/tanmatsu-fallout | fallout1-ce and fallout2-ce | A heap walk in the heartbeat made the panel blink | `diagnostics.md`; `symptoms.md`, section 5 |
 | X-COM | https://github.com/annejan/tanmatsu-xcom | OpenXcom | `shared_ptr` without mutexes; a PC engine brought under 28 MB | `symptoms.md`, section 3; `storage-memory.md` |
+| Commander Keen | https://github.com/annejan/tanmatsu-keen | Commander Genius, SDL 2's own blitters | Free PSRAM on every engine log line found each copy that filled it: sprite sets, pre-rendered sound, font scales | `storage-memory.md`; `diagnostics.md`, "The SD log" |
 
 The references name them without the owner: `tanmatsu-duke3d` is
 `github.com/annejan/tanmatsu-duke3d`. A repository named as `<owner>/<name>`
