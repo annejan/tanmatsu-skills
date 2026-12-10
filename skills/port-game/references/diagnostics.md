@@ -17,11 +17,11 @@ ce03dec, v0.0.6) and turns the radio off (since bee651d, v0.1.3)
 (Nicolai-Electronics/tanmatsu-launcher `main/menu/apps.c`,
 `prepare_device_for_app_launch()`). The P4's console is then a 303a:1001
 device. The C6 adds a second 303a:1001 device when the app turns the radio
-on. Only the serial number tells the two apart, and opening the C6's port
-crashes the badge: see the base skill `tanmatsu`. Read the P4's console
-only after `tools/p4port.sh` has identified it
-(annejan/tanmatsu-portals-grace `tools/p4port.sh`). Never open a tty that
-is not identified. The P4's console goes away when the app makes the USB
+on. Only the serial number tells the two apart, and a reset of the C6's
+port takes the badge down: see the base skill `tanmatsu`. Serial debugging
+over USB-C is welcome: name the P4's tty with `tools/p4port.sh`
+(annejan/tanmatsu-portals-grace) and read it with
+`idf.py -p <tty> monitor --no-reset` or `p4console.py`. The P4's console goes away when the app makes the USB
 port a host for a gamepad or a drive (badgeteam/tanmatsu-c64
 `CLAUDE.md:131-134`, 5ef8625). For Portals, a GraceLoader app, it has sent nothing
 (annejan/tanmatsu-portals-grace `README.md:234-236`). A file on the SD card

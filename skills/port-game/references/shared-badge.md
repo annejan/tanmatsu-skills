@@ -41,9 +41,9 @@ a network proxy of one. On the C6, the reset takes the radio and the running
 badge down. On the P4's console, `idf.py flash` writes over the bootloader
 and the launcher in `ota_0`, and badgelink goes with them. The launcher puts
 USB in debug mode before it starts an app since v0.0.6 (ce03dec), and it
-powers the radio off since v0.1.3 (bee651d). Read the P4's console only
-after `tools/p4port.sh` has named its tty (annejan/tanmatsu-portals-grace
-`tools/p4port.sh`, 22eac20). Never open a tty that is not identified.
+powers the radio off since v0.1.3 (bee651d). Reading a console is welcome
+and needs no slot; know which tty is the P4's first: `tools/p4port.sh`
+names it (annejan/tanmatsu-portals-grace `tools/p4port.sh`, 22eac20).
 
 - **A lease file, for comparison.** gb-riscv32 shares one PicoCalc (a
   serial-flashed board, not this badge) between agents with an atomic

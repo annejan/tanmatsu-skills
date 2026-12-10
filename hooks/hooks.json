@@ -1,5 +1,5 @@
 {
-  "description": "Tanmatsu flash guard: refuse esptool, serial flashing and opening a badge's tty; install over badgelink instead",
+  "description": "Tanmatsu flash guard: refuse esptool and serial flashing of a badge; install over badgelink, debug over serial",
   "hooks": {
     "PreToolUse": [
       {

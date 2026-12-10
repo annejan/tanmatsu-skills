@@ -9,11 +9,13 @@ Badges built around an ESP32-P4 application processor with an ESP32-C6 radio
 coprocessor alongside it. The two facts below cause more lost time than
 everything else combined, so they come first.
 
-## Never point esptool at the serial port
+## Flash over badgelink, debug over serial
 
 **The rule: no esptool, no `make flash`, no `idf.py flash`, on any
 `ttyACM` of a connected badge, whichever chip it belongs to.** It holds for
-an `rfc2217://` port that forwards one, too.
+an `rfc2217://` port that forwards one, too. **Serial debugging over the
+USB-C port is welcome**: read the console, run a monitor, send a line. The
+human encourages it; only writing the chips over serial is forbidden.
 
 A connected badge exposes up to **two** USB devices through an internal hub:
 
@@ -32,7 +34,7 @@ All three tools target `/dev/ttyACM*`, and both chips get hurt:
   (Nicolai-Electronics/tanmatsu-template `Makefile`, target `flash`;
   `partition_tables/esp32p4-16mb.csv`, `ota_0` at 0x20000).
 
-`lsusb` is safe. Opening the port is not.
+`lsusb` is safe, and so is reading a console. Writing a chip is not.
 
 Which chip a `ttyACM` belongs to cannot be read from its name or its USB id:
 the two `303a:1001` devices have identical descriptors except the serial
@@ -44,20 +46,40 @@ also powers the radio off (Nicolai-Electronics/tanmatsu-launcher
 v0.1.3 or later, while an app runs, the one `303a:1001` is usually the P4's
 console, and a second appears when the app turns the radio on. Before
 v0.1.3 the radio stays on, so expect the C6's device beside it.
-tanmatsu-c64 reports that the console goes away when its app turns the USB
-port into a host for a gamepad or a drive (badgeteam/tanmatsu-c64
-`CLAUDE.md:131-134`, 5ef8625).
+**Mind the USB-A port.** It is the host port for keyboards, pads and
+drives, and an app that runs USB host on it changes what the USB-C side
+shows: tanmatsu-c64 reports that the console goes away when its app turns
+on host mode (badgeteam/tanmatsu-c64 `CLAUDE.md:131-134`, 5ef8625). The
+BSP's mode switch swaps only the Full-Speed PHYs behind USB-C, and
+`usb_host_install()` picks the High-Speed controller by default
+(`references/conventions.md`), so where the loss comes from is not known.
+When the console is gone in a USB-host app, log to the SD card instead
+(`port-game`, `diagnostics.md`).
 
-Reading the P4's console is the one exception to "do not open the port".
-Open it only after `scripts/p4port.sh` (in this skill's folder) has
-identified it. Run it from the app's project folder: `p4port.sh --learn`
-with the badge in BadgeLink mode stores the P4's hub port, and the C6's
-serial number beside it, in `./build`. Later, in debug mode, `p4port.sh`
-prints the P4's tty or fails. It only finds the device. It opens nothing.
-Never open a tty you have not identified, and never guess.
-`scripts/p4console.py --seconds 10 --out console.txt` reads the console:
-it asks `p4port.sh` first, clears DTR and RTS before the open, and sends
-text only (`--send BADGELINK`). Run it with badgelink's
+**When USB-C is a device, there is no console on it.** The P4's USB Serial
+JTAG and its Full-Speed OTG controller share the PHY behind USB-C, and
+`bsp_usb_device_mode_set(BSP_USB_MODE_DEVICE)` gives it to OTG
+(badge-bsp 2.0.3 `targets/tanmatsu/badge_bsp_usb_device.c:13-42`). The
+launcher's BadgeLink mode and every TinyUSB app do that, so their console
+is gone; the app repository's "USB HID keyboard" and "USB disk drive" say
+so in their READMEs (Nicolai-Electronics/tanmatsu-usb-keyboard 566bd53,
+tanmatsu-usb-msc 4a5e349; ignore the `make flashmonitor` lines there).
+Log over a UART then. The app repository's "USB CDC serial port"
+(`nl.nicolaielectronics.usbserial`, Nicolai-Electronics/tanmatsu-usb-cdc-app
+2c8a5f5) makes a second Tanmatsu a USB-to-UART adapter: CATT D5 is TX, D1
+is RX, and the PC's baud rate and framing apply live.
+
+Read the console with whatever you like: `idf.py -p <tty> monitor
+--no-reset`, `picocom`, `cat`. `--no-reset` matters: a monitor that toggles
+DTR and RTS resets the chip on the other end, the P4 back to the launcher
+or the C6 with the radio. Know which tty is which first.
+`scripts/p4port.sh` (in this skill's folder) tells them apart. Run it from
+the app's project folder: `p4port.sh --learn` with the badge in BadgeLink
+mode stores the P4's hub port, and the C6's serial number beside it, in
+`./build`. Later, in debug mode, `p4port.sh` prints the P4's tty. It opens
+nothing. `scripts/p4console.py --seconds 10 --out console.txt` reads the
+P4's console in one step: it asks `p4port.sh` first, clears DTR and RTS
+before the open, and sends text only (`--send BADGELINK`). Run it with badgelink's
 `tools/.venv/bin/python`, which has pyserial. Both come from
 annejan/tanmatsu-portals-grace (`tools/p4port.sh`; `Makefile:459-460`,
 f2f14ff), whose checkout may be `~/Projects/tanmatsu-portal`.
@@ -66,7 +88,8 @@ badgenet (nullislandspace/tanmatsu-badgenet) forwards both consoles over
 RFC2217, and its C6 unit holds the C6's tty open. That proxy opens the C6's
 port, and it is there for remote esptool use, which this skill forbids on a
 running badge. Do not install its C6 unit, and never point esptool,
-`make flash` or `idf.py flash` at either console port it forwards.
+`make flash` or `idf.py flash` at either console port it forwards. Reading
+them is fine.
 
 Upload a P4 app over badge link instead:
 
@@ -91,8 +114,8 @@ safe test for "ready for badgelink". While an app runs, `lsusb` shows only
 on the P4's console, as long as its log output is on; an app does not. A
 line `BADGELINK` switches it back to BadgeLink mode without the purple
 diamond (Nicolai-Electronics/tanmatsu-launcher `main/usb_device.c:206-260`,
-3ceac92). Sending it opens the P4's console, so identify the port first, as
-above. Retry the first transfer after a switch: it can fail while the device
+3ceac92). Send it to the P4's console, not the C6's: identify the port
+first, as above. Retry the first transfer after a switch: it can fail while the device
 is still enumerating (annejan/tanmatsu-portals-grace
 `tools/badgelink_retry.sh`).
 
@@ -170,6 +193,7 @@ A repository named as `<owner>/<name>` in this skill is
 | badgelink (the clone in every app's `badgelink/`) | https://github.com/badgeteam/esp32-component-badgelink |
 | AppFS | https://github.com/badgeteam/esp32-component-appfs |
 | USB HID host (`badgeteam/hid-host`) | https://github.com/badgeteam/esp32-component-hid-host |
+| USB keyboards, mice and pads on USB-A (`badgeteam/usb-input`, from the TIC-80 port) | https://github.com/badgeteam/esp32-component-usb-input |
 | Bluetooth LE HID host (not in the registry yet: a git dependency) | https://github.com/badgeteam/esp32-component-ble-hid-host |
 | Launcher | https://github.com/Nicolai-Electronics/tanmatsu-launcher |
 | App template | https://github.com/Nicolai-Electronics/tanmatsu-template |

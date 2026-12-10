@@ -132,6 +132,16 @@ and a USB mouse works at the same time. tanmatsu-redalert:
 
 ## USB devices: components/badge_hid
 
+For a new port, look at `badgeteam/usb-input` first
+(badgeteam/esp32-component-usb-input, MIT, ec12d4d): a registry component,
+moved out of the TIC-80 port so that apps stop carrying copies. It runs the
+USB host and the HID driver, decodes with `badgeteam/hid-host`, and hands
+keyboards (every key down, past six), mice (movement as changes) and
+gamepads (a player number each) to one callback; up to four interfaces;
+`usb_input_stop()` sends a disconnect for each device still in. No port of
+the six uses it yet. The rest of this section is about the copies they
+carry.
+
 `badge_hid` runs the ESP-IDF USB host and the HID host driver for the USB-A
 host port. A USB keyboard becomes BSP scancode events on the queue you pass
 in. A mouse and a gamepad are decoded into one state struct that the game

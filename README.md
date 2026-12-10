@@ -63,8 +63,9 @@ hand: `p4port.sh` finds the P4's console without opening anything,
 `check-metadata.sh` runs the app repository's validator with plain
 messages first.
 
-`hooks/flash-guard.py` is a `PreToolUse` hook that refuses esptool, serial
-flashing and opening a badge's tty, whether a skill loaded or not. The
+`hooks/flash-guard.py` is a `PreToolUse` hook that refuses esptool and serial
+flashing of a badge, whether a skill loaded or not. Reading a console
+and other serial debugging pass. The
 plugin installs it through `hooks/hooks.json`. With the symlink install,
 add it to `~/.claude/settings.json`:
 
