@@ -6,8 +6,10 @@
 Several Claude sessions often work on Tanmatsu apps at once, with one badge.
 This server gives them:
 
-- a lock (badge_claim / badge_release), kept in a file that every session's
-  server reads, so "is the badge free?" has one answer;
+- a claim (badge_claim / badge_release), kept in a file that every session's
+  server reads, so "is the badge free?" has one answer. The claim belongs to
+  the server process that made it (a random token), not to a name: another
+  session cannot act on it by giving the same name;
 - badgelink without collisions: one badgelink command at a time, and none
   while another session holds the badge;
 - an AppFS install that checks the room before badgelink deletes the old
@@ -32,23 +34,31 @@ Environment:
                         (default ~/.local/state/tanmatsu-badge)
   TANMATSU_LSUSB        lsusb command (tests)
 """
+import contextlib
 import fcntl
 import glob
 import json
 import os
 import re
+import secrets
 import shlex
+import signal
 import subprocess
 import sys
+import tempfile
 import time
 
-PROTOCOL = "2025-06-18"
+VERSION = "0.4.1"
+PROTOCOLS = ("2025-06-18", "2025-03-26", "2024-11-05")
 SCRIPTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "skills", "tanmatsu", "scripts")
 PAGE = 65536
 MAX_PAGES = 50
+UPLOAD_BYTES_PER_S = 50_000  # badgelink measured 60 to 73 KB/s; leave room
 STATE = os.environ.get("TANMATSU_BADGE_STATE") or os.path.expanduser("~/.local/state/tanmatsu-badge")
-LOCK_FILE = os.path.join(STATE, "claim.json")
+CLAIM_FILE = os.path.join(STATE, "claim.json")
+CLAIM_LOCK = os.path.join(STATE, "claim.lock")
 USB_LOCK = os.path.join(STATE, "usb.lock")
+TOKEN = secrets.token_hex(16)  # this server process, so this session
 
 
 class Refused(Exception):
@@ -59,6 +69,10 @@ class Refused(Exception):
 
 def project_dir(args):
     return os.path.abspath(args.get("project_dir") or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
+
+
+def host_path(args, path):
+    return os.path.normpath(os.path.join(project_dir(args), os.path.expanduser(path)))
 
 
 def badgelink_sh(args):
@@ -79,6 +93,13 @@ def venv_python(args):
     if not os.path.exists(py):
         raise Refused(f"badgelink has no .venv ({py}): run its tools/install.sh")
     return py
+
+
+def plain(name, value):
+    value = str(value)
+    if not value or value.startswith("-") or "\n" in value:
+        raise Refused(f"{name} must be a plain value, not empty and not starting with '-': {value!r}")
+    return value
 
 
 # --- the badge on USB ---------------------------------------------------------
@@ -111,86 +132,128 @@ def ttys():
 
 # --- the claim ------------------------------------------------------------------
 
+@contextlib.contextmanager
+def locked(path, wait=60, what="the claim file"):
+    os.makedirs(STATE, exist_ok=True)
+    with open(path, "a") as f:
+        deadline = time.time() + wait
+        while True:
+            try:
+                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.time() > deadline:
+                    raise Refused(f"{what} has been busy for over {wait} s; try again later")
+                time.sleep(0.2)
+        try:
+            yield
+        finally:
+            fcntl.flock(f, fcntl.LOCK_UN)
+
+
 def read_claim():
     try:
-        with open(LOCK_FILE) as f:
+        with open(CLAIM_FILE) as f:
             claim = json.load(f)
     except (OSError, ValueError):
         return None
-    if claim.get("expires", 0) < time.time():
+    if not isinstance(claim, dict) or not isinstance(claim.get("expires"), (int, float)):
+        return None
+    if claim["expires"] < time.time():
         return None
     return claim
 
 
 def write_claim(claim):
-    os.makedirs(STATE, exist_ok=True)
-    tmp = LOCK_FILE + ".tmp"
-    with open(tmp, "w") as f:
+    fd, tmp = tempfile.mkstemp(dir=STATE, prefix=".claim-")
+    with os.fdopen(fd, "w") as f:
         json.dump(claim, f)
-    os.replace(tmp, LOCK_FILE)
+    os.replace(tmp, CLAIM_FILE)
 
 
 def claim_text(claim):
     if not claim:
         return "free"
-    left = int((claim["expires"] - time.time()) / 60)
-    return f"held by {claim['holder']} ({claim['purpose']}), about {left} min left"
+    left = max(0, int((claim["expires"] - time.time()) / 60))
+    return f"held by {claim.get('holder')} ({claim.get('purpose')}), about {left} min left"
 
 
-def need_claim(args):
-    holder = (args.get("holder") or "").strip()
-    if not holder:
-        raise Refused("give `holder`: your session's name, as in badge_claim")
+def mine(claim):
+    return bool(claim) and claim.get("token") == TOKEN
+
+
+def need_claim(seconds=0):
+    """The claim must be this session's, with at least `seconds` left."""
     claim = read_claim()
-    if not claim or claim["holder"] != holder:
+    if not mine(claim):
         raise Refused(f"claim the badge first (badge_claim); it is {claim_text(claim)}")
+    if claim["expires"] - time.time() < seconds:
+        raise Refused(f"your claim ends in {int(claim['expires'] - time.time())} s and this needs about "
+                      f"{int(seconds)} s: claim again with more minutes")
+    return claim
 
 
-def not_held_by_other(args):
+def not_held_by_other():
     claim = read_claim()
-    if claim and claim["holder"] != (args.get("holder") or "").strip():
+    if claim and not mine(claim):
         raise Refused(f"the badge is {claim_text(claim)}; wait, or ask that session")
 
 
 # --- running badgelink ------------------------------------------------------------
 
-def badgelink(args, *words, timeout=600):
+def run_group(cmd, timeout, **kw):
+    """Run cmd in its own process group; on timeout kill the whole group and wait."""
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                         start_new_session=True, **kw)
+    try:
+        out, _ = p.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(p.pid, signal.SIGKILL)
+        out, _ = p.communicate()
+        raise Refused(f"{os.path.basename(cmd[0])} {' '.join(cmd[1:3])} took over {timeout} s and was stopped: "
+                      f"{(out or '')[-500:]}")
+    return p.returncode, (out or "").strip()
+
+
+def badgelink(args, *words, timeout=600, guard=None):
+    """One badgelink command, under the USB lock. guard() runs under the lock, just before."""
     if usb_mode() != "badgelink":
         raise Refused(f"the badge is not in BadgeLink mode (USB: {usb_mode()}). Return to the launcher "
-                      "home screen and press the purple diamond, or console_send BADGELINK while the "
-                      "launcher runs in debug mode")
-    os.makedirs(STATE, exist_ok=True)
-    with open(USB_LOCK, "w") as lock:
-        deadline = time.time() + 60
-        while True:
-            try:
-                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                break
-            except BlockingIOError:
-                if time.time() > deadline:
-                    raise Refused("another badgelink command has run for over a minute; try again later")
-                time.sleep(0.5)
-        r = subprocess.run([badgelink_sh(args), *words], capture_output=True, text=True, timeout=timeout)
-    out = (r.stdout + r.stderr).strip()
-    if r.returncode != 0:
-        raise Refused(f"badgelink {' '.join(words)} failed ({r.returncode}): {out[-2000:]}")
+                      "home screen and press the purple diamond, or console_read with send=BADGELINK "
+                      "while the launcher runs in debug mode")
+    with locked(USB_LOCK, what="another badgelink command"):
+        (guard or not_held_by_other)()
+        code, out = run_group([badgelink_sh(args), *words], timeout)
+    if code != 0:
+        raise Refused(f"badgelink {' '.join(words[:2])} failed ({code}): {out[-2000:]}")
     return out
 
 
-def appfs_room(args):
-    usage = badgelink(args, "appfs", "usage")
+def appfs_room(args, guard=None):
+    usage = badgelink(args, "appfs", "usage", guard=guard)
     m = re.search(r"Usage:\s*(\d+)K\s*/\s*(\d+)K", usage)
     if not m:
         raise Refused(f"cannot read appfs usage: {usage}")
     used_k, total_k = int(m.group(1)), int(m.group(2))
-    return used_k, total_k, badgelink(args, "appfs", "list")
+    return used_k, total_k, badgelink(args, "appfs", "list", guard=guard)
+
+
+def old_pages(listing, slug):
+    for line in listing.splitlines():
+        cells = [c.strip() for c in line.split("|")] if "|" in line else line.split()
+        if cells and cells[0] == slug and cells[-1].rstrip("K").isdigit():
+            return (int(cells[-1].rstrip("K")) + 63) // 64
+    return 0
 
 
 # --- tools --------------------------------------------------------------------
 
 def t_status(args):
     claim = read_claim()
-    lines = [f"USB: {usb_mode()}", f"claim: {claim_text(claim)}"]
+    lines = [f"USB: {usb_mode()}", f"claim: {claim_text(claim)}" + (" (yours)" if mine(claim) else "")]
+    if mine(claim):
+        lines.append("your SD folders: " + (", ".join(claim.get("sd_folders") or []) or "none"))
     tty = ttys()
     if tty:
         lines.append("ttys: " + "; ".join(tty))
@@ -198,120 +261,140 @@ def t_status(args):
     return "\n".join(lines)
 
 
+def sd_folder(folder):
+    folder = "/" + os.path.normpath(str(folder)).strip("/")
+    parts = folder.lower().split("/")[1:]
+    deep_enough = parts[:1] == ["sd"] and (len(parts) >= 3 if parts[1:2] == ["apps"] else len(parts) >= 2)
+    if not deep_enough:
+        raise Refused(f"sd_folders must be your own folders: /sd/<game> or /sd/apps/<slug>, not {folder}")
+    return folder.lower()
+
+
 def t_claim(args):
-    holder = (args.get("holder") or "").strip()
-    purpose = (args.get("purpose") or "").strip()
+    holder = str(args.get("holder") or "").strip()
+    purpose = str(args.get("purpose") or "").strip()
     if not holder or not purpose:
-        raise Refused("give `holder` (your session's name) and `purpose` (what you will do)")
-    minutes = max(1, min(int(args.get("minutes") or 15), 120))
-    folders = []
-    for folder in args.get("sd_folders") or []:
-        folder = "/" + os.path.normpath(folder).strip("/")
-        if not folder.startswith("/sd/") or folder.count("/") < 2:
-            raise Refused(f"sd_folders must be folders under /sd, such as /sd/<game> or /sd/apps/<slug>: {folder}")
-        folders.append(folder)
-    claim = read_claim()
-    if claim and claim["holder"] != holder:
-        raise Refused(f"the badge is {claim_text(claim)}")
-    write_claim({"holder": holder, "purpose": purpose, "sd_folders": folders,
-                 "since": time.time(), "expires": time.time() + 60 * minutes})
+        raise Refused("give `holder` (your session's name, for the others to read) and `purpose`")
+    try:
+        minutes = max(1, min(int(args.get("minutes") or 15), 120))
+    except (TypeError, ValueError):
+        raise Refused("minutes must be a number from 1 to 120")
+    folders = args.get("sd_folders") or []
+    if not isinstance(folders, list):
+        raise Refused("sd_folders must be a list of folders")
+    folders = [sd_folder(f) for f in folders]
+    with locked(CLAIM_LOCK):
+        claim = read_claim()
+        if claim and not mine(claim):
+            raise Refused(f"the badge is {claim_text(claim)}")
+        write_claim({"holder": holder, "purpose": purpose, "sd_folders": folders, "token": TOKEN,
+                     "since": time.time(), "expires": time.time() + 60 * minutes})
     sd = f" SD writes allowed in: {', '.join(folders)}." if folders else " No SD folder named: SD writes refused."
     return f"claimed by {holder} for {minutes} min: {purpose}.{sd} Call badge_release when done."
 
 
 def t_release(args):
-    holder = (args.get("holder") or "").strip()
-    claim = read_claim()
-    if not claim:
-        return "the badge was not claimed"
-    if claim["holder"] != holder:
-        raise Refused(f"the badge is {claim_text(claim)}, not yours to release")
-    os.remove(LOCK_FILE)
-    return "released"
+    with locked(CLAIM_LOCK):
+        claim = read_claim()
+        if not claim:
+            return "the badge was not claimed"
+        if not mine(claim):
+            raise Refused(f"the badge is {claim_text(claim)}, not yours to release")
+        os.remove(CLAIM_FILE)
+    return "released. Tell the sessions waiting for it, with the AppFS numbers (appfs_list)."
 
 
 def t_appfs_list(args):
-    not_held_by_other(args)
     used_k, total_k, listing = appfs_room(args)
     return f"{used_k}K of {total_k}K used, {(total_k - used_k) // 64} pages of 64K free\n{listing}"
 
 
 def t_install(args):
-    need_claim(args)
-    path = os.path.abspath(args["file"])
-    slug = args["slug"]
+    path = host_path(args, args["file"])
+    slug = plain("slug", args["slug"])
+    title = plain("title", args.get("title") or slug)
+    version = plain("version", args.get("version") or 1)
     if not os.path.isfile(path):
         raise Refused(f"no file {path}")
     size = os.path.getsize(path)
     need = (size + PAGE - 1) // PAGE
     if need > MAX_PAGES:
         raise Refused(f"{size} bytes is {need} pages; the bootloader starts at most {MAX_PAGES}")
-    used_k, total_k, listing = appfs_room(args)
+    seconds = size / UPLOAD_BYTES_PER_S + 30
+    guard = lambda: need_claim(seconds)
+    guard()
+    used_k, total_k, listing = appfs_room(args, guard=guard)
     free = (total_k - used_k) // 64
-    old = 0
-    for line in listing.splitlines():
-        words = line.split()
-        if words and words[0] == slug and words[-1].rstrip("K").isdigit():
-            old = (int(words[-1].rstrip("K")) + 63) // 64
+    old = old_pages(listing, slug)
     if need > free + old:
         raise Refused(f"{need} pages needed, {free} free plus {old} of the old {slug}: {need - free - old} short. "
                       "Nothing was deleted. Ask the human which app may go (appfs_list), and tell the other sessions")
-    out = badgelink(args, "appfs", "upload", slug, args.get("title") or slug, str(args.get("version") or 1), path)
+    out = badgelink(args, "appfs", "upload", slug, title, version, path, timeout=seconds * 3, guard=guard)
     return f"installed {slug}: {size} bytes, {need} pages; {free + old - need} pages left\n{out[-500:]}"
 
 
 def t_start(args):
-    need_claim(args)
-    words = ["start", args["slug"]] + ([args["arg"]] if args.get("arg") else [])
-    out = badgelink(args, *words)
+    words = ["start", plain("slug", args["slug"])] + ([plain("arg", args["arg"])] if args.get("arg") else [])
+    need_claim()
+    out = badgelink(args, *words, timeout=60, guard=need_claim)
     return f"started {args['slug']}. The badge leaves BadgeLink mode; the next badgelink call needs the launcher.\n{out[-500:]}"
 
 
-def t_fs_list(args):
-    not_held_by_other(args)
-    return badgelink(args, "fs", "list", args.get("path") or "/sd")
-
-
-def t_fs_download(args):
-    not_held_by_other(args)
-    host = os.path.abspath(args["host_file"])
-    badgelink(args, "fs", "download", args["badge_file"], host)
-    return f"{args['badge_file']} -> {host} ({os.path.getsize(host)} bytes)"
-
-
 def badge_path(path):
-    path = "/" + os.path.normpath(path).strip("/")
-    if path.startswith("//"):
-        path = path[1:]
+    path = "/" + os.path.normpath(str(path)).strip("/")
     return path
 
 
+def t_fs_list(args):
+    return badgelink(args, "fs", "list", plain("path", badge_path(args.get("path") or "/sd")), timeout=60)
+
+
+def t_fs_download(args):
+    src = plain("badge_file", badge_path(args["badge_file"]))
+    dest = host_path(args, args["host_file"])
+    if os.path.exists(dest) and not args.get("overwrite"):
+        raise Refused(f"{dest} exists; give overwrite=true to replace it")
+    folder = os.path.dirname(dest)
+    if not os.path.isdir(folder):
+        raise Refused(f"no folder {folder}")
+    fd, tmp = tempfile.mkstemp(dir=folder, prefix=".download-")
+    os.close(fd)
+    try:
+        badgelink(args, "fs", "download", src, tmp, timeout=1800)
+        os.replace(tmp, dest)
+    finally:
+        with contextlib.suppress(FileNotFoundError):
+            os.remove(tmp)
+    return f"{src} -> {dest} ({os.path.getsize(dest)} bytes)"
+
+
 def t_fs_upload(args):
-    target = badge_path(args["badge_file"])
-    if target == "/int" or target.startswith("/int/"):
-        not_held_by_other(args)
-    elif target.startswith("/sd/"):
-        need_claim(args)
-        folders = read_claim().get("sd_folders") or []
-        if not any(target.startswith(f + "/") for f in folders):
-            raise Refused(f"{target} is outside the SD folders of your claim ({', '.join(folders) or 'none'}). "
-                          "The SD card holds every port's data: claim again with sd_folders naming your own "
-                          "folder (/sd/<game>, /sd/apps/<slug>). /int is free to write.")
-    else:
-        raise Refused(f"{target}: write under /int (free) or under your own /sd folder")
-    args = dict(args, badge_file=target)
-    host = os.path.abspath(args["host_file"])
+    target = plain("badge_file", badge_path(args["badge_file"]))
+    host = host_path(args, args["host_file"])
     if not os.path.isfile(host):
         raise Refused(f"no file {host}")
-    out = badgelink(args, "fs", "upload", args["badge_file"], host, timeout=3600)
-    return f"{host} -> {args['badge_file']} ({os.path.getsize(host)} bytes); check the size on the card\n{out[-300:]}"
+    seconds = os.path.getsize(host) / UPLOAD_BYTES_PER_S + 30
+    low = target.lower()
+    if low == "/int" or low.startswith("/int/"):
+        guard = not_held_by_other
+    elif low.startswith("/sd/"):
+        def guard():
+            claim = need_claim(seconds)
+            folders = claim.get("sd_folders") or []
+            if not any(low.startswith(f + "/") for f in folders):
+                raise Refused(f"{target} is outside the SD folders of your claim ({', '.join(folders) or 'none'}). "
+                              "The SD card holds every port's data: claim again with sd_folders naming your own "
+                              "folder (/sd/<game>, /sd/apps/<slug>). /int is free to write.")
+    else:
+        raise Refused(f"{target}: write under /int (free) or under your own /sd folder")
+    guard()
+    out = badgelink(args, "fs", "upload", target, host, timeout=seconds * 3, guard=guard)
+    return f"{host} -> {target} ({os.path.getsize(host)} bytes); check the size on the card\n{out[-300:]}"
 
 
 def p4port(args, *words):
     env = dict(os.environ, P4PORT_DIR=os.path.join(project_dir(args), "build"))
-    r = subprocess.run([os.path.join(SCRIPTS, "p4port.sh"), *words], capture_output=True, text=True,
-                       timeout=30, env=env, cwd=project_dir(args))
-    return r.returncode, (r.stdout + r.stderr).strip()
+    return run_group([os.path.join(SCRIPTS, "p4port.sh"), *words], 30, env=env, cwd=project_dir(args))
 
 
 def t_console_find(args):
@@ -330,76 +413,90 @@ def t_console_find(args):
 
 def t_console_read(args):
     if args.get("send"):
-        need_claim(args)
-    seconds = max(1.0, min(float(args.get("seconds") or 10), 120.0))
+        send = plain("send", args["send"])
+        need_claim()
+    else:
+        send = None
+        not_held_by_other()
+    try:
+        seconds = max(1.0, min(float(args.get("seconds") or 10), 120.0))
+    except (TypeError, ValueError):
+        raise Refused("seconds must be a number from 1 to 120")
     cmd = [venv_python(args), os.path.join(SCRIPTS, "p4console.py"), "--seconds", str(seconds)]
-    if args.get("send"):
-        cmd += ["--send", args["send"]]
+    if send:
+        cmd += ["--send", send]
     env = dict(os.environ, P4PORT_DIR=os.path.join(project_dir(args), "build"))
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=seconds + 30, env=env, cwd=project_dir(args))
-    out = (r.stdout + r.stderr)
-    if r.returncode:
-        raise Refused(f"p4console.py failed ({r.returncode}): {out[-1500:]}")
+    code, out = run_group(cmd, seconds + 30, env=env, cwd=project_dir(args))
+    if code:
+        raise Refused(f"p4console.py failed ({code}): {out[-1500:]}")
     return out[-20000:] or "(nothing printed)"
 
 
-HOLDER = {"type": "string", "description": "your session's name, the same in every call"}
-PROJECT = {"type": "string", "description": "the app's project folder (default: this session's)"}
+HOLDER = {"type": "string", "description": "your session's name, for the other sessions to read"}
+PROJECT = {"type": "string", "description": "the app's project folder (default: this session's); "
+                                            "relative host paths start here"}
 TOOLS = {
     "badge_status": (t_status, "Is a Tanmatsu on USB, in which mode (badgelink, debug, absent), who holds it, which ttys exist.",
                      {}, []),
     "badge_claim": (t_claim, "Claim the shared badge before uploading, starting or playtesting. Fails while another "
-                    "session holds it. Claim again to extend or to change the SD folders.",
+                    "session holds it. Claim again to extend or to change the SD folders. The claim belongs to "
+                    "this session.",
                     {"holder": HOLDER, "purpose": {"type": "string", "description": "what you will do, for the others"},
                      "minutes": {"type": "integer", "description": "how long, 1 to 120 (default 15)"},
                      "sd_folders": {"type": "array", "items": {"type": "string"},
                                     "description": "your own folders on the SD card that you may write, "
                                                    "e.g. /sd/<game>, /sd/apps/<slug>"}},
                     ["holder", "purpose"]),
-    "badge_release": (t_release, "Release your claim when done.", {"holder": HOLDER}, ["holder"]),
-    "appfs_list": (t_appfs_list, "AppFS room and the installed apps (badgelink).", {"holder": HOLDER}, []),
+    "badge_release": (t_release, "Release your claim when done.", {}, []),
+    "appfs_list": (t_appfs_list, "AppFS room and the installed apps (badgelink).", {"project_dir": PROJECT}, []),
     "appfs_install": (t_install, "Upload an app to AppFS over badgelink, after checking that it fits: an upload "
                       "without room would delete the old copy first. Needs your claim. Never flashes.",
-                      {"holder": HOLDER, "file": {"type": "string", "description": "the app's .bin"},
+                      {"file": {"type": "string", "description": "the app's .bin"},
                        "slug": {"type": "string"}, "title": {"type": "string"},
                        "version": {"type": "integer", "description": "revision number"}, "project_dir": PROJECT},
-                      ["holder", "file", "slug"]),
+                      ["file", "slug"]),
     "app_start": (t_start, "Start an installed app by slug. Needs your claim.",
-                  {"holder": HOLDER, "slug": {"type": "string"}, "arg": {"type": "string"}, "project_dir": PROJECT},
-                  ["holder", "slug"]),
+                  {"slug": {"type": "string"}, "arg": {"type": "string"}, "project_dir": PROJECT}, ["slug"]),
     "fs_list": (t_fs_list, "List a folder on the badge (default /sd).",
-                {"holder": HOLDER, "path": {"type": "string"}, "project_dir": PROJECT}, []),
-    "fs_download": (t_fs_download, "Copy a file from the badge (an SD log, a crash record) to this machine.",
-                    {"holder": HOLDER, "badge_file": {"type": "string"}, "host_file": {"type": "string"},
-                     "project_dir": PROJECT}, ["badge_file", "host_file"]),
+                {"path": {"type": "string"}, "project_dir": PROJECT}, []),
+    "fs_download": (t_fs_download, "Copy a file from the badge (an SD log, a crash record) to this machine. "
+                    "Refuses to replace an existing file unless overwrite is true.",
+                    {"badge_file": {"type": "string"}, "host_file": {"type": "string"},
+                     "overwrite": {"type": "boolean"}, "project_dir": PROJECT}, ["badge_file", "host_file"]),
     "fs_upload": (t_fs_upload, "Copy a file to the badge. /int (internal FAT) is a playground: no claim needed. "
                   "/sd is guarded: needs your claim with that folder in sd_folders. Slow (about 70 KB/s): big "
                   "game data goes by card reader.",
-                  {"holder": HOLDER, "badge_file": {"type": "string"}, "host_file": {"type": "string"},
-                   "project_dir": PROJECT}, ["holder", "badge_file", "host_file"]),
+                  {"badge_file": {"type": "string"}, "host_file": {"type": "string"}, "project_dir": PROJECT},
+                  ["badge_file", "host_file"]),
     "console_find": (t_console_find, "Find the P4's console tty (p4port.sh). In BadgeLink mode it learns the P4's "
                      "USB port; while an app runs it prints the tty. Opens no port.",
                      {"project_dir": PROJECT}, []),
     "console_read": (t_console_read, "Read the P4's console for some seconds, without resetting the chip "
                      "(p4console.py). `send` writes one line first (for example BADGELINK) and needs your claim.",
-                     {"holder": HOLDER, "seconds": {"type": "number"}, "send": {"type": "string"},
-                      "project_dir": PROJECT}, []),
+                     {"seconds": {"type": "number"}, "send": {"type": "string"}, "project_dir": PROJECT}, []),
 }
 
 
 # --- MCP over stdio --------------------------------------------------------------
 
+def error(mid, code, message):
+    return {"jsonrpc": "2.0", "id": mid, "error": {"code": code, "message": message}}
+
+
 def handle(msg):
+    if not isinstance(msg, dict):
+        return error(None, -32600, "a request must be a JSON object")
     method, mid = msg.get("method"), msg.get("id")
     if mid is None:
         return None
     if method == "initialize":
-        version = (msg.get("params") or {}).get("protocolVersion") or PROTOCOL
+        asked = (msg.get("params") or {}).get("protocolVersion") if isinstance(msg.get("params"), dict) else None
         return {"jsonrpc": "2.0", "id": mid, "result": {
-            "protocolVersion": version, "capabilities": {"tools": {}},
-            "serverInfo": {"name": "tanmatsu", "version": "0.1.0"},
+            "protocolVersion": asked if asked in PROTOCOLS else PROTOCOLS[0], "capabilities": {"tools": {}},
+            "serverInfo": {"name": "tanmatsu", "version": VERSION},
             "instructions": "Claim the badge (badge_claim) before you upload, start or playtest, and release it "
-                            "after. Install with appfs_install, never by flashing."}}
+                            "after. Install with appfs_install, never by flashing. The SD card is guarded: write "
+                            "only in your own folders. /int is a playground."}}
     if method == "ping":
         return {"jsonrpc": "2.0", "id": mid, "result": {}}
     if method == "tools/list":
@@ -408,20 +505,21 @@ def handle(msg):
              "inputSchema": {"type": "object", "properties": props, "required": req}}
             for name, (_, desc, props, req) in TOOLS.items()]}}
     if method == "tools/call":
-        params = msg.get("params") or {}
+        params = msg.get("params") if isinstance(msg.get("params"), dict) else {}
         tool = TOOLS.get(params.get("name"))
         if not tool:
-            return {"jsonrpc": "2.0", "id": mid, "error": {"code": -32602, "message": f"no tool {params.get('name')}"}}
+            return error(mid, -32602, f"no tool {params.get('name')}")
+        arguments = params.get("arguments") if isinstance(params.get("arguments"), dict) else {}
         try:
-            text, error = tool[0](params.get("arguments") or {}), False
+            text, failed = tool[0](arguments), False
         except Refused as e:
-            text, error = str(e), True
+            text, failed = str(e), True
         except KeyError as e:
-            text, error = f"missing argument {e}", True
-        except (OSError, subprocess.SubprocessError, ValueError) as e:
-            text, error = f"{type(e).__name__}: {e}", True
-        return {"jsonrpc": "2.0", "id": mid, "result": {"content": [{"type": "text", "text": text}], "isError": error}}
-    return {"jsonrpc": "2.0", "id": mid, "error": {"code": -32601, "message": f"no method {method}"}}
+            text, failed = f"missing argument {e}", True
+        except Exception as e:  # a bad argument must not take the server down
+            text, failed = f"{type(e).__name__}: {e}", True
+        return {"jsonrpc": "2.0", "id": mid, "result": {"content": [{"type": "text", "text": text}], "isError": failed}}
+    return error(mid, -32601, f"no method {method}")
 
 
 def main():
@@ -432,8 +530,9 @@ def main():
         try:
             msg = json.loads(line)
         except ValueError:
-            continue
-        reply = handle(msg)
+            reply = error(None, -32700, "not JSON")
+        else:
+            reply = handle(msg)
         if reply is not None:
             sys.stdout.write(json.dumps(reply) + "\n")
             sys.stdout.flush()
