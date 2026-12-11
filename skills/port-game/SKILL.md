@@ -125,12 +125,12 @@ bootloader and the launcher, and badgelink goes with them.
    free. Freeware data that upstream already distributes can come along in
    the app repository package as `assets` (tanmatsu-supaplex, be569d4;
    `release.md`).
-10. **Push after every build, and at every stop.** Create the GitHub
-   repository with the first commit, then commit and push each build, each
-   playtest result in `NOTES.md` and any work in progress before you stop.
-   The human follows the port on GitHub and cannot see a local checkout:
-   tanmatsu-OpenDUNE had no remote and a night of display work left
-   uncommitted, so its progress could not be followed (2026-12-11).
+10. **Commit after every build, and at every stop; push when there is a
+   remote.** Commit each build, each playtest result in `NOTES.md` and any
+   work in progress before you stop, even half done. Push those commits
+   when the repository has a remote: the human follows the port on GitHub.
+   tanmatsu-OpenDUNE left a night of display work uncommitted and had no
+   remote, so nobody could see where it was (2026-12-11).
 
 ## The playbook
 
