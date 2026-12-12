@@ -185,7 +185,7 @@ matters:
    BSP's callback and then yours (nullislandspace/tanmatsu-graceloader:
    `main/display_callbacks.c`, link options in `main/CMakeLists.txt:69-75`;
    89fb785, GraceLoader 2.6.0). A port already links with `--wrap`
-   (`scaffold.md`). In a native app your callback can simply be
+   (`scaffold/patching.md`). In a native app your callback can simply be
    `IRAM_ATTR`; GraceLoader's cache check exists only because its apps run
    from PSRAM. The six ports set `CONFIG_LCD_DSI_ISR_IRAM_SAFE=y`, the old
    name of `CONFIG_LCD_DSI_ISR_CACHE_SAFE` (`esp_lcd/sdkconfig.rename:4`).
@@ -230,7 +230,7 @@ matters:
    CPU fallback or a letterbox fill needs its own `esp_cache_msync`.
 
 An alternative without `--wrap`: the BSP's tearing-effect semaphore (base
-skill, `conventions.md`; badge-bsp 2.0.3
+skill, `conventions/display.md`; badge-bsp 2.0.3
 `badge_bsp_display.c:71-101,225-261`). Not tried for a flip in a port, and its phase
 against the DMA restart is not known. Do not take it as a 60 Hz clock:
 tanmatsu-c64 paced its emulator on it, measured 30 signals a second on the

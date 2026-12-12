@@ -1,0 +1,92 @@
+# Scaffold: toolchain traps and engine statics
+
+Part of `../scaffold.md`, which has the start of this reference and the list of its
+other parts. Other file names here are in `references/`, one folder up.
+
+## Toolchain traps on riscv32-esp-elf
+
+Set engine options per source file with `set_source_files_properties(... COMPILE_OPTIONS ...)`. Port files keep ESP-IDF's own options. A port file that includes engine headers is built like the engine (`port_engine_srcs` in Duke3D and Shadow Warrior).
+
+| Trap | Symptom, or the reason in the build file | Fix | Where |
+|---|---|---|---|
+| `int32_t` is `long`, not `int`. Old code declares with one and defines with the other. | `error: conflicting types for 'AfileGetAudio'` (System Shock, first compile) | In the prefix header: `#undef` and `#define` `__INT32_TYPE__` as `int`, `__UINT32_TYPE__` as `unsigned int`, and the same for `__INT_LEAST32_TYPE__` and `__UINT_LEAST32_TYPE__`. Both types are 32 bits and C linkage does not see the difference. | tanmatsu-duke3d: port/duke_prefix.h; tanmatsu-descent: port/dxx_prefix.h. System Shock passes `-U__INT32_TYPE__ -D__INT32_TYPE__=int` on the command line. Shadow Warrior compiles without it. |
+| The same, in one file only | `uint32_t*` is `unsigned long*` and does not convert to `unsigned int*` | `-fpermissive` for that file | tanmatsu-redalert: components/vanillaconquer/CMakeLists.txt, `pk.cpp` |
+| The FPU is single precision. `double` runs in software. | Duke3D's mixer and reverb work in `double` for every sample. A port for another microcontroller (pico-duke3D) measured the double mixer at 65% of the output rate, so Duke3D used float from the start. On the P4, raoulh/esp_duke measured it later: 11 ms for an 11.6 ms page at 12 or more voices, the frame rate from 20 to 2.4 fps (`audio.md`). | For those sources only: a second prefix header that includes the libc headers first and then does `#define double float`, plus `-fsingle-precision-constant` | tanmatsu-duke3d: port/duke_audio_prefix.h |
+| `-Ddouble=float` on the command line | `error: both 'long' and 'float' in declaration specifiers` (libc has `long double`) | The header above, not `-D` | same |
+| `sizeof(double)` written as the number 8 | Sounds on the right came out of the left speaker | Patch `+= 8` to `+= sizeof(double)`; grep the retyped sources for such numbers | tanmatsu-duke3d: CMakeLists.txt, patch of `multivoc.c` (fcb608c) |
+| `double` as `float` where the engine checks its own tables | Shadow Warrior's engine builds its sine table in double precision and checks the checksum | Do not use the trick there | tanmatsu-shadowwarrior: CMakeLists.txt, comment above `engine_opts` |
+| `char` is unsigned on RISC-V | The code was only ever run where `char` is signed (reason; no symptom recorded) | Use the `char` signedness that upstream's own build uses: `-fsigned-char` for x86-only code. Descent keeps upstream's `-funsigned-char`. | `-fsigned-char`: Red Alert, System Shock, Duke3D, Shadow Warrior. `-funsigned-char`: tanmatsu-descent: components/dxx/CMakeLists.txt |
+| GCC 14 and later make implicit declarations and int/pointer mixes errors in C | Compile errors in code that desktop compilers still accept | `-fpermissive` for C sources only | tanmatsu-duke3d, tanmatsu-shockolate |
+| C23 no longer takes the code's own `true` and `false` or its old-style declarations | Reason in the build file | `-std=gnu17` | tanmatsu-duke3d, tanmatsu-shadowwarrior |
+| Variables are defined in headers | Reason in the build file | `-fcommon` | same |
+| The engine reads a float as an int and counts on pointer arithmetic that wraps past buffer ends | Reason in the build file | `-fno-strict-aliasing -fwrapv-pointer -fno-aggressive-loop-optimizations` | same |
+| A `-D` rename of a libc function | `'fgetc' has not been declared in '::'` in `<cstdio>` | Limit it to C: `$<$<COMPILE_LANGUAGE:C>:...>` | tanmatsu-shockolate: components/shockolate/CMakeLists.txt (4997e4c) |
+| The engine throws and catches C++ exceptions | ESP-IDF builds without them by default | `CONFIG_COMPILER_CXX_EXCEPTIONS=y` | tanmatsu-descent: sdkconfigs/tanmatsu |
+| The toolchain's libstdc++ has no atomic lock policy, so every `shared_ptr` makes a mutex | Internal RAM runs out with thousands of `shared_ptr`s, then a crash in a destructor (`symptoms/3-crash-at-load.md`) | `$<$<COMPILE_LANGUAGE:CXX>:-D_GLIBCXX_HAVE_ATOMIC_LOCK_POLICY>` for the component | tanmatsu-xcom NOTES.md, builds 1 and 2 |
+| `long double` is 128-bit soft float on riscv32 (80 bits on x86) | x86emu, under BRender's asm-to-C rasterisers, keeps the x87 stack in `long double`: an `__addtf3` or `__multf3` call for every stack operation of every triangle set-up | A patched copy of the header with `double` (the code sets 53-bit precision, so the results stay the same). Check: `riscv32-esp-elf-nm application.elf \| grep tf3` shows nothing | tanmatsu-dethrace: components/dethrace/CMakeLists.txt, the `x86emu.h` patch (4b1236d); `docs/engine-speed.md`, technique 1 |
+| x87 code converts to fixed point with a magic number: add 1.5 x 2^E, store as double, read the low word. In `float` the sum loses those bits | The x87 stack moved to `float` for speed | Keep the trick exact: mark the slot with the magic number instead of adding it, and build the stored bits from the float at the store. Any other operation on a marked slot does the real add and counts a "slow add"; on the host a race must count 0 | tanmatsu-dethrace: components/dethrace/port/dr_x87.h (4b1236d). On the badge: set-up 21% to 15% of a race |
+
+Warnings: `-w` for upstream sources only. Upstream code is not the port's to fix, and the port's own files keep their warnings.
+
+Optimisation: `-O2` for the component, and `CONFIG_COMPILER_OPTIMIZATION_PERF=y` for ESP-IDF. Close to the 50-page limit, use `-O2` only for the files a profile names: on OpenXcom's Engine, Globe and Map files it cost 203 KB over `-Os`, and the debug build fit its 3200K `ota_0` only at `-Os` everywhere (tanmatsu-xcom build logs 1 and 2). Its release build takes `-O2` for 32 hot files (the yaml-cpp parser, battlescape AI, line of sight, pathfinding and sprites, the surface code), about 107 KB, leaving 4% of the slot: rulesets load in 18 s instead of 22, and the playtester called it "extremely playable" (on the badge). Pick the files by measuring each one's `-O2` size cost with the release compile commands (tanmatsu-xcom `components/openxcom/CMakeLists.txt:148-150`, `fast_srcs`, eef2a8d; NOTES.md, release build R1, 6ca9ded). `-Os` for the whole engine made System Shock 92 KB smaller (1,630,960 to 1,538,768 bytes) and was reverted for speed. `-Os` on files that never run in play is the size tool that held (see "Partition table and size"). Keep an upstream per-file exception: Duke3D builds `premap.c` with `-O0`, as upstream's build does. What it is worth, from others: esp_duke moved its engine from ESP-IDF's default `-Og` to `-O2` and went from 28.5 to 35.5 fps, 65 KB smaller (raoulh/esp_duke `docs/done/T7.4-reglages-compilo.md:23-33`, 9666751). It measured `-O3` on two files at 6% more and held it back until it could check the output, then took it once a per-frame CRC of the framebuffer was the same (raoulh/esp_duke `docs/done/T7.4-reglages-compilo.md`, `docs/done/T7.6-rasterizer-optim.md`; the CRC check is in `diagnostics.md`). At `-Os`, GCC would not inline SynthEngine's `static inline` span functions, 28,000 calls a frame; `-O2` took a flat fill from 22.0 to 19.4 ms. `ceilf` and `floorf` stayed library calls even at `-O2`, 57,000 a frame; inline integer versions took it on to 13.4 ms (nullislandspace/tanmatsu-synthminer-grace `claudeplans/synthminer.md:3730-3744`, F-39). Grep the renderer's hot loops for `floor`, `ceil` and `round`.
+
+More, from others:
+
+- **ESP-IDF builds every file with `-fno-jump-tables -fno-tree-switch-conversion`**
+  (top-level `CMakeLists.txt:294-300`), so a big `switch` becomes a chain of
+  compares. The Windows 95 port turns jump tables back on for its hot
+  interpreter files only (winitboonkliang/windows95-esp32p4
+  `esp/main/CMakeLists.txt:51-60`; gain not measured alone). Candidates in a
+  game: a script interpreter (Build's CON, SCUMM), a big opcode or state
+  `switch`. Not for code that runs with the cache off.
+- **`-O` changes floating-point results** where GCC fuses `a*b+c` into one
+  `fmadd`. Portals keeps every file its replays run at `-Os` so recordings
+  play the same (annejan/tanmatsu-portals-grace `CMakeLists.txt:125-135`).
+  An engine with float-based demo playback needs the same care when the
+  component goes to `-O2` or `-O3`: compare a recorded demo before and after.
+  The same fusing makes a host test blind: GCC's default
+  `-ffp-contract=fast` makes `fmadd.s` on the P4, and x86-64 has no fused
+  multiply-add without FMA flags, so a bit-exact test on the PC does not
+  test the badge's arithmetic. Build every file whose results the host
+  checks with `-ffp-contract=off`: 0.7% in tanmatsu-dethrace's rasterisers
+  (`components/dethrace/CMakeLists.txt`, the pentprim sources and
+  `dr_sqrt.c`, c8ebf07 and 851cad8; `docs/engine-speed.md`, technique 9).
+- **Without C++ exceptions, `new (std::nothrow)` aborts instead of returning
+  NULL**: libstdc++'s nothrow form calls the throwing one inside a `try`.
+  esp-gbx replaces the four nothrow `operator new` overloads with `malloc`
+  and `memalign` (zhing2006/esp-gbx `components/platform/src/esp/platform.cpp:181-197`).
+  An engine that checks for NULL to degrade gracefully needs that, or
+  exceptions on.
+- **Where code runs is not tested on the badge.** Flash and PSRAM are separate buses
+  on the P4. Espressif's Quake runs from PSRAM (`CONFIG_SPIRAM_XIP_FROM_PSRAM=y`);
+  alexkid77's Quake 2 turned it off; neither measured. The BasiliskII
+  emulator copied 500-710 KB of generated code to PSRAM for 4.6% more
+  (amcchord/M5Tab-Macintosh `EMULATOR_PERFORMANCE.md:322`). Shrinking the L2
+  cache does not give a big function room in IRAM: the link still failed
+  for a 135 KB function (winitboonkliang/windows95-esp32p4 `README.md:371-375`).
+
+## Engine statics in PSRAM
+
+Move the engine's `.bss` and `COMMON` to PSRAM with a linker fragment. Reason: the engines keep their state in static arrays (about 750 KB in Red Alert, 3 MB in Duke3D, 5 MB in Shadow Warrior) and internal RAM cannot hold that. Without the fragment Red Alert's first link failed: `Total discarded sections size is 694175 bytes`, and the linker crashed.
+
+```
+[scheme:duke3d_extram_bss]
+entries:
+    bss -> extern_ram
+    common -> extern_ram
+
+[mapping:duke3d]
+archive: libduke3d.a
+entries:
+    if ESP_ALLOW_BSS_SEG_EXTERNAL_MEMORY = y:
+        * (duke3d_extram_bss)
+        audio (default)
+        display (default)
+```
+
+- **Bring your own scheme.** ESP-IDF's `extram_bss` scheme is defined in `components/esp_wifi/linker.lf`. A component mapping that names it only works when Wi-Fi is in the build (tanmatsu-redalert: components/vanillaconquer/linker.lf, 7c39908).
+- **Register it**: `LDFRAGMENTS linker.lf` in `idf_component_register`, and `CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=y`.
+- **List the port's own files as `(default)`.** The `*` line also takes the port layer in the same archive. Descent's fragment had moved the audio task's output block to PSRAM against the comment in `audio.c`; a reader from another session found it, no symptom was seen (tanmatsu-descent: components/dxx/linker.lf, 468a499). Keep internal: the audio block, the display state, input, log and crash state. Full lists: tanmatsu-duke3d and tanmatsu-shadowwarrior, `linker.lf`.
+- **An entry names one source file without its ending**: `audio` is `port/audio.c`, not `port/sw_audio.c`. ldgen matches the entry as `<name>.*.o`, `<name>.o`, `<name>.*.obj` or `<name>.obj` (ESP-IDF v6.0.2 `tools/ldgen/ldgen/entity.py:194-197`), so an object that the build makes itself, such as tanmatsu-dethrace's renamed `c1_work.c.obj`, is listed as `c1_work` (`components/dethrace/linker.lf`, 4a584ac).
+- **The published fragments of tanmatsu-redalert and tanmatsu-shockolate have no exceptions.** Do not copy those two.
+- **A fragment cannot move data with start values.** Shadow Warrior moves 176,875 bytes (about 173 KiB) of initialised tables with a compiler launcher (tanmatsu-shadowwarrior: components/shadowwarrior/tools/data_image_cc.py). When the feature is not needed, leave the file out and link stubs: DOSBox Pure's DOS keyboard layouts and codepages are 103,246 bytes of tables with start values (`src/dos/dos_keyboard_layout_data.h`, `dos_codepages.h`, both included only by `dos_keyboard_layout.cpp`; libretro/dosbox-pure e39497e), and the badge has one US keyboard, so tanmatsu-dosbox filters out `dos_keyboard_layout.cpp` and its stubs keep the US layout and codepage 437 (tanmatsu-dosbox `components/dosbox/CMakeLists.txt`, `port/dbp_stubs.cpp`; not published).

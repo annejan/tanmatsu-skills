@@ -485,7 +485,7 @@ works per object file and cannot pull single symbols out of `engine.o`:
 define them with an initialiser in a port file. Under `-fcommon` that
 definition wins over the engine's tentative one, and the port file's
 `.bss` stays internal (`components/duke_platform/esp_hot_globals.c:1-45`).
-`scaffold.md` lists this with the other ways to change an engine from
+`scaffold/patching.md` lists this with the other ways to change an engine from
 outside.
 
 One warning from synthminer: a struct under 2 KB in PSRAM, swept tens of

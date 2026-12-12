@@ -1,0 +1,9 @@
+# Conventions: storage
+
+Part of `../conventions.md`, which has the start of this reference and the list of its
+other parts. Other file names here are in `references/`, one folder up.
+
+## Storage
+
+- **From badge-bsp 1.6.1 the BSP owns the SD card.** `bsp_device_initialize()` runs `bsp_storage_initialize()` `…/badge-bsp/common/badge_bsp_device.c:97-102` (2.0.3), which creates the power control for on-chip LDO channel 4, the card's supply `…/targets/tanmatsu/badge_bsp_storage.c:64-76,119-125`. That driver acquires the channel as adjustable `esp-idf/components/sdmmc/sd_pwr_ctrl/sd_pwr_ctrl_by_on_chip_ldo.c:40-46`, and an adjustable channel "can only have one reference" `esp-idf/components/esp_hw_support/ldo/esp_ldo_regulator.c:60-70,110-111` (IDF v6.0.2), so an app that makes its own power control for the card gets `ESP_ERR_INVALID_ARG`. Mount through the BSP instead: `bsp_storage_mount(BSP_STORAGE_TYPE_SDCARD, "/sd")` `bsp/storage.h:10-13,31-38`, as `tanmatsu-lara/main/main.cpp:49` does. badge-bsp 1.5.0 and older have no `bsp/storage.h`; the launcher on 1.4.0 mounts by hand, the card at `/sd` and `locfd` at `/int` `tanmatsu-launcher/main/sdcard.c:25`, `main/main.c:461`.
+- **`bsp_storage_mount()` means 10 open files and no formatting:** it is `bsp_storage_mount_advanced(type, mountpoint, 10, false)` `…/targets/tanmatsu/badge_bsp_storage.c:155-157` (2.0.3). An app that keeps more files open passes its own `max_files` — `tanmatsu-shockolate/main/main.c:80-91` uses 40. Keep `format_if_mount_failed` false: `BSP_STORAGE_TYPE_INTERNAL` is the `locfd` partition `:181`, which also holds the launcher's app records. The game ports try the card mount three times, 300 ms apart, because "A card that was busy in the launcher a moment ago can need a second try" (`mount_sd_card` in `tanmatsu-duke3d/main/main.c`, e571d6a).

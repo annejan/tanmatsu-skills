@@ -147,7 +147,7 @@ Which file for which work:
 - Apps that run as files on `/int` or the card through GraceLoader
   (`"type": "script"`, `"interpreter": "at.cavac.graceloader"`) follow
   other rules:
-  see `references/conventions.md`, section GraceLoader apps.
+  see `references/conventions/packaging.md`, "GraceLoader apps".
 
 **Write down what you learn.** Keep a `## Lessons for the skill` section
 in the project's `NOTES.md`: one bullet per lesson with the fact, its
@@ -176,7 +176,7 @@ A repository named as `<owner>/<name>` in this skill is
 
 The other badge.team components are under https://github.com/badgeteam.
 
-`references/conventions.md` cites some projects by the name of their
+The files in `references/conventions/` cite some projects by the name of their
 checkout, without the owner:
 
 | Cited as | Repository |
@@ -256,7 +256,7 @@ the launcher's record of every installed app.
 ESP-Hosted); there is no Bluetooth Classic. For a HID device use
 badgeteam/ble-hid-host. It doubles an app (571K to 1213K) and takes 42K to
 48K of internal heap. Setup, call order and the `esp_hid` bugs:
-`references/conventions.md`, "Bluetooth".
+`references/conventions/input.md`, "Bluetooth".
 
 ## Updating an app to badge-bsp 2 and ESP-IDF 6
 
@@ -313,7 +313,7 @@ repository. `name` and `description` must match
 `^[A-Za-z0-9_\- .!@#$%^&*()/\\]+$`, which rejects commas, colons and
 apostrophes, and `description` is at most 256 characters. Target
 `["tanmatsu"]`. The full schema and its limits are in
-`references/conventions.md`.
+`references/conventions/packaging.md`.
 
 `scripts/check-metadata.sh <metadata.json>` checks the pattern, the lengths,
 the targets and `bsp_version` with plain messages, then runs the

@@ -6,8 +6,7 @@ MP3 files, and what to ask the playtester to listen for. Read it before you
 write the first line of audio code, and again when the human reports that
 something sounds wrong. The base facts about the codec (BSP handle, the
 disable/enable bracket around a rate change, wire format, volume mapping,
-headphone jack) are in the `tanmatsu` skill, `references/conventions.md`,
-section Audio. They are not repeated here.
+headphone jack) are in the `tanmatsu` skill, `references/conventions/audio.md`. They are not repeated here.
 
 ## Decision table
 
@@ -67,7 +66,7 @@ Check upstream's file names for `display.h`, `input.h` and the others too.
 - **Use 512 frames, not the 256 of the base skill's examples.** That is
   11.6 ms at 44100 Hz: short enough for low latency, long enough that the
   mixer's per-call cost does not matter. Keep the count even: the music
-  player doubles each synthesizer frame. conventions.md takes 256 frames
+  player doubles each synthesizer frame. `conventions/audio.md` in the `tanmatsu` skill takes 256 frames
   from the launcher, strudel and tadoom. All six game ports use 512,
   because the mixers and the OPL3 synthesizer cost a fixed amount per call.
 - **Bracket the rate even at 44100 Hz**, in case the BSP default moves.
@@ -84,7 +83,7 @@ Check upstream's file names for `display.h`, `input.h` and the others too.
 - **None of the six ports handles the headphone jack.** None reacts to
   `BSP_INPUT_ACTION_TYPE_AUDIO_JACK`. The speaker amplifier stays on with
   headphones in, and the volume does not change for them. Add the jack
-  handler from conventions.md, section Audio, or say in the README that
+  handler from the `tanmatsu` skill, `conventions/audio.md`, or say in the README that
   the speaker stays on. If you add it, also change the recovery path:
   it turns the amplifier on again (tanmatsu-duke3d: `audio.c`,
   `audio_task_entry()`, 9bae467). trackmatsu has a copy under CC0: it reads
@@ -108,7 +107,7 @@ Check upstream's file names for `display.h`, `input.h` and the others too.
   `site/releases/v0.3.0-rc3/source/tab5adv.patch:41676-41684`).
   trackmatsu's MOD player went from 512 to 1024 and then 4096 frames,
   against crackle while the UI scrolled (ac46006, bc56352). On the BSP
-  channel, the DMA queue (1440 frames, about 33 ms: conventions.md) can
+  channel, the DMA queue (1440 frames, about 33 ms: `tanmatsu` skill, `conventions/audio.md`) can
   cover one slow call, but not a mixer that is slower than real time on
   average.
 

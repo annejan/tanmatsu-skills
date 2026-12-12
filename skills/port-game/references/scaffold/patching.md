@@ -1,0 +1,92 @@
+# Scaffold: changing an unmodified engine from outside
+
+Part of `../scaffold.md`, which has the start of this reference and the list of its
+other parts. Other file names here are in `references/`, one folder up.
+
+## The engine stays unmodified: ways to change it from outside
+
+Never edit a file under the submodule. Reason: `git -C components/<engine>/<upstream> status` stays clean, an upstream update is a new pin, and every change is one readable entry in `CMakeLists.txt`.
+
+| Way | Use it for | Model |
+|---|---|---|
+| Find-and-replace at configure time | One line inside an upstream function | tanmatsu-shadowwarrior: components/shadowwarrior/CMakeLists.txt, `sw_patched_copy()`. Shorter: tanmatsu-duke3d, `duke_patched_copy()`; tanmatsu-descent, `dxx_patched_copy()` |
+| `-Wl,--wrap=<symbol>` | A whole function, of the engine or of libc | tanmatsu-duke3d: components/duke3d/CMakeLists.txt, the `foreach(sym exit fopen open ...)` loop; `__wrap_*` in port/duke_tanmatsu.c |
+| Force-included prefix header, shim headers | Types, macros, declarations; a whole library such as SDL | tanmatsu-duke3d: port/duke_prefix.h and shim/; tanmatsu-redalert: port/vc_prefix.h, shim/al.h |
+
+**Find-and-replace patches.** The function reads the upstream file, replaces each text pair, writes the copy to `${CMAKE_CURRENT_BINARY_DIR}/generated/`, and the source list names the copy.
+
+- **A missing anchor stops the configure step** with `"<file> changed upstream: "<text>" is gone"`. That is the point: an upstream update cannot drop a patch without a message.
+- **A repeated anchor does not stop it.** `string(REPLACE)` changes every occurrence, and none of the three functions checks the count. Count first with `grep -cF '<text>' <file>` and make the anchor longer until the count is 1. tanmatsu-keen's `cg_patched_copy()` checks it: a text found twice stops the configure step, unless the text starts with `@ALL@`, which replaces every one (`components/commandergenius/CMakeLists.txt:51-107`, 9364174).
+- **No semicolon in a text.** CMake splits a list at a semicolon, so one pair becomes three arguments. The first Duke3D configure failed on this. `sw_patched_copy()` stops when the argument count is odd. Anchor on the part of the statement before the semicolon. To patch in whole C statements, write a placeholder and turn it into `;` inside the function: `cg_patched_copy()` takes `@SEMI@`. Two semicolons pass the odd-count check and shift every pair after them, so the error then names a text that is not at fault. Or put the code in macros in a port header and patch in only the macro names: tanmatsu-dethrace's `DR_P2_BEGIN` and `DR_P2_END` (`components/dethrace/port/dr_p2_addr.h`; the `zb8p2ulb.c` patch in `components/dethrace/CMakeLists.txt`, 833223c).
+- **Square brackets only in pairs**, for the same reason.
+- **One line for each text.** Some upstream files have DOS line ends.
+- **One call for each file, with all its pairs.** `sw_patched_copy()` stops on a second call for the same file.
+- **Return early when `CMAKE_BUILD_EARLY_EXPANSION` is set.** ESP-IDF reads the component file twice; the first pass must make nothing.
+- **Write to `<name>.new`, then `configure_file(... COPYONLY)`.** Otherwise every configure step compiles the copy again.
+- **Keep the folders in the generated path** when two upstream files share a name (`src/config.c` and `jfbuild/src/config.c` in Shadow Warrior).
+- **Give the copy `-iquote <original folder>`.** It sits in another folder and no longer finds its sibling headers. Use `-iquote`, not `-I`: Duke3D's audiolib folder has an `assert.h` of its own.
+- **Declare what a patch calls in the prefix header.**
+
+**Linker wrap.** Add `target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=<symbol>")` and define `__wrap_<symbol>`; call `__real_<symbol>` for the original.
+
+- **`--wrap` only redirects calls from other object files.** A call inside the object file that defines the function still reaches the original. System Shock had to wrap a second function because it calls the first one inside the same source file, and had to wrap five init functions because the loops they install are only reached through a pointer set in the same file (tanmatsu-shockolate: components/shockolate/port/fastmath.c and port/fastmap.c, header comments; 4997e4c and da86dde).
+- **A C++ function is wrapped by its mangled name**: `-Wl,--wrap=_Z12Init_Networkv` (tanmatsu-redalert: components/vanillaconquer/CMakeLists.txt).
+- **The set that System Shock, Duke3D and Shadow Warrior wrap for an engine that opens files by relative path**: `exit fopen open opendir stat access unlink remove rename mkdir`. Red Alert wraps a smaller set plus `Resolve_File`. Descent wraps only `exit` and goes through PhysFS. The badge has no working directory, and `exit()` must go back to the launcher.
+
+**Prefix and shim headers.** `-include <port>/<x>_prefix.h` in the options of the upstream sources.
+
+- **Keep the prefix header small.** In Shadow Warrior it includes nothing, because upstream's own headers set feature macros that must come before the first libc header (tanmatsu-shadowwarrior: port/sw_prefix.h, header comment).
+- **A shim header declares only what the engine uses**, with the library's names and values, and `port/` implements it. Red Alert's `shim/al.h` plus `port/minial.cpp` let upstream's two OpenAL backends build unchanged.
+- **An SDL2 engine that needs exact blits (colour key, per-pixel alpha, scaled, 32-bit ARGB): compile SDL 2's own surface code, write the rest.** Commander Genius builds SDL 2.32.10's `video/SDL_surface.c`, `SDL_pixels.c`, `SDL_blit*.c`, `SDL_fillrect.c`, `SDL_stretch.c`, `SDL_RLEaccel.c`, `SDL_bmp.c`, `file/SDL_rwops.c` and `stdlib/` from a submodule, 226 KB at `-O2` before gc, under its own `SDL_config.h`; `port/sdl2_*.c` has the renderer, window, events, threads, timer and `Mix_*` (tanmatsu-keen `components/commandergenius/CMakeLists.txt:286-318`, `sdl_srcs`, 9364174). Fallout's hand-written `sdl2_video.c` did not cover those blits. Compile SDL's sources with `-DDYNAPI_NEEDS_DLOPEN` and no `HAVE_DLOPEN`: that turns the dynamic API off. `SDL_config.h` cannot, because `SDL_internal.h` includes `dynapi/SDL_dynapi.h` first (`src/SDL_internal.h:47-55`), and `SDL_DYNAMIC_API` defined anywhere is an `#error` (`src/dynapi/SDL_dynapi.h:38-40`, `:68-69`; tanmatsu-keen `CMakeLists.txt:386-388`).
+- **Keep upstream folders out of `INCLUDE_DIRS`** when they hold names such as `config.h`, `types.h` or `cache.h`. Pass them per source file as `-iquote`, so that ESP-IDF's headers cannot pick them up (tanmatsu-shadowwarrior: CMakeLists.txt, `upstream_include_dirs`).
+- **Two headers with the same include guard**: include the system one first, then `#undef` the guard. Red Alert does this for `LIST_H` and `QUEUE_H`, which the engine and FreeRTOS both use (port/vc_prefix.h).
+
+**Two more ways, from other P4 ports.**
+
+- **Override a hot global with a definition of your own.** Under
+  `-fcommon` an engine's uninitialised global is a tentative definition. A
+  port file that defines the same name with an initialiser wins, the linker
+  says so ("definition of asm1 overriding common"), and the variable lives
+  where the port file's `.bss` lives: internal RAM, while the fragment sends
+  the engine archive to PSRAM. Sizes must match the engine's. esp_duke moved
+  ten per-pixel globals of the Build engine this way, about 4.9 KB
+  (raoulh/esp_duke `components/duke_platform/esp_hot_globals.c:6-59`; the
+  gain is in `storage-memory.md`). esp_duke keeps the file in a separate
+  component that `linker.lf` does not map. In the layout above `port/` is
+  part of the engine's archive: add the new file to `linker.lf` as
+  `<file> (default)`, or its `.bss` goes to PSRAM with the engine
+  (tanmatsu-duke3d: components/duke3d/linker.lf). Check with `nm`: the
+  symbols must be at 0x4ff..., not 0x48....
+- **Replace a whole source file, never a header.** The Jin Yong port builds
+  an overlay `.cc` in place of the upstream file of the same name. An
+  overlaid header is a trap: quoted includes resolve from the including
+  file's folder first, so upstream files that were not overlaid still see
+  the old header. Two layouts of one class, no link error, random crashes. The playbook allows a header overlay only once no file left in upstream includes it
+  (Octo-o-o-o/m5stack_tab5_jinyong `docs/HANDHELD_PORT_PLAYBOOK.md:457-461`,
+  `firmware/game/components/hojy_core/CMakeLists.txt:4-29`). esp_duke
+  forked `draw.c` the same way, as `duke_draw.c`, to drop a counter that
+  never fires and cost 4 instructions a pixel (`docs/done/T7.6-rasterizer-optim.md`,
+  f4af9e9). A forked copy no longer follows upstream: keep it identical
+  except for the change, name the upstream commit it came from in its
+  header, and diff it against upstream at every submodule bump.
+
+**When upstream takes the platform layer.** TIC-80's Tanmatsu system layer
+went into TIC-80 itself (nesbox/TIC-80 #3211, merged as 8c19b30), with CI
+in the annejan/TIC-80 fork's `ci-tanmatsu` branch. That fit TIC-80: a
+maintained project with a folder for each system under `src/system/`,
+whose maintainer merged the layer. Most 1990s source ports are not like
+that, so keep the submodule and the outside changes above as the default.
+Offer a platform layer upstream only when the project is active and its
+maintainer agrees to take it. This is the one allowed exception to
+`SKILL.md` rule 4. tanmatsu-lara's in-place edits (section "Layout") are a
+warning, not an exception.
+
+Two other projects carry deep changes differently, and say so: tab5-pc
+keeps a pinned commit plus a numbered patch queue that a fetch script
+applies in order and stops on the first failure (yejun/tab5-pc
+`tools/fetch_vendor.sh`); retro-go-tab5 vendors upstream whole and keeps a
+script-made list of which of its 841 upstream files are identical (746),
+changed (70) or dropped (25) (andjiang0083/retro-go-tab5 `README.md:268-278`).
+For a frozen 1990s source release, the outside changes above stay simpler.
+
+Smaller tools, all in use: a `-D` rename (`-Dapp_main=sw_app_main`, because the game's entry has the name of ESP-IDF's); leaving a file out and supplying its symbols from `port/`; reading the source lists out of upstream's own CMake files, so that an update needs no change (tanmatsu-shockolate: `ss_read_list()`; tanmatsu-redalert: `vc_read_list()`).

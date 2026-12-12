@@ -45,7 +45,7 @@ shows: tanmatsu-c64 reports that the console goes away when its app turns
 on host mode (badgeteam/tanmatsu-c64 `CLAUDE.md:131-134`, 5ef8625). The
 BSP's mode switch swaps only the Full-Speed PHYs behind USB-C, and
 `usb_host_install()` picks the High-Speed controller by default
-(`references/conventions.md`), so where the loss comes from is not known.
+(`references/conventions/pitfalls.md`), so where the loss comes from is not known.
 When the console is gone in a USB-host app, log to the SD card instead
 (`port-game`, `diagnostics.md`), and show the last lines on the screen
 too: an `esp_log_set_vprintf()` hook keeps them in a ring, the app draws

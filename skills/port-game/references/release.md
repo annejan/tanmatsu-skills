@@ -5,8 +5,8 @@ before the first version tag. It covers the release build, the tag and the CI
 release, REUSE licensing, the README, game data, `metadata.json`, the pull
 request to Nicolai-Electronics/app-repository, and AppFS room. The base
 `tanmatsu` skill has the metadata schema and the badgelink argument order
-(`references/conventions.md`: "Packaging for the launcher" for the schema,
-"Hardware topology and flashing" for the badgelink argument order): they are
+(`references/conventions/packaging.md` for the schema,
+`references/conventions/hardware.md` for the badgelink argument order): they are
 not repeated here. **The checklist at the end is the order to work in:
 start there** ("Checklist: from playable to published"), and come back to a
 section when a step sends you. Target `tanmatsu` only: the app repository
@@ -252,7 +252,7 @@ The fields as all six ports use them (`metadata/metadata.json`):
   second binary: a repository entry with `"type": "script"`,
   `"interpreter": "<the port's slug>"` and a data file as `executable` makes
   the launcher start the port with that file's path as its boot argument.
-  TIC-80 supports carts this way (`tanmatsu` skill, conventions.md). An
+  TIC-80 supports carts this way (`tanmatsu` skill, `conventions/packaging.md`). An
   entry installed to internal flash passes `/int/apps/<slug>/<file>`, and a
   port that mounts only the SD card cannot `stat()` or open it: let the
   file name pick the game. Fallout 1 and 2 are two such entries for one
@@ -362,7 +362,7 @@ got only its title (tanmatsu-amiga b4794e8).
   the template's `partition_tables/16M.csv`; tanmatsu-scummvm's own table
   gives `ota_0` 3200K. Red Alert
   0.1.1 was 2087008 bytes, 10144 under the limit. The launcher itself
-  starts an app of up to 50 pages, 3200K (`scaffold.md`).
+  starts an app of up to 50 pages, 3200K (`scaffold/size-and-make.md`).
 - **AppFS holds 8128K**, as `badgelink.sh appfs usage` printed on the test
   badge. Every usage figure seen was a multiple of 64K.
 - **A badge holds five of these ports in release builds:** 7806K of 8128K
@@ -377,7 +377,7 @@ got only its title (tanmatsu-amiga b4794e8).
   `/sd/apps/<slug>/` into AppFS when it starts, so the ports on the card
   share AppFS in turn. The steps are in `shared-badge.md`, the launcher code
   in the base `tanmatsu` skill. After a new binary on the card, run
-  `appfs delete <slug>` (above; `scaffold.md`, "Makefile targets").
+  `appfs delete <slug>` (above; `scaffold/size-and-make.md`, "Makefile targets").
 
 ## Checklist: from playable to published
 

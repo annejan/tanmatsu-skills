@@ -82,7 +82,8 @@ badge: a trigger file starts a timed run, the console says when it is done,
 the results come back over badgelink.
 `references/serial.md` has the USB topology, when the console goes away
 (USB-A host, USB-C device mode), reading it without a reset, JTAG and the
-badgenet proxies. `references/conventions.md` is the long version.
+badgenet proxies. `references/conventions.md` is the index of the long version: seven files in
+`references/conventions/`, one per subject.
 
 `skills/tanmatsu/scripts/` has the steps that sessions kept redoing by hand:
 

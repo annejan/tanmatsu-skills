@@ -1,0 +1,58 @@
+# Scaffold: partition table, size and Makefile targets
+
+Part of `../scaffold.md`, which has the start of this reference and the list of its
+other parts. Other file names here are in `references/`, one folder up.
+
+## Partition table and size
+
+`partition_tables/16M.csv` is the same in all seven ports, with the same contents as the template's `partition_tables/esp32p4-16mb.csv`: two app slots of 2048K (`ota_0`, `ota_1`), `appfs` 8192K, `locfd` 3968K. Keep it.
+
+- **The app must stay under 0x200000 bytes.** The app is not flashed to `ota_0`; the launcher starts it from AppFS. But the ESP-IDF build checks the image against the smallest app slot and fails: `Error: All app partitions are too small for binary application.bin size 0x201c70` (Descent, after USB input added about 100 KB).
+- **Fix that held: `-Os` on cold files.** Descent set `-Os` on network play, demos, menus, scores, saved games and settings files: 0x1f6200 bytes, 2% free (tanmatsu-descent: components/dxx/CMakeLists.txt, 3162f4d).
+- **Second fix: `# CONFIG_ESP_ERR_TO_NAME_LOOKUP is not set`.** It brought Red Alert's debug build to about 2.09 MB, 5.6 KB under the limit (tanmatsu-redalert: sdkconfigs/tanmatsu, 60c5825).
+- **Find the size with `make size-components` and `make size-files`** (the sessions ran `python -m esp_idf_size --archives build/<device>/application.map`). The tool books all merged strings of the program under one library: it showed 134 KB (Descent) and 163 KB (Red Alert) of read-only data in `libesp_stdio`. That number is not a lead; both sessions chased it first.
+- **Look for data compiled in as source.** An `#include`d image or font is `.rodata`. Commander Genius includes its fonts as XPM at 1x, 2x, 4x and 8x (`GsKit/graphics/GsFontLegacy.cpp:12-15`): a trial link was 2,712,747 bytes, and 1,751,251 without the 4x and 8x files; `GsFont8x.xpm` alone is 1.05 MB. They serve only game scales 4 and 8; tanmatsu-keen leaves them out (`components/commandergenius/CMakeLists.txt:128-146`, 9364174; NOTES.md, "Decisions").
+- **The real limit is 50 AppFS pages: 3,276,800 bytes.** The 2048K slot only feeds the build's size check. At start, the launcher's AppFS bootloader maps no more than the first 50 64K pages of an app (`tanmatsu-launcher/managed_components/badgeteam__appfs/src/appfs.c:488`, `appfsBlMmap()`, the loop `i < 50`), and it reads the whole image through that mapping to load it. A 2,111,328-byte ScummVM (33 pages) started. A 3,427,472-byte one (53 pages) gave a black screen before the app's chooser: its log on the SD card was not touched, so `app_main` never ran. A 3,183,776-byte build (49 pages) started (tanmatsu-scummvm, 2026-12-07).
+- **To go over 2048K, make the one app slot in the port's own table 3200K.** The table only feeds the build's size check: the badge keeps the launcher's table. The build then refuses an app that would not start. ScummVM's table has one slot, `ota_0` 3200K, with the reason in a comment (tanmatsu-scummvm: partition_tables/16M.csv).
+- **Still too big: load the engines as plugins.** ScummVM's first version took 49 of the 50 pages with two engines. Version 0.2.0 builds each engine as a file `<engine>.plg`, linked to run at a fixed 4 MB area in PSRAM against the app's own symbols (`--just-symbols`). Loading one is a copy, a cache sync and its constructors: no relocation, no symbol table. The app with the core and every engine's detection is 2058 KB, 33 pages. Each plugin holds the SHA-256 of the app's ELF file, so a plugin from another build is refused (tanmatsu-scummvm 29b6eb8). The plugins ship as app repository assets.
+- **AppFS is the second limit, and all installed apps share it.** Its size is in the base `tanmatsu` skill. Four of the ports together took 6428K of it, so the six do not fit on one badge. The ports now install on the SD card, and the launcher copies them into AppFS at start (section "Makefile targets"). What else to do when it is full is in `references/shared-badge.md`.
+
+## Makefile targets
+
+The `Makefile` is the same file in the five submodule ports but for slug, title, the release macro and the SD targets: tanmatsu-shadowwarrior has no `install-sd`. tanmatsu-supaplex, the seventh port, has `install-data` and `install-bundle` for its freeware data in its place (be569d4). `DEVICE` is `tanmatsu` (default) or `konsool`.
+
+| Target | What it does |
+|---|---|
+| `make build [RELEASE=1]` | `idf.py build` into `build/<device>[-release]` |
+| `make buildall` | `build` for `tanmatsu`, then `konsool` |
+| `make reconfigure` | Runs the CMake configure step again with the same parameters |
+| `make size`, `size-components`, `size-files` | `idf.py size...` |
+| `make clean` | Removes the build folder, `managed_components` and every `sdkconfig_*` |
+| `make badgelink` | Clones the badgelink tool and makes its Python environment |
+| `make install [RELEASE=1]` | `build`, then `install-metadata`, then the AppFS upload of `$(BUILD)/application.bin`. With `RELEASE=1` it installs the release build. |
+| `make install-sd [BIN=<file>]` | `build`, then uploads `metadata.json`, the icons and the binary, named as `executable` in `metadata.json`, to `/sd/apps/<slug>/`. Nothing goes into AppFS. `BIN=` names another binary, such as a release download (tanmatsu-descent 3045db2) |
+| `make uninstall-appfs` | Deletes the AppFS copy and `/int/apps/<slug>/` of `make install` (tanmatsu-descent 3045db2) |
+| `make run` | Starts the app by slug |
+| `make prepare` | Installs ESP-IDF v6.0.2 into `./esp-idf`. A `.IDF_PATH` file with the path of an existing install avoids it. |
+
+**Install on the SD card when AppFS is full.** The launcher lists an app from
+`/sd/apps/<slug>/` and, when it starts, copies the binary into AppFS ("Copying
+app to AppFS...", a few seconds). With "Auto-cleanup AppFS" on, it makes room
+by evicting the least recently used apps, but only apps whose binary is also
+in `/int/apps` or `/sd/apps`. An app uploaded only with `appfs upload` is never
+evicted, because the launcher cannot restore it (tanmatsu-launcher:
+`main/app_management.c`, `app_mgmt_cache_to_appfs()`,
+`app_mgmt_appfs_evict_lru()`, `app_mgmt_can_uncache()`). Shadow Warrior
+tested this first by hand; Descent (3045db2), System Shock (0cc1115),
+OpenLara (96beb17), Duke3D (7b08a40) and Red Alert (a798b19) have the target.
+When the app is already in AppFS, the launcher starts that copy. It copies
+the SD binary again only when its size or revision differs and the setting
+"On AppFS mismatch auto-reinstall" is on; otherwise the list shows
+`[Mismatch]` (tanmatsu-launcher: `main/menu/apps.c`). So after `make install`,
+or before a retest of a new SD build, delete the AppFS copy with
+`make uninstall-appfs`.
+
+- **`fs mkdir` on a folder that exists makes badgelink wait for a time-out.** The folder is not harmed. The targets run `fs stat` first and `fs mkdir` only when it fails (tanmatsu-descent: `Makefile`, comment above `install-sd`).
+- **Keep settings and saved games out of `/sd/apps/<slug>/`.** The launcher deletes that folder when it installs a new version from the app repository (`storage-memory.md`).
+
+The copied `Makefile` still has `flash`, `flashmonitor`, `erase` and `monitor` with `PORT ?= /dev/ttyACM0`. Never run `flash`, `flashmonitor` or `erase`: they write the chip over serial, and the base `tanmatsu` skill says why that is forbidden. Do not run the template's `monitor` target either: it resets the chip and guesses `PORT`. Reading the console is fine with `idf.py -p <tty> monitor --no-reset` on the P4's tty (`diagnostics.md`, the paragraphs before "Put these in the first build"). Delete the four targets in a new port. tanmatsu-supaplex did, with a comment that says why (`Makefile`, 0e458a6).

@@ -93,7 +93,7 @@ bootloader and the launcher, and badgelink goes with them.
    configure-time find-and-replace, `-Wl,--wrap` and force-included prefix
    headers. Then an upstream update is a submodule bump. The one allowed
    exception: an active upstream that takes the platform layer itself, as
-   TIC-80 did (`scaffold.md`). tanmatsu-lara's in-place edits are a warning,
+   TIC-80 did (`scaffold/patching.md`). tanmatsu-lara's in-place edits are a warning,
    not an exception. An upstream file that you copy and change is a fork: it
    does not follow a submodule bump.
 5. **Measure before you optimise, with a tool.** The limit differs per
@@ -166,7 +166,7 @@ ports, not a clock time. PAR marks work to run at the same time.
 | Read | When |
 |---|---|
 | `references/choosing.md` | Before the first clone: does the game fit, which engine, licences. |
-| `references/scaffold.md` | Standing up the repository: layout, CMake, the toolchain traps, sdkconfig, size. |
+| `references/scaffold.md` | Standing up the repository: the first build in order, which sibling, the best copy of each shared piece, the layout. Its four parts in `references/scaffold/`: `patching.md` (changing an unmodified engine), `toolchain.md` (at a compile or link error), `sdkconfig.md` (day one), `size-and-make.md` (at a size error, before the first install). |
 | `references/display.md` | The video path: PPA scale and rotate, 8-bit palettes through a colour table, the frame-rate ceiling. |
 | `references/audio.md` | I2S output, feeding the engine's mixer, OPL3 music, CD tracks from files. |
 | `references/input.md` | Keyboard mapping for missing PC keys, USB mouse and gamepad, unplug crashes. |
