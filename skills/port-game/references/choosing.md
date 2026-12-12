@@ -185,7 +185,22 @@ reverted).
    folders (`components/scummvm/plugin/link_plugin.py`, `plugin.ld`;
    `port/tanmatsu_plugins.cpp:58-60` search order, `:122` hash check;
    29b6eb8; on the badge). The pattern fits any engine with several game
-   modules. The trap: `symptoms/12-build.md`.
+   modules. The trap: `symptoms/12-build.md`. Two faults a review found
+   in that loader, neither seen as a failure on the badge:
+   - It publishes the code with `cache_hal_writeback_addr()` and
+     `cache_hal_invalidate_addr()` and takes no lock
+     (`port/tanmatsu_plugins.cpp:258-259`, 9a9d0e3). Use
+     `esp_cache_msync()`: "A JIT on the P4", below.
+   - `plugin_externs.py:32` counts a weak undefined symbol (`w` or `v`
+     in `nm`) as defined. The app then does not keep it, and it is 0 in
+     the plugin with no error. Count `U`, `w` and `v` as undefined
+     (tanmatsu-dosbox `components/t386/plugin/plugin_externs.py`, `t386`
+     branch, not yet published).
+
+   tanmatsu-dosbox loads a second engine this way: tiny386 with
+   tab5-pc's JIT as a 1.1 MB plugin in PSRAM, next to DOSBox Pure in a
+   2.7 MB app. Wolfenstein 3D ran at the same 16 frames a second as
+   linked in (a28cf5f, `t386` branch, not yet published; on the badge).
 
 ## An emulator instead of a PC game
 
@@ -272,6 +287,17 @@ a JIT of its own yet.
   `esp_cache_msync()` twice (C2M, then M2C with `TYPE_INST`) took 4171.
   Neither ran stale code in 10000 rewrites. `fence.i` alone is not enough:
   the first call fetched zeros, an illegal instruction with MTVAL 0.
+- **Never call the cache operations without the lock.** The P4 has one
+  cache sync controller (`CACHE_SYNC_MAP`, `ADDR`, `SIZE`, `CTRL`).
+  `esp_cache_msync()` holds a spinlock around every use (ESP-IDF v6.0.2
+  `esp_mm/esp_cache_msync.c:36-68,137-154`), and the SD driver on the
+  other core syncs its DMA buffers through it. A bare
+  `cache_hal_writeback_addr()` can have its range overwritten by that
+  call. For code that is loaded once, such as a plugin: `fence rw, rw`,
+  `esp_cache_msync(area, size, DIR_C2M | TYPE_DATA)`, then `DIR_M2C |
+  TYPE_INST`, then `fence.i`, with the size rounded up to 128
+  (tanmatsu-dosbox `components/t386_loader/t386_loader.c`, a28cf5f, `t386`
+  branch, not yet published).
 - **Keep the hot code well under the 256 KB L2 cache.** Instructions per
   cycle from PSRAM: 1.0 for loops up to 4 KB (the same as internal RAM),
   0.84 at 13 KB, 0.56 from 64 to 256 KB, 0.13 at 480 KB.
