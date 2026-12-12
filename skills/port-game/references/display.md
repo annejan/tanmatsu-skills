@@ -49,9 +49,10 @@ rotates and scales touches every panel pixel in PSRAM. The PPA does it by DMA.
    PPA refused tanmatsu-dosbox's 64-aligned pictures (build 4, on the
    badge; fixed in `components/dosbox/port/dbp_video.cpp`,
    `PICTURE_ALIGN`, 0591ef3). `tpk_display_alloc_buffer()` of the port kit
-   aligns to 64 (annejan/tanmatsu-port-kit
-   `components/tpk_display/src/tpk_display.c:48`, f4ace9c). 128 is right
-   for both lines.
+   aligns to 128 since 164bf24 (annejan/tanmatsu-port-kit
+   `components/tpk_display/src/tpk_display.c`, `BUFFER_ALIGNMENT`; not yet
+   built or run on the badge); an older pin aligns to 64. 128 is right for
+   both lines.
 4. Register one client: `oper_type = PPA_OPERATION_SRM`,
    `max_pending_trans_num = 1`.
 5. Call `ppa_do_scale_rotate_mirror()` with these fields (`present_now()`):
