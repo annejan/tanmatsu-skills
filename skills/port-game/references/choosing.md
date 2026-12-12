@@ -194,13 +194,13 @@ reverted).
    - `plugin_externs.py:32` counts a weak undefined symbol (`w` or `v`
      in `nm`) as defined. The app then does not keep it, and it is 0 in
      the plugin with no error. Count `U`, `w` and `v` as undefined
-     (tanmatsu-dosbox `components/t386/plugin/plugin_externs.py`, `t386`
-     branch, not yet published).
+     (tanmatsu-dosbox `components/t386/plugin/plugin_externs.py`, a28cf5f,
+     `t386` branch).
 
    tanmatsu-dosbox loads a second engine this way: tiny386 with
    tab5-pc's JIT as a 1.1 MB plugin in PSRAM, next to DOSBox Pure in a
    2.7 MB app. Wolfenstein 3D ran at the same 16 frames a second as
-   linked in (a28cf5f, `t386` branch, not yet published; on the badge).
+   linked in (a28cf5f, `t386` branch; on the badge).
 
 ## An emulator instead of a PC game
 
@@ -269,9 +269,10 @@ SNES emulator (tanmatsu-snes 803052a). What differs:
 
 ### A JIT on the P4: what was measured
 
-tanmatsu-dosbox ran a spike before anyone wrote a JIT (`main/jitspike.c`,
-not yet published; 2026-12-12, P4 revision 1.0, on the badge). No port has
-a JIT of its own yet.
+tanmatsu-dosbox ran a spike before it used a JIT (annejan/tanmatsu-dosbox
+`main/jitspike.c`, 3096d67; 2026-12-12, P4 revision 1.0, on the badge). Its
+`t386` branch has since run tab5-pc's JIT on the badge (step 7 of "Engine
+decision").
 
 - **Code written at run time runs from PSRAM and from internal RAM, at its
   own address.** The buffer is `heap_caps_aligned_calloc(128, 1, n,
@@ -297,7 +298,7 @@ a JIT of its own yet.
   `esp_cache_msync(area, size, DIR_C2M | TYPE_DATA)`, then `DIR_M2C |
   TYPE_INST`, then `fence.i`, with the size rounded up to 128
   (tanmatsu-dosbox `components/t386_loader/t386_loader.c`, a28cf5f, `t386`
-  branch, not yet published).
+  branch).
 - **Keep the hot code well under the 256 KB L2 cache.** Instructions per
   cycle from PSRAM: 1.0 for loops up to 4 KB (the same as internal RAM),
   0.84 at 13 KB, 0.56 from 64 to 256 KB, 0.13 at 480 KB.

@@ -6,8 +6,8 @@ a way out, and one line on the console. The session then runs build,
 install, run, read, change, as often as it likes.
 
 Two routes exist. This file describes the simple one, a trigger file:
-tanmatsu-dosbox's (2026-12-12; `main/main.c`, the autorun block; not
-published), repeated the same day from another session with only the steps
+tanmatsu-dosbox's (2026-12-12; annejan/tanmatsu-dosbox `main/main.c`,
+the autorun block, eb16979), repeated the same day from another session with only the steps
 below. A 30 s run of its build 4 took 35 s from start to "done" on the
 console, and its files were on this machine a minute later.
 

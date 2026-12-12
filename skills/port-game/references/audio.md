@@ -358,7 +358,7 @@ any other value falls back to the default, 44100
 (`src/misc/setup.cpp:309-316`, libretro/dosbox-pure e39497e).
 tanmatsu-dosbox mixes at 32000 and converts each batch to the measured
 codec rate by linear interpolation in the frontend (tanmatsu-dosbox
-`components/dosbox/port/dbp_audio.cpp`; not published).
+`components/dosbox/port/dbp_audio.cpp`, 9e6af7c).
 
 **To only measure, count what the DMA sends.** Register `on_sent` and
 `on_send_q_ovf` in an `i2s_event_callbacks_t` with
