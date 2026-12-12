@@ -11,7 +11,13 @@ everything else combined, so they come first.
 
 ## Quick start
 
-1. Build: `make build DEVICE=tanmatsu`.
+1. Build: `make build DEVICE=tanmatsu`. When other sessions or agents build
+   on the same machine, give each build two cores:
+   `taskset -c "$(shuf -i 0-$(($(nproc --all)-1)) -n 2 | paste -sd,)" make build DEVICE=tanmatsu`.
+   `idf.py` starts ninja with no job limit, so one build takes every core;
+   under `taskset` ninja counts the two cores it may use (3 jobs; ninja
+   1.13.2). Take more only when the machine has been idle for a long time
+   (`uptime`).
 2. Install: `make install DEVICE=tanmatsu` (a badgelink AppFS upload), or
    with the `tanmatsu` MCP server `badge_claim`, then `appfs_install`.
 3. Run: `make run DEVICE=tanmatsu`, or `app_start`.
