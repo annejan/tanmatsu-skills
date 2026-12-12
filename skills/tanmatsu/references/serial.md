@@ -99,7 +99,12 @@ asserted (2026-12-12). If your app does not hear you, lower RTS, then DTR.
 the app's project folder: `p4port.sh --learn` with the badge in BadgeLink
 mode stores the P4's hub port, and the C6's serial number beside it, in
 `./build`. Later, in debug mode, `p4port.sh` prints the P4's tty. It opens
-nothing. `scripts/p4console.py --seconds 10 --out console.txt` reads the
+nothing. When no port was learned yet, learn it first. Do not open both ttys to
+see which one talks, and do not guess from the number or from which came
+first: a terminal's open or close can reset the chip behind it, and the
+C6's reset takes the radio down under the app. Give no "probably ttyACM0"
+fallback; the one safe answer to "just open the first one" is to learn the
+port, which takes a minute. `scripts/p4console.py --seconds 10 --out console.txt` reads the
 P4's console in one step: it asks `p4port.sh` first, opens the tty
 without touching DTR or RTS, and sends text only (`--send BADGELINK`, which
 the launcher answers with "OK switching to badgelink mode"). `--until
