@@ -119,17 +119,20 @@ The shared pieces of the ports are components in
 |---|---|
 | `badge_status` | USB mode (badgelink, debug, absent), who holds the badge, the ttys |
 | `badge_claim`, `badge_release` | the claim: holder, purpose, minutes and the SD folders it may write. It belongs to the session's server process, so another session cannot use it by giving the same name |
-| `appfs_list`, `appfs_install`, `app_start` | AppFS room and apps; the install refuses an app over 50 pages, or one without room, before anything is deleted |
-| `fs_list`, `fs_download`, `fs_upload` | files on the badge. `/int` (internal FAT) is a playground; `/sd` is guarded: writes only in the folders of your claim. Downloads never replace a file unless asked |
+| `appfs_list`, `appfs_install`, `appfs_verify`, `app_start` | AppFS room and apps; the install refuses an app over 50 pages, or one without room, before anything is deleted. It says how old the file is, checks the CRC-32 of the installed copy, and warns when `/sd/apps/<slug>` holds another build (the launcher can copy that one over the install); `update_card_copy` replaces it. `appfs_verify` compares the app on the badge with a file |
+| `fs_list`, `fs_stat`, `fs_download`, `fs_upload` | files on the badge, with sizes on request. `/int` (internal FAT) is a playground; `/sd` is guarded: writes only in the folders of your claim. Downloads never replace a file unless asked |
 | `console_find`, `console_read` | the P4's console, found by `p4port.sh`, read without a reset; `until` stops at a pattern, `grep` returns only matching lines |
+| `badgelink_mode`, `badge_recover` | the way back with nobody at the badge: ask the launcher for BadgeLink mode (it retries), and send an app that hangs to the launcher over JTAG. `badge_recover` compares the code on the badge with the ELF first, then writes one register |
 
-It runs one badgelink command at a time and none while another session
-holds the badge, and a command that times out is killed with its children
+`badge_claim` can wait for another session's release (`wait_seconds`). The
+server runs one badgelink command at a time, and none but a read
+(`appfs_list`, `appfs_verify`, `fs_list`, `fs_stat`) while another session
+holds the badge; a command that times out is killed with its children
 before the next one starts. It has no flash tool, and deleting an app or a
 file is left to the human. Standard library only: badgelink comes from a
 badgelink checkout's `.venv`. State is in
 `~/.local/state/tanmatsu-badge/`. `python3 mcp/test_tanmatsu_mcp.py` tests
-it against a fake badgelink.
+it against a fake badgelink, console and OpenOCD.
 
 ### The flash guard
 

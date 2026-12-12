@@ -11,11 +11,16 @@ This server gives them:
   the server process that made it (a random token), not to a name: another
   session cannot act on it by giving the same name;
 - badgelink without collisions: one badgelink command at a time, and none
-  while another session holds the badge;
+  but a read (appfs_list, appfs_verify, fs_list, fs_stat) while another
+  session holds the badge;
 - an AppFS install that checks the room before badgelink deletes the old
-  copy, and refuses apps over 50 pages;
+  copy, refuses apps over 50 pages, and warns when the card holds another
+  build of the app (the launcher can copy that one over the install);
 - the P4's console, read without a reset, found by the tanmatsu skill's
   p4port.sh;
+- the way back with nobody at the badge: badgelink_mode asks the launcher
+  for BadgeLink mode, and badge_recover sends a hung app to the launcher
+  over JTAG (p4jtag.sh). It writes one register, never the flash;
 - the SD card guarded: it holds every port's game data, saves and logs, so
   a write there needs a claim that names the folder. The internal FAT
   (/int) is a playground: writes there need no claim.
@@ -33,6 +38,7 @@ Environment:
   TANMATSU_BADGE_STATE  folder for the lock files
                         (default ~/.local/state/tanmatsu-badge)
   TANMATSU_LSUSB        lsusb command (tests)
+  TANMATSU_SCRIPTS      folder of p4port.sh, p4console.py and p4jtag.sh (tests)
 """
 import contextlib
 import fcntl
@@ -43,14 +49,18 @@ import re
 import secrets
 import shlex
 import signal
+import struct
 import subprocess
 import sys
 import tempfile
 import time
+import zlib
 
-VERSION = "0.6.0"
+VERSION = "0.7.0"
 PROTOCOLS = ("2025-06-18", "2025-03-26", "2024-11-05")
-SCRIPTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "skills", "tanmatsu", "scripts")
+SCRIPTS = os.environ.get("TANMATSU_SCRIPTS") or os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "skills", "tanmatsu", "scripts")
+RESTART = "bsp_device_restart_to_launcher"
 PAGE = 65536
 MAX_PAGES = 50
 UPLOAD_BYTES_PER_S = 50_000  # badgelink measured 60 to 73 KB/s; leave room
@@ -119,6 +129,18 @@ def usb_mode():
     if "303a:1001" in out:
         return "debug"
     return "absent"
+
+
+def wait_usb(mode, seconds):
+    """True once the badge shows `mode` on USB ("present": any mode), within `seconds`."""
+    deadline = time.time() + seconds
+    while True:
+        now = usb_mode()
+        if now == mode or (mode == "present" and now != "absent"):
+            return True
+        if time.time() >= deadline:
+            return False
+        time.sleep(0.5)
 
 
 def ttys():
@@ -199,6 +221,10 @@ def not_held_by_other():
         raise Refused(f"the badge is {claim_text(claim)}; wait, or ask that session")
 
 
+def anyone():
+    """The guard of a listing: it changes nothing, so another session's claim does not stop it."""
+
+
 # --- running badgelink ------------------------------------------------------------
 
 def run_group(cmd, timeout, **kw):
@@ -237,6 +263,57 @@ def appfs_room(args, guard=None):
         raise Refused(f"cannot read appfs usage: {usage}")
     used_k, total_k = int(m.group(1)), int(m.group(2))
     return used_k, total_k, badgelink(args, "appfs", "list", guard=guard)
+
+
+def table_rows(listing):
+    """The rows of a badgelink table (cells joined by " | "), without its header."""
+    return [[c.strip() for c in line.split("|")] for line in listing.splitlines() if "|" in line][1:]
+
+
+def stat_size(args, path, guard):
+    """Size of a file on the badge, or None when it is not there."""
+    try:
+        out = badgelink(args, "fs", "stat", path, timeout=30, guard=guard)
+    except Refused:
+        return None
+    m = re.search(r"^Size:\s*(\d+)", out, re.M)
+    return int(m.group(1)) if m and "directory" not in out else None
+
+
+def card_copies(args, slug, guard):
+    """The app's binaries in the launcher's app folders: [(path, size)]."""
+    found = []
+    for root in ("/sd/apps", "/int/apps"):
+        folder = f"{root}/{slug}"
+        try:
+            listing = badgelink(args, "fs", "list", folder, timeout=30, guard=guard)
+        except Refused:
+            continue
+        for row in table_rows(listing):
+            if len(row) == 2 and row[0] == "file" and row[1].lower().endswith(".bin"):
+                path = row[1] if row[1].startswith("/") else f"{folder}/{row[1]}"
+                size = stat_size(args, path, guard)
+                if size is not None:
+                    found.append((path, size))
+    return found
+
+
+def appfs_matches(args, slug, path, guard):
+    """One line: is the app in AppFS this file, by CRC-32?"""
+    try:
+        out = badgelink(args, "--timeout", "30", "appfs", "crc32", slug, timeout=90, guard=guard)
+    except Refused as e:
+        return f"AppFS crc32 of {slug} not read: {str(e)[-300:]}"
+    m = re.search(r"\b0x([0-9a-fA-F]{8})\b", out)
+    if not m:
+        return f"AppFS crc32 of {slug} not read: {out[-300:]}"
+    crc = 0
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            crc = zlib.crc32(chunk, crc)
+    if int(m.group(1), 16) == crc:
+        return f"AppFS holds this file: crc32 0x{crc:08x}"
+    return f"AppFS holds ANOTHER build: its crc32 is 0x{m.group(1).lower()}, the file's 0x{crc:08x}"
 
 
 def old_pages(listing, slug):
@@ -283,12 +360,21 @@ def t_claim(args):
     if not isinstance(folders, list):
         raise Refused("sd_folders must be a list of folders")
     folders = [sd_folder(f) for f in folders]
-    with locked(CLAIM_LOCK):
-        claim = read_claim()
-        if claim and not mine(claim):
-            raise Refused(f"the badge is {claim_text(claim)}")
-        write_claim({"holder": holder, "purpose": purpose, "sd_folders": folders, "token": TOKEN,
-                     "since": time.time(), "expires": time.time() + 60 * minutes})
+    try:
+        wait = max(0.0, min(float(args.get("wait_seconds") or 0), 600.0))
+    except (TypeError, ValueError):
+        raise Refused("wait_seconds must be a number from 0 to 600")
+    deadline = time.time() + wait
+    while True:
+        with locked(CLAIM_LOCK):
+            claim = read_claim()
+            if not claim or mine(claim):
+                write_claim({"holder": holder, "purpose": purpose, "sd_folders": folders, "token": TOKEN,
+                             "since": time.time(), "expires": time.time() + 60 * minutes})
+                break
+        if time.time() >= deadline:
+            raise Refused(f"the badge is {claim_text(claim)}" + (f", still after {int(wait)} s" if wait else ""))
+        time.sleep(min(2.0, max(0.1, deadline - time.time())))
     sd = f" SD writes allowed in: {', '.join(folders)}." if folders else " No SD folder named: SD writes refused."
     return f"claimed by {holder} for {minutes} min: {purpose}.{sd} Call badge_release when done."
 
@@ -305,7 +391,7 @@ def t_release(args):
 
 
 def t_appfs_list(args):
-    used_k, total_k, listing = appfs_room(args)
+    used_k, total_k, listing = appfs_room(args, guard=anyone)
     return f"{used_k}K of {total_k}K used, {(total_k - used_k) // 64} pages of 64K free\n{listing}"
 
 
@@ -330,7 +416,44 @@ def t_install(args):
         raise Refused(f"{need} pages needed, {free} free plus {old} of the old {slug}: {need - free - old} short. "
                       "Nothing was deleted. Ask the human which app may go (appfs_list), and tell the other sessions")
     out = badgelink(args, "appfs", "upload", slug, title, version, path, timeout=seconds * 3, guard=guard)
-    return f"installed {slug}: {size} bytes, {need} pages; {free + old - need} pages left\n{out[-500:]}"
+    age = max(0, int(time.time() - os.path.getmtime(path)))
+    built = f"{age} s" if age < 120 else f"{age // 60} min" if age < 7200 else f"{age // 3600} h"
+    lines = [f"installed {slug}: {size} bytes, {need} pages; {free + old - need} pages left",
+             f"from {path}, built {built} ago", out[-500:]]
+    with contextlib.suppress(Refused):
+        row = [r for r in table_rows(badgelink(args, "appfs", "list", guard=guard)) if r and r[0] == slug]
+        if row:
+            lines.append("AppFS now: " + " | ".join(row[0]))
+    lines.append(appfs_matches(args, slug, path, guard))
+    for copy, copy_size in card_copies(args, slug, guard):
+        if copy_size == size:
+            lines.append(f"{copy} has the same size ({size} bytes): no mismatch")
+        elif args.get("update_card_copy"):
+            try:
+                badgelink(args, "fs", "upload", copy, path, timeout=seconds * 3, guard=upload_guard(copy, seconds))
+                lines.append(f"{copy} replaced by this build (it was {copy_size} bytes)")
+            except Refused as e:
+                lines.append(f"WARNING: {copy} is another build ({copy_size} bytes) and was not replaced: {e}")
+        else:
+            lines.append(f"WARNING: {copy} is another build ({copy_size} bytes, this one {size}). The launcher shows "
+                         "[Mismatch], and with its reinstall-on-mismatch setting on, a start from its menu copies "
+                         "that file over this install. app_start is not affected. Install again with "
+                         f"update_card_copy=true (your claim must name {os.path.dirname(copy)} in sd_folders), or "
+                         "ask the human to remove the copy.")
+    return "\n".join(lines)
+
+
+def t_verify(args):
+    path = host_path(args, args["file"])
+    slug = plain("slug", args["slug"])
+    if not os.path.isfile(path):
+        raise Refused(f"no file {path}")
+    size = os.path.getsize(path)
+    lines = [f"{path}: {size} bytes", appfs_matches(args, slug, path, anyone)]
+    for copy, copy_size in card_copies(args, slug, anyone):
+        lines.append(f"{copy}: {copy_size} bytes, " + ("the same size" if copy_size == size else
+                     "ANOTHER build: the launcher can copy it over AppFS (appfs_install, update_card_copy)"))
+    return "\n".join(lines)
 
 
 def t_start(args):
@@ -346,7 +469,22 @@ def badge_path(path):
 
 
 def t_fs_list(args):
-    return badgelink(args, "fs", "list", plain("path", badge_path(args.get("path") or "/sd")), timeout=60)
+    path = plain("path", badge_path(args.get("path") or "/sd"))
+    listing = badgelink(args, "fs", "list", path, timeout=60, guard=anyone)
+    if not args.get("sizes"):
+        return listing
+    files = [r[1] for r in table_rows(listing) if len(r) == 2 and r[0] == "file"]
+    lines = [listing, "", "sizes in bytes:"]
+    for name in files[:40]:
+        size = stat_size(args, name if name.startswith("/") else f"{path}/{name}", anyone)
+        lines.append(f"{'?' if size is None else size:>10}  {name}")
+    if len(files) > 40:
+        lines.append(f"(the first 40 of {len(files)} files; fs_stat for one of the others)")
+    return "\n".join(lines)
+
+
+def t_fs_stat(args):
+    return badgelink(args, "fs", "stat", plain("path", badge_path(args["path"])), timeout=30, guard=anyone)
 
 
 def t_fs_download(args):
@@ -368,33 +506,43 @@ def t_fs_download(args):
     return f"{src} -> {dest} ({os.path.getsize(dest)} bytes)"
 
 
+def upload_guard(target, seconds):
+    """Who may write `target`: anyone on /int while no other session holds the badge; on /sd the
+    holder of a claim that names the folder."""
+    low = target.lower()
+    if low == "/int" or low.startswith("/int/"):
+        return not_held_by_other
+    if not low.startswith("/sd/"):
+        raise Refused(f"{target}: write under /int (free) or under your own /sd folder")
+
+    def guard():
+        claim = need_claim(seconds)
+        folders = claim.get("sd_folders") or []
+        if not any(low.startswith(f + "/") for f in folders):
+            raise Refused(f"{target} is outside the SD folders of your claim ({', '.join(folders) or 'none'}). "
+                          "The SD card holds every port's data: claim again with sd_folders naming your own "
+                          "folder (/sd/<game>, /sd/apps/<slug>). /int is free to write.")
+    return guard
+
+
 def t_fs_upload(args):
     target = plain("badge_file", badge_path(args["badge_file"]))
     host = host_path(args, args["host_file"])
     if not os.path.isfile(host):
         raise Refused(f"no file {host}")
     seconds = os.path.getsize(host) / UPLOAD_BYTES_PER_S + 30
-    low = target.lower()
-    if low == "/int" or low.startswith("/int/"):
-        guard = not_held_by_other
-    elif low.startswith("/sd/"):
-        def guard():
-            claim = need_claim(seconds)
-            folders = claim.get("sd_folders") or []
-            if not any(low.startswith(f + "/") for f in folders):
-                raise Refused(f"{target} is outside the SD folders of your claim ({', '.join(folders) or 'none'}). "
-                              "The SD card holds every port's data: claim again with sd_folders naming your own "
-                              "folder (/sd/<game>, /sd/apps/<slug>). /int is free to write.")
-    else:
-        raise Refused(f"{target}: write under /int (free) or under your own /sd folder")
+    guard = upload_guard(target, seconds)
     guard()
     out = badgelink(args, "fs", "upload", target, host, timeout=seconds * 3, guard=guard)
     return f"{host} -> {target} ({os.path.getsize(host)} bytes); check the size on the card\n{out[-300:]}"
 
 
+def script_env(args):
+    return dict(os.environ, P4PORT_DIR=os.path.join(project_dir(args), "build"))
+
+
 def p4port(args, *words):
-    env = dict(os.environ, P4PORT_DIR=os.path.join(project_dir(args), "build"))
-    return run_group([os.path.join(SCRIPTS, "p4port.sh"), *words], 30, env=env, cwd=project_dir(args))
+    return run_group([os.path.join(SCRIPTS, "p4port.sh"), *words], 30, env=script_env(args), cwd=project_dir(args))
 
 
 def t_console_find(args):
@@ -436,11 +584,104 @@ def t_console_read(args):
     cmd = [sys.executable, os.path.join(SCRIPTS, "p4console.py"), "--seconds", str(seconds), *patterns]
     if send:
         cmd += ["--send", send]
-    env = dict(os.environ, P4PORT_DIR=os.path.join(project_dir(args), "build"))
-    code, out = run_group(cmd, seconds + 30, env=env, cwd=project_dir(args))
+    code, out = run_group(cmd, seconds + 30, env=script_env(args), cwd=project_dir(args))
     if code and not (code == 4 and args.get("until")):
         raise Refused(f"p4console.py failed ({code}): {out[-1500:]}")
     return out[-20000:] or "(nothing printed)"
+
+
+def to_badgelink(args, tries=5):
+    """Ask the launcher for BadgeLink mode until the USB id says so. Returns what happened."""
+    said = ""
+    for n in range(1, tries + 1):
+        if not wait_usb("present", 15):
+            raise Refused("no badge on USB")
+        if usb_mode() == "badgelink":
+            return "in BadgeLink mode" + (f" after {n - 1} BADGELINK" if n > 1 else " already")
+        cmd = [sys.executable, os.path.join(SCRIPTS, "p4console.py"), "--seconds", "3", "--send", "BADGELINK"]
+        _, said = run_group(cmd, 40, env=script_env(args), cwd=project_dir(args))
+        if "not identified" in said:
+            raise Refused(f"{said[-300:]}. Learn the P4's port first: console_find while in BadgeLink mode")
+        if wait_usb("badgelink", 8):
+            return f"in BadgeLink mode after {n} BADGELINK"
+    raise Refused(f"not in BadgeLink mode after {tries} BADGELINK (USB: {usb_mode()}). The launcher answers on its "
+                  f"home screen only; an app does not. The console said: {said[-600:] or '(nothing)'}. If an app "
+                  "hangs: badge_recover")
+
+
+def t_badgelink_mode(args):
+    need_claim()
+    return to_badgelink(args)
+
+
+def elf_function(path, name):
+    """Address and first 16 bytes of a function in a 32-bit little-endian ELF (standard library only)."""
+    with open(path, "rb") as f:
+        d = f.read()
+    if d[:6] != b"\x7fELF\x01\x01":
+        raise Refused(f"{path} is not a 32-bit little-endian ELF")
+    phoff, shoff = struct.unpack_from("<II", d, 28)
+    phentsize, phnum, shentsize, shnum = struct.unpack_from("<HHHH", d, 42)
+    sections = [struct.unpack_from("<10I", d, shoff + i * shentsize) for i in range(shnum)]
+    want = name.encode() + b"\0"
+    for sh in sections:
+        if sh[1] != 2 or sh[6] >= shnum:  # SHT_SYMTAB; sh_link is its string table
+            continue
+        strings = sections[sh[6]][4]
+        for off in range(sh[4], sh[4] + sh[5] - 15, 16):
+            st_name, value, _, info = struct.unpack_from("<IIIB", d, off)
+            if info & 15 == 2 and d[strings + st_name:strings + st_name + len(want)] == want:
+                for i in range(phnum):
+                    p_type, p_offset, vaddr, _, filesz = struct.unpack_from("<5I", d, phoff + i * phentsize)
+                    if p_type == 1 and vaddr <= value and value + 16 <= vaddr + filesz:
+                        at = p_offset + value - vaddr
+                        return value, d[at:at + 16]
+                raise Refused(f"{name} at 0x{value:08x} is in no loaded part of {path}")
+    raise Refused(f"no function {name} in {path}: give the ELF of the build that runs, not a stripped one")
+
+
+def find_elf(args):
+    if args.get("elf"):
+        path = host_path(args, args["elf"])
+        if not os.path.isfile(path):
+            raise Refused(f"no file {path}")
+        return path
+    found = sorted(glob.glob(os.path.join(project_dir(args), "build", "*", "*.elf")))
+    if len(found) != 1:
+        raise Refused("give `elf`, the ELF of the build that runs on the badge: found "
+                      + (", ".join(found) or f"none under {project_dir(args)}/build/*/"))
+    return found[0]
+
+
+def t_recover(args):
+    need_claim(90)
+    mode = usb_mode()
+    if mode != "debug":
+        raise Refused(f"USB: {mode}. badge_recover is for an app that hangs (debug mode)"
+                      + (": the launcher runs, there is nothing to recover" if mode == "badgelink" else ""))
+    elf = find_elf(args)
+    address, code = elf_function(elf, RESTART)
+    # Both cores halt; the code at the address must be this ELF's, or nothing is written; cpu0 then
+    # continues in the function that restarts into the launcher.
+    tcl = ["init", "halt", "targets esp32p4.hp.cpu0",
+           f"set got [read_memory 0x{address:08x} 8 16]",
+           "set same 1",
+           "foreach a $got b {%s} { if {$a != $b} { set same 0 } }" % " ".join(str(b) for b in code),
+           "if {$same} { reg pc 0x%08x; echo {RECOVER: pc set} } else { echo \"RECOVER: other code: $got\" }" % address,
+           "resume", "targets esp32p4.hp.cpu1", "catch {resume}", "shutdown"]
+    cmd = [os.path.join(SCRIPTS, "p4jtag.sh")]
+    for line in tcl:
+        cmd += ["-c", line]
+    _, out = run_group(cmd, 60, env=script_env(args), cwd=project_dir(args))
+    if "RECOVER: pc set" not in out:
+        why = ("the code on the badge at that address is not this ELF's: another build runs. Nothing was written "
+               "and the app was resumed" if "RECOVER: other code" in out else "OpenOCD did not get that far")
+        raise Refused(f"not recovered: {why}.\n{out[-1500:]}")
+    head = f"cpu0 sent to {RESTART} (0x{address:08x}, {os.path.basename(elf)})"
+    time.sleep(2)  # the restart takes the USB device away for a moment
+    if args.get("stay_debug"):
+        return f"{head}. USB: {usb_mode()}"
+    return f"{head}; {to_badgelink(args)}"
 
 
 HOLDER = {"type": "string", "description": "your session's name, for the other sessions to read"}
@@ -454,22 +695,51 @@ TOOLS = {
                     "this session.",
                     {"holder": HOLDER, "purpose": {"type": "string", "description": "what you will do, for the others"},
                      "minutes": {"type": "integer", "description": "how long, 1 to 120 (default 15)"},
+                     "wait_seconds": {"type": "number", "description": "wait this long for another session to "
+                                                                        "release it, at most 600 (default 0)"},
                      "sd_folders": {"type": "array", "items": {"type": "string"},
                                     "description": "your own folders on the SD card that you may write, "
                                                    "e.g. /sd/<game>, /sd/apps/<slug>"}},
                     ["holder", "purpose"]),
     "badge_release": (t_release, "Release your claim when done.", {}, []),
-    "appfs_list": (t_appfs_list, "AppFS room and the installed apps (badgelink).", {"project_dir": PROJECT}, []),
+    "badgelink_mode": (t_badgelink_mode, "Bring the badge from the launcher in debug mode to BadgeLink mode: sends "
+                       "BADGELINK on the console and waits for the USB id, up to five times. Use it after a run "
+                       "that left for the launcher. Needs your claim.", {"project_dir": PROJECT}, []),
+    "badge_recover": (t_recover, "Send an app that hangs to the launcher over JTAG, with nobody at the badge, then "
+                      "to BadgeLink mode. Halts the P4, checks that the code at bsp_device_restart_to_launcher is "
+                      "the ELF's, sets cpu0's pc to it and resumes. Writes one register, never the flash. Needs "
+                      "your claim, debug mode, OpenOCD (ESP-IDF's tools) and the ELF of the build that runs.",
+                      {"elf": {"type": "string", "description": "the running build's ELF (default: the one ELF "
+                                                                "under the project's build/*/)"},
+                       "stay_debug": {"type": "boolean", "description": "do not ask for BadgeLink mode after"},
+                       "project_dir": PROJECT}, []),
+    "appfs_list": (t_appfs_list, "AppFS room and the installed apps (badgelink). Works under another session's "
+                   "claim too.", {"project_dir": PROJECT}, []),
     "appfs_install": (t_install, "Upload an app to AppFS over badgelink, after checking that it fits: an upload "
-                      "without room would delete the old copy first. Needs your claim. Never flashes.",
+                      "without room would delete the old copy first. Says how old the file is, and warns when "
+                      "/sd/apps/<slug> or /int/apps/<slug> holds another build, which the launcher can copy over "
+                      "the install. Needs your claim. Never flashes.",
                       {"file": {"type": "string", "description": "the app's .bin"},
                        "slug": {"type": "string"}, "title": {"type": "string"},
-                       "version": {"type": "integer", "description": "revision number"}, "project_dir": PROJECT},
+                       "version": {"type": "integer", "description": "revision number"},
+                       "update_card_copy": {"type": "boolean",
+                                            "description": "also replace another build of the app in "
+                                                           "/sd/apps/<slug> (name that folder in your claim's "
+                                                           "sd_folders) or /int/apps/<slug>"},
+                       "project_dir": PROJECT},
                       ["file", "slug"]),
+    "appfs_verify": (t_verify, "Is the app on the badge this file? Compares the CRC-32 of the AppFS copy with the "
+                     "file's, and the sizes of the copies in /sd/apps/<slug> and /int/apps/<slug>. Run it before "
+                     "a measuring series. Reads only; works under another session's claim too.",
+                     {"file": {"type": "string", "description": "the app's .bin"}, "slug": {"type": "string"},
+                      "project_dir": PROJECT}, ["file", "slug"]),
     "app_start": (t_start, "Start an installed app by slug. Needs your claim.",
                   {"slug": {"type": "string"}, "arg": {"type": "string"}, "project_dir": PROJECT}, ["slug"]),
-    "fs_list": (t_fs_list, "List a folder on the badge (default /sd).",
-                {"path": {"type": "string"}, "project_dir": PROJECT}, []),
+    "fs_list": (t_fs_list, "List a folder on the badge (default /sd). `sizes` adds the size of each file (one "
+                "more badgelink call per file, the first 40). Works under another session's claim too.",
+                {"path": {"type": "string"}, "sizes": {"type": "boolean"}, "project_dir": PROJECT}, []),
+    "fs_stat": (t_fs_stat, "Type, size and times of one file or folder on the badge. Works under another "
+                "session's claim too.", {"path": {"type": "string"}, "project_dir": PROJECT}, ["path"]),
     "fs_download": (t_fs_download, "Copy a file from the badge (an SD log, a crash record) to this machine. "
                     "Refuses to replace an existing file unless overwrite is true.",
                     {"badge_file": {"type": "string"}, "host_file": {"type": "string"},
@@ -485,7 +755,7 @@ TOOLS = {
     "console_read": (t_console_read, "Read the P4's console without resetting the chip (p4console.py), for `seconds` "
                      "(default 10, at most 300). `until` stops at the first line matching a regular expression, "
                      "to watch a run to its end; `grep` returns only matching lines. `send` writes one line "
-                     "first (for example BADGELINK) and needs your claim.",
+                     "first and needs your claim. For BadgeLink mode use badgelink_mode: it retries.",
                      {"seconds": {"type": "number"}, "send": {"type": "string"},
                       "until": {"type": "string", "description": "regular expression: stop at the first line that matches"},
                       "grep": {"type": "string", "description": "regular expression: return only matching lines"},
@@ -512,7 +782,8 @@ def handle(msg):
             "serverInfo": {"name": "tanmatsu", "version": VERSION},
             "instructions": "Claim the badge (badge_claim) before you upload, start or playtest, and release it "
                             "after. Install with appfs_install, never by flashing. The SD card is guarded: write "
-                            "only in your own folders. /int is a playground."}}
+                            "only in your own folders. /int is a playground. After a run: badgelink_mode; "
+                            "for an app that hangs: badge_recover."}}
     if method == "ping":
         return {"jsonrpc": "2.0", "id": mid, "result": {}}
     if method == "tools/list":

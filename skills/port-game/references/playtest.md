@@ -311,8 +311,9 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   (`main/menu/apps.c:86-92,485-508`). The setting was on, on the shared
   badge: the human saw it with tanmatsu-dosbox and tanmatsu-c64, and
   tanmatsu-dethrace ran an old app in a bench series (2026-12-12, on the
-  badge). Look with `fs_list /sd/apps/<slug>` first. After every
-  `appfs_install`, upload the same binary there too, or have no copy on
-  the card.
+  badge). `appfs_install` now looks for you: it warns when the card's binary has
+  another size, and with `update_card_copy: true` it uploads the same
+  build there too (name `/sd/apps/<slug>` in the claim's `sd_folders`).
+  Or have no copy on the card.
 - **No hands does not mean no human.** Keep the claim for the whole series.
   When the human is away, all badge work stops (`shared-badge.md`, rule 3).

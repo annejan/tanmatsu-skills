@@ -69,7 +69,11 @@ With the `tanmatsu` MCP server:
 3. `appfs_install` the build. Do this for every build, also for an app that
    lives on the card: `app_start` runs the copy in AppFS, and a new
    `revision` on the card does not replace that copy (`port-game`,
-   `references/playtest.md`, "Unattended runs").
+   `references/playtest.md`, "Unattended runs"). It says how old the file
+   is, checks the CRC-32 of what is now in AppFS, and warns when
+   `/sd/apps/<slug>` holds another build; `update_card_copy: true`
+   replaces that copy too (name the folder in `sd_folders`). Before a
+   series, `appfs_verify` answers "is the app on the badge this file?".
 4. `fs_upload` `autorun.txt` to `/sd/<app>/autorun.txt`.
 5. `app_start`. The badge leaves BadgeLink mode.
 6. `console_read` with `until: "AUTORUN done"`, `seconds` a bit more than
@@ -77,9 +81,8 @@ With the `tanmatsu` MCP server:
    `Guru Meditation`, `abort`, `Backtrace`). It returns when the line
    comes. This replaces polling `badgelink fs stat`, which cannot answer
    before the launcher is back: 35 s against 118 s for the same 30 s run.
-7. The launcher comes back in debug mode. `console_read` with `send:
-   "BADGELINK"` and `until: "OK switching"`; then `badge_status` until it
-   says `badgelink` (a few seconds).
+7. The launcher comes back in debug mode. `badgelink_mode` sends
+   `BADGELINK` and waits for the USB id to change, up to five times.
 8. `fs_download` the log and the result files. `badge_release` after the
    last run of the series.
 
@@ -110,7 +113,12 @@ crashed. `run.log` then holds what it printed.
   `scripts/p4jtag.sh`, halt both cores, set cpu0's `pc` to the address of
   `bsp_device_restart_to_launcher` (`nm` on the app's ELF), resume both,
   stop OpenOCD, then send `BADGELINK` (tanmatsu-dosbox and
-  tanmatsu-dethrace sessions, 2026-12-12, on the badge). A reset through
+  tanmatsu-dethrace sessions, 2026-12-12, on the badge). The MCP server's
+  `badge_recover` does all of that in one call, with the ELF of the build
+  that runs: it first compares 16 bytes of code at that address with the
+  ELF and writes nothing when they differ (on the badge, 2026-12-12: a
+  release build of Frotz came back in 30 s, on the third `BADGELINK`; the
+  debug build's ELF was refused). A reset through
   DTR and RTS only starts the same app again, and so does the ROM's
   `software_reset` (`pc` = 0x4fc00094); OpenOCD's `reset run` resets only
   the CPUs, and the badge stayed silent. The causes that night: an
@@ -119,17 +127,19 @@ crashed. `run.log` then holds what it printed.
 - **An old build runs.** Two ways. A copy of the app in `/sd/apps/<slug>/`
   can replace your `appfs_install` at the next start from the launcher's
   menu (`port-game`, `references/playtest.md`, "Unattended runs"): upload
-  the same binary there too. And `RELEASE=1` builds are in
+  the same binary there too (`appfs_install` with `update_card_copy`). And
+  `RELEASE=1` builds are in
   `build/<device>-release`: one session installed the stale debug build
-  from `build/tanmatsu` and lost two series. Log a build stamp and check
-  it in every fetched log.
+  from `build/tanmatsu` and lost two series. `appfs_install` prints the
+  file's path and age; log a build stamp too and check it in every fetched
+  log.
 - **No trigger file.** The app renames it at the start, so upload it again
   before every run. A run without it sits in the menu.
 - **`BADGELINK` is not answered.** The launcher does not go back to
   BadgeLink mode by itself after an app leaves: one session waited 400 s.
   Send `BADGELINK` only after the app's last line, and send it a second
   time when no "OK switching" comes or `badge_status` still says debug
-  5 s later. Keep one console read at 100 s or less: a longer tool call
+  5 s later (`badgelink_mode` does this). Keep one console read at 100 s or less: a longer tool call
   was cut off and its output lost.
 - **An old result file.** A file from the last run is still on the card.
   Do not delete it by hand: wait for the console line, or upload a few

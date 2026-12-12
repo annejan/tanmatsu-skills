@@ -25,13 +25,15 @@ steps 1 to 4 are one call: `badge_claim` with your session's name, what you
 will do, for how long, and the SD folders you will write (`sd_folders`:
 `/sd/<game>`, `/sd/apps/<slug>`); `fs_upload` refuses any other place on
 the card, and needs no claim for `/int`. It fails while another session holds the badge,
-and says who and for what. Its badgelink tools refuse while someone else
-holds it, and `appfs_install` checks the room before it uploads. Steps 5
+and says who and for what; `wait_seconds` waits for the release, up to 10
+minutes. Its badgelink tools refuse while someone else holds it, but for
+the ones that only read a listing (`appfs_list`, `appfs_verify`, `fs_list`,
+`fs_stat`), and `appfs_install` checks the room before it uploads. Steps 5
 to 9 still hold: keep the claim through the playtest, change only your own
 slot and folders, and `badge_release` with the state of the badge. Sessions
 without the server do not see the claim, so while some lack it, also
-send the ask below. The tools that need no claim (`appfs_list`, `fs_list`,
-`fs_download`, `console_read` without `send`, and `fs_upload` to `/int`)
+send the ask below. The tools that need no claim (`appfs_list`, `appfs_verify`, `fs_list`,
+`fs_stat`, `fs_download`, `console_read` without `send`, and `fs_upload` to `/int`)
 still run badgelink commands (`mcp/tanmatsu_mcp.py`, `badgelink()`). A
 session without the server cannot see them, and any other request during
 a transfer cancels it (first table). So while some sessions lack the

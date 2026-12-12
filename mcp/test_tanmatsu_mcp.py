@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
 # SPDX-License-Identifier: MIT
-"""Tests for tanmatsu_mcp.py with a fake badgelink and a fake lsusb: python3 mcp/test_tanmatsu_mcp.py
+"""Tests for tanmatsu_mcp.py with a fake badgelink, lsusb, console and OpenOCD: python3 mcp/test_tanmatsu_mcp.py
 
 Each "session" is one long-running server process, as in Claude Code.
 """
 import json
 import os
+import struct
 import subprocess
 import sys
 import tempfile
 import threading
+import zlib
 
 SERVER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tanmatsu_mcp.py")
 
@@ -21,11 +23,48 @@ case "$1 $2" in
   "appfs usage") echo "Usage: 7360K / 8128K (90%)";;
   "appfs list") printf 'Slug             | Title | Version | Size\\ncom.example.old  | Old   | 1       | 1213K\\ncom.other.big    | Big   | 3       | 3000K\\n';;
   "appfs upload") echo "Upload done";;
-  "fs list") echo "dir  /sd/apps";;
+  "--timeout 30") cat "$(dirname "$0")/crc.txt";;
+  "fs list") [ "$3" = "/sd/apps/com.example.old" ] && printf 'type | path\n-----+--------------\nfile | app.bin\nfile | metadata.json\n' || echo "dir  /sd/apps";;
+  "fs stat") printf 'Type:     file\nSize:     4242\nCreated:  2026-01-01 00:00:00\n';;
   "fs download") [ "$3" = "/sd/missing" ] && { : > "$4"; echo "not found"; exit 1; }; echo data > "$4";;
   *) echo "ok";;
 esac
 """
+
+# The launcher answers the second BADGELINK only, as it did on the badge.
+FAKE_CONSOLE = """import os, sys
+tmp = os.environ["FAKE_TMP"]
+with open(os.path.join(tmp, "sends.log"), "a") as f:
+    f.write(" ".join(sys.argv[1:]) + "\\n")
+if open(os.path.join(tmp, "sends.log")).read().count("BADGELINK") >= 2:
+    with open(os.path.join(tmp, "usb.txt"), "w") as f:
+        f.write("Bus 1 Device 3: ID 16d0:0f9a MCS Tanmatsu\\n")
+print("OK switching")
+"""
+
+FAKE_JTAG = """#!/bin/sh
+echo "$@" >> "$FAKE_TMP/jtag.log"
+if [ -e "$FAKE_TMP/other-build" ]; then echo "RECOVER: other code: 0x13 0x01"; else echo "RECOVER: pc set"; fi
+"""
+
+
+def tiny_elf(path, name, address=0x40001000):
+    """A 32-bit RISC-V ELF with one function of 16 bytes (0 to 15) and its symbol."""
+    strtab = b"\0" + name.encode() + b"\0"
+    symtab = bytes(16) + struct.pack("<IIIBBH", 1, address, 16, 0x12, 0, 1)
+    code_at = 52 + 32
+    sym_at = code_at + 16
+    str_at = sym_at + len(symtab)
+    sh_at = str_at + len(strtab) + 1
+    header = b"\x7fELF\x01\x01\x01" + bytes(9) + struct.pack(
+        "<HHIIIIIHHHHHH", 2, 243, 1, address, 52, sh_at, 0, 52, 32, 1, 40, 4, 3)
+    load = struct.pack("<8I", 1, code_at, address, address, 16, 16, 5, 1)
+    sections = (bytes(40) + struct.pack("<10I", 0, 2, 0, 0, sym_at, len(symtab), 2, 1, 4, 16)
+                + struct.pack("<10I", 0, 3, 0, 0, str_at, len(strtab), 0, 0, 1, 0)
+                + struct.pack("<10I", 0, 3, 0, 0, str_at, 1, 0, 0, 1, 0))
+    with open(path, "wb") as f:
+        f.write(header + load + bytes(range(16)) + symtab + strtab + b"\0" + sections)
+    return path
 
 
 class Session:
@@ -64,8 +103,21 @@ def main():
         with open(lsusb, "w") as f:
             f.write(f"#!/bin/sh\ncat {usb}\n")
         os.chmod(lsusb, 0o755)
-        env = dict(os.environ, TANMATSU_BADGELINK=bl, TANMATSU_LSUSB=lsusb,
+        scripts = os.path.join(tmp, "scripts")
+        os.mkdir(scripts)
+        with open(os.path.join(scripts, "p4console.py"), "w") as f:
+            f.write(FAKE_CONSOLE)
+        with open(os.path.join(scripts, "p4jtag.sh"), "w") as f:
+            f.write(FAKE_JTAG)
+        os.chmod(os.path.join(scripts, "p4jtag.sh"), 0o755)
+        env = dict(os.environ, TANMATSU_BADGELINK=bl, TANMATSU_LSUSB=lsusb, TANMATSU_SCRIPTS=scripts, FAKE_TMP=tmp,
                    TANMATSU_BADGE_STATE=os.path.join(tmp, "state"), CLAUDE_PROJECT_DIR=tmp)
+
+        def log(name):
+            try:
+                return open(os.path.join(tmp, name)).read()
+            except OSError:
+                return ""
 
         def usb_is(text):
             with open(usb, "w") as f:
@@ -117,7 +169,12 @@ def main():
         check("claim", a.call("badge_claim", holder="a", purpose="test"), False, "claimed by a")
         check("second claim refused", b.call("badge_claim", holder="b", purpose="other"), True, "held by a")
         check("same name, other session", b.call("app_start", slug="x"), True, "claim the badge first")
-        check("other session cannot use badgelink", b.call("appfs_list"), True, "held by a")
+        check("other session may list", b.call("appfs_list"), False, "12 pages of 64K free")
+        check("other session may stat", b.call("fs_stat", path="/sd/apps/x/app.bin"), False, "Size:")
+        check("other session cannot download", b.call("fs_download", badge_file="/sd/x", host_file="x.bin"),
+              True, "held by a")
+        check("claim with a wait gives up", b.call("badge_claim", holder="b", purpose="other", wait_seconds=1),
+              True, "still after 1 s")
         check("other session cannot read the console", b.call("console_read", seconds=1), True, "held by a")
         check("console: bad until pattern", a.call("console_read", seconds=1, until="("), True,
               "not a regular expression")
@@ -133,6 +190,34 @@ def main():
         check("fits with the old copy's pages (real table)",
               a.call("appfs_install", file=bin_of(30), slug="com.example.old", title="Old", version=2),
               False, "installed com.example.old")
+        got = a.call("appfs_install", file=bin_of(30), slug="com.example.old", version=2)
+        check("install warns about the card's copy", got, False, "WARNING: /sd/apps/com.example.old/app.bin")
+        expect("install says how old the file is, and the AppFS row", "built 0 s ago" in got[1]
+               and "AppFS now: com.example.old" in got[1])
+        check("no card copy, no warning", a.call("appfs_install", file=bin_of(2), slug="com.other.big"), False,
+              "pages left")
+        expect("no card copy, no warning (text)", "WARNING" not in a.call("appfs_install", file=bin_of(2),
+                                                                           slug="com.other.big")[1])
+        expect("install: no checksum from the badge", "crc32 of com.example.old not read" in got[1])
+        with open(os.path.join(tmp, "crc.txt"), "w") as f:
+            f.write("0x%08x\n" % zlib.crc32(open(bin_of(2), "rb").read()))
+        check("verify: the same file", b.call("appfs_verify", file=bin_of(2), slug="com.example.old"), False,
+              "AppFS holds this file")
+        got = b.call("appfs_verify", file=bin_of(30), slug="com.example.old")
+        check("verify: another build", got, False, "AppFS holds ANOTHER build")
+        expect("verify: the card's copy", "/sd/apps/com.example.old/app.bin: 4242 bytes, ANOTHER build" in got[1])
+        before = uploads()
+        check("update_card_copy needs the folder in the claim",
+              a.call("appfs_install", file=bin_of(30), slug="com.example.old", update_card_copy=True),
+              False, "was not replaced: /sd/apps/com.example.old/app.bin is outside the SD folders")
+        expect("only the AppFS upload ran", uploads() == before + 1)
+        a.call("badge_claim", holder="a", purpose="test", sd_folders=["/sd/apps/com.example.old"])
+        check("update_card_copy",
+              a.call("appfs_install", file=bin_of(30), slug="com.example.old", update_card_copy=True),
+              False, "/sd/apps/com.example.old/app.bin replaced by this build (it was 4242 bytes)")
+        expect("AppFS and card uploads ran", uploads() == before + 3)
+        check("list with sizes", a.call("fs_list", path="/sd/apps/com.example.old", sizes=True), False,
+              "      4242  app.bin")
 
         check("SD outside claimed folders", a.call("fs_upload", badge_file="/sd/other/save.dat", host_file=bin_of(1)),
               True, "outside the SD folders")
@@ -160,8 +245,36 @@ def main():
         check("download, relative to the project", a.call("fs_download", badge_file="/sd/log.txt", host_file="log.txt"),
               False, os.path.join(tmp, "log.txt"))
 
+        # A hung app: back to the launcher over JTAG, then BadgeLink mode on the second BADGELINK.
+        elf = tiny_elf(os.path.join(tmp, "app.elf"), "bsp_device_restart_to_launcher")
+        check("recover: not in BadgeLink mode", a.call("badge_recover", elf=elf), True, "nothing to recover")
+        usb_is("Bus 1 Device 2: ID 303a:1001 Espressif\n")
+        check("recover needs the claim", b.call("badge_recover", elf=elf), True, "claim the badge first")
+        check("recover: an ELF without the function",
+              a.call("badge_recover", elf=tiny_elf(os.path.join(tmp, "other.elf"), "main")), True, "no function")
+        check("recover: not an ELF", a.call("badge_recover", elf=bl), True, "not a 32-bit little-endian ELF")
+        open(os.path.join(tmp, "other-build"), "w").close()
+        check("recover: another build runs", a.call("badge_recover", elf=elf), True, "another build runs")
+        expect("recover: no BADGELINK after a refusal", log("sends.log") == "")
+        os.remove(os.path.join(tmp, "other-build"))
+        check("recover", a.call("badge_recover", elf="app.elf"), False,
+              "(0x40001000, app.elf); in BadgeLink mode after 2 BADGELINK")
+        expect("recover: the OpenOCD commands", "{ reg pc 0x40001000; echo {RECOVER: pc set} }" in log("jtag.log")
+               and "read_memory 0x40001000 8 16" in log("jtag.log")
+               and "b {0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15}" in log("jtag.log")
+               and log("jtag.log").rstrip().endswith("-c shutdown"))
+        check("badgelink_mode when already there", a.call("badgelink_mode"), False, "in BadgeLink mode already")
+        check("badgelink_mode needs the claim", b.call("badgelink_mode"), True, "claim the badge first")
+
         check("release by other refused", b.call("badge_release"), True, "not yours")
+        waiting = []
+        waiter = threading.Thread(target=lambda: waiting.append(
+            b.call("badge_claim", holder="b", purpose="waited", wait_seconds=20)))
+        waiter.start()
         check("release", a.call("badge_release"), False, "released")
+        waiter.join()
+        check("claim with a wait gets the badge", waiting[0], False, "claimed by b")
+        check("release after the wait", b.call("badge_release"), False, "released")
         check("free again", b.call("badge_status"), False, "claim: free")
         check("list when free", b.call("appfs_list"), False, "pages of 64K free")
         check("/int free without claim", b.call("fs_upload", badge_file="/int/test.txt", host_file=bin_of(1)),

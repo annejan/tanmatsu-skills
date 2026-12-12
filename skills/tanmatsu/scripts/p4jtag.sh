@@ -7,6 +7,9 @@
 #
 #   p4jtag.sh              start OpenOCD on the P4's unit; GDB on :3333
 #   p4jtag.sh --serial     only print the P4's USB serial
+#   p4jtag.sh -c <command> ...   more OpenOCD arguments, for a scripted run
+#                          that ends in -c shutdown (the tanmatsu MCP
+#                          server's badge_recover does this)
 #
 # Run it from the app's project folder, with the app running (debug mode),
 # after `p4port.sh --learn` once in BadgeLink mode. The C6 shows the same
@@ -40,4 +43,4 @@ if [[ -z "$openocd" || ! -x "$openocd" ]]; then
 fi
 scripts="$(dirname "$(dirname "$openocd")")/share/openocd/scripts"
 echo "p4jtag: P4 console $tty, USB serial $serial; GDB on :3333, telnet on :4444" >&2
-exec "$openocd" -s "$scripts" -f board/esp32p4-builtin.cfg -c "adapter serial $serial"
+exec "$openocd" -s "$scripts" -f board/esp32p4-builtin.cfg -c "adapter serial $serial" "$@"

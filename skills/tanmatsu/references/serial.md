@@ -114,6 +114,8 @@ them. Plain `python3`, standard library only.
 With the `tanmatsu` MCP server (this repository's `mcp/tanmatsu_mcp.py`),
 `console_find` runs `p4port.sh` and `console_read` runs `p4console.py`;
 `badge_status` says the mode, who holds the badge and which ttys exist.
+`badgelink_mode` sends `BADGELINK` to the launcher and waits for the USB
+id, up to five times.
 
 ## JTAG over USB-C
 
