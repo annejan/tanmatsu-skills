@@ -207,6 +207,8 @@ def main():
         got = b.call("appfs_verify", file=bin_of(30), slug="com.example.old")
         check("verify: another build", got, False, "AppFS holds ANOTHER build")
         expect("verify: same size, built elsewhere", "Both are 1965980 bytes" in got[1])
+        check("verify: not in AppFS", b.call("appfs_verify", file=bin_of(2), slug="com.example.gone"), False,
+              "com.example.gone is NOT in AppFS")
         check("verify: another size", b.call("appfs_verify", file=bin_of(1), slug="com.example.old"), False,
               "It is 1965980 bytes, the file 65436")
         expect("verify: the card's copy", "/sd/apps/com.example.old/app.bin: 4242 bytes, ANOTHER build" in got[1])

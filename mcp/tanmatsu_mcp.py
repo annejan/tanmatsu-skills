@@ -457,10 +457,21 @@ def t_verify(args):
     if not os.path.isfile(path):
         raise Refused(f"no file {path}")
     size = os.path.getsize(path)
-    lines = [f"{path}: {size} bytes", appfs_matches(args, slug, path, anyone)]
+    lines = [f"{path}: {size} bytes"]
+    in_appfs = any(r and r[0] == slug for r in table_rows(badgelink(args, "appfs", "list", guard=anyone)))
+    if in_appfs:
+        lines.append(appfs_matches(args, slug, path, anyone))
+    else:
+        lines.append(f"{slug} is NOT in AppFS (appfs_list): app_start cannot start it. A start from the launcher's "
+                     "menu first copies the card's binary into AppFS, if there is one and it fits")
     for copy, copy_size in card_copies(args, slug, anyone):
-        lines.append(f"{copy}: {copy_size} bytes, " + ("the same size" if copy_size == size else
-                     "ANOTHER build: the launcher can copy it over AppFS (appfs_install, update_card_copy)"))
+        if copy_size == size:
+            lines.append(f"{copy}: {copy_size} bytes, the same size as the file")
+        elif in_appfs:
+            lines.append(f"{copy}: {copy_size} bytes, ANOTHER build: the launcher can copy it over AppFS "
+                         "(appfs_install, update_card_copy)")
+        else:
+            lines.append(f"{copy}: {copy_size} bytes, ANOTHER build: the one the launcher would install")
     return "\n".join(lines)
 
 
