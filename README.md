@@ -66,6 +66,25 @@ and the hook in `~/.claude/settings.json`:
 To move from the checkout to the plugin: remove the two links, the hook
 entry and `claude mcp remove --scope user tanmatsu` first.
 
+**Another agent.** The MCP server speaks plain MCP over stdio, so an agent
+that is not Claude Code can share the badge by the same claim. Tried with
+opencode 2.5.1 and a local Qwen model on ollama (2026-12-12), in the app's
+project:
+
+```
+opencode mcp add tanmatsu --env CLAUDE_PROJECT_DIR="$PWD" -- python3 ~/Projects/tanmatsu-skills/mcp/tanmatsu_mcp.py
+echo opencode.json >> .git/info/exclude
+```
+
+The running sessions got the 17 tools without a restart. Keep it in the
+project's config, not `--global`: the camera and microphone tools would
+reach every session, also one on a hosted model. opencode reads the skills
+from `~/.claude/skills`, so the links above serve it too. The flash guard
+is a Claude Code hook and does not run there: such an agent has only the
+skill's rule. And run one session for each local model: two sessions on
+two tags of the same weights (65k and 96k context) made ollama restart its
+runner on every step, 5 to 10 minutes of waiting each.
+
 A skill that is not installed does not load. Sessions that worked without
 it found its traps again on the badge, one of them by opening the C6's tty.
 

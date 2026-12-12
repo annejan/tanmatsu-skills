@@ -140,6 +140,7 @@ a few seconds (seen by the OpenLara session).
 5. **Never delete another port's app or data unless the human says so. Then tell that port.** Remove only the AppFS entry and `/int/apps/<slug>`, or `/sd/apps/<slug>` for an app on the SD card. Leave `/sd/<game>`: it holds the game data, the savegames and the logs.
 6. **Ask the human before you put back an app that the human let go.**
 7. **Report the AppFS numbers at every hand-back**, so the next session knows if its upload fits.
+8. **Before an unattended series, read `appfs_list`.** On a shared badge AppFS fills up between runs. When your build no longer fits, ask a peer to lend its room (it removes its own app), and give the room back after the series (tanmatsu-dethrace, release 0.2.0, 2026-12-12; on the badge).
 
 ## Model messages
 

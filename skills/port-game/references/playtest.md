@@ -303,7 +303,11 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   `revision` bump alone does not help: the launcher drops a cached copy
   whose `revision` differs only in its own app repository install
   (`main/app_management.c:363-385`), which a badgelink upload to the card
-  does not run. Use `appfs_install` for every build.
+  does not run. Use `appfs_install` for every build. `[Mismatch]` on the
+  menu does not say which build runs: with build A in AppFS and build B
+  only on the card, a start from the menu showed it and ran A, two rounds
+  in a row (the ELF hash in the log; tanmatsu-dosbox, 2026-12-12, on the
+  badge).
 - **A copy on the card undoes `appfs_install`.** With that setting on, the
   launcher shows `[Mismatch]` when the AppFS size differs from the file in
   `/sd/apps/<slug>/`, also at the same `revision`, and on the next start

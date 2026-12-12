@@ -58,6 +58,10 @@ memory, so almost every read takes the slow path. Writes too: the Amiga's
 and 1.5 s to write, 0.9 s to read, from
 `heap_caps_aligned_alloc(128, ..., MALLOC_CAP_SPIRAM)` with `write()` and
 `read()` (tanmatsu-amiga `components/port/port.c`, b4794e8; on the badge).
+The buffer of a big `fwrite` needs the 128 too: unpacking 32 MB to the card
+took 80.7 s (0.4 MB/s) with 512 KB writes from a 64-byte aligned PSRAM
+buffer, and 10.9 s (3 MB/s, inflate included) from a 128-byte aligned one
+(tanmatsu-dosbox `main/main.c`, `unpack_freedos()`, 9bac41d; on the badge).
 
 | The engine reads with | Use | Copy from |
 |---|---|---|
@@ -577,6 +581,21 @@ and 21.8 KB in `SaveGame` (RV32, -O2). A renderer that puts an array for each
 frame on the stack (a span list, a column buffer) uses that stack at every
 frame. Move such an array to a `static` buffer, and put it in internal RAM
 or PSRAM by the order above. Then log the game stack's low-water mark.
+
+### Initialised data in PSRAM
+
+ESP-IDF puts no initialised data in PSRAM (`EXT_RAM_BSS_ATTR` and
+`.ext_ram_noinit` hold zeroes or nothing). A build can do it, for big
+tables that fill internal RAM: tanmatsu-dethrace `tools/dr_ext_data.py`
+(5057967; host and link tested, not yet run on the badge). The parts: a
+generated assembly file with a hole in `.flash.rodata` and a room in
+`.ext_ram_noinit`; a linker script after `sections.ld` that links the data
+at the room; a post-link step that copies the bytes into the hole and makes
+the section NOBITS; a constructor that copies hole to room at start. Four
+traps: `INSERT` breaks the link with `--enable-non-contiguous-regions`
+(the TLS sections are no longer adjacent); `--gc-sections` drops the room
+unless code names it; the bootloader maps one DROM segment, so the hole
+must be inside `.flash.rodata`; `.sdata` stays internal (`gp`).
 
 ## Put the game data on the card with a card reader
 

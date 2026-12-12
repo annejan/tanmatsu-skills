@@ -141,6 +141,11 @@ and `TANMATSU_MIC=off` in the server's environment; if the badge is not in
 the picture, ask the human to aim the camera, and do not look for it with
 other cameras.
 
+Time a picture from the start of the app, not from the install: a 600-frame
+bench race ended about 60 s after the app started, and the picture taken
+110 s after the install showed the launcher; the one at 50 s showed the
+race (tanmatsu-dethrace, 2026-12-12, on the badge).
+
 Seen on 2026-12-12 with a laptop's built-in camera: the launcher's home
 screen with its icons and clock, and a game's picture, both readable at
 1280x720.
