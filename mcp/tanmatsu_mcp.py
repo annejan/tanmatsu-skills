@@ -23,8 +23,8 @@ This server gives them:
 It has no flash tool: apps go on the badge over badgelink only. Deleting an
 app or a file is left to the human.
 
-Standard library only; badgelink and pyserial come from the badgelink
-checkout (its tools/.venv). MCP over stdio, newline-delimited JSON-RPC 2.0.
+Standard library only; badgelink comes from a badgelink checkout (its
+tools/.venv). The console tools need no venv. MCP over stdio, newline-delimited JSON-RPC 2.0.
 
 Environment:
   TANMATSU_BADGELINK    path to badgelink.sh (default: the project's
@@ -48,7 +48,7 @@ import sys
 import tempfile
 import time
 
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 PROTOCOLS = ("2025-06-18", "2025-03-26", "2024-11-05")
 SCRIPTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "skills", "tanmatsu", "scripts")
 PAGE = 65536
@@ -419,15 +419,26 @@ def t_console_read(args):
         send = None
         not_held_by_other()
     try:
-        seconds = max(1.0, min(float(args.get("seconds") or 10), 120.0))
+        seconds = max(1.0, min(float(args.get("seconds") or 10), 300.0))
     except (TypeError, ValueError):
-        raise Refused("seconds must be a number from 1 to 120")
-    cmd = [venv_python(args), os.path.join(SCRIPTS, "p4console.py"), "--seconds", str(seconds)]
+        raise Refused("seconds must be a number from 1 to 300")
+    patterns = []
+    for name in ("until", "grep"):
+        pattern = args.get(name)
+        if pattern:
+            if not isinstance(pattern, str) or len(pattern) > 200:
+                raise Refused(f"{name} must be a regular expression of at most 200 characters")
+            try:
+                re.compile(pattern)
+            except re.error as e:
+                raise Refused(f"{name} is not a regular expression: {e}")
+            patterns.append(f"--{name}={pattern}")
+    cmd = [sys.executable, os.path.join(SCRIPTS, "p4console.py"), "--seconds", str(seconds), *patterns]
     if send:
         cmd += ["--send", send]
     env = dict(os.environ, P4PORT_DIR=os.path.join(project_dir(args), "build"))
     code, out = run_group(cmd, seconds + 30, env=env, cwd=project_dir(args))
-    if code:
+    if code and not (code == 4 and args.get("until")):
         raise Refused(f"p4console.py failed ({code}): {out[-1500:]}")
     return out[-20000:] or "(nothing printed)"
 
@@ -471,9 +482,14 @@ TOOLS = {
     "console_find": (t_console_find, "Find the P4's console tty (p4port.sh). In BadgeLink mode it learns the P4's "
                      "USB port; while an app runs it prints the tty. Opens no port.",
                      {"project_dir": PROJECT}, []),
-    "console_read": (t_console_read, "Read the P4's console for some seconds, without resetting the chip "
-                     "(p4console.py). `send` writes one line first (for example BADGELINK) and needs your claim.",
-                     {"seconds": {"type": "number"}, "send": {"type": "string"}, "project_dir": PROJECT}, []),
+    "console_read": (t_console_read, "Read the P4's console without resetting the chip (p4console.py), for `seconds` "
+                     "(default 10, at most 300). `until` stops at the first line matching a regular expression, "
+                     "to watch a run to its end; `grep` returns only matching lines. `send` writes one line "
+                     "first (for example BADGELINK) and needs your claim.",
+                     {"seconds": {"type": "number"}, "send": {"type": "string"},
+                      "until": {"type": "string", "description": "regular expression: stop at the first line that matches"},
+                      "grep": {"type": "string", "description": "regular expression: return only matching lines"},
+                      "project_dir": PROJECT}, []),
 }
 
 

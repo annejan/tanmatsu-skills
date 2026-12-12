@@ -18,10 +18,13 @@ everything else combined, so they come first.
 4. Read the P4's console: `scripts/p4console.py`, or `console_read`, or
    `idf.py -p <P4 tty> monitor --no-reset` (not `make monitor`: it resets
    the chip and guesses the port).
-5. Debug with JTAG over the same USB-C port: `scripts/p4jtag.sh`, then
+5. Test with no hands: a trigger file on the card starts a timed run, and
+   `console_read` with `until` waits for its last line
+   (`references/unattended.md`).
+6. Debug with JTAG over the same USB-C port: `scripts/p4jtag.sh`, then
    `riscv32-esp-elf-gdb -ex 'target extended-remote :3333' <app ELF>`
    (`references/serial.md`, "JTAG over USB-C").
-6. The one rule: never flash, erase or burn efuses over serial. The SD card
+7. The one rule: never flash, erase or burn efuses over serial. The SD card
    is guarded: write only your own folders. `/int` is a playground.
 
 ## Flash over badgelink, debug over serial
@@ -117,6 +120,7 @@ Which file for which work:
 |---|---|
 | A new app | the template (below), then `references/conventions.md`; for display, audio, USB HID, SD log and crash record, the components of annejan/tanmatsu-port-kit |
 | Moving an app to badge-bsp 2 or ESP-IDF 6 | "Updating an app to badge-bsp 2 and ESP-IDF 6", below |
+| Measuring or testing on the badge with nobody at it | `references/unattended.md` |
 | Porting a PC game | the `port-game` skill |
 | An emulator, or more engines or games in an existing port | `port-game`: `SKILL.md`, "Which references for which work" |
 | A release or an app repository pull request | "Publishing an app", below; `port-game` `references/release.md`, its checklist at the end |

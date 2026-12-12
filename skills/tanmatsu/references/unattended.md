@@ -1,0 +1,111 @@
+# Unattended runs: test on the badge with no hands
+
+An app can start, do its work, leave and hand its results back with nobody
+at the badge. Any app can do it, not only a game: it needs a trigger file,
+a way out, and one line on the console. The session then runs build,
+install, run, read, change, as often as it likes.
+
+First done by tanmatsu-dosbox (2026-12-12; `main/main.c`, the autorun
+block; not published). Repeated the same day from another session with only
+the steps below: a 30 s run of its build 4 took 35 s from start to "done" on
+the console, and its files were on this machine a minute later.
+
+No hands does not mean no human: claim the badge for the whole series, and
+when the human says they are away, badge work stops unless they said to go
+on (`port-game`, `references/shared-badge.md`, rule 3).
+
+## What the app needs (debug builds only)
+
+1. **A trigger file on the card**, `/sd/<app>/autorun.txt`: line 1 what to
+   do (a file to open, a test name, `-` for nothing), line 2 the seconds to
+   run. More lines are yours: tanmatsu-dosbox reads key presses from them
+   (`<seconds> <key> [down|up]`).
+2. **Rename it before you act on it**, so a crash cannot start the same run
+   again and loop: `remove()` the old `autorun-done.txt`, then `rename()`.
+   FAT's rename fails when the new name exists.
+3. **Leave by the app's normal way out** after the time is up (the same
+   path as its power button or ESC): flush the SD log, write the result
+   files, then `bsp_device_restart_to_launcher()`.
+4. **Print one fixed line when everything is on the card**, for example
+   `AUTORUN done`, and one when it starts. The session waits for that line.
+5. Keep it out of release builds (`#ifndef <APP>_RELEASE`).
+
+```c
+#ifndef MYAPP_RELEASE
+// /sd/myapp/autorun.txt: line 1 what to run, line 2 the seconds.
+static bool autorun_read(char *what, size_t size, unsigned *seconds) {
+    FILE *f = fopen("/sd/myapp/autorun.txt", "r");
+    if (f == NULL) return false;
+    char line[32] = "";
+    bool ok = fgets(what, size, f) != NULL;
+    if (ok) what[strcspn(what, "\r\n")] = '\0';
+    if (!ok || fgets(line, sizeof(line), f) == NULL || sscanf(line, "%u", seconds) != 1) *seconds = 0;
+    fclose(f);
+    remove("/sd/myapp/autorun-done.txt");
+    rename("/sd/myapp/autorun.txt", "/sd/myapp/autorun-done.txt");  // before the run: no crash loop
+    if (ok) ESP_LOGI(TAG, "AUTORUN start: %s, %u s", what, *seconds);
+    return ok && what[0] != '\0';
+}
+#endif
+```
+
+## The loop
+
+With the `tanmatsu` MCP server:
+
+1. `badge_claim` with `sd_folders: ["/sd/<app>"]`.
+2. `console_find` once while the badge is in BadgeLink mode: it learns the
+   P4's USB port, which the console tools need later.
+3. `appfs_install` the build. Do this for every build, also for an app that
+   lives on the card: `app_start` runs the copy in AppFS, and a new
+   `revision` on the card does not replace that copy (`port-game`,
+   `references/playtest.md`, "Unattended runs").
+4. `fs_upload` `autorun.txt` to `/sd/<app>/autorun.txt`.
+5. `app_start`. The badge leaves BadgeLink mode.
+6. `console_read` with `until: "AUTORUN done"`, `seconds` a bit more than
+   the run, and `grep` for the lines you want (your heartbeat, `AUTORUN`,
+   `Guru Meditation`, `abort`, `Backtrace`). It returns when the line
+   comes. This replaces polling `badgelink fs stat`, which cannot answer
+   before the launcher is back: 35 s against 118 s for the same 30 s run.
+7. The launcher comes back in debug mode. `console_read` with `send:
+   "BADGELINK"` and `until: "OK switching"`; then `badge_status` until it
+   says `badgelink` (a few seconds).
+8. `fs_download` the log and the result files. `badge_release` after the
+   last run of the series.
+
+Without the MCP server, the same with `badgelink.sh` and
+`scripts/p4console.py`:
+
+```
+p4port.sh --learn                                   # once, in BadgeLink mode
+badgelink.sh appfs upload <slug> "<title>" <revision> build/tanmatsu/application.bin
+badgelink.sh fs upload /sd/<app>/autorun.txt autorun.txt
+badgelink.sh start <slug>
+p4console.py --seconds 120 --until 'AUTORUN done' --out run.log
+p4console.py --seconds 5 --send BADGELINK --until 'OK switching'
+sleep 5
+badgelink.sh fs download /sd/<app>/log.txt log.txt
+```
+
+`p4console.py` exits 4 when the `--until` line never came: the app hung or
+crashed. `run.log` then holds what it printed.
+
+## What can go wrong
+
+- **A hang.** There is no badgelink while the app runs, and nothing leaves
+  for it: `console_read` returns without the line. A crash handler that
+  ends in the launcher covers crashes (`port-game`,
+  `references/diagnostics.md`, the crash record); a hang needs a watchdog
+  of your own, or a human at the badge.
+- **An old result file.** A file from the last run is still on the card.
+  Do not delete it by hand: wait for the console line, or upload a few
+  bytes over it first and compare the size.
+- **A console read that resets the chip.** `scripts/p4console.py` does not,
+  since 2026-12-12. Before that it did, on every open, and so does any
+  pyserial script that clears DTR before RTS (`serial.md`, "Reading the
+  console"): the run you are measuring is cut off or started again.
+- **No console at all.** An app that makes USB-C a device or the USB-A port
+  a host has no console (`serial.md`, "When the console goes away"): wait
+  for the badge to come back instead (`badge_status`), then read the SD log.
+- **Nothing happens for a program without a demo.** A game with an attract
+  mode plays itself. Anything else needs its input from the trigger file.

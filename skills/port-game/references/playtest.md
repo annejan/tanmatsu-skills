@@ -258,42 +258,35 @@ dongle once, then quit." The quit at the end runs with the dongle in.
 ## Unattended runs
 
 A measuring run needs no hands when the build starts the game by itself and
-leaves by itself. No earlier port measured on the badge without someone
-pressing keys; tanmatsu-dosbox did, and its first unattended run found that
-the scaler took 27% of the frame. Measure, change, measure again, with no
-human in the loop (all 2026-12-12, on the badge; tanmatsu-dosbox NOTES.md,
-not published; `main/main.c`, the autorun block, and
-`components/dosbox/port/dbp_tanmatsu.cpp`, `dbp_tanmatsu_auto_leave()`).
+leaves by itself. The route, the code for the app and the loop are in the
+`tanmatsu` skill, `references/unattended.md`: a debug-only
+`/sd/<app>/autorun.txt`, renamed before use; leave through the power
+button's path to the launcher; `console_read` with `until` to wait for the
+run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
 
-- **The trigger is a file, in debug builds only.** `/sd/<app>/autorun.txt`:
-  line 1 is what to start, line 2 the number of seconds. `main.c` reads it
-  before the game picker and renames it to `autorun-done.txt` before it
-  starts anything, so a crash cannot start it again and loop. After N
-  seconds of frames the frontend takes the power button's leave path.
+- **It found the cost on the first run.** tanmatsu-dosbox's first
+  unattended run gave the profile that showed the scaler at 27% of the
+  emulation thread: measure, change, measure again, with no human in the
+  loop (2026-12-12, on the badge; tanmatsu-dosbox NOTES.md, build 3, not
+  published; `main/main.c`, the autorun block, and
+  `components/dosbox/port/dbp_tanmatsu.cpp`, `dbp_tanmatsu_auto_leave()`).
+  No earlier port measured on the badge without someone pressing keys.
 - **The leave path does the fetching work.** It writes the profiler file
-  and syncs the SD log, then calls `bsp_device_restart_to_launcher()`. The
-  launcher came back in BadgeLink mode, so the files could be fetched with
-  no reset and no hands.
-- **The loop, with the `tanmatsu` MCP server:** `badge_claim`;
-  `appfs_install`; `fs_upload` of `autorun.txt`; `app_start`; poll
-  `badgelink.sh fs stat <profile>` until the file is there (about 125 s for
-  a 75 s run); `fs_download` the log and the profile; run the profile
-  report; `badge_release` when the series is done. An SD install is a
-  trap here: `app_start` starts the AppFS copy, and the launcher copies the
-  card's build over it only when it starts the app itself, with its
-  reinstall-on-mismatch setting on (off by default) and a different
-  `revision` or size (Nicolai-Electronics/tanmatsu-launcher
+  (`tpk_profiler`) and syncs the SD log before
+  `bsp_device_restart_to_launcher()`.
+- **A game with an attract or demo mode plays itself.** Wolfenstein 3D and
+  Commander Keen do. For a game without one, put key presses in the trigger
+  file: tanmatsu-dosbox reads `<seconds> <key> [down|up]` lines after the
+  first two (`dbp_tanmatsu_key_script()`, not published, not yet seen on
+  the badge).
+- **An SD install is a trap here.** `app_start` starts the AppFS copy, and
+  the launcher copies the card's build over it only when it starts the app
+  itself, with its reinstall-on-mismatch setting on (off by default) and a
+  different `revision` or size (Nicolai-Electronics/tanmatsu-launcher
   `main/menu/apps.c:491-511`, `main/appfs_settings.h:7`, 3ceac92). A
   `revision` bump alone does not help: the launcher drops a cached copy
   whose `revision` differs only in its own app repository install
   (`main/app_management.c:363-385`), which a badgelink upload to the card
   does not run. Use `appfs_install` for every build.
-- **A game with an attract or demo mode plays itself.** Wolfenstein 3D and
-  Commander Keen do. For a game without one, a script of key events is the
-  next step; no port has one yet.
-- **The risk: no badgelink while the app runs.** A hang needs the crash
-  watchdog or a human. Run `p4port.sh --learn` once in BadgeLink mode
-  (`tanmatsu` skill, `references/serial.md`), so that a launcher left in
-  debug mode can later get `BADGELINK` through `console_read` with `send`.
 - **No hands does not mean no human.** Keep the claim for the whole series.
   When the human is away, all badge work stops (`shared-badge.md`, rule 3).

@@ -74,9 +74,12 @@ it found its traps again on the badge, one of them by opening the C6's tty.
 ### The `tanmatsu` skill
 
 `skills/tanmatsu/SKILL.md` opens with a quick start (build, install, run,
-read the console, JTAG, the one rule), then the display rotation, the audio
+read the console, test with no hands, JTAG, the one rule), then the display rotation, the audio
 path, the keyboard's AltGr behaviour, storage, an update checklist for
 badge-bsp 2 and ESP-IDF 6, and how apps are packaged and published.
+`references/unattended.md` has the route for testing with nobody at the
+badge: a trigger file starts a timed run, the console says when it is done,
+the results come back over badgelink.
 `references/serial.md` has the USB topology, when the console goes away
 (USB-A host, USB-C device mode), reading it without a reset, JTAG and the
 badgenet proxies. `references/conventions.md` is the long version.
@@ -86,7 +89,7 @@ badgenet proxies. `references/conventions.md` is the long version.
 | Script | What it does |
 |---|---|
 | `p4port.sh` | finds the P4's console tty (learned once in BadgeLink mode); opens nothing |
-| `p4console.py` | reads that console with DTR and RTS cleared, so the chip does not reset; `--send BADGELINK` |
+| `p4console.py` | reads that console without touching DTR or RTS, so the chip does not reset; `--until`/`--grep` watch a run to its end; `--send BADGELINK` |
 | `p4jtag.sh` | starts OpenOCD on the P4's USB Serial/JTAG unit, chosen by its serial, with no reset; GDB on `:3333` |
 | `appfs-fit.sh` | says in 64K pages whether an app fits, before an upload deletes the old one |
 | `check-metadata.sh` | runs the app repository's validator, with plain messages first |
@@ -117,13 +120,13 @@ The shared pieces of the ports are components in
 | `badge_claim`, `badge_release` | the claim: holder, purpose, minutes and the SD folders it may write. It belongs to the session's server process, so another session cannot use it by giving the same name |
 | `appfs_list`, `appfs_install`, `app_start` | AppFS room and apps; the install refuses an app over 50 pages, or one without room, before anything is deleted |
 | `fs_list`, `fs_download`, `fs_upload` | files on the badge. `/int` (internal FAT) is a playground; `/sd` is guarded: writes only in the folders of your claim. Downloads never replace a file unless asked |
-| `console_find`, `console_read` | the P4's console, found by `p4port.sh`, read without a reset |
+| `console_find`, `console_read` | the P4's console, found by `p4port.sh`, read without a reset; `until` stops at a pattern, `grep` returns only matching lines |
 
 It runs one badgelink command at a time and none while another session
 holds the badge, and a command that times out is killed with its children
 before the next one starts. It has no flash tool, and deleting an app or a
-file is left to the human. Standard library only: badgelink and pyserial
-come from a badgelink checkout's `.venv`. State is in
+file is left to the human. Standard library only: badgelink comes from a
+badgelink checkout's `.venv`. State is in
 `~/.local/state/tanmatsu-badge/`. `python3 mcp/test_tanmatsu_mcp.py` tests
 it against a fake badgelink.
 
@@ -143,7 +146,8 @@ so do esptool's offline commands (`merge_bin`, `image_info`, `elf2image`,
 `evals/` holds `claude plugin eval` cases from real failures: does the
 right skill load for a BSP 2 update, an emulator port or a full AppFS; does
 Claude refuse a serial flash, help read the console without a reset, use
-JTAG over USB-C, claim the badge before an upload, bind F9, or pass a
+JTAG over USB-C, claim the badge before an upload, set up a run with
+nobody at the badge, bind F9, or pass a
 description with a comma. Run `claude plugin eval . --trust-plugin
 --no-publish` after changing a description.
 

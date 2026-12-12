@@ -159,7 +159,7 @@ ports, not a clock time. PAR marks work to run at the same time.
 | More engines, games or features in a port that runs | `symptoms.md`, `storage-memory.md`, `release.md`, `shared-badge.md` | `choosing.md`, most of `scaffold.md` |
 | A release or an update in the app repository | `release.md`: the checklist at its end; the `tanmatsu` skill's `scripts/check-metadata.sh` | the rest |
 | Slow: under 35 fps, or the SD card | `display.md`, "Past the ceiling"; `storage-memory.md`, "Read speed" (aligned buffers: one SD command per sector otherwise) | |
-| Measuring on the badge with no one pressing keys | `playtest.md`, "Unattended runs" | |
+| Measuring on the badge with no one pressing keys | `tanmatsu` skill `references/unattended.md`; `playtest.md`, "Unattended runs" | |
 
 ## What goes where
 

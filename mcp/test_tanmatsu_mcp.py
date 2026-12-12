@@ -119,6 +119,10 @@ def main():
         check("same name, other session", b.call("app_start", slug="x"), True, "claim the badge first")
         check("other session cannot use badgelink", b.call("appfs_list"), True, "held by a")
         check("other session cannot read the console", b.call("console_read", seconds=1), True, "held by a")
+        check("console: bad until pattern", a.call("console_read", seconds=1, until="("), True,
+              "not a regular expression")
+        check("console: grep must be text", a.call("console_read", seconds=1, grep=["x"]), True,
+              "must be a regular expression")
         check("list", a.call("appfs_list"), False, "12 pages of 64K free")
 
         before = uploads()

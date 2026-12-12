@@ -68,24 +68,38 @@ is RX, and the PC's baud rate and framing apply live.
 
 ## Reading the console
 
-Read the console with whatever you like: `idf.py -p <tty> monitor
---no-reset`, `picocom`, `cat`. `--no-reset` matters: a monitor that toggles
-DTR and RTS resets the chip on the other end, the P4 back to the launcher
-or the C6 with the radio ("IDF Monitor will not reset the MCU target by
-toggling DTR/RTS lines on startup if this option is set", ESP-IDF v6.0.2
-`tools/idf_py_actions/serial_ext.py:1136-1143`). The apps' `make monitor`
-runs `idf.py monitor -p $(PORT)` without `--no-reset`, and `PORT ?=
-/dev/ttyACM0` can be the C6 (ssh-konsool `Makefile:3,102-104`, 9b062b0).
-Know which tty is which first.
+Read the console with `scripts/p4console.py`, `idf.py -p <tty> monitor
+--no-reset` or `cat`. What resets the chip is the state "DTR low, RTS
+high" on the USB Serial/JTAG unit, even for a moment: the P4 goes back to
+the launcher, the C6 takes the radio down. `--no-reset` matters ("IDF
+Monitor will not reset the MCU target by toggling DTR/RTS lines on startup
+if this option is set", ESP-IDF v6.0.2
+`tools/idf_py_actions/serial_ext.py:1136-1143`; it sets "the RTS first to
+avoid reset", esp-idf-monitor 1.9.0 `base/serial_reader.py:104-113`). The
+apps' `make monitor` runs `idf.py monitor -p $(PORT)` without `--no-reset`,
+and `PORT ?= /dev/ttyACM0` can be the C6 (ssh-konsool `Makefile:3,102-104`,
+9b062b0). Know which tty is which first.
+
+**pyserial with `dtr = False` and `rts = False` resets the chip.** It
+clears DTR first and RTS second, and passes through the reset state. On
+the badge, 2026-12-12, every such open of the P4's console gave `rst:0x17
+(CHIP_USB_UART_RESET)`; an open with no modem-line ioctl, both lines
+cleared in one ioctl, or RTS before DTR gave none. `p4console.py` did this
+until that day: a console read restarted the app or the launcher. In your
+own script, open the tty with termios and leave the lines alone, as
+`p4console.py` does now, or set `rts` before `dtr`.
 
 `scripts/p4port.sh` (in this skill's folder) tells them apart. Run it from
 the app's project folder: `p4port.sh --learn` with the badge in BadgeLink
 mode stores the P4's hub port, and the C6's serial number beside it, in
 `./build`. Later, in debug mode, `p4port.sh` prints the P4's tty. It opens
 nothing. `scripts/p4console.py --seconds 10 --out console.txt` reads the
-P4's console in one step: it asks `p4port.sh` first, clears DTR and RTS
-before the open, and sends text only (`--send BADGELINK`). Run it with
-badgelink's `tools/.venv/bin/python`, which has pyserial.
+P4's console in one step: it asks `p4port.sh` first, opens the tty
+without touching DTR or RTS, and sends text only (`--send BADGELINK`, which
+the launcher answers with "OK switching to badgelink mode"). `--until
+REGEX` stops at the first matching line (exit 4 when it never came) and
+`--grep REGEX` prints only matching lines: watch a run to its end with
+them. Plain `python3`, standard library only.
 `scripts/p4port.sh` is `tools/p4port.sh` of annejan/tanmatsu-portals-grace
 (f2f14ff), whose checkout may be `~/Projects/tanmatsu-portal`.
 `scripts/p4console.py` is derived from the `mode_badgelink` one-liner there
@@ -119,9 +133,9 @@ on the command line. `monitor reset` restarts the badge into the launcher.
 Seen on the badge (2026-12-10, launcher in debug mode via `badgelink.sh
 mode debug`): OpenOCD found both cores (`esp32p4.hp.cpu0`, `cpu1`, chip
 revision v1.0), halted them at PC `0x4ff06c9e` and resumed. The console
-read after it began with a boot log, most likely held in the USB console
-since the mode switch (the unit keeps output until a host reads); not
-confirmed. `BADGELINK` on the console brought link mode back.
+read after it began with a boot log: `p4console.py` then still reset the
+chip on open ("Reading the console", above). `BADGELINK` on the console
+brought link mode back.
 
 ## badgenet
 
