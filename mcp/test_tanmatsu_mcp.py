@@ -5,7 +5,9 @@
 
 Each "session" is one long-running server process, as in Claude Code.
 """
+import base64
 import json
+import math
 import os
 import struct
 import subprocess
@@ -13,6 +15,7 @@ import sys
 import tempfile
 import threading
 import time
+import wave
 import zlib
 
 SERVER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tanmatsu_mcp.py")
@@ -87,11 +90,25 @@ class Session:
         self.n += 1
         r = self.send({"jsonrpc": "2.0", "id": self.n, "method": "tools/call",
                        "params": {"name": name, "arguments": arguments}})["result"]
+        self.blocks = r["content"]
         return r["isError"], r["content"][0]["text"]
 
     def close(self):
         self.p.stdin.close()
         self.p.wait(timeout=10)
+
+
+# ffmpeg: for the camera it writes the frames asked for, for the microphone it copies mic.wav.
+FAKE_FFMPEG = """#!/bin/sh
+d=$(dirname "$0"); echo "$@" >> "$d/ffmpeg.log"
+for a; do last=$a; done
+case "$*" in
+  *v4l2*) [ -f "$d/camera-busy" ] && { echo "Device or resource busy"; exit 1; }
+     n=$(echo "$*" | sed 's/.*-frames:v \\([0-9]*\\).*/\\1/'); i=1
+     while [ "$i" -le "$n" ]; do printf 'JPEG%s' "$i" > "$(echo "$last" | sed "s/%d/$i/")"; i=$((i+1)); done;;
+  *pulse*) cp "$d/mic.wav" "$last";;
+esac
+"""
 
 
 def main():
@@ -115,8 +132,30 @@ def main():
         with open(os.path.join(scripts, "p4jtag.sh"), "w") as f:
             f.write(FAKE_JTAG)
         os.chmod(os.path.join(scripts, "p4jtag.sh"), 0o755)
+        ffmpeg = os.path.join(tmp, "ffmpeg.sh")
+        with open(ffmpeg, "w") as f:
+            f.write(FAKE_FFMPEG)
+        os.chmod(ffmpeg, 0o755)
+        # video0 is a virtual camera, video1 a real one, video2 its second node.
+        video_sys = os.path.join(tmp, "v4l")
+        os.mkdir(video_sys)
+        for name, index, where in (("video0", 0, "virtual"), ("video1", 0, "usb"), ("video2", 1, "usb")):
+            os.makedirs(os.path.join(tmp, where, name))
+            with open(os.path.join(tmp, where, name, "index"), "w") as f:
+                f.write(f"{index}\n")
+            os.symlink(os.path.join(tmp, where, name), os.path.join(video_sys, name))
+        # The microphone: a start click, then silence with a DC offset, then a 1 kHz tone.
+        rate = 16000
+        sound = ([20000] * rate + [-4000] * rate
+                 + [int(-4000 + 8000 * math.sin(2 * math.pi * 1000 * i / rate)) for i in range(rate)])
+        with wave.open(os.path.join(tmp, "mic.wav"), "wb") as w:
+            w.setnchannels(1), w.setsampwidth(2), w.setframerate(rate)
+            w.writeframes(struct.pack(f"<{len(sound)}h", *sound))
         env = dict(os.environ, TANMATSU_BADGELINK=bl, TANMATSU_LSUSB=lsusb, TANMATSU_SCRIPTS=scripts, FAKE_TMP=tmp,
-                   TANMATSU_BADGE_STATE=os.path.join(tmp, "state"), CLAUDE_PROJECT_DIR=tmp)
+                   TANMATSU_BADGE_STATE=os.path.join(tmp, "state"), CLAUDE_PROJECT_DIR=tmp,
+                   TANMATSU_FFMPEG=ffmpeg, TANMATSU_VIDEO_SYS=video_sys)
+        for name in ("TANMATSU_CAMERA", "TANMATSU_MIC"):
+            env.pop(name, None)
 
         def log(name):
             try:
@@ -313,6 +352,30 @@ def main():
               False, "/int/test.txt")
         check("other roots refused", b.call("fs_upload", badge_file="/flash/x", host_file=bin_of(1)),
               True, "write under /int")
+
+        # The camera and the microphone, with nobody's claim.
+        check("look", b.call("badge_look"), False, "1 picture(s) from /dev/video1")
+        expect("look returns the picture", [x["type"] for x in b.blocks] == ["text", "image"]
+               and base64.b64decode(b.blocks[1]["data"]) == b"JPEG1" and b.blocks[1]["mimeType"] == "image/jpeg")
+        check("look, three frames", b.call("badge_look", frames=3, interval=0.5), False, "3 picture(s)")
+        expect("look returns three pictures", len(b.blocks) == 4 and "fps=2" in log("ffmpeg.log"))
+        check("look at a named camera", b.call("badge_look", device="/dev/video7"), False, "from /dev/video7")
+        check("look: not a camera", b.call("badge_look", device="/dev/sda"), True, "device must be /dev/video<N>")
+        check("look: too many frames", b.call("badge_look", frames=7), True, "frames must be a number from 1 to 6")
+        open(os.path.join(tmp, "camera-busy"), "w").close()
+        check("look: the camera is busy", b.call("badge_look"), True, "Device or resource busy")
+        os.remove(os.path.join(tmp, "camera-busy"))
+        got = b.call("badge_listen", seconds=2)
+        check("listen", got, False, "2 s from the microphone")
+        rows = [line for line in got[1].splitlines() if line.startswith("  second")]
+        expect("listen: silence, then a 1 kHz tone, without the start click",
+               len(rows) == 2 and "-90.3 dBFS" in rows[0] and "strongest 1000 Hz" in rows[1]
+               and "-15.3 dBFS" in rows[1])
+        check("listen: too long", b.call("badge_listen", seconds=31), True, "seconds must be a number from 1 to 30")
+        off = Session(dict(env, TANMATSU_CAMERA="off", TANMATSU_MIC="off"))
+        check("look: switched off", off.call("badge_look"), True, "TANMATSU_CAMERA=off")
+        check("listen: switched off", off.call("badge_listen"), True, "TANMATSU_MIC=off")
+        off.close()
 
         # Of six sessions that claim at the same moment, exactly one gets the badge.
         sessions = [Session(env) for _ in range(6)]

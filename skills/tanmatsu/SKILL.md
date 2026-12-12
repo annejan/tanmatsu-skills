@@ -26,7 +26,8 @@ everything else combined, so they come first.
    the chip and guesses the port).
 5. Test with no hands: a trigger file on the card starts a timed run, and
    `console_read` with `until` waits for its last line
-   (`references/unattended.md`).
+   (`references/unattended.md`). `badge_look` photographs the panel with
+   the host's camera, `badge_listen` measures the sound.
 6. Debug with JTAG over the same USB-C port: `scripts/p4jtag.sh`, then
    `riscv32-esp-elf-gdb -ex 'target extended-remote :3333' <app ELF>`
    (`references/serial.md`, "JTAG over USB-C").

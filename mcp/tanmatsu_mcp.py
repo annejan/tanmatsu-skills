@@ -40,10 +40,13 @@ Environment:
   TANMATSU_LSUSB        lsusb command (tests)
   TANMATSU_SCRIPTS      folder of p4port.sh, p4console.py and p4jtag.sh (tests)
 """
+import base64
+import cmath
 import contextlib
 import fcntl
 import glob
 import json
+import math
 import os
 import re
 import secrets
@@ -54,9 +57,10 @@ import subprocess
 import sys
 import tempfile
 import time
+import wave
 import zlib
 
-VERSION = "0.7.1"
+VERSION = "0.8.0"
 PROTOCOLS = ("2025-06-18", "2025-03-26", "2024-11-05")
 SCRIPTS = os.environ.get("TANMATSU_SCRIPTS") or os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "skills", "tanmatsu", "scripts")
@@ -69,6 +73,11 @@ CLAIM_FILE = os.path.join(STATE, "claim.json")
 CLAIM_LOCK = os.path.join(STATE, "claim.lock")
 QUEUE_FILE = os.path.join(STATE, "queue.json")  # sessions in badge_claim with wait_seconds, oldest first
 USB_LOCK = os.path.join(STATE, "usb.lock")
+MEDIA = os.path.join(STATE, "media")  # the last pictures and recordings of badge_look and badge_listen
+CAMERA_LOCK = os.path.join(STATE, "camera.lock")
+MIC_LOCK = os.path.join(STATE, "mic.lock")
+FFMPEG = os.environ.get("TANMATSU_FFMPEG") or "ffmpeg"
+VIDEO_SYS = os.environ.get("TANMATSU_VIDEO_SYS") or "/sys/class/video4linux"
 TOKEN = secrets.token_hex(16)  # this server process, so this session
 
 
@@ -779,6 +788,134 @@ def t_recover(args):
     return f"{head}; {to_badgelink(args)}"
 
 
+def number(args, name, default, low, high):
+    value = args.get(name)
+    try:
+        value = float(default if value is None else value)
+    except (TypeError, ValueError):
+        value = None
+    if value is None or not low <= value <= high:
+        raise Refused(f"{name} must be a number from {low} to {high}")
+    return value
+
+
+def camera(args):
+    """The V4L2 device that looks at the badge: the `device` argument, TANMATSU_CAMERA, or the first
+    real camera. TANMATSU_CAMERA=off switches the tool off."""
+    device = args.get("device") or os.environ.get("TANMATSU_CAMERA")
+    if device:
+        device = str(device)
+        if device.lower() == "off":
+            raise Refused("the camera is switched off for this server (TANMATSU_CAMERA=off)")
+        if not re.fullmatch(r"/dev/video\d+", device):
+            raise Refused("device must be /dev/video<N>")
+        return device
+    nodes = sorted(glob.glob(os.path.join(VIDEO_SYS, "video*")), key=lambda n: int(re.sub(r"\D", "", n[-4:]) or 0))
+    for node in nodes:
+        with contextlib.suppress(OSError, ValueError):
+            first = int(open(os.path.join(node, "index")).read()) == 0
+            if first and "/virtual/" not in os.path.realpath(node) + "/":
+                return "/dev/" + os.path.basename(node)
+    raise Refused("no camera found: connect one, or name it with device or TANMATSU_CAMERA")
+
+
+def media_file(prefix):
+    """A new file name stem in MEDIA; all but the newest 40 files there are removed."""
+    os.makedirs(MEDIA, exist_ok=True)
+    for path in sorted(glob.glob(os.path.join(MEDIA, "*")), key=os.path.getmtime)[:-40]:
+        with contextlib.suppress(OSError):
+            os.remove(path)
+    return os.path.join(MEDIA, f"{prefix}-{time.strftime('%Y%m%d-%H%M%S')}-{secrets.token_hex(2)}")
+
+
+def t_look(args):
+    frames = int(number(args, "frames", 1, 1, 6))
+    interval = number(args, "interval", 1.0, 0.2, 10)
+    device = camera(args)
+    stem = media_file("look")
+    # The first 1.5 s are for the camera's exposure control.
+    pick = ["-ss", "1.5"] + (["-vf", f"fps={1 / interval:g}"] if frames > 1 else [])
+    out = ""
+    with locked(CAMERA_LOCK, wait=90, what="the camera"):
+        for mode in (["-input_format", "mjpeg", "-video_size", "1280x720"], []):
+            code, out = run_group([FFMPEG, "-hide_banner", "-loglevel", "error", "-f", "v4l2", *mode, "-i", device,
+                                   *pick, "-frames:v", str(frames), "-q:v", "4", "-y", stem + "-%d.jpg"],
+                                  30 + frames * interval)
+            if code == 0:
+                break
+    files = sorted(f for f in glob.glob(stem + "-*.jpg") if 0 < os.path.getsize(f) < 4 << 20)
+    if code or not files:
+        raise Refused(f"no picture from {device}: {out[-400:] or 'no frame was written'}. Another program can hold "
+                      "the camera")
+    text = (f"{len(files)} picture(s) from {device}" + (f", {interval:g} s apart" if len(files) > 1 else "") +
+            ":\n" + "\n".join(files) + "\nA photograph of the panel: judge what is shown and whether it moves, not "
+            "exact colours or brightness. The camera sees the room too.")
+    blocks = [{"type": "text", "text": text}]
+    for path in files:
+        with open(path, "rb") as f:
+            blocks.append({"type": "image", "data": base64.b64encode(f.read()).decode(), "mimeType": "image/jpeg"})
+    return blocks
+
+
+def spectrum_peak(samples, rate):
+    """The strongest frequency above 100 Hz in `samples` (a power of two of them), in Hz."""
+    n = len(samples)
+
+    def fft(x):
+        if len(x) == 1:
+            return x
+        even, odd = fft(x[0::2]), fft(x[1::2])
+        half = len(x) // 2
+        turned = [cmath.exp(-2j * math.pi * k / len(x)) * odd[k] for k in range(half)]
+        return [even[k] + turned[k] for k in range(half)] + [even[k] - turned[k] for k in range(half)]
+
+    spectrum = fft([complex(v * (0.5 - 0.5 * math.cos(2 * math.pi * i / n))) for i, v in enumerate(samples)])
+    low = int(100 * n / rate) + 1
+    best = max(range(low, n // 2), key=lambda k: abs(spectrum[k]))
+    return best * rate / n
+
+
+def sound_levels(path):
+    """One line per second of a mono 16-bit WAV, without its first second: level and strongest frequency."""
+    with wave.open(path) as w:
+        rate, count = w.getframerate(), w.getnframes()
+        if w.getnchannels() != 1 or w.getsampwidth() != 2:
+            raise Refused(f"{path}: not a mono 16-bit recording")
+        samples = struct.unpack(f"<{count}h", w.readframes(count))
+    rows = []
+    for start in range(rate, count - rate // 2, rate):
+        chunk = samples[start:start + rate]
+        mean = sum(chunk) / len(chunk)  # this microphone has a large DC offset
+        chunk = [v - mean for v in chunk]
+        rms = math.sqrt(sum(v * v for v in chunk) / len(chunk))
+        level = 20 * math.log10(max(rms, 1.0) / 32768)
+        rows.append((level, spectrum_peak(chunk[:4096], rate) if len(chunk) >= 4096 else 0.0))
+    return rows
+
+
+def t_listen(args):
+    seconds = int(number(args, "seconds", 5, 1, 30))
+    source = os.environ.get("TANMATSU_MIC") or "default"
+    if source.lower() == "off":
+        raise Refused("the microphone is switched off for this server (TANMATSU_MIC=off)")
+    path = media_file("listen") + ".wav"
+    with locked(MIC_LOCK, wait=90, what="the microphone"):
+        code, out = run_group([FFMPEG, "-hide_banner", "-loglevel", "error", "-f", "pulse", "-i", source, "-t",
+                               str(seconds + 1), "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", "-y", path],
+                              seconds + 30)
+    if code or not os.path.isfile(path):
+        raise Refused(f"no recording: {out[-400:] or 'no file was written'}")
+    rows = sound_levels(path)
+    if not rows:
+        raise Refused(f"{path}: too short to measure")
+    lines = [f"{len(rows)} s from the microphone ({source}): {path}"]
+    lines += [f"  second {i + 1}: {level:6.1f} dBFS, strongest {peak:.0f} Hz" for i, (level, peak) in enumerate(rows)]
+    levels = [level for level, _ in rows]
+    lines.append(f"loudest {max(levels):.1f} dBFS, quietest {min(levels):.1f} dBFS. The microphone hears the room, "
+                 "not only the badge: compare with a recording made while the app is silent.")
+    return "\n".join(lines)
+
+
 HOLDER = {"type": "string", "description": "your session's name, for the other sessions to read"}
 PROJECT = {"type": "string", "description": "the app's project folder (default: this session's); "
                                             "relative host paths start here"}
@@ -798,6 +935,18 @@ TOOLS = {
                                                    "e.g. /sd/<game>, /sd/apps/<slug>"}},
                     ["holder", "purpose"]),
     "badge_release": (t_release, "Release your claim when done.", {}, []),
+    "badge_look": (t_look, "Photograph the badge with the host's camera and return the picture(s): see what a build "
+                   "shows with nobody at the badge. Several frames show whether the picture moves. Needs no claim. "
+                   "The camera sees whatever is in front of it, the room too; if the badge is not in the picture, "
+                   "ask the human to aim the camera.",
+                   {"frames": {"type": "integer", "description": "how many pictures, 1 to 6 (default 1)"},
+                    "interval": {"type": "number", "description": "seconds between them, 0.2 to 10 (default 1)"},
+                    "device": {"type": "string", "description": "/dev/video<N> (default: the first real camera)"}},
+                   []),
+    "badge_listen": (t_listen, "Record the host's microphone and return the level and the strongest frequency for "
+                     "each second: tell sound from silence, and a tone from noise, with nobody at the badge. Needs "
+                     "no claim. The microphone hears the room: measure once with the app silent to compare.",
+                     {"seconds": {"type": "integer", "description": "how long, 1 to 30 (default 5)"}}, []),
     "badgelink_mode": (t_badgelink_mode, "Bring the badge from the launcher in debug mode to BadgeLink mode: sends "
                        "BADGELINK on the console and waits for the USB id, up to five times. Use it after a run "
                        "that left for the launcher. Needs your claim.", {"project_dir": PROJECT}, []),
@@ -879,7 +1028,8 @@ def handle(msg):
             "instructions": "Claim the badge (badge_claim) before you upload, start or playtest, and release it "
                             "after. Install with appfs_install, never by flashing. The SD card is guarded: write "
                             "only in your own folders. /int is a playground. After a run: badgelink_mode; "
-                            "for an app that hangs: badge_recover."}}
+                            "for an app that hangs: badge_recover. "
+                            "badge_look and badge_listen: the host's camera and microphone on the badge."}}
     if method == "ping":
         return {"jsonrpc": "2.0", "id": mid, "result": {}}
     if method == "tools/list":
@@ -895,6 +1045,8 @@ def handle(msg):
         arguments = params.get("arguments") if isinstance(params.get("arguments"), dict) else {}
         try:
             text, failed = tool[0](arguments), False
+            if isinstance(text, list):  # content blocks: a text, then pictures
+                return {"jsonrpc": "2.0", "id": mid, "result": {"content": text, "isError": False}}
         except Refused as e:
             text, failed = str(e), True
         except KeyError as e:

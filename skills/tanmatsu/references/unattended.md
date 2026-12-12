@@ -108,6 +108,36 @@ badgelink.sh fs download /sd/<app>/log.txt log.txt
 `p4console.py` exits 4 when the `--until` line never came: the app hung or
 crashed. `run.log` then holds what it printed.
 
+## See and hear the badge
+
+The console says what the app printed, not what the panel shows. When the
+host has a camera aimed at the badge, two tools of the MCP server answer
+that, with no claim:
+
+- `badge_look` returns a photograph of the badge. `frames: 3, interval:
+  0.5` gives three, to see if the picture moves. One frame takes 2 s (the
+  camera's exposure needs 1.5 s). It answers "black screen or a picture",
+  "menu or game", "did the text come out": not exact colours or
+  brightness, and not tearing, which a photograph of an LCD shows
+  on its own. For exact pixels, have the app write its framebuffer to the
+  card.
+- `badge_listen` records the microphone for 1 to 30 s and returns, for
+  each second, the level in dBFS and the strongest frequency. It hears the
+  room too: measure once with the app silent, then with sound. A quiet
+  room read -56 to -61 dBFS here; a test tone from the app must stand well above
+  that at its own frequency.
+
+Without the server: `ffmpeg -f v4l2 -i /dev/video<N> -ss 1.5 -frames:v 1
+look.jpg`, then read the file. Both tools record the room the badge is in.
+The human who owns the machine switches them off with `TANMATSU_CAMERA=off`
+and `TANMATSU_MIC=off` in the server's environment; if the badge is not in
+the picture, ask the human to aim the camera, and do not look for it with
+other cameras.
+
+Seen on 2026-12-12 with a laptop's built-in camera: the launcher's home
+screen with its icons and clock, and a game's picture, both readable at
+1280x720.
+
 ## What can go wrong
 
 - **A hang.** There is no badgelink while the app runs, and nothing leaves
