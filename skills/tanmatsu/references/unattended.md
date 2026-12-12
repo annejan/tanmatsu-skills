@@ -120,7 +120,12 @@ that, with no claim:
   "menu or game", "did the text come out": not exact colours or
   brightness, and not tearing, which a photograph of an LCD shows
   on its own. For exact pixels, have the app write its framebuffer to the
-  card.
+  card. In a dark room the camera's automatic exposure sets itself to the
+  dark around the badge and the panel comes out white: give `exposure:
+  140` (a fixed time, in the camera's units, here 100 µs) and the colours
+  show; 20 and 60 were too dark (the tanmatsu-c64 session, 2026-12-12,
+  a laptop's built-in camera). The tool puts the camera back on automatic
+  after the picture.
 - `badge_listen` records the microphone for 1 to 30 s and returns, for
   each second, the level in dBFS and the strongest frequency. It hears the
   room too: measure once with the app silent, then with sound. A quiet
@@ -128,7 +133,9 @@ that, with no claim:
   that at its own frequency.
 
 Without the server: `ffmpeg -f v4l2 -i /dev/video<N> -ss 1.5 -frames:v 1
-look.jpg`, then read the file. Both tools record the room the badge is in.
+look.jpg`, then read the file; for a fixed exposure `v4l2-ctl -d
+/dev/video<N> --set-ctrl=auto_exposure=1,exposure_time_absolute=140`
+before, and `--set-ctrl=auto_exposure=3` after. Both tools record the room the badge is in.
 The human who owns the machine switches them off with `TANMATSU_CAMERA=off`
 and `TANMATSU_MIC=off` in the server's environment; if the badge is not in
 the picture, ask the human to aim the camera, and do not look for it with

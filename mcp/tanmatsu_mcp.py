@@ -60,7 +60,7 @@ import time
 import wave
 import zlib
 
-VERSION = "0.8.0"
+VERSION = "0.8.1"
 PROTOCOLS = ("2025-06-18", "2025-03-26", "2024-11-05")
 SCRIPTS = os.environ.get("TANMATSU_SCRIPTS") or os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "skills", "tanmatsu", "scripts")
@@ -77,6 +77,7 @@ MEDIA = os.path.join(STATE, "media")  # the last pictures and recordings of badg
 CAMERA_LOCK = os.path.join(STATE, "camera.lock")
 MIC_LOCK = os.path.join(STATE, "mic.lock")
 FFMPEG = os.environ.get("TANMATSU_FFMPEG") or "ffmpeg"
+V4L2CTL = os.environ.get("TANMATSU_V4L2CTL") or "v4l2-ctl"
 VIDEO_SYS = os.environ.get("TANMATSU_VIDEO_SYS") or "/sys/class/video4linux"
 TOKEN = secrets.token_hex(16)  # this server process, so this session
 
@@ -835,19 +836,39 @@ def t_look(args):
     stem = media_file("look")
     # The first 1.5 s are for the camera's exposure control.
     pick = ["-ss", "1.5"] + (["-vf", f"fps={1 / interval:g}"] if frames > 1 else [])
+    exposure = None if args.get("exposure") is None else int(number(args, "exposure", 0, 1, 10000))
     out = ""
     with locked(CAMERA_LOCK, wait=90, what="the camera"):
-        for mode in (["-input_format", "mjpeg", "-video_size", "1280x720"], []):
-            code, out = run_group([FFMPEG, "-hide_banner", "-loglevel", "error", "-f", "v4l2", *mode, "-i", device,
-                                   *pick, "-frames:v", str(frames), "-q:v", "4", "-y", stem + "-%d.jpg"],
-                                  30 + frames * interval)
-            if code == 0:
-                break
+        auto = None
+        if exposure is not None:
+            # A fixed exposure time, and the camera's own mode back after the picture.
+            try:
+                _, was = run_group([V4L2CTL, "-d", device, "-C", "auto_exposure"], 10)
+                auto = (re.search(r"auto_exposure:\s*(\d+)", was) or [None, "3"])[1]
+                code, out = run_group([V4L2CTL, "-d", device,
+                                       f"--set-ctrl=auto_exposure=1,exposure_time_absolute={exposure}"], 10)
+            except OSError as e:
+                raise Refused(f"exposure needs v4l2-ctl (v4l-utils): {e}")
+            if code:
+                run_group([V4L2CTL, "-d", device, f"--set-ctrl=auto_exposure={auto}"], 10)
+                raise Refused(f"{device} did not take exposure {exposure}: {out[-300:]}. Its range: "
+                              "v4l2-ctl -d <device> -l")
+        try:
+            for mode in (["-input_format", "mjpeg", "-video_size", "1280x720"], []):
+                code, out = run_group([FFMPEG, "-hide_banner", "-loglevel", "error", "-f", "v4l2", *mode, "-i",
+                                       device, *pick, "-frames:v", str(frames), "-q:v", "4", "-y",
+                                       stem + "-%d.jpg"], 30 + frames * interval)
+                if code == 0:
+                    break
+        finally:
+            if auto is not None:
+                run_group([V4L2CTL, "-d", device, f"--set-ctrl=auto_exposure={auto}"], 10)
     files = sorted(f for f in glob.glob(stem + "-*.jpg") if 0 < os.path.getsize(f) < 4 << 20)
     if code or not files:
         raise Refused(f"no picture from {device}: {out[-400:] or 'no frame was written'}. Another program can hold "
                       "the camera")
     text = (f"{len(files)} picture(s) from {device}" + (f", {interval:g} s apart" if len(files) > 1 else "") +
+            (f", exposure {exposure}" if exposure is not None else "") +
             ":\n" + "\n".join(files) + "\nA photograph of the panel: judge what is shown and whether it moves, not "
             "exact colours or brightness. The camera sees the room too.")
     blocks = [{"type": "text", "text": text}]
@@ -941,6 +962,11 @@ TOOLS = {
                    "ask the human to aim the camera.",
                    {"frames": {"type": "integer", "description": "how many pictures, 1 to 6 (default 1)"},
                     "interval": {"type": "number", "description": "seconds between them, 0.2 to 10 (default 1)"},
+                    "exposure": {"type": "integer",
+                                 "description": "a fixed exposure time, in the camera's units, for this picture "
+                                                "only. Give it when the panel comes out white in a dark room: "
+                                                "automatic exposure sets itself to the dark around the badge. "
+                                                "Try 140; lower is darker"},
                     "device": {"type": "string", "description": "/dev/video<N> (default: the first real camera)"}},
                    []),
     "badge_listen": (t_listen, "Record the host's microphone and return the level and the strongest frequency for "

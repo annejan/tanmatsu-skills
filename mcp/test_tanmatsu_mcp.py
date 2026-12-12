@@ -111,6 +111,15 @@ esac
 """
 
 
+FAKE_V4L2CTL = """#!/bin/sh
+d=$(dirname "$0"); echo "$@" >> "$d/v4l2.log"
+case "$*" in
+  *"-C auto_exposure"*) echo "auto_exposure: 3";;
+  *exposure_time_absolute=9999*) echo "VIDIOC_S_EXT_CTRLS: failed: Numerical result out of range"; exit 255;;
+esac
+"""
+
+
 def main():
     results = []
     with tempfile.TemporaryDirectory() as tmp:
@@ -136,6 +145,10 @@ def main():
         with open(ffmpeg, "w") as f:
             f.write(FAKE_FFMPEG)
         os.chmod(ffmpeg, 0o755)
+        v4l2ctl = os.path.join(tmp, "v4l2ctl.sh")
+        with open(v4l2ctl, "w") as f:
+            f.write(FAKE_V4L2CTL)
+        os.chmod(v4l2ctl, 0o755)
         # video0 is a virtual camera, video1 a real one, video2 its second node.
         video_sys = os.path.join(tmp, "v4l")
         os.mkdir(video_sys)
@@ -153,7 +166,7 @@ def main():
             w.writeframes(struct.pack(f"<{len(sound)}h", *sound))
         env = dict(os.environ, TANMATSU_BADGELINK=bl, TANMATSU_LSUSB=lsusb, TANMATSU_SCRIPTS=scripts, FAKE_TMP=tmp,
                    TANMATSU_BADGE_STATE=os.path.join(tmp, "state"), CLAUDE_PROJECT_DIR=tmp,
-                   TANMATSU_FFMPEG=ffmpeg, TANMATSU_VIDEO_SYS=video_sys)
+                   TANMATSU_FFMPEG=ffmpeg, TANMATSU_VIDEO_SYS=video_sys, TANMATSU_V4L2CTL=v4l2ctl)
         for name in ("TANMATSU_CAMERA", "TANMATSU_MIC"):
             env.pop(name, None)
 
@@ -360,6 +373,21 @@ def main():
         check("look, three frames", b.call("badge_look", frames=3, interval=0.5), False, "3 picture(s)")
         expect("look returns three pictures", len(b.blocks) == 4 and "fps=2" in log("ffmpeg.log"))
         check("look at a named camera", b.call("badge_look", device="/dev/video7"), False, "from /dev/video7")
+        expect("look: no exposure asked, the camera's controls untouched", log("v4l2.log") == "")
+        check("look with a fixed exposure", b.call("badge_look", exposure=140), False, "exposure 140")
+        calls = log("v4l2.log").splitlines()
+        expect("exposure: set, then the camera's own mode back",
+               len(calls) == 3 and calls[1].endswith("--set-ctrl=auto_exposure=1,exposure_time_absolute=140")
+               and calls[2].endswith("--set-ctrl=auto_exposure=3"))
+        check("look: exposure out of the camera's range", b.call("badge_look", exposure=9999), True,
+              "did not take exposure 9999")
+        expect("exposure refused: the camera's own mode back",
+               log("v4l2.log").splitlines()[-1].endswith("--set-ctrl=auto_exposure=3"))
+        open(os.path.join(tmp, "camera-busy"), "w").close()
+        check("look with exposure: the camera is busy", b.call("badge_look", exposure=140), True, "resource busy")
+        expect("camera busy: the camera's own mode back",
+               log("v4l2.log").splitlines()[-1].endswith("--set-ctrl=auto_exposure=3"))
+        os.remove(os.path.join(tmp, "camera-busy"))
         check("look: not a camera", b.call("badge_look", device="/dev/sda"), True, "device must be /dev/video<N>")
         check("look: too many frames", b.call("badge_look", frames=7), True, "frames must be a number from 1 to 6")
         open(os.path.join(tmp, "camera-busy"), "w").close()
