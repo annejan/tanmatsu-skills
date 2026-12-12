@@ -509,6 +509,17 @@ time when the order matters.
   recording, the cause found, and the moment pinned as a host test at every
   frame rate (ea53da2). An engine with demo recording gives a port the same
   tool.
+- **A fixed run with a hash of every picture proves a set of speed
+  changes.** tanmatsu-dethrace's bench race loads one race with no menu,
+  drives it with a fixed seed and frame time, and chains a hash of every
+  picture. Build the tree without the changes in its own folder, run both
+  with the same options, and compare the chains (`docs/bench.md`,
+  `components/dethrace/port/dr_bench.c`; `speed` branch, not yet
+  published; not yet on the badge).
+- **After a merge, build and run every check mode, not only the game.** A
+  check tool that patches a source by text (it finds an anchor and inserts
+  code) breaks when another branch moves that code (tanmatsu-dethrace
+  `tools/pipe_trap.py`, same branch).
 - **Compare host and badge frame by frame.** Run the same input on both and
   compare a hash of every frame. retro-go-tab5's host interpreter and badge
   dynarec split at frame 301, before any input. The cause was a difference
