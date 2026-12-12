@@ -514,12 +514,37 @@ time when the order matters.
   drives it with a fixed seed and frame time, and chains a hash of every
   picture. Build the tree without the changes in its own folder, run both
   with the same options, and compare the chains (`docs/bench.md`,
-  `components/dethrace/port/dr_bench.c`; `speed` branch, not yet
-  published; not yet on the badge).
+  `components/dethrace/port/dr_bench.c`; `speed` branch, 883407b). The
+  same race ran on the badge about 20 times in one unattended night.
 - **After a merge, build and run every check mode, not only the game.** A
   check tool that patches a source by text (it finds an anchor and inserts
   code) breaks when another branch moves that code (tanmatsu-dethrace
   `tools/pipe_trap.py`, same branch).
+- **Before you make a wait lazy, measure the window.** A second-core
+  renderer that waits at the end of each render call can wait at the first
+  access to the picture instead. Build with every end lazy and let a page
+  trap find the first access. In dethrace the 2D drawing touches the
+  picture microseconds after the main scene and the mirror (no gain), but
+  a scene for each car shadow comes right before the main scene (those
+  waits go). Protect what the queued jobs only read (textures, tables)
+  read-only, with their real sizes, and never flush from a fault on
+  another thread: a guessed size covered the sound mixer's data and hung
+  the game (tanmatsu-dethrace `components/dethrace/port/dr_pipe.c`,
+  `dr_pipe_lazy()`, 5576109; `tools/pipe_trap.py`; on the PC).
+- **Run the disk images and key scripts on the host before the badge.** A
+  headless build of the same emulator core with the same ini, disks and
+  key script found two faults in minutes (a FAT boot sector without
+  geometry, a game option). Each round on the badge costs 5 to 10 minutes
+  and other sessions' time (tanmatsu-dosbox `tools/t386/hostrun.c`, `t386`
+  branch).
+- **A timer-driven music player: count, then capture.** Count the IRQ 0
+  raised and taken with `--wrap` of `i8259_set_irq` and `i8259_read_irq`,
+  and the AdLib writes with `--wrap=adlib_write`: the song gives the pace
+  to expect (Wolfenstein 3D's first song is 4661 events over 80 s, 58
+  writes a second). Then keep 10 s of the codec's input on the card and
+  compare its spectrum with a WAV from the host run. The counts cleared
+  the timer and the capture found the fault (`symptoms/7-sound.md`, last
+  row; tanmatsu-dosbox 1fe19c4, 3d60fb8, `t386` branch; on the badge).
 - **Compare host and badge frame by frame.** Run the same input on both and
   compare a hash of every frame. retro-go-tab5's host interpreter and badge
   dynarec split at frame 301, before any input. The cause was a difference

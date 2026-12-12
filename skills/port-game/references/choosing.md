@@ -200,7 +200,14 @@ reverted).
    tanmatsu-dosbox loads a second engine this way: tiny386 with
    tab5-pc's JIT as a 1.1 MB plugin in PSRAM, next to DOSBox Pure in a
    2.7 MB app. Wolfenstein 3D ran at the same 16 frames a second as
-   linked in (a28cf5f, `t386` branch; on the badge).
+   linked in (a28cf5f, `t386` branch; on the badge). Guard the release
+   build: with the only call into the loader in a debug path, the release
+   app had no plugin area and the plugin link failed in CI; that build now
+   leaves the plugin out (a28cf5f). The translator keeps a pointer in
+   `tp`, where picolibc keeps `errno` and stdio, so the app uses newlib
+   (`sdkconfigs/tanmatsu`, `CONFIG_LIBC_NEWLIB`). With the code cache in
+   the PSRAM heap it ran 28 to 37 M guest instructions a second in
+   Wolfenstein 3D's menus (NOTES.md, not published; on the badge).
 
 ## An emulator instead of a PC game
 

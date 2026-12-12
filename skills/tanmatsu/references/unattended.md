@@ -111,7 +111,9 @@ crashed. `run.log` then holds what it printed.
   `bsp_device_restart_to_launcher` (`nm` on the app's ELF), resume both,
   stop OpenOCD, then send `BADGELINK` (tanmatsu-dosbox and
   tanmatsu-dethrace sessions, 2026-12-12, on the badge). A reset through
-  DTR and RTS only starts the same app again. The causes that night: an
+  DTR and RTS only starts the same app again, and so does the ROM's
+  `software_reset` (`pc` = 0x4fc00094); OpenOCD's `reset run` resets only
+  the CPUs, and the badge stayed silent. The causes that night: an
   app with no timed leave that sat in its menus, and a test task that
   never blocked.
 - **An old build runs.** Two ways. A copy of the app in `/sd/apps/<slug>/`

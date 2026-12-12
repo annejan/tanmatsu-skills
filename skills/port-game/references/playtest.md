@@ -287,6 +287,14 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   script ended in the sound options. Take a screenshot before and after
   each step ("shot" in that script), to see where the script went (build
   6, on the badge; NOTES.md, not published).
+- **A step that blocks the main loop bunches the keys after it.** A
+  screenshot written row by row took 5.7 s, and the key events due in that
+  time reached the guest in one burst: press and release in one frame, and
+  a game that reads the keyboard once a frame drops them. Write the
+  screenshot in one call, send at most one key event per guest frame (60 ms
+  there), and move the script clock on by the time a screenshot takes
+  (tanmatsu-dosbox `components/t386/port/t386_tanmatsu.c`, 46e1eb8, `t386`
+  branch; on the badge).
 - **An SD install is a trap here.** `app_start` starts the AppFS copy, and
   the launcher copies the card's build over it only when it starts the app
   itself, with its reinstall-on-mismatch setting on (off by default) and a
