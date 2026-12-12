@@ -313,7 +313,15 @@ def appfs_matches(args, slug, path, guard):
             crc = zlib.crc32(chunk, crc)
     if int(m.group(1), 16) == crc:
         return f"AppFS holds this file: crc32 0x{crc:08x}"
-    return f"AppFS holds ANOTHER build: its crc32 is 0x{m.group(1).lower()}, the file's 0x{crc:08x}"
+    text = f"AppFS holds ANOTHER build: its crc32 is 0x{m.group(1).lower()}, the file's 0x{crc:08x}"
+    with contextlib.suppress(Refused):
+        size = re.search(r"^Size:\s*(\d+)", badgelink(args, "appfs", "stat", slug, timeout=30, guard=guard), re.M)
+        if size and int(size.group(1)) == os.path.getsize(path):
+            text += (f". Both are {size.group(1)} bytes: it can be the same source built elsewhere (a CI build and "
+                     "a local build never match byte for byte: paths and build times are in the binary)")
+        elif size:
+            text += f". It is {size.group(1)} bytes, the file {os.path.getsize(path)}"
+    return text
 
 
 def old_pages(listing, slug):

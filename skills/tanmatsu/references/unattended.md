@@ -73,7 +73,10 @@ With the `tanmatsu` MCP server:
    is, checks the CRC-32 of what is now in AppFS, and warns when
    `/sd/apps/<slug>` holds another build; `update_card_copy: true`
    replaces that copy too (name the folder in `sd_folders`). Before a
-   series, `appfs_verify` answers "is the app on the badge this file?".
+   series, `appfs_verify` answers "is the app on the badge this file?". A
+   CI build and a local build of the same code never match byte for byte
+   (build paths and times are in the binary): the same size with another
+   CRC-32 can be that.
 4. `fs_upload` `autorun.txt` to `/sd/<app>/autorun.txt`.
 5. `app_start`. The badge leaves BadgeLink mode.
 6. `console_read` with `until: "AUTORUN done"`, `seconds` a bit more than

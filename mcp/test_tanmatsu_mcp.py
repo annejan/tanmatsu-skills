@@ -23,6 +23,7 @@ case "$1 $2" in
   "appfs usage") echo "Usage: 7360K / 8128K (90%)";;
   "appfs list") printf 'Slug             | Title | Version | Size\\ncom.example.old  | Old   | 1       | 1213K\\ncom.other.big    | Big   | 3       | 3000K\\n';;
   "appfs upload") echo "Upload done";;
+  "appfs stat") printf 'Slug:    %s\nSize:    1965980\n' "$3";;
   "--timeout 30") cat "$(dirname "$0")/crc.txt";;
   "fs list") [ "$3" = "/sd/apps/com.example.old" ] && printf 'type | path\n-----+--------------\nfile | app.bin\nfile | metadata.json\n' || echo "dir  /sd/apps";;
   "fs stat") printf 'Type:     file\nSize:     4242\nCreated:  2026-01-01 00:00:00\n';;
@@ -205,6 +206,9 @@ def main():
               "AppFS holds this file")
         got = b.call("appfs_verify", file=bin_of(30), slug="com.example.old")
         check("verify: another build", got, False, "AppFS holds ANOTHER build")
+        expect("verify: same size, built elsewhere", "Both are 1965980 bytes" in got[1])
+        check("verify: another size", b.call("appfs_verify", file=bin_of(1), slug="com.example.old"), False,
+              "It is 1965980 bytes, the file 65436")
         expect("verify: the card's copy", "/sd/apps/com.example.old/app.bin: 4242 bytes, ANOTHER build" in got[1])
         before = uploads()
         check("update_card_copy needs the folder in the claim",
