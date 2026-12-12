@@ -50,7 +50,9 @@ the SD binary again only when its size or revision differs and the setting
 "On AppFS mismatch auto-reinstall" is on; otherwise the list shows
 `[Mismatch]` (tanmatsu-launcher: `main/menu/apps.c`). So after `make install`,
 or before a retest of a new SD build, delete the AppFS copy with
-`make uninstall-appfs`.
+`make uninstall-appfs`. With the setting on, the old binary on the card
+replaces a newer AppFS install at the next start from the menu
+(`playtest.md`, "Unattended runs").
 
 - **`fs mkdir` on a folder that exists makes badgelink wait for a time-out.** The folder is not harmed. The targets run `fs stat` first and `fs mkdir` only when it fails (tanmatsu-descent: `Makefile`, comment above `install-sd`).
 - **Keep settings and saved games out of `/sd/apps/<slug>/`.** The launcher deletes that folder when it installs a new version from the app repository (`storage-memory.md`).

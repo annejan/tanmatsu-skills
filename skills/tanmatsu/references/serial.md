@@ -135,6 +135,8 @@ Ctrl-C halts both cores; `bt`, `info threads` (FreeRTOS tasks), `c`.
 Never `load`, `monitor program_esp` or `monitor flash write_image`: they
 write the P4's flash over the launcher, and the flash guard refuses them
 on the command line. `monitor reset` restarts the badge into the launcher.
+A hung app can be sent back to the launcher this way, with no human at
+the badge: `unattended.md`, "What can go wrong".
 
 Seen on the badge (2026-12-10, launcher in debug mode via `badgelink.sh
 mode debug`): OpenOCD found both cores (`esp32p4.hp.cpu0`, `cpu1`, chip

@@ -296,5 +296,15 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   whose `revision` differs only in its own app repository install
   (`main/app_management.c:363-385`), which a badgelink upload to the card
   does not run. Use `appfs_install` for every build.
+- **A copy on the card undoes `appfs_install`.** With that setting on, the
+  launcher shows `[Mismatch]` when the AppFS size differs from the file in
+  `/sd/apps/<slug>/`, also at the same `revision`, and on the next start
+  from its menu it copies the card's old binary over the new install
+  (`main/menu/apps.c:86-92,485-508`). The setting was on, on the shared
+  badge: the human saw it with tanmatsu-dosbox and tanmatsu-c64, and
+  tanmatsu-dethrace ran an old app in a bench series (2026-12-12, on the
+  badge). Look with `fs_list /sd/apps/<slug>` first. After every
+  `appfs_install`, upload the same binary there too, or have no copy on
+  the card.
 - **No hands does not mean no human.** Keep the claim for the whole series.
   When the human is away, all badge work stops (`shared-badge.md`, rule 3).

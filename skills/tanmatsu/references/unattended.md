@@ -105,8 +105,30 @@ crashed. `run.log` then holds what it printed.
 - **A hang.** There is no badgelink while the app runs, and nothing leaves
   for it: `console_read` returns without the line. A crash handler that
   ends in the launcher covers crashes (`port-game`,
-  `references/diagnostics.md`, the crash record); a hang needs a watchdog
-  of your own, or a human at the badge.
+  `references/diagnostics.md`, the crash record). A hang came back over
+  JTAG with nobody at the badge, three times in one night: start
+  `scripts/p4jtag.sh`, halt both cores, set cpu0's `pc` to the address of
+  `bsp_device_restart_to_launcher` (`nm` on the app's ELF), resume both,
+  stop OpenOCD, then send `BADGELINK` (tanmatsu-dosbox and
+  tanmatsu-dethrace sessions, 2026-12-12, on the badge). A reset through
+  DTR and RTS only starts the same app again. The causes that night: an
+  app with no timed leave that sat in its menus, and a test task that
+  never blocked.
+- **An old build runs.** Two ways. A copy of the app in `/sd/apps/<slug>/`
+  can replace your `appfs_install` at the next start from the launcher's
+  menu (`port-game`, `references/playtest.md`, "Unattended runs"): upload
+  the same binary there too. And `RELEASE=1` builds are in
+  `build/<device>-release`: one session installed the stale debug build
+  from `build/tanmatsu` and lost two series. Log a build stamp and check
+  it in every fetched log.
+- **No trigger file.** The app renames it at the start, so upload it again
+  before every run. A run without it sits in the menu.
+- **`BADGELINK` is not answered.** The launcher does not go back to
+  BadgeLink mode by itself after an app leaves: one session waited 400 s.
+  Send `BADGELINK` only after the app's last line, and send it a second
+  time when no "OK switching" comes or `badge_status` still says debug
+  5 s later. Keep one console read at 100 s or less: a longer tool call
+  was cut off and its output lost.
 - **An old result file.** A file from the last run is still on the card.
   Do not delete it by hand: wait for the console line, or upload a few
   bytes over it first and compare the size.
