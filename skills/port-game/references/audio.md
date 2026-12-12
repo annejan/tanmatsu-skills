@@ -352,6 +352,15 @@ heartbeat. After the fix: 60.0 to 60.4 fps (tanmatsu-snes
 `components/snes/port/snes_port.c:730`, `measure_codec_rate()`, called at
 `:828`, 803052a; on the badge, builds 1 to 4).
 
+**A core that takes only some rates cannot mix at the measured one.**
+DOSBox Pure's mixer `rate` accepts only the values in its list (44100,
+48000, 32000, 22050, 16000, 11025, 8000, 49716: `src/dosbox.cpp:536,721-722`);
+any other value falls back to the default, 44100
+(`src/misc/setup.cpp:309-316`, libretro/dosbox-pure e39497e).
+tanmatsu-dosbox mixes at 32000 and converts each batch to the measured
+codec rate by linear interpolation in the frontend (tanmatsu-dosbox
+`components/dosbox/port/dbp_audio.cpp`; not published).
+
 **To only measure, count what the DMA sends.** Register `on_sent` and
 `on_send_q_ovf` in an `i2s_event_callbacks_t` with
 `i2s_channel_register_event_callback()`, allowed only while the channel is

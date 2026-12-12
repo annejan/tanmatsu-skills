@@ -53,7 +53,7 @@ Copy the scaffold from the newest sibling. Then swap in the best copy of each sh
 | SDL2 | tanmatsu-shadowwarrior | tanmatsu-shockolate: `components/shockolate/shim/SDL.h`, `port/sdl_*.c` |
 | C++ engine with OpenAL sound | tanmatsu-shadowwarrior | tanmatsu-redalert: `components/vanillaconquer/shim/`, `port/minial.cpp` |
 
-For an engine with its own platform files, take the list of those files from upstream's own build files, leave them out of the source list, and write one file in `port/` for each, with the same functions. Shadow Warrior leaves out jfbuild's `sdlayer2.c` and `startwin_stub.c`, and `port/sw_layer.c` and `port/sw_input.c` take their place (tanmatsu-shadowwarrior: components/shadowwarrior/CMakeLists.txt, header comment). OpenSupaplex is the same case: `port/sp_*.c` and `.h` (about 1,700 lines) take the place of its `sdl2/` and `sdl_common/` files, with the same functions, and the engine stays unchanged (tanmatsu-supaplex: components/opensupaplex/CMakeLists.txt, header comment). For an id Software engine the list is the files of one upstream platform, such as Doom's `i_*.c` or Quake's `sys_*`, `vid_*`, `snd_*`, `in_*` and `cd_*` files. No port has done an id Software engine yet.
+For an engine with its own platform files, take the list of those files from upstream's own build files, leave them out of the source list, and write one file in `port/` for each, with the same functions. Shadow Warrior leaves out jfbuild's `sdlayer2.c` and `startwin_stub.c`, and `port/sw_layer.c` and `port/sw_input.c` take their place (tanmatsu-shadowwarrior: components/shadowwarrior/CMakeLists.txt, header comment). OpenSupaplex is the same case: `port/sp_*.c` and `.h` (about 1,700 lines) take the place of its `sdl2/` and `sdl_common/` files, with the same functions, and the engine stays unchanged (tanmatsu-supaplex: components/opensupaplex/CMakeLists.txt, header comment). For an id Software engine the list is the files of one upstream platform, such as Doom's `i_*.c` or Quake's `sys_*`, `vid_*`, `snd_*`, `in_*` and `cd_*` files. No port has done an id Software engine yet. An engine that picks its platform from a static array of `extern` bootstraps needs no patch for this: leave its SDL file out and define the symbol it already looks for. dethrace's `harness.c` lists `SDL1_bootstrap`, `SDL2_bootstrap` and `SDL3_bootstrap` (dethrace-labs/dethrace `src/harness/harness.c:24-38`, 74cc647); tanmatsu-dethrace defines `SDL2_bootstrap` in `components/dethrace/port/dr_platform.c` with `sdl2.c` left out (4b1236d).
 
 The scaffold comes from tanmatsu-shadowwarrior in every row because its patch function has the most guards. Its published `sdkconfigs/general` has the LP RAM line (0f0d4c6). Its `Makefile` has no `install-sd` target: take that from tanmatsu-descent (section "Makefile targets").
 
@@ -68,8 +68,18 @@ that measures the codec's rate, badge_hid with the right button names, the
 SD log, the crash record and the profiler, as ESP-IDF components split by
 licence, and `port-kit.mk` with the badgelink targets and a flash guard.
 Add it as a submodule and `EXTRA_COMPONENT_DIRS`; its `examples/minimal`
-builds with ESP-IDF v6.0.2. Not yet run on the badge, and no port uses it
-yet: the first port that does, tell the skill what broke. The table below
+builds with ESP-IDF v6.0.2. tanmatsu-dethrace was the first port to use
+it: it pins f4ace9c and takes `tpk_display`, `tpk_audio`, `tpk_badge_hid`,
+`tpk_sdlog`, `tpk_crashlog` and `tpk_profiler`, and its version 0.1.0
+plays on the badge. What it found: `tpk_display` takes RGB565 pictures
+only, with no L8 path, so an 8-bit engine converts on the CPU
+(`components/tpk_display/include/tpk_display.h`; tanmatsu-dethrace
+`components/dethrace/port/dr_platform.c`, 4b1236d). The kit's
+`examples/minimal/sdkconfigs/tanmatsu` lacks
+`CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY`,
+`CONFIG_SPIRAM_ALLOW_STACK_EXTERNAL_MEMORY` and
+`CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL`: add them from the audit table below
+(tanmatsu-dethrace `sdkconfigs/tanmatsu`). Tell the skill what else breaks. The table below
 stays the source for what the kit does not have (the PPA L8 driver, USB
 glue, adlmidi, the "game data not found" screen).
 
@@ -134,7 +144,7 @@ Never edit a file under the submodule. Reason: `git -C components/<engine>/<upst
 
 - **A missing anchor stops the configure step** with `"<file> changed upstream: "<text>" is gone"`. That is the point: an upstream update cannot drop a patch without a message.
 - **A repeated anchor does not stop it.** `string(REPLACE)` changes every occurrence, and none of the three functions checks the count. Count first with `grep -cF '<text>' <file>` and make the anchor longer until the count is 1. tanmatsu-keen's `cg_patched_copy()` checks it: a text found twice stops the configure step, unless the text starts with `@ALL@`, which replaces every one (`components/commandergenius/CMakeLists.txt:51-107`, 9364174).
-- **No semicolon in a text.** CMake splits a list at a semicolon, so one pair becomes three arguments. The first Duke3D configure failed on this. `sw_patched_copy()` stops when the argument count is odd. Anchor on the part of the statement before the semicolon. To patch in whole C statements, write a placeholder and turn it into `;` inside the function: `cg_patched_copy()` takes `@SEMI@`.
+- **No semicolon in a text.** CMake splits a list at a semicolon, so one pair becomes three arguments. The first Duke3D configure failed on this. `sw_patched_copy()` stops when the argument count is odd. Anchor on the part of the statement before the semicolon. To patch in whole C statements, write a placeholder and turn it into `;` inside the function: `cg_patched_copy()` takes `@SEMI@`. Two semicolons pass the odd-count check and shift every pair after them, so the error then names a text that is not at fault. Or put the code in macros in a port header and patch in only the macro names: tanmatsu-dethrace's `DR_P2_BEGIN` and `DR_P2_END` (`components/dethrace/port/dr_p2_addr.h`; the `zb8p2ulb.c` patch in `components/dethrace/CMakeLists.txt`, 833223c).
 - **Square brackets only in pairs**, for the same reason.
 - **One line for each text.** Some upstream files have DOS line ends.
 - **One call for each file, with all its pairs.** `sw_patched_copy()` stops on a second call for the same file.
@@ -228,6 +238,8 @@ Set engine options per source file with `set_source_files_properties(... COMPILE
 | A `-D` rename of a libc function | `'fgetc' has not been declared in '::'` in `<cstdio>` | Limit it to C: `$<$<COMPILE_LANGUAGE:C>:...>` | tanmatsu-shockolate: components/shockolate/CMakeLists.txt (4997e4c) |
 | The engine throws and catches C++ exceptions | ESP-IDF builds without them by default | `CONFIG_COMPILER_CXX_EXCEPTIONS=y` | tanmatsu-descent: sdkconfigs/tanmatsu |
 | The toolchain's libstdc++ has no atomic lock policy, so every `shared_ptr` makes a mutex | Internal RAM runs out with thousands of `shared_ptr`s, then a crash in a destructor (`symptoms.md`, section 3) | `$<$<COMPILE_LANGUAGE:CXX>:-D_GLIBCXX_HAVE_ATOMIC_LOCK_POLICY>` for the component | tanmatsu-xcom NOTES.md, builds 1 and 2 |
+| `long double` is 128-bit soft float on riscv32 (80 bits on x86) | x86emu, under BRender's asm-to-C rasterisers, keeps the x87 stack in `long double`: an `__addtf3` or `__multf3` call for every stack operation of every triangle set-up | A patched copy of the header with `double` (the code sets 53-bit precision, so the results stay the same). Check: `riscv32-esp-elf-nm application.elf \| grep tf3` shows nothing | tanmatsu-dethrace: components/dethrace/CMakeLists.txt, the `x86emu.h` patch (4b1236d); `docs/engine-speed.md`, technique 1 |
+| x87 code converts to fixed point with a magic number: add 1.5 x 2^E, store as double, read the low word. In `float` the sum loses those bits | The x87 stack moved to `float` for speed | Keep the trick exact: mark the slot with the magic number instead of adding it, and build the stored bits from the float at the store. Any other operation on a marked slot does the real add and counts a "slow add"; on the host a race must count 0 | tanmatsu-dethrace: components/dethrace/port/dr_x87.h (4b1236d). On the badge: set-up 21% to 15% of a race |
 
 Warnings: `-w` for upstream sources only. Upstream code is not the port's to fix, and the port's own files keep their warnings.
 
@@ -247,6 +259,13 @@ More, from others:
   play the same (annejan/tanmatsu-portals-grace `CMakeLists.txt:125-135`).
   An engine with float-based demo playback needs the same care when the
   component goes to `-O2` or `-O3`: compare a recorded demo before and after.
+  The same fusing makes a host test blind: GCC's default
+  `-ffp-contract=fast` makes `fmadd.s` on the P4, and x86-64 has no fused
+  multiply-add without FMA flags, so a bit-exact test on the PC does not
+  test the badge's arithmetic. Build every file whose results the host
+  checks with `-ffp-contract=off`: 0.7% in tanmatsu-dethrace's rasterisers
+  (`components/dethrace/CMakeLists.txt`, the pentprim sources and
+  `dr_sqrt.c`, c8ebf07 and 851cad8; `docs/engine-speed.md`, technique 9).
 - **Without C++ exceptions, `new (std::nothrow)` aborts instead of returning
   NULL**: libstdc++'s nothrow form calls the throwing one inside a `try`.
   esp-gbx replaces the four nothrow `operator new` overloads with `malloc`
@@ -283,9 +302,9 @@ entries:
 - **Bring your own scheme.** ESP-IDF's `extram_bss` scheme is defined in `components/esp_wifi/linker.lf`. A component mapping that names it only works when Wi-Fi is in the build (tanmatsu-redalert: components/vanillaconquer/linker.lf, 7c39908).
 - **Register it**: `LDFRAGMENTS linker.lf` in `idf_component_register`, and `CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=y`.
 - **List the port's own files as `(default)`.** The `*` line also takes the port layer in the same archive. Descent's fragment had moved the audio task's output block to PSRAM against the comment in `audio.c`; a reader from another session found it, no symptom was seen (tanmatsu-descent: components/dxx/linker.lf, 468a499). Keep internal: the audio block, the display state, input, log and crash state. Full lists: tanmatsu-duke3d and tanmatsu-shadowwarrior, `linker.lf`.
-- **An entry names one source file without its ending**: `audio` is `port/audio.c`, not `port/sw_audio.c`.
+- **An entry names one source file without its ending**: `audio` is `port/audio.c`, not `port/sw_audio.c`. ldgen matches the entry as `<name>.*.o`, `<name>.o`, `<name>.*.obj` or `<name>.obj` (ESP-IDF v6.0.2 `tools/ldgen/ldgen/entity.py:194-197`), so an object that the build makes itself, such as tanmatsu-dethrace's renamed `c1_work.c.obj`, is listed as `c1_work` (`components/dethrace/linker.lf`, 4a584ac).
 - **The published fragments of tanmatsu-redalert and tanmatsu-shockolate have no exceptions.** Do not copy those two.
-- **A fragment cannot move data with start values.** Shadow Warrior moves 176,875 bytes (about 173 KiB) of initialised tables with a compiler launcher (tanmatsu-shadowwarrior: components/shadowwarrior/tools/data_image_cc.py).
+- **A fragment cannot move data with start values.** Shadow Warrior moves 176,875 bytes (about 173 KiB) of initialised tables with a compiler launcher (tanmatsu-shadowwarrior: components/shadowwarrior/tools/data_image_cc.py). When the feature is not needed, leave the file out and link stubs: DOSBox Pure's DOS keyboard layouts and codepages are 103,246 bytes of tables with start values (`src/dos/dos_keyboard_layout_data.h`, `dos_codepages.h`, both included only by `dos_keyboard_layout.cpp`; libretro/dosbox-pure e39497e), and the badge has one US keyboard, so tanmatsu-dosbox filters out `dos_keyboard_layout.cpp` and its stubs keep the US layout and codepage 437 (tanmatsu-dosbox `components/dosbox/CMakeLists.txt`, `port/dbp_stubs.cpp`; not published).
 
 ## sdkconfig audit for day one
 
@@ -316,7 +335,7 @@ Fragments apply in the order `general`, `<device>`, `release`; a later one wins.
 
 **An invisible Kconfig symbol cannot be set.** A `config` with no prompt always takes its default, and the build does not warn (badgeteam/tanmatsu-c64 `CLAUDE.md:100-106`, 5ef8625). Check the symbol in `$IDF_PATH/components/*/Kconfig*` before you believe a change took effect.
 
-**The tick is 10 ms.** `pdMS_TO_TICKS(n)` is 0 for n under 10, and `vTaskDelay(0)` does not sleep. Red Alert's USB poll task slept `pdMS_TO_TICKS(8)`, spun on core 1 and starved the USB host tasks: no mouse (12be5f5). Use `vTaskDelay(1)` as the shortest sleep, and grep for `pdMS_TO_TICKS` with a small value before the first run. For a 1 ms `SDL_Delay`, sleep whole ticks and busy-wait the rest (tanmatsu-duke3d: port/sdl12_core.c, `SDL_Delay()`).
+**The tick is 10 ms.** `pdMS_TO_TICKS(n)` is 0 for n under 10, and `vTaskDelay(0)` does not sleep. Red Alert's USB poll task slept `pdMS_TO_TICKS(8)`, spun on core 1 and starved the USB host tasks: no mouse (12be5f5). A queue wait is the same: tanmatsu-dethrace's input task polled `xQueueReceive(..., pdMS_TO_TICKS(5))` at priority 6 on core 1 and starved the drawing task, a black screen (3e43048; `symptoms.md`, group 1). Use `vTaskDelay(1)` and a wait of 1 tick as the shortest, and grep for `pdMS_TO_TICKS` with a small value before the first run. For a 1 ms `SDL_Delay`, sleep whole ticks and busy-wait the rest (tanmatsu-duke3d: port/sdl12_core.c, `SDL_Delay()`).
 
 **Debug against release.** `make build RELEASE=1` adds `sdkconfigs/release`, defines `<X>_RELEASE`, and uses its own `build/<device>-release` and `sdkconfig_<device>-release`, so both variants exist side by side. The fragment sets `CONFIG_LOG_DEFAULT_LEVEL_NONE=y`, `CONFIG_LOG_MAXIMUM_EQUALS_DEFAULT=y`, `CONFIG_ESP_CONSOLE_NONE=y`, `CONFIG_ESP_SYSTEM_PANIC_SILENT_REBOOT=y` and turns the trace facility off. The code leaves out the SD log, the crash report and the heartbeat under `#ifndef <X>_RELEASE`. Measured: Duke3D 0x14f990 bytes debug, 0x128c70 release; Shadow Warrior 1,804,880 and 1,638,384.
 

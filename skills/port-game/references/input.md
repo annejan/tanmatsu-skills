@@ -55,6 +55,17 @@ Give the file a name that no file in the DOS data has (see symptoms.md, the
 `swbadge.cfg` row). Read the game's own default binds from its source or from
 the shareware data before you choose.
 
+If the engine loads a key map, change the map after it loads, not the
+scancodes. Carmageddon drives with the keypad. Sending the arrows as keypad
+keys would break text entry, because dethrace's `TypeKey()` moves the
+cursor on the arrows and sends every other key to the letter typer
+(dethrace-labs/dethrace `src/DETHRACE/common/input.c:807-830`, 74cc647).
+tanmatsu-dethrace wraps `LoadKeyMapping()` and points the four driving
+actions from keypad 8, 2, 4, 6 at the arrows, only where the map still has
+the default; the camera actions that were on the arrows move to the keypad
+keys, reached with Fn + 8, 2, 4, 6 (`components/dethrace/port/dr_input.c`,
+`__wrap_LoadKeyMapping()`, 4b1236d; found in review).
+
 ### What the ports do with the keys that exist
 
 | Badge key | Duke Nukem 3D, Shadow Warrior | Descent | Red Alert, System Shock | Tomb Raider |
@@ -352,6 +363,19 @@ Descent:
 
 - **Check the engine's array sizes against your counts.** DXX-Rebirth keeps the hat directions and two directions per axis as more buttons after the real ones: 32 + 4 + 8 = 44. Its array had 32 places, so the d-pad wrote past it. `DXX_MAX_BUTTONS_PER_JOYSTICK` is now 48 (tanmatsu-descent: `components/dxx/port/dxxsconf.h`, adac9fe).
 - **Report a joystick that is always there.** The engine looks for joysticks one time, at start, before the USB host is up. The shim gives one whose axes stay centred until a pad is plugged in (`sdl12_events.c`, `SDL_JoystickOpen()`).
+
+**A pad sent to the game as keys** (tanmatsu-dethrace
+`components/dethrace/port/dr_pad.c`, 2e5582d and 3e43048; on the badge):
+
+- **Two layouts and a rule for the switch.** Driving in a race, menus
+  everywhere else. dethrace has no "menu up" flag: `DoInterfaceScreen()`
+  runs while a menu is on the screen, so a `--wrap` of it gives one. A
+  button held across a switch does nothing until it is let go, or the
+  accelerator held over the finish line presses Enter on the results.
+- **Sample the pad on a task every tick and keep "seen down since the last
+  pump"**, ORed into the state the game task reads. A tap between two game
+  frames is not lost then. Wait at least one tick between samples
+  (`symptoms.md`, group 1).
 
 ## Plug it, pull it, plug it again
 

@@ -233,6 +233,16 @@ SNES emulator (tanmatsu-snes 803052a). What differs:
   components/badge_hid", section "Start it", and the bullet "Keep the game
   task off the USB host tasks' core, or below them" under "The BSP queue
   has 32 places and drops events".
+- **Give the core's own threads a PSRAM stack before it starts them.**
+  DOSBox Pure runs the emulation in a pthread with a 2 MB stack and does
+  not check what `pthread_create` returns (`include/dbp_threads.h:2,26`,
+  libretro/dosbox-pure e39497e). ESP-IDF puts pthread stacks in internal
+  RAM by default, so the create fails, and `retro_get_system_av_info`
+  waits for ever for the first frame (`dosbox_pure_libretro.cpp:3341`).
+  Call `esp_pthread_set_cfg()` with `stack_alloc_caps = MALLOC_CAP_SPIRAM |
+  MALLOC_CAP_8BIT` on the task that loads the game, before every load and
+  restart (tanmatsu-dosbox `components/dosbox/port/dbp_tanmatsu.cpp`,
+  `set_emulation_thread_config()`; not published).
 - **Save state on leave, load it on start.** A battery save changes only at
   the game's save points, and players expect to resume. Check the core's
   state loader for pointers saved in the file: snes9x's `S9xLoadState`

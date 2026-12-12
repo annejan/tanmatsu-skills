@@ -183,8 +183,10 @@ overlays on the card;
 the [SNES](https://github.com/annejan/tanmatsu-snes) and
 [Amiga](https://github.com/annejan/tanmatsu-amiga) emulators;
 [Fallout](https://github.com/annejan/tanmatsu-fallout) 1 and 2;
-[X-COM](https://github.com/annejan/tanmatsu-xcom); and
-[Commander Keen](https://github.com/annejan/tanmatsu-keen) 1 to 5. The `port-game` skill's
+[X-COM](https://github.com/annejan/tanmatsu-xcom);
+[Commander Keen](https://github.com/annejan/tanmatsu-keen) 1 to 5; and
+[Carmageddon](https://github.com/annejan/tanmatsu-dethrace) on dethrace, the
+first on tanmatsu-port-kit. The `port-game` skill's
 table says what each one taught.
 
 ## Accuracy

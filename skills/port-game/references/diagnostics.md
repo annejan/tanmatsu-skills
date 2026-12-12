@@ -128,6 +128,13 @@ playtester (`playtest.md`), the release build (`release.md`).
   message: "The calls left run once, when an allocation fails"). An engine
   that fails mallocs on purpose, as System Shock does at start, makes those
   walks often: log free sizes only there.
+- **Keep each log line under 256 characters with the port kit's log.**
+  `tpk_sdlog` formats a line into a 256-byte buffer and writes at most 255
+  characters of it to the card; the console still gets the whole line
+  (annejan/tanmatsu-port-kit `components/tpk_sdlog/src/tpk_sdlog.c:34,75-79`,
+  f4ace9c). tanmatsu-dosbox's heartbeat lost its end on the card this way:
+  split a long heartbeat into two lines (tanmatsu-dosbox NOTES.md, build 2,
+  not published; on the badge).
 - **Put the free PSRAM on every engine log line while a load runs out of
   memory.** A heartbeat every 2 s shows only that the load used it all.
   `heap_caps_get_free_size()` and `heap_caps_get_minimum_free_size()` read
@@ -319,7 +326,11 @@ another build (`tools/testrun.py:9`).
   and a detector fed by frames takes that for a stall. Red Alert and System
   Shock call it next to the present call. tanmatsu-supaplex calls it in
   `handleSystemEvents()`, which every loop of the game calls
-  (`components/opensupaplex/port/sp_system.c`, 0e458a6).
+  (`components/opensupaplex/port/sp_system.c`, 0e458a6). Feed it from the
+  `fopen` wrapper too: a Carmageddon race loads for 40 s with no event
+  poll, and the detector restarted build 4 at 30 s (tanmatsu-dethrace
+  `components/dethrace/port/dr_files.c`, `__wrap_fopen()`, 4b1236d; on the
+  badge).
 - **Step trace and slow-call warnings.** Wrap the engine's big start-up steps
   with `-Wl,--wrap=<mangled name>` and log the start and the end of each. No
   engine source changes. Wrap `fopen`, `fread` and `fseek` the same way: count
@@ -521,6 +532,45 @@ time when the order matters.
   and a PPM dump of the panel buffer show what the badge will show,
   rotation copy included. The first badge build worked
   (tanmatsu-frotz NOTES.md, not published; 431b768, 540739f).
+- **No badge? Run the badge's own ELF on the PC.** tanmatsu-dethrace's
+  `tools/rv32sim.py` is an RV32IMFC interpreter in about 530 lines of
+  Python. It loads the ELF's allocated sections, calls one function, does
+  the ROM's soft-float and 64-bit calls in Python with the same IEEE
+  results, and counts instructions, loads and stores. `tools/setup_bench.py`
+  feeds it inputs recorded on the PC build (every 20th triangle set-up) and
+  writes the globals after each call, so two builds compare byte for byte
+  (c8ebf07). It has no caches and no timing: it compares work and proves
+  equal results, it does not predict a frame rate.
+- **Find where the game touches a buffer that the other core still draws
+  into.** On the PC, let the worker run only inside a flush, `mprotect()`
+  the colour and depth buffers `PROT_NONE` while jobs are queued, and let
+  the `SIGSEGV` handler log the faulting instruction with its callers,
+  flush, and return. One race gave the complete list: one function faulted
+  every frame (2630 times). It also proves a wait unneeded: without the
+  sky's wait, 0 faults
+  (tanmatsu-dethrace `tools/pipe_trap.py`, f415acb; NOTES.md, builds 23 and
+  31).
+- **Check old code against new where there is no clean boundary.** When a
+  second copy of the code exists anyway, such as the second core's renamed
+  objects, build that copy from the old source and the first from the new
+  one, and let the "draw both ways and compare" mode do the rest. Prove the
+  check first with a deliberate one-pixel change: an off-by-one in the new
+  trapezium code gave 1111 differing triangles, the real change 0 in 162 k
+  (tanmatsu-dethrace `tools/c1_objcopy.py`; NOTES.md, build 18, 93cfa94).
+- **A hang that ThreadSanitizer does not see, and that a serialised mode
+  (flush after each job) does not have, is a lost wake-up.** "Wake the
+  worker if the ring was empty" misses a worker that has read the head,
+  found the ring empty, and is about to sleep. The worker sets a `sleeping`
+  flag before it reads the head a second time; the producer wakes it when
+  the flag is set; both sides sequentially consistent
+  (tanmatsu-dethrace `components/dethrace/port/dr_pipe.c`, `worker()`,
+  4a584ac).
+- **Check that the test data reaches the code you changed.** A DOS game on
+  DOS/4GW (Doom 1.9) never turned paging on in DOSBox: 0 of 3000 frames, so
+  it could not test a TLB change. Quake 1.06 shareware runs on CWSDPMI,
+  which uses paging: on in 2982 of 3000 frames. Count it in the harness
+  with the core's `PAGING_Enabled()` (tanmatsu-dosbox `hosttest/harness.cpp`,
+  `run_tests.sh`; NOTES.md, not published; host build).
 - A host test cannot see SD timing, memory limits or the panel: use the log.
 
 ## Add logging and ask for one more try

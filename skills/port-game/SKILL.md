@@ -10,7 +10,7 @@ or press a key. One human does that for every build, and the badge is one
 device that other sessions may want too. Everything below follows from those
 two facts.
 
-Thirteen ports were made this way. Their repositories are under
+Fifteen ports were made this way. Their repositories are under
 https://github.com/annejan. The first six, Tomb Raider to Shadow Warrior,
 are "the six" in the references: most numbers in this skill were measured
 in them. Duke Nukem 3D and Shadow Warrior played on their first boot,
@@ -34,6 +34,7 @@ data and the first play. In the order of their first commit:
 | Fallout | https://github.com/annejan/tanmatsu-fallout | fallout1-ce and fallout2-ce | A heap walk in the heartbeat made the panel blink | `diagnostics.md`; `symptoms.md`, section 5 |
 | X-COM | https://github.com/annejan/tanmatsu-xcom | OpenXcom | `shared_ptr` without mutexes; a PC engine brought under 28 MB | `symptoms.md`, section 3; `storage-memory.md` |
 | Commander Keen | https://github.com/annejan/tanmatsu-keen | Commander Genius, SDL 2's own blitters | Free PSRAM on every engine log line found each copy that filled it: sprite sets, pre-rendered sound, font scales | `storage-memory.md`; `diagnostics.md`, "The SD log" |
+| Carmageddon | https://github.com/annejan/tanmatsu-dethrace | dethrace, BRender's software renderer | An asm-to-C renderer made faster step by step, each step bit-exact on the host; triangles drawn on the second core; the first port on tanmatsu-port-kit | `symptoms.md`, section 6; `diagnostics.md`, "Test on the host first" |
 
 The references name them without the owner: `tanmatsu-duke3d` is
 `github.com/annejan/tanmatsu-duke3d`. A repository named as `<owner>/<name>`
@@ -68,8 +69,9 @@ bootloader and the launcher, and badgelink goes with them.
 1. **Start from tanmatsu-port-kit's components plus the closest sibling
    port, not the template.** annejan/tanmatsu-port-kit holds one copy of
    each shared piece: `tpk_display`, `tpk_audio`, `tpk_audio_ring`,
-   `tpk_sdlog`, `tpk_crashlog`, `tpk_profiler`, `tpk_badge_hid` (built, not
-   yet run on the badge). The closest sibling is the port in the table
+   `tpk_sdlog`, `tpk_crashlog`, `tpk_profiler`, `tpk_badge_hid` (all but
+   `tpk_audio_ring` on the badge in tanmatsu-dethrace; the gaps it found are
+   in `scaffold.md`). The closest sibling is the port in the table
    above with the same kind of engine: the same SDL version, the same
    engine family, or an emulator. Take its scaffold, its engine glue and its
    `NOTES.md`. Without the kit, take each shared piece from `scaffold.md`,
@@ -157,6 +159,7 @@ ports, not a clock time. PAR marks work to run at the same time.
 | More engines, games or features in a port that runs | `symptoms.md`, `storage-memory.md`, `release.md`, `shared-badge.md` | `choosing.md`, most of `scaffold.md` |
 | A release or an update in the app repository | `release.md`: the checklist at its end; the `tanmatsu` skill's `scripts/check-metadata.sh` | the rest |
 | Slow: under 35 fps, or the SD card | `display.md`, "Past the ceiling"; `storage-memory.md`, "Read speed" (aligned buffers: one SD command per sector otherwise) | |
+| Measuring on the badge with no one pressing keys | `playtest.md`, "Unattended runs" | |
 
 ## What goes where
 
