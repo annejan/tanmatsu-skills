@@ -44,8 +44,9 @@ the text says otherwise. BSP facts are from badge-bsp 2.0.3,
 
 The SD controller can only DMA into a buffer that is aligned to the cache
 line. Align to 128 bytes, for one reason: 128 covers either L2 line size.
-The line is 64 bytes in these ports, whose L2 cache of 256 KB keeps the
-default; the P4 also offers a 128-byte line (ESP-IDF v6.0.2
+The line is 64 bytes in most of these ports, whose L2 cache of 256 KB keeps
+the default; tanmatsu-snes, tanmatsu-dethrace and tanmatsu-dosbox set the
+128-byte line that the P4 also offers (ESP-IDF v6.0.2
 `esp_system/port/soc/esp32p4/Kconfig.cache:23-41`). The SD host asks
 `esp_cache_get_alignment()` for the line (`sd_host_sdmmc.c:455-480`), but
 that function is private in ESP-IDF 6 (`esp_mm/include/esp_private/esp_cache_private.h:92`),

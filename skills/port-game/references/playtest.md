@@ -268,8 +268,9 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   unattended run gave the profile that showed the scaler at 27% of the
   emulation thread: measure, change, measure again, with no human in the
   loop (2026-12-12, on the badge; tanmatsu-dosbox NOTES.md, build 3, not
-  published; `main/main.c`, the autorun block, and
-  `components/dosbox/port/dbp_tanmatsu.cpp`, `dbp_tanmatsu_auto_leave()`).
+  published; annejan/tanmatsu-dosbox `main/main.c`, the autorun block, and
+  `components/dosbox/port/dbp_tanmatsu.cpp`, `dbp_tanmatsu_auto_leave()`,
+  0591ef3).
   Portals has had scripted device tests over the console since September
   (annejan/tanmatsu-portals-grace `tools/testrun.py`, f2f14ff); no engine
   port had measured this way before.
@@ -279,8 +280,13 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
 - **A game with an attract or demo mode plays itself.** Wolfenstein 3D and
   Commander Keen do. For a game without one, put key presses in the trigger
   file: tanmatsu-dosbox reads `<seconds> <key> [down|up]` lines after the
-  first two (`dbp_tanmatsu_key_script()`, not published, not yet seen on
-  the badge).
+  first two (`components/dosbox/port/dbp_tanmatsu.cpp`,
+  `dbp_tanmatsu_key_script()`, 0591ef3). Time the keys from the moment the
+  game shows its menu, not from the first frame: Wolfenstein 3D loaded for
+  about 7 s after the first poll, the early presses were lost, and the
+  script ended in the sound options. Take a screenshot before and after
+  each step ("shot" in that script), to see where the script went (build
+  6, on the badge; NOTES.md, not published).
 - **An SD install is a trap here.** `app_start` starts the AppFS copy, and
   the launcher copies the card's build over it only when it starts the app
   itself, with its reinstall-on-mismatch setting on (off by default) and a

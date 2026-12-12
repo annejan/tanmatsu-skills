@@ -111,7 +111,7 @@ reverted).
 | OpenGL is the only renderer | A renderer must be written. Not done in any of the six. | OpenLara's GL backends were deleted from the vendored tree. Shockolate's `OpenGL.cc` is left out of the build; upstream has stubs for that (tanmatsu-shockolate: components/shockolate/CMakeLists.txt). |
 | The software renderer is old or unused upstream | Expect to repair it. | OpenLara's `sw.h` had its depth buffer commented out, no near-plane clipping and affine textures. The software path also could not load TR2 or TR3 levels. Fixes: tanmatsu-lara 08983b7, b37dfb2, 89eee38. DXX-Rebirth's SDL 1.2 video file did not link (see "Build natively first"). |
 | A managed runtime (.NET, Java) or a large framework | No runtime exists for the target. A rewrite is a new engine, not a port. | OpenRA was asked for and turned down: C# on .NET, an OpenGL GPU, hundreds of MB of RAM (the session's reasons). The original C++ engine was ported in its place. |
-| A JIT or a dynamic recompiler | Possible, with work. Not in any of the six. | HowBoyAdvance runs a gpSP dynarec in an AppFS app on the badge: it allocates a page-aligned PSRAM block, maps the same physical pages a second time as executable (`esp_mmu_map(..., MMU_MEM_CAP_EXEC, ESP_MMU_MMAP_FLAG_PADDR_SHARED)`), and after writing code syncs the caches and runs `fence.i` (Irak4t0n/HowBoyAdvance `components/gpsp/gpsp_esp.c:82-132`, `cpu_threaded.c:262-298`). Its log gives 49-69 fps against 28-44 for the mGBA interpreter it replaced (`DEVLOG.md:9`). |
+| A JIT or a dynamic recompiler | Possible, with work. Not in any of the six. | HowBoyAdvance runs a gpSP dynarec in an AppFS app on the badge: it allocates a page-aligned PSRAM block, maps the same physical pages a second time as executable (`esp_mmu_map(..., MMU_MEM_CAP_EXEC, ESP_MMU_MMAP_FLAG_PADDR_SHARED)`), and after writing code syncs the caches and runs `fence.i` (Irak4t0n/HowBoyAdvance `components/gpsp/gpsp_esp.c:82-132`, `cpu_threaded.c:262-298`). Its log gives 49-69 fps against 28-44 for the mGBA interpreter it replaced (`DEVLOG.md:9`). The second mapping is not needed with the template's configuration, and the costs are measured: "A JIT on the P4: what was measured", below. |
 | A loader that reads a whole file and then copies it | Two copies of a big file do not fit. | Shockolate's intro movie is 14.4 MB; upstream loads it and copies it, 29 MB at once. The port reads it straight into the player's buffer (tanmatsu-shockolate: components/shockolate/port/movie_tanmatsu.c, `__wrap_AfilePrepareRes()`, 89cff77). |
 | A cache or buffer sized from the data | It takes the PSRAM that the game needs. | Red Alert kept every sprite frame uncompressed: 12 MB plus 2 MB for each theater. A new game ran out of memory (tanmatsu-redalert: components/vanillaconquer/port/vc_tanmatsu.cpp, `__wrap__Z27Check_Use_Compressed_Shapesv()`, 41e2718). Duke3D's cache would be 20 MB for the Atomic Edition; the port caps it at 12 MB (`DUKE_CACHE_SIZE`). |
 | Large static tables with start values | `.bss` can go to PSRAM with a linker fragment. Data with start values cannot, and lands in internal RAM. | Shadow Warrior has 176,875 bytes (about 173 KiB) of such tables and needed a compiler launcher to move them (tanmatsu-shadowwarrior: components/shadowwarrior/tools/data_image_cc.py, 11e5f4c). Red Alert's native build showed data 32984 and bss 766504 bytes: no problem there. |
@@ -242,7 +242,7 @@ SNES emulator (tanmatsu-snes 803052a). What differs:
   Call `esp_pthread_set_cfg()` with `stack_alloc_caps = MALLOC_CAP_SPIRAM |
   MALLOC_CAP_8BIT` on the task that loads the game, before every load and
   restart (tanmatsu-dosbox `components/dosbox/port/dbp_tanmatsu.cpp`,
-  `set_emulation_thread_config()`; not published).
+  `set_emulation_thread_config()`, 0591ef3).
 - **Save state on leave, load it on start.** A battery save changes only at
   the game's save points, and players expect to resume. Check the core's
   state loader for pointers saved in the file: snes9x's `S9xLoadState`
@@ -251,6 +251,30 @@ SNES emulator (tanmatsu-snes 803052a). What differs:
   reads into this run's `IAPU.RAM` (`port/snes_state.c:71-93`, da0ef6b; on
   the badge). Write states from an aligned buffer (`storage-memory.md`,
   "Read speed").
+
+### A JIT on the P4: what was measured
+
+tanmatsu-dosbox ran a spike before anyone wrote a JIT (`main/jitspike.c`,
+not yet published; 2026-12-12, P4 revision 1.0, on the badge). No port has
+a JIT of its own yet.
+
+- **Code written at run time runs from PSRAM and from internal RAM, at its
+  own address.** The buffer is `heap_caps_aligned_calloc(128, 1, n,
+  MALLOC_CAP_SPIRAM)`. This holds for the template's configuration: built
+  for revisions below 3, with `CONFIG_BOOTLOADER_REGION_PROTECTION_ENABLE=n`
+  (Nicolai-Electronics/tanmatsu-template `sdkconfigs/tanmatsu`). No second,
+  executable mapping was needed.
+- **Publish new code with the cache operations, then `fence.i`.** Write
+  back the L1 data cache and invalidate the L1 instruction cache for the
+  range, each twice, inside `esp_cache_sync_ops_enter_critical_section()`;
+  the recipe is from yejun/tab5-pc `firmware/tab5_386/src/t386_i386.c`.
+  For 1 KB that took 1383 cycles on average and 2817 at worst.
+  `esp_cache_msync()` twice (C2M, then M2C with `TYPE_INST`) took 4171.
+  Neither ran stale code in 10000 rewrites. `fence.i` alone is not enough:
+  the first call fetched zeros, an illegal instruction with MTVAL 0.
+- **Keep the hot code well under the 256 KB L2 cache.** Instructions per
+  cycle from PSRAM: 1.0 for loops up to 4 KB (the same as internal RAM),
+  0.84 at 13 KB, 0.56 from 64 to 256 KB, 0.13 at 480 KB.
 
 ## Prior art: other people's ports on the P4
 

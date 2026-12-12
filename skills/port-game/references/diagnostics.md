@@ -415,6 +415,14 @@ builds 10 to 15; on the badge):
   pair, the same difference reached 8.9 sigma (adafruit/Adafruit_Arcade_Machines
   `extras/DEVNOTES.md:1196-1214,5112-5120`; RP2350, the method holds
   anywhere).
+- **For an A/B on an emulator, hold the emulated speed and compare how
+  busy the emulation thread is.** tanmatsu-dosbox ran the same key script
+  at a fixed 1320 cycles and compared the thread's busy share over 21
+  paired 5 s intervals: 61.8% against 62.5%, a difference of 0.76 points
+  with a spread of 1.79. A time per frame misled there: the core's thread
+  runs while the frontend waits for the audio ring, and the codec rate
+  measured at boot (32041 or 34150 Hz for 32000) moves that wait
+  (tanmatsu-dosbox NOTES.md, not published; 2026-12-12, on the badge).
 - **An alarm from your own diagnostic is a hypothesis.** A stall detector
   fired at the same frame on every Galaga run and shipped as a known defect
   in a release note; the game was fine, its boot just moves no traced
@@ -569,7 +577,10 @@ time when the order matters.
   it could not test a TLB change. Quake 1.06 shareware runs on CWSDPMI,
   which uses paging: on in 2982 of 3000 frames. Count it in the harness
   with the core's `PAGING_Enabled()` (tanmatsu-dosbox `hosttest/harness.cpp`,
-  `run_tests.sh`; NOTES.md, not published; host build).
+  `run_tests.sh`; NOTES.md, not published; host build). The same port's
+  frame comparisons of Doom and Quake said "SAME" for four builds and had
+  compared a menu: a game folder as content stops in DOSBox Pure's start
+  menu. Give the EXE as content, and look at one frame of every test.
 - A host test cannot see SD timing, memory limits or the panel: use the log.
 
 ## Add logging and ask for one more try

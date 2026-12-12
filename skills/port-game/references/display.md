@@ -40,7 +40,18 @@ rotates and scales touches every panel pixel in PSRAM. The PPA does it by DMA.
    `esp_lcd_dpi_panel_get_frame_buffer(panel, 2, &fb, &fb_back)`.
 3. Allocate each game picture with `heap_caps_aligned_calloc(64, ...)` in
    PSRAM, size rounded up to 64 (`display_alloc_buffer()`). The driver
-   rejects a PPA output buffer that is not cache-line aligned.
+   rejects a PPA output buffer that is not cache-line aligned: "out.buffer
+   addr or out.buffer_size not aligned to cache line size" (ESP-IDF
+   `esp_driver_ppa/src/ppa_core.c`, `ppa_check_buffer_alignment()`). The
+   line is the L2 line: 64 bytes by default, 128 in a port that sets
+   `CONFIG_CACHE_L2_CACHE_LINE_128B` (tanmatsu-snes, tanmatsu-dethrace,
+   tanmatsu-dosbox). There, align the buffer and `buffer_size` to 128: the
+   PPA refused tanmatsu-dosbox's 64-aligned pictures (build 4, on the
+   badge; fixed in `components/dosbox/port/dbp_video.cpp`,
+   `PICTURE_ALIGN`, 0591ef3). `tpk_display_alloc_buffer()` of the port kit
+   aligns to 64 (annejan/tanmatsu-port-kit
+   `components/tpk_display/src/tpk_display.c:48`, f4ace9c). 128 is right
+   for both lines.
 4. Register one client: `oper_type = PPA_OPERATION_SRM`,
    `max_pending_trans_num = 1`.
 5. Call `ppa_do_scale_rotate_mirror()` with these fields (`present_now()`):
@@ -432,7 +443,7 @@ How to call it (tanmatsu-descent: `port/sdl12_video.c`, `SDL_UpperBlit()`,
 2. Set `in_bg` and `in_fg` to the same 8-bit frame, both `blend_cm =
    PPA_BLEND_COLOR_MODE_A8`. `pic_w` is the row length in bytes.
 3. Set `out` to the RGB565 picture, `blend_cm = PPA_BLEND_COLOR_MODE_RGB565`,
-   `buffer_size` rounded up to 64.
+   `buffer_size` rounded up to the L2 line (64, or 128: step 3 of "Scale and rotate with the PPA").
 4. Set both alpha modes to `PPA_ALPHA_FIX_VALUE` with value 255, mode
    blocking. The output is then the foreground colour.
 5. Call `ppa_blend_set_l8_clut(table)`, `ppa_do_blend()`,
