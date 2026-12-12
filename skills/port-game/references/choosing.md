@@ -185,7 +185,7 @@ reverted).
    folders (`components/scummvm/plugin/link_plugin.py`, `plugin.ld`;
    `port/tanmatsu_plugins.cpp:58-60` search order, `:122` hash check;
    29b6eb8; on the badge). The pattern fits any engine with several game
-   modules. The trap: `symptoms.md`, section 12.
+   modules. The trap: `symptoms/12-build.md`.
 
 ## An emulator instead of a PC game
 

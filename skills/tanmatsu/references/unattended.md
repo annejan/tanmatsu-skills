@@ -5,10 +5,20 @@ at the badge. Any app can do it, not only a game: it needs a trigger file,
 a way out, and one line on the console. The session then runs build,
 install, run, read, change, as often as it likes.
 
-First done by tanmatsu-dosbox (2026-12-12; `main/main.c`, the autorun
-block; not published). Repeated the same day from another session with only
-the steps below: a 30 s run of its build 4 took 35 s from start to "done" on
-the console, and its files were on this machine a minute later.
+Two routes exist. This file describes the simple one, a trigger file:
+tanmatsu-dosbox's (2026-12-12; `main/main.c`, the autorun block; not
+published), repeated the same day from another session with only the steps
+below. A 30 s run of its build 4 took 35 s from start to "done" on the
+console, and its files were on this machine a minute later.
+
+The other route is older and does more: annejan/tanmatsu-portals-grace
+talks to the running app over the console. Its `tools/testrun.py` waits
+for the app's READY, checks the build's git id, sends `RUN <test>`, reads
+CRC-framed records until END, compares framebuffer hashes with stored
+ones, and waits for BYE when the app goes back to the launcher (`make
+cycle`, `main/devtest.h`; f2f14ff, first in 5c6e4d7, 2026-09-20). Take that
+one for a test suite with many cases and pass/fail results; take the
+trigger file for "run this for a minute and give me the log".
 
 No hands does not mean no human: claim the badge for the whole series, and
 when the human says they are away, badge work stops unless they said to go

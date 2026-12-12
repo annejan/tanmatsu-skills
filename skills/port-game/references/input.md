@@ -51,8 +51,8 @@ commands, give your default binds as lines of that script. Do not patch the
 engine's key code. None of the six ports did this: their engines have no
 such script. The player copies the game data, so write the file at first
 start when it is not there, or run the lines from a string in the binary.
-Give the file a name that no file in the DOS data has (see symptoms.md, the
-`swbadge.cfg` row). Read the game's own default binds from its source or from
+Give the file a name that no file in the DOS data has (see `symptoms/8-input.md`,
+the `swbadge.cfg` row). Read the game's own default binds from its source or from
 the shareware data before you choose.
 
 If the engine loads a key map, change the map after it loads, not the
@@ -375,7 +375,7 @@ Descent:
 - **Sample the pad on a task every tick and keep "seen down since the last
   pump"**, ORed into the state the game task reads. A tap between two game
   frames is not lost then. Wait at least one tick between samples
-  (`symptoms.md`, group 1).
+  (`symptoms/1-black-screen.md`).
 
 ## Plug it, pull it, plug it again
 

@@ -114,8 +114,7 @@ playtester (`playtest.md`), the release build (`release.md`).
   `heap_caps_get_info()`, `heap_caps_print_heap_info()` or
   `heap_caps_check_integrity()`: each walks every heap block under the heap
   lock with interrupts off. In Fallout, with thousands of small blocks, one
-  walk took 15 to 27 ms, and the panel blinked light blue (`symptoms.md`,
-  section 5). Older ports log the largest block and did not blink because
+  walk took 15 to 27 ms, and the panel blinked light blue (`symptoms/5-picture.md`). Older ports log the largest block and did not blink because
   their heaps have few, large blocks; they are at risk all the same
   (tanmatsu-fallout `components/fallout_port/port/fo_tanmatsu.cpp:195-217`,
   `heartbeat_task()`, a2c5c46; NOTES.md builds 3 to 15; on the badge). Take
@@ -585,7 +584,7 @@ four minutes, and the fault did not show again. More in `delegation.md`.
 emulated machine's RAM, disassemble the loop (undocumented opcodes
 included), and work its exit condition through by hand. In tanmatsu-c64 that
 found a wrong `LAX zp,Y` in one pass, after probes of the hardware state had
-given three wrong explanations (`symptoms.md`, section 4; badgeteam/tanmatsu-c64
+given three wrong explanations (`symptoms/4-hangs.md`; badgeteam/tanmatsu-c64
 `CLAUDE.md:275-301`, 144623d). A probe build with every member public
 (`-Dprivate=public -Dprotected=public`) reads that state without a change to
 the source (c64-konsool-harness `lab_probe/Makefile:5`, not published).

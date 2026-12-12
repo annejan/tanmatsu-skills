@@ -95,7 +95,7 @@ took about 20 minutes over `fs upload` (the human: "why not via USB disk
 app? that would have been way faster"; tanmatsu-amiga NOTES.md, not
 published). After each `fs upload`, `fs stat` the file and compare the
 size: an upload cut off when the badge left link mode leaves a truncated
-file, with no error (`port-game` `references/symptoms.md`, group 9).
+file, with no error (`port-game` `references/symptoms/9-install.md`).
 
 **Before you upload, ask.** Other sessions may share the badge. Say who you
 are, what you upload and for how long, which app you would delete for room,
@@ -126,7 +126,7 @@ Which file for which work:
 | A release or an app repository pull request | "Publishing an app", below; `port-game` `references/release.md`, its checklist at the end |
 | Sharing the badge with other sessions | `port-game` `references/shared-badge.md` |
 | Reading the console, which tty is the P4's, USB-A and USB-C modes, badgenet | `references/serial.md` |
-| A crash, stall, no sound or a slow SD card | `port-game` `references/symptoms.md` |
+| A crash, stall, no sound or a slow SD card | `port-game` `references/symptoms.md` (an index: open the one group file that matches) |
 
 - `references/conventions.md` is the detailed reference: flashing and badgelink
   argument order, the app repository metadata schema, audio, display, input,

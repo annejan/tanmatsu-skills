@@ -22,7 +22,7 @@ data and the first play. In the order of their first commit:
 |---|---|---|---|---|
 | Tomb Raider | https://github.com/annejan/tanmatsu-lara | OpenLara | A raster bound by PSRAM traffic gains nothing from a second core; the smallest crash record | rule 5; `diagnostics.md` |
 | Red Alert | https://github.com/annejan/tanmatsu-redalert | Vanilla Conquer | The palette step on the PPA; a sampling profiler; an SD log written by its own task | `display.md`; `diagnostics.md` |
-| System Shock | https://github.com/annejan/tanmatsu-shockolate | Shockolate | Fewer instructions per pixel, proved bit-exact on the host | `symptoms.md`, "Dead ends" |
+| System Shock | https://github.com/annejan/tanmatsu-shockolate | Shockolate | Fewer instructions per pixel, proved bit-exact on the host | `symptoms/dead-ends.md` |
 | Descent | https://github.com/annejan/tanmatsu-descent | DXX-Rebirth | A two-run crash report; mouse and gamepad glue | `scaffold.md`; `input.md` |
 | Duke Nukem 3D | https://github.com/annejan/tanmatsu-duke3d | Chocolate Duke3D | The whole platform layer copied from a sibling in 1 to 3 minutes | `scaffold.md` |
 | Shadow Warrior | https://github.com/annejan/tanmatsu-shadowwarrior | JFShadowWarrior | Parallel writers with a strict contract; the "game data not found" screen | `delegation.md` |
@@ -31,10 +31,10 @@ data and the first play. In the order of their first commit:
 | Amiga | https://github.com/annejan/tanmatsu-amiga | esp32ami, Musashi 68000 | A refresh-signal flip at 44 to 50 pictures a second; 5.7 MB save states in 1.5 s | `display.md`; `storage-memory.md` |
 | SNES | https://github.com/annejan/tanmatsu-snes | snes9x from Retro_Metro, an unchanged submodule | The codec's real rate, measured per boot; skip drawing by cost | `audio.md`, "Who keeps time"; `choosing.md` |
 | Diablo | https://github.com/annejan/tanmatsu-devilutionx | DevilutionX 1.5.5 | The refresh-signal flip: 33-34 to 40-41 fps at 640x480 | `display.md`, "Past the ceiling" |
-| Fallout | https://github.com/annejan/tanmatsu-fallout | fallout1-ce and fallout2-ce | A heap walk in the heartbeat made the panel blink | `diagnostics.md`; `symptoms.md`, section 5 |
-| X-COM | https://github.com/annejan/tanmatsu-xcom | OpenXcom | `shared_ptr` without mutexes; a PC engine brought under 28 MB | `symptoms.md`, section 3; `storage-memory.md` |
+| Fallout | https://github.com/annejan/tanmatsu-fallout | fallout1-ce and fallout2-ce | A heap walk in the heartbeat made the panel blink | `diagnostics.md`; `symptoms/5-picture.md` |
+| X-COM | https://github.com/annejan/tanmatsu-xcom | OpenXcom | `shared_ptr` without mutexes; a PC engine brought under 28 MB | `symptoms/3-crash-at-load.md`; `storage-memory.md` |
 | Commander Keen | https://github.com/annejan/tanmatsu-keen | Commander Genius, SDL 2's own blitters | Free PSRAM on every engine log line found each copy that filled it: sprite sets, pre-rendered sound, font scales | `storage-memory.md`; `diagnostics.md`, "The SD log" |
-| Carmageddon | https://github.com/annejan/tanmatsu-dethrace | dethrace, BRender's software renderer | An asm-to-C renderer made faster step by step, each step bit-exact on the host; triangles drawn on the second core; the first port on tanmatsu-port-kit | `symptoms.md`, section 6; `diagnostics.md`, "Test on the host first" |
+| Carmageddon | https://github.com/annejan/tanmatsu-dethrace | dethrace, BRender's software renderer | An asm-to-C renderer made faster step by step, each step bit-exact on the host; triangles drawn on the second core; the first port on tanmatsu-port-kit | `symptoms/6-slow.md`; `diagnostics.md`, "Test on the host first" |
 
 The references name them without the owner: `tanmatsu-duke3d` is
 `github.com/annejan/tanmatsu-duke3d`. A repository named as `<owner>/<name>`
@@ -101,7 +101,7 @@ bootloader and the launcher, and badgelink goes with them.
    nothing. System Shock's texture mappers were bound by instructions: fewer
    instructions per pixel, proved bit-exact on the host, gave real frames.
    Its lit spans were not: their stalls are cache misses, and less memory
-   traffic paid there (`symptoms.md`, "Dead ends").
+   traffic paid there (`symptoms/dead-ends.md`).
    The PPA and GDMA free core time, which is not the same as frame rate.
    Red Alert's palette step on the PPA took 6 ms a frame instead of 16 on
    the CPU, and the game ran at 34 fps; then the present task was the limit
@@ -176,7 +176,7 @@ ports, not a clock time. PAR marks work to run at the same time.
 | `references/delegation.md` | Readers, writers and reviewers: what to delegate, prompt templates, anti-patterns. |
 | `references/shared-badge.md` | The protocol for one badge and several sessions, and passing on findings. |
 | `references/release.md` | From playable to published, as a checklist. |
-| `references/symptoms.md` | A playtest report or a log came in: symptom, cause, fix, where. |
+| `references/symptoms.md` | A playtest report or a log came in: the index of thirteen files in `references/symptoms/`, one per kind of report, each with symptom, cause, fix, where. Open only the group that matches. |
 | `references/other-ports.md` | Before the engine choice, and when stuck: other games and emulators on the badge and on other ESP32-P4 boards, and what each one teaches. |
 | `references/voices.md` | Optional, after the first build: what the six producer sessions would tell you, in their own words. |
 

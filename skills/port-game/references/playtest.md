@@ -270,7 +270,9 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   loop (2026-12-12, on the badge; tanmatsu-dosbox NOTES.md, build 3, not
   published; `main/main.c`, the autorun block, and
   `components/dosbox/port/dbp_tanmatsu.cpp`, `dbp_tanmatsu_auto_leave()`).
-  No earlier port measured on the badge without someone pressing keys.
+  Portals has had scripted device tests over the console since September
+  (annejan/tanmatsu-portals-grace `tools/testrun.py`, f2f14ff); no engine
+  port had measured this way before.
 - **The leave path does the fetching work.** It writes the profiler file
   (`tpk_profiler`) and syncs the SD log before
   `bsp_device_restart_to_launcher()`.

@@ -560,7 +560,7 @@ decodes to RGB565, so every film frame went through a generic per-pixel
 conversion and films got "way worse". RGB565 first, RGB555 second, fixed
 it; so did building ScummVM's blit and surface files at `-O2`, where `-Os`
 had left the pixel-format helpers out of line (tanmatsu-scummvm 75d57ae;
-three profiles on the badge, `symptoms.md`, section 6).
+three profiles on the badge, `symptoms/6-slow.md`).
 
 **A mode switch allocates first, frees last.** The engine reads its new size
 from the surface that the set-mode call returns. If the switch frees the old

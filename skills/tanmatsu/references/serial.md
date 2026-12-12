@@ -87,7 +87,13 @@ the badge, 2026-12-12, every such open of the P4's console gave `rst:0x17
 cleared in one ioctl, or RTS before DTR gave none. `p4console.py` did this
 until that day: a console read restarted the app or the launcher. In your
 own script, open the tty with termios and leave the lines alone, as
-`p4console.py` does now, or set `rts` before `dtr`.
+`p4console.py` does now, or open first and then set `rts` before `dtr`.
+annejan/tanmatsu-portals-grace had that rule already: "DTR off while RTS
+is still on resets a USB-Serial-JTAG chip. Setting them before open() gets
+that order wrong" (`tools/testrun.py:119-133`, f2f14ff). It also found
+that with both lines left asserted its app got the host's writes only when
+the session closed; the launcher did answer `BADGELINK` at once with both
+asserted (2026-12-12). If your app does not hear you, lower RTS, then DTR.
 
 `scripts/p4port.sh` (in this skill's folder) tells them apart. Run it from
 the app's project folder: `p4port.sh --learn` with the badge in BadgeLink

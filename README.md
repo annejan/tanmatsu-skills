@@ -102,7 +102,7 @@ delegates to sub-agents, shares the badge with other sessions and has a
 human playtest every build. `SKILL.md` has the rules, the playbook and the
 ports so far; fourteen files in `references/` cover choosing an engine, the
 scaffold, display, audio, input, storage and memory, diagnostics, the
-playtester loop, delegation, sharing one badge, release, a symptom lookup,
+playtester loop, delegation, sharing one badge, release, a symptom lookup (one small file per kind of report),
 what the producer sessions would tell the next one, and what other projects
 add (`other-ports.md`: games, engines and emulators on the badge and on
 other ESP32-P4 boards, each with the commit that was read).
