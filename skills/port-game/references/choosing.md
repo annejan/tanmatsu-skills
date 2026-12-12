@@ -186,16 +186,19 @@ reverted).
    `port/tanmatsu_plugins.cpp:58-60` search order, `:122` hash check;
    29b6eb8; on the badge). The pattern fits any engine with several game
    modules. The trap: `symptoms/12-build.md`. Two faults a review found
-   in that loader, neither seen as a failure on the badge:
-   - It publishes the code with `cache_hal_writeback_addr()` and
-     `cache_hal_invalidate_addr()` and takes no lock
+   in that loader, neither seen as a failure on the badge, both fixed in
+   68db3d0 (SCUMM, Z-Vision and SCI loaded and played one after the other;
+   on the badge):
+   - It published the code with `cache_hal_writeback_addr()` and
+     `cache_hal_invalidate_addr()` and took no lock
      (`port/tanmatsu_plugins.cpp:258-259`, 9a9d0e3). Use
      `esp_cache_msync()`: "A JIT on the P4", below.
-   - `plugin_externs.py:32` counts a weak undefined symbol (`w` or `v`
+   - `plugin_externs.py:32` counted a weak undefined symbol (`w` or `v`
      in `nm`) as defined. The app then does not keep it, and it is 0 in
      the plugin with no error. Count `U`, `w` and `v` as undefined
      (tanmatsu-dosbox `components/t386/plugin/plugin_externs.py`, a28cf5f,
-     `t386` branch).
+     `t386` branch). In ScummVM the only symbol this added was
+     `__cxa_pure_virtual`.
 
    tanmatsu-dosbox loads a second engine this way: tiny386 with
    tab5-pc's JIT as a 1.1 MB plugin in PSRAM, next to DOSBox Pure in a
