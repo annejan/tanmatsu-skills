@@ -72,7 +72,9 @@ With the `tanmatsu` MCP server:
    `references/playtest.md`, "Unattended runs"). It says how old the file
    is, checks the CRC-32 of what is now in AppFS, and warns when
    `/sd/apps/<slug>` holds another build; `update_card_copy: true`
-   replaces that copy too (name the folder in `sd_folders`). Before a
+   replaces that copy too (name the folder in `sd_folders`). The copy is
+   the file `metadata.json` there names as `executable`; other `.bin`
+   files in the folder are assets and stay as they are. Before a
    series, `appfs_verify` answers "is the app on the badge this file?". A
    CI build and a local build of the same code never match byte for byte
    (build paths and times are in the binary): the same size with another

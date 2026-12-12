@@ -56,7 +56,7 @@ import tempfile
 import time
 import zlib
 
-VERSION = "0.7.0"
+VERSION = "0.7.1"
 PROTOCOLS = ("2025-06-18", "2025-03-26", "2024-11-05")
 SCRIPTS = os.environ.get("TANMATSU_SCRIPTS") or os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "skills", "tanmatsu", "scripts")
@@ -67,6 +67,7 @@ UPLOAD_BYTES_PER_S = 50_000  # badgelink measured 60 to 73 KB/s; leave room
 STATE = os.environ.get("TANMATSU_BADGE_STATE") or os.path.expanduser("~/.local/state/tanmatsu-badge")
 CLAIM_FILE = os.path.join(STATE, "claim.json")
 CLAIM_LOCK = os.path.join(STATE, "claim.lock")
+QUEUE_FILE = os.path.join(STATE, "queue.json")  # sessions in badge_claim with wait_seconds, oldest first
 USB_LOCK = os.path.join(STATE, "usb.lock")
 TOKEN = secrets.token_hex(16)  # this server process, so this session
 
@@ -193,6 +194,30 @@ def write_claim(claim):
     os.replace(tmp, CLAIM_FILE)
 
 
+def read_queue():
+    """The sessions that wait for the badge now, oldest first. One that did not ask for 10 s is gone."""
+    try:
+        with open(QUEUE_FILE) as f:
+            queue = json.load(f)
+    except (OSError, ValueError):
+        return []
+    now = time.time()
+    return [w for w in queue if isinstance(w, dict) and isinstance(w.get("seen"), (int, float))
+            and now - 10 < w["seen"] and w.get("token")] if isinstance(queue, list) else []
+
+
+def write_queue(queue):
+    fd, tmp = tempfile.mkstemp(dir=STATE, prefix=".queue-")
+    with os.fdopen(fd, "w") as f:
+        json.dump(queue, f)
+    os.replace(tmp, QUEUE_FILE)
+
+
+def queue_text(queue):
+    now = time.time()
+    return ", ".join(f"{w.get('holder', '?')} ({int(now - w.get('since', now))} s)" for w in queue)
+
+
 def claim_text(claim):
     if not claim:
         return "free"
@@ -280,8 +305,29 @@ def stat_size(args, path, guard):
     return int(m.group(1)) if m and "directory" not in out else None
 
 
+def card_executables(args, folder, guard):
+    """The names `metadata.json` in `folder` gives as `application[].executable`, or None when it
+    cannot be read. The launcher copies only that file to AppFS; other .bin files are assets."""
+    size = stat_size(args, f"{folder}/metadata.json", guard)
+    if size is None or size > 256 * 1024:
+        return None
+    with tempfile.TemporaryDirectory(prefix="tanmatsu-mcp-") as tmp:
+        dest = os.path.join(tmp, "metadata.json")
+        try:
+            badgelink(args, "fs", "download", f"{folder}/metadata.json", dest, timeout=60, guard=guard)
+            with open(dest, encoding="utf-8") as f:
+                entries = json.load(f).get("application")
+        except (Refused, OSError, ValueError, AttributeError):
+            return None
+    if not isinstance(entries, list):
+        return None
+    names = {str(e["executable"]).lower() for e in entries if isinstance(e, dict) and e.get("executable")}
+    return names or None
+
+
 def card_copies(args, slug, guard):
-    """The app's binaries in the launcher's app folders: [(path, size)]."""
+    """The app's binary in the launcher's app folders: [(path, size, sure)]. `sure` is False when
+    metadata.json did not name the executable and the folder holds more than one .bin."""
     found = []
     for root in ("/sd/apps", "/int/apps"):
         folder = f"{root}/{slug}"
@@ -289,12 +335,15 @@ def card_copies(args, slug, guard):
             listing = badgelink(args, "fs", "list", folder, timeout=30, guard=guard)
         except Refused:
             continue
-        for row in table_rows(listing):
-            if len(row) == 2 and row[0] == "file" and row[1].lower().endswith(".bin"):
-                path = row[1] if row[1].startswith("/") else f"{folder}/{row[1]}"
-                size = stat_size(args, path, guard)
-                if size is not None:
-                    found.append((path, size))
+        files = [os.path.basename(r[1]) for r in table_rows(listing) if len(r) == 2 and r[0] == "file"]
+        bins = [name for name in files if name.lower().endswith(".bin")]
+        named = card_executables(args, folder, guard) if "metadata.json" in files and bins else None
+        if named:
+            bins = [name for name in files if name.lower() in named]
+        for name in bins:
+            size = stat_size(args, f"{folder}/{name}", guard)
+            if size is not None:
+                found.append((f"{folder}/{name}", size, bool(named) or len(bins) == 1))
     return found
 
 
@@ -339,6 +388,9 @@ def t_status(args):
     lines = [f"USB: {usb_mode()}", f"claim: {claim_text(claim)}" + (" (yours)" if mine(claim) else "")]
     if mine(claim):
         lines.append("your SD folders: " + (", ".join(claim.get("sd_folders") or []) or "none"))
+    queue = read_queue()
+    if queue:
+        lines.append("waiting for it, oldest first: " + queue_text(queue))
     tty = ttys()
     if tty:
         lines.append("ttys: " + "; ".join(tty))
@@ -372,16 +424,34 @@ def t_claim(args):
         wait = max(0.0, min(float(args.get("wait_seconds") or 0), 600.0))
     except (TypeError, ValueError):
         raise Refused("wait_seconds must be a number from 0 to 600")
-    deadline = time.time() + wait
+    started = time.time()
+    deadline = started + wait
     while True:
         with locked(CLAIM_LOCK):
             claim = read_claim()
-            if not claim or mine(claim):
+            queue = read_queue()
+            ahead = [w for w in queue if w["token"] != TOKEN]
+            me = next((w for w in queue if w["token"] == TOKEN), None)
+            if me:
+                ahead = ahead[:queue.index(me)]
+            last = time.time() >= deadline
+            if mine(claim) or (not claim and not ahead):
                 write_claim({"holder": holder, "purpose": purpose, "sd_folders": folders, "token": TOKEN,
                              "since": time.time(), "expires": time.time() + 60 * minutes})
+                write_queue([w for w in queue if w["token"] != TOKEN])
                 break
-        if time.time() >= deadline:
-            raise Refused(f"the badge is {claim_text(claim)}" + (f", still after {int(wait)} s" if wait else ""))
+            if last:
+                write_queue([w for w in queue if w["token"] != TOKEN])
+            elif me:
+                me["seen"] = time.time()
+                write_queue(queue)
+            else:
+                write_queue(queue + [{"token": TOKEN, "holder": holder, "since": started, "seen": time.time()}])
+        if last:
+            if claim:
+                raise Refused(f"the badge is {claim_text(claim)}" + (f", still after {int(wait)} s" if wait else ""))
+            raise Refused(f"the badge is free, but {queue_text(ahead)} waited for it first. Claim with wait_seconds "
+                          "to queue behind")
         time.sleep(min(2.0, max(0.1, deadline - time.time())))
     sd = f" SD writes allowed in: {', '.join(folders)}." if folders else " No SD folder named: SD writes refused."
     return f"claimed by {holder} for {minutes} min: {purpose}.{sd} Call badge_release when done."
@@ -433,9 +503,12 @@ def t_install(args):
         if row:
             lines.append("AppFS now: " + " | ".join(row[0]))
     lines.append(appfs_matches(args, slug, path, guard))
-    for copy, copy_size in card_copies(args, slug, guard):
+    for copy, copy_size, sure in card_copies(args, slug, guard):
         if copy_size == size:
             lines.append(f"{copy} has the same size ({size} bytes): no mismatch")
+        elif not sure:
+            lines.append(f"{copy} ({copy_size} bytes) is the app's binary or an asset: metadata.json in its folder "
+                         "did not name the executable. Not replaced")
         elif args.get("update_card_copy"):
             try:
                 badgelink(args, "fs", "upload", copy, path, timeout=seconds * 3, guard=upload_guard(copy, seconds))
@@ -464,9 +537,12 @@ def t_verify(args):
     else:
         lines.append(f"{slug} is NOT in AppFS (appfs_list): app_start cannot start it. A start from the launcher's "
                      "menu first copies the card's binary into AppFS, if there is one and it fits")
-    for copy, copy_size in card_copies(args, slug, anyone):
+    for copy, copy_size, sure in card_copies(args, slug, anyone):
         if copy_size == size:
             lines.append(f"{copy}: {copy_size} bytes, the same size as the file")
+        elif not sure:
+            lines.append(f"{copy}: {copy_size} bytes, the app's binary or an asset: metadata.json in its folder "
+                         "did not name the executable")
         elif in_appfs:
             lines.append(f"{copy}: {copy_size} bytes, ANOTHER build: the launcher can copy it over AppFS "
                          "(appfs_install, update_card_copy)")
@@ -715,7 +791,8 @@ TOOLS = {
                     {"holder": HOLDER, "purpose": {"type": "string", "description": "what you will do, for the others"},
                      "minutes": {"type": "integer", "description": "how long, 1 to 120 (default 15)"},
                      "wait_seconds": {"type": "number", "description": "wait this long for another session to "
-                                                                        "release it, at most 600 (default 0)"},
+                                                                        "release it, at most 600 (default 0). The sessions that "
+                                                                        "wait get it in the order they asked"},
                      "sd_folders": {"type": "array", "items": {"type": "string"},
                                     "description": "your own folders on the SD card that you may write, "
                                                    "e.g. /sd/<game>, /sd/apps/<slug>"}},

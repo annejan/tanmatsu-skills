@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import zlib
 
 SERVER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tanmatsu_mcp.py")
@@ -25,9 +26,10 @@ case "$1 $2" in
   "appfs upload") echo "Upload done";;
   "appfs stat") printf 'Slug:    %s\nSize:    1965980\n' "$3";;
   "--timeout 30") cat "$(dirname "$0")/crc.txt";;
-  "fs list") [ "$3" = "/sd/apps/com.example.old" ] && printf 'type | path\n-----+--------------\nfile | app.bin\nfile | metadata.json\n' || echo "dir  /sd/apps";;
+  "fs list") [ "$3" = "/sd/apps/com.example.old" ] && printf 'type | path\n-----+--------------\nfile | app.bin\nfile | bios.bin\nfile | metadata.json\n' || echo "dir  /sd/apps";;
   "fs stat") printf 'Type:     file\nSize:     4242\nCreated:  2026-01-01 00:00:00\n';;
-  "fs download") [ "$3" = "/sd/missing" ] && { : > "$4"; echo "not found"; exit 1; }; echo data > "$4";;
+  "fs download") [ "$3" = "/sd/missing" ] && { : > "$4"; echo "not found"; exit 1; }
+     case "$3" in */metadata.json) cat "$(dirname "$0")/meta.json" > "$4";; *) echo data > "$4";; esac;;
   *) echo "ok";;
 esac
 """
@@ -99,6 +101,8 @@ def main():
         with open(bl, "w") as f:
             f.write(FAKE_BADGELINK)
         os.chmod(bl, 0o755)
+        with open(os.path.join(tmp, "meta.json"), "w") as f:
+            f.write('{"application": [{"targets": ["tanmatsu"], "type": "appfs", "executable": "app.bin"}]}')
         usb = os.path.join(tmp, "usb.txt")
         lsusb = os.path.join(tmp, "lsusb.sh")
         with open(lsusb, "w") as f:
@@ -224,6 +228,18 @@ def main():
         expect("AppFS and card uploads ran", uploads() == before + 3)
         check("list with sizes", a.call("fs_list", path="/sd/apps/com.example.old", sizes=True), False,
               "      4242  app.bin")
+        got = a.call("appfs_install", file=bin_of(30), slug="com.example.old")
+        expect("install: an asset .bin is no card copy", "bios.bin" not in got[1] and "app.bin" in got[1])
+        expect("verify: an asset .bin is no card copy",
+               "bios.bin" not in b.call("appfs_verify", file=bin_of(1), slug="com.example.old")[1])
+        with open(os.path.join(tmp, "meta.json"), "w") as f:
+            f.write("not json")
+        before = uploads()
+        got = a.call("appfs_install", file=bin_of(30), slug="com.example.old", update_card_copy=True)
+        expect("install: executable not known, nothing replaced on the card",
+               uploads() == before + 1 and got[1].count("Not replaced") == 2 and "WARNING" not in got[1])
+        check("verify: executable not known", b.call("appfs_verify", file=bin_of(1), slug="com.example.old"), False,
+              "bios.bin: 4242 bytes, the app's binary or an asset")
 
         check("SD outside claimed folders", a.call("fs_upload", badge_file="/sd/other/save.dat", host_file=bin_of(1)),
               True, "outside the SD folders")
@@ -277,9 +293,19 @@ def main():
         waiter = threading.Thread(target=lambda: waiting.append(
             b.call("badge_claim", holder="b", purpose="waited", wait_seconds=20)))
         waiter.start()
+        for _ in range(50):
+            if "waiting for it, oldest first: b (" in a.call("badge_status")[1]:
+                break
+            time.sleep(0.1)
+        expect("status names the waiter", "waiting for it, oldest first: b (" in a.call("badge_status")[1])
         check("release", a.call("badge_release"), False, "released")
+        got = a.call("badge_claim", holder="a", purpose="again")
+        expect("a claim without a wait does not pass a waiter",
+               got[0] and ("b (" in got[1] or "held by b" in got[1]))
         waiter.join()
         check("claim with a wait gets the badge", waiting[0], False, "claimed by b")
+        expect("status: b holds it, nobody waits", "held by b" in a.call("badge_status")[1]
+               and "waiting for it" not in a.call("badge_status")[1])
         check("release after the wait", b.call("badge_release"), False, "released")
         check("free again", b.call("badge_status"), False, "claim: free")
         check("list when free", b.call("appfs_list"), False, "pages of 64K free")

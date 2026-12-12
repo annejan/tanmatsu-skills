@@ -124,7 +124,8 @@ The shared pieces of the ports are components in
 | `console_find`, `console_read` | the P4's console, found by `p4port.sh`, read without a reset; `until` stops at a pattern, `grep` returns only matching lines |
 | `badgelink_mode`, `badge_recover` | the way back with nobody at the badge: ask the launcher for BadgeLink mode (it retries), and send an app that hangs to the launcher over JTAG. `badge_recover` compares the code on the badge with the ELF first, then writes one register |
 
-`badge_claim` can wait for another session's release (`wait_seconds`). The
+`badge_claim` can wait for another session's release (`wait_seconds`); the
+sessions that wait get the badge in the order they asked. The
 server runs one badgelink command at a time, and none but a read
 (`appfs_list`, `appfs_verify`, `fs_list`, `fs_stat`) while another session
 holds the badge; a command that times out is killed with its children

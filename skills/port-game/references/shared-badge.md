@@ -26,7 +26,8 @@ will do, for how long, and the SD folders you will write (`sd_folders`:
 `/sd/<game>`, `/sd/apps/<slug>`); `fs_upload` refuses any other place on
 the card, and needs no claim for `/int`. It fails while another session holds the badge,
 and says who and for what; `wait_seconds` waits for the release, up to 10
-minutes. Its badgelink tools refuse while someone else holds it, but for
+minutes; the sessions that wait get the badge in the order they asked, and
+a claim without a wait does not pass them (`badge_status` lists them). Its badgelink tools refuse while someone else holds it, but for
 the ones that only read a listing (`appfs_list`, `appfs_verify`, `fs_list`,
 `fs_stat`), and `appfs_install` checks the room before it uploads. Steps 5
 to 9 still hold: keep the claim through the playtest, change only your own

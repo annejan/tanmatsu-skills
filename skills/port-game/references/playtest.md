@@ -311,7 +311,8 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   (`main/menu/apps.c:86-92,485-508`). The setting was on, on the shared
   badge: the human saw it with tanmatsu-dosbox and tanmatsu-c64, and
   tanmatsu-dethrace ran an old app in a bench series (2026-12-12, on the
-  badge). `appfs_install` now looks for you: it warns when the card's binary has
+  badge). `appfs_install` now looks for you: it warns when the card's binary (the
+  `executable` of the card's `metadata.json`, not an asset `.bin`) has
   another size, and with `update_card_copy: true` it uploads the same
   build there too (name `/sd/apps/<slug>` in the claim's `sd_folders`).
   Or have no copy on the card.
