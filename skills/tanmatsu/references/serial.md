@@ -120,7 +120,10 @@ With the `tanmatsu` MCP server (this repository's `mcp/tanmatsu_mcp.py`),
 `console_find` runs `p4port.sh` and `console_read` runs `p4console.py`;
 `badge_status` says the mode, who holds the badge and which ttys exist.
 `badgelink_mode` sends `BADGELINK` to the launcher and waits for the USB
-id, up to five times.
+id, up to five times. The server shares the learned port between projects
+(`~/.local/state/tanmatsu-badge/p4port/`, the newest learning wins), so
+only the first project on a machine has to learn it. With the scripts
+alone, each project folder learns it for itself.
 
 ## JTAG over USB-C
 

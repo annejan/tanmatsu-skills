@@ -65,7 +65,9 @@ With the `tanmatsu` MCP server:
 
 1. `badge_claim` with `sd_folders: ["/sd/<app>"]`.
 2. `console_find` once while the badge is in BadgeLink mode: it learns the
-   P4's USB port, which the console tools need later.
+   P4's USB port, which the console tools need later. Once per machine:
+   the server gives a new project the port another project learned. Again
+   after the badge moves to another USB port.
 3. `appfs_install` the build. Do this for every build, also for an app that
    lives on the card: `app_start` runs the copy in AppFS, and a new
    `revision` on the card does not replace that copy (`port-game`,

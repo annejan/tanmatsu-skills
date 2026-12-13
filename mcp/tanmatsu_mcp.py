@@ -60,7 +60,7 @@ import time
 import wave
 import zlib
 
-VERSION = "0.8.1"
+VERSION = "0.8.2"
 PROTOCOLS = ("2025-06-18", "2025-03-26", "2024-11-05")
 SCRIPTS = os.environ.get("TANMATSU_SCRIPTS") or os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "skills", "tanmatsu", "scripts")
@@ -73,6 +73,8 @@ CLAIM_FILE = os.path.join(STATE, "claim.json")
 CLAIM_LOCK = os.path.join(STATE, "claim.lock")
 QUEUE_FILE = os.path.join(STATE, "queue.json")  # sessions in badge_claim with wait_seconds, oldest first
 USB_LOCK = os.path.join(STATE, "usb.lock")
+P4PORT_SHARED = os.path.join(STATE, "p4port")  # the P4's learned USB port, for every project on this machine
+P4PORT_FILES = (".p4_usb_port", ".p4_serials", ".not_p4_serials")
 MEDIA = os.path.join(STATE, "media")  # the last pictures and recordings of badge_look and badge_listen
 CAMERA_LOCK = os.path.join(STATE, "camera.lock")
 MIC_LOCK = os.path.join(STATE, "mic.lock")
@@ -642,7 +644,49 @@ def t_fs_upload(args):
     return f"{host} -> {target} ({os.path.getsize(host)} bytes); check the size on the card\n{out[-300:]}"
 
 
+def share_p4port(args):
+    """Keep the P4's learned USB port in step between this project and the machine.
+
+    p4port.sh stores what it learns in the project's build/. The badge sits on one
+    USB port of this machine, so a project that never learned it takes the copy of
+    one that did, and the newest learning wins. Without this a new project's first
+    console_read, badgelink_mode or badge_recover fails until someone runs
+    console_find in BadgeLink mode (seen 2026-12-13, tanmatsu-OpenDUNE)."""
+    build = os.path.join(project_dir(args), "build")
+
+    def age(folder):
+        try:
+            return os.path.getmtime(os.path.join(folder, P4PORT_FILES[0]))
+        except OSError:
+            return None
+
+    mine, shared = age(build), age(P4PORT_SHARED)
+    if shared is not None and (mine is None or shared > mine):
+        src, dst = P4PORT_SHARED, build
+    elif mine is not None and (shared is None or mine > shared):
+        src, dst = build, P4PORT_SHARED
+    else:
+        return
+    try:
+        os.makedirs(dst, exist_ok=True)
+        for name in P4PORT_FILES[::-1]:  # the port file last: it is the one whose age decides
+            try:
+                with open(os.path.join(src, name), "rb") as f:
+                    data = f.read()
+            except OSError:
+                continue
+            tmp = os.path.join(dst, name + ".tmp")
+            with open(tmp, "wb") as f:
+                f.write(data)
+            os.replace(tmp, os.path.join(dst, name))
+        stamp = os.path.getmtime(os.path.join(src, P4PORT_FILES[0]))
+        os.utime(os.path.join(dst, P4PORT_FILES[0]), (stamp, stamp))
+    except OSError:
+        pass  # a read-only project or state folder: the script reports what it misses
+
+
 def script_env(args):
+    share_p4port(args)
     return dict(os.environ, P4PORT_DIR=os.path.join(project_dir(args), "build"))
 
 
@@ -655,8 +699,9 @@ def t_console_find(args):
         code, out = p4port(args, "--learn")
         if code:
             raise Refused(f"p4port.sh --learn failed: {out}")
-        return ("learned the P4's USB port (BadgeLink mode), stored in the project's build/. "
-                "Start an app, then call console_find again for its tty.")
+        share_p4port(args)
+        return ("learned the P4's USB port (BadgeLink mode), stored in the project's build/ and for "
+                "every other project on this machine. Start an app, then call console_find again for its tty.")
     code, out = p4port(args)
     if code:
         raise Refused(f"p4port.sh found no P4 console: {out}. Learn the port first: call console_find "

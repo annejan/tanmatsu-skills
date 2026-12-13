@@ -239,6 +239,29 @@ def main():
               "must be a regular expression")
         check("list", a.call("appfs_list"), False, "12 pages of 64K free")
 
+        # The learned console port is shared: a project that never learned it takes the machine's copy,
+        # and a project that learned it later replaces that copy.
+        old, new = os.path.join(tmp, "old-project"), os.path.join(tmp, "new-project")
+        os.makedirs(os.path.join(old, "build"))
+        for name, text in ((".p4_usb_port", "7-1.3\n"), (".p4_serials", "AA:BB\n")):
+            with open(os.path.join(old, "build", name), "w") as f:
+                f.write(text)
+        past = time.time() - 100
+        os.utime(os.path.join(old, "build", ".p4_usb_port"), (past, past))
+        a.call("console_read", seconds=1, project_dir=old)
+        expect("a learned port goes to the machine's copy", log("state/p4port/.p4_usb_port") == "7-1.3\n"
+               and log("state/p4port/.p4_serials") == "AA:BB\n")
+        a.call("console_read", seconds=1, project_dir=new)
+        expect("a new project takes the machine's copy", log("new-project/build/.p4_usb_port") == "7-1.3\n"
+               and log("new-project/build/.p4_serials") == "AA:BB\n")
+        with open(os.path.join(new, "build", ".p4_usb_port"), "w") as f:
+            f.write("7-2.1\n")
+        a.call("console_read", seconds=1, project_dir=new)
+        expect("a newer learning replaces the machine's copy", log("state/p4port/.p4_usb_port") == "7-2.1\n")
+        a.call("console_read", seconds=1, project_dir=old)
+        expect("and reaches the project that had the old port", log("old-project/build/.p4_usb_port") == "7-2.1\n")
+        os.remove(os.path.join(tmp, "sends.log"))  # the console reads above are not part of the later counts
+
         before = uploads()
         check("over 50 pages", a.call("appfs_install", file=bin_of(51), slug="x"), True, "at most 50")
         check("no room", a.call("appfs_install", file=bin_of(40), slug="com.example.new"), True, "short")
