@@ -91,7 +91,15 @@ With the `tanmatsu` MCP server:
 7. The launcher comes back in debug mode. `badgelink_mode` sends
    `BADGELINK` and waits for the USB id to change, up to five times.
 8. `fs_download` the log and the result files. `badge_release` after the
-   last run of the series.
+   last run of the series, with the launcher in BadgeLink mode: the next
+   session can do nothing with a badge on which your app still runs, and
+   `badge_release` says so when USB is still in debug mode.
+
+Never `app_start` an app that cannot leave by itself while nobody is at
+the badge. OpenDUNE without the trigger file sat in its main menu after
+its claim ran out; the session that had the badge next could not install,
+and its `badge_recover` was refused until the server learned to find a
+moved function (2026-12-14, on the badge; "What can go wrong").
 
 Without the MCP server, the same with `badgelink.sh` and
 `scripts/p4console.py`:
@@ -167,7 +175,14 @@ screen with its icons and clock, and a game's picture, both readable at
   that runs: it first compares 16 bytes of code at that address with the
   ELF and writes nothing when they differ (on the badge, 2026-12-12: a
   release build of Frotz came back in 30 s, on the third `BADGELINK`; the
-  debug build's ELF was refused). A reset through
+  debug build's ELF was refused). A rebuild since the install is the usual
+  case, and then the ELF on disk is not the build that runs: from server
+  0.8.3 `badge_recover` reads 8 KB of code on each side, looks for the
+  function's fixed instructions and accepts one place only, where every
+  `jal` goes where the ELF's goes (to the same address, or as far off as
+  the function itself). By hand on the badge, 2026-12-14: OpenDUNE, four
+  commits after its install, sat in its main menu; the function was 848
+  bytes lower, and the launcher was back in 22 s. A reset through
   DTR and RTS only starts the same app again, and so does the ROM's
   `software_reset` (`pc` = 0x4fc00094); OpenOCD's `reset run` resets only
   the CPUs, and the badge stayed silent. The causes that night: an

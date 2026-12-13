@@ -50,26 +50,43 @@ print("OK switching")
 
 FAKE_JTAG = """#!/bin/sh
 echo "$@" >> "$FAKE_TMP/jtag.log"
-if [ -e "$FAKE_TMP/other-build" ]; then echo "RECOVER: other code: 0x13 0x01"; else echo "RECOVER: pc set"; fi
+case "$*" in
+  *"RECOVER memory"*) [ -e "$FAKE_TMP/memory.txt" ] && cat "$FAKE_TMP/memory.txt";;
+  *"read_memory 0x40001000 8 16"*)
+    if [ -e "$FAKE_TMP/other-build" ]; then echo "RECOVER: other code: 0x13 0x01"; else echo "RECOVER: pc set"; fi;;
+  *) echo "RECOVER: pc set";;
+esac
 """
 
 
-def tiny_elf(path, name, address=0x40001000):
-    """A 32-bit RISC-V ELF with one function of 16 bytes (0 to 15) and its symbol."""
+def jal(offset):
+    """A RISC-V `jal ra, offset`, as bytes."""
+    o = offset & 0x1fffff
+    return struct.pack("<I", (o >> 20 & 1) << 31 | (o >> 1 & 0x3ff) << 21 | (o >> 11 & 1) << 20
+                       | (o >> 12 & 0xff) << 12 | 1 << 7 | 0x6f)
+
+
+def restart_code(first, second):
+    """bsp_device_restart_to_launcher as the compiler makes it: two calls with fixed code around them."""
+    return bytes.fromhex("411106c6") + jal(first) + bytes.fromhex("2326050023280500") + jal(second)
+
+
+def tiny_elf(path, name, address=0x40001000, code=bytes(range(16))):
+    """A 32-bit RISC-V ELF with one function (16 bytes, 0 to 15, unless given) and its symbol."""
     strtab = b"\0" + name.encode() + b"\0"
-    symtab = bytes(16) + struct.pack("<IIIBBH", 1, address, 16, 0x12, 0, 1)
+    symtab = bytes(16) + struct.pack("<IIIBBH", 1, address, len(code), 0x12, 0, 1)
     code_at = 52 + 32
-    sym_at = code_at + 16
+    sym_at = code_at + len(code)
     str_at = sym_at + len(symtab)
     sh_at = str_at + len(strtab) + 1
     header = b"\x7fELF\x01\x01\x01" + bytes(9) + struct.pack(
         "<HHIIIIIHHHHHH", 2, 243, 1, address, 52, sh_at, 0, 52, 32, 1, 40, 4, 3)
-    load = struct.pack("<8I", 1, code_at, address, address, 16, 16, 5, 1)
+    load = struct.pack("<8I", 1, code_at, address, address, len(code), len(code), 5, 1)
     sections = (bytes(40) + struct.pack("<10I", 0, 2, 0, 0, sym_at, len(symtab), 2, 1, 4, 16)
                 + struct.pack("<10I", 0, 3, 0, 0, str_at, len(strtab), 0, 0, 1, 0)
                 + struct.pack("<10I", 0, 3, 0, 0, str_at, 1, 0, 0, 1, 0))
     with open(path, "wb") as f:
-        f.write(header + load + bytes(range(16)) + symtab + strtab + b"\0" + sections)
+        f.write(header + load + code + symtab + strtab + b"\0" + sections)
     return path
 
 
@@ -351,9 +368,43 @@ def main():
               a.call("badge_recover", elf=tiny_elf(os.path.join(tmp, "other.elf"), "main")), True, "no function")
         check("recover: not an ELF", a.call("badge_recover", elf=bl), True, "not a 32-bit little-endian ELF")
         open(os.path.join(tmp, "other-build"), "w").close()
-        check("recover: another build runs", a.call("badge_recover", elf=elf), True, "another build runs")
+        check("recover: another app runs", a.call("badge_recover", elf=elf), True,
+              "its code could not be read: another app or another BSP runs")
         expect("recover: no BADGELINK after a refusal", log("sends.log") == "")
+        # A build of the same app from before the ELF runs: the function is 848 bytes lower. What it calls
+        # first moved with it, what it calls second did not. A copy with another first call is not it.
+        new = tiny_elf(os.path.join(tmp, "new.elf"), "bsp_device_restart_to_launcher",
+                       code=restart_code(0x12bea, -0x6194))
+        start = 0x40001000 - 8192
+
+        def memory(*copies):
+            image = bytearray(16384)
+            for at, code in copies:
+                image[at - start:at - start + len(code)] = code
+            with open(os.path.join(tmp, "memory.txt"), "w") as f:
+                f.write("RECOVER memory: " + " ".join(hex(b) for b in image) + "\n")
+
+        moved = (0x40001000 - 848, restart_code(0x12bea, -0x6194 + 848))
+        memory(moved, (start + 2000, restart_code(0x12bea + 2, -0x6194 + 6192)))
+        os.remove(os.path.join(tmp, "jtag.log"))
+        check("recover: an older build of the same app runs", a.call("badge_recover", elf=new), False,
+              "(0x40000cb0, new.elf; an older or newer build than this ELF runs, the function was found 848 bytes "
+              "lower by its code); in BadgeLink mode")
+        expect("recover: the moved function's own code is compared",
+               "read_memory 0x40000cb0 8 16" in log("jtag.log") and "{ reg pc 0x40000cb0; echo" in log("jtag.log")
+               and "b {%s}" % " ".join(str(b) for b in moved[1][:16]) in log("jtag.log")
+               and "read_memory 0x3ffff000 8 8192] [read_memory 0x40001000 8 8192]" in log("jtag.log"))
+        usb_is("Bus 1 Device 2: ID 303a:1001 Espressif\n")
+        os.remove(os.path.join(tmp, "sends.log"))
+        memory(moved, (start + 3000, restart_code(0x12bea, -0x6194 + 8192 - 3000)))
+        check("recover: the function is there twice", a.call("badge_recover", elf=new), True,
+              "the function is there 2 times")
+        memory((start + 2000, restart_code(0x12bea + 2, -0x6194 + 6192)))
+        check("recover: the function is not there", a.call("badge_recover", elf=new), True,
+              "the function is not there: another app or another BSP runs")
+        expect("recover: no BADGELINK after these refusals", log("sends.log") == "")
         os.remove(os.path.join(tmp, "other-build"))
+        os.remove(os.path.join(tmp, "memory.txt"))
         check("recover", a.call("badge_recover", elf="app.elf"), False,
               "(0x40001000, app.elf); in BadgeLink mode after 2 BADGELINK")
         expect("recover: the OpenOCD commands", "{ reg pc 0x40001000; echo {RECOVER: pc set} }" in log("jtag.log")
@@ -381,8 +432,13 @@ def main():
         check("claim with a wait gets the badge", waiting[0], False, "claimed by b")
         expect("status: b holds it, nobody waits", "held by b" in a.call("badge_status")[1]
                and "waiting for it" not in a.call("badge_status")[1])
-        check("release after the wait", b.call("badge_release"), False, "released")
+        check("release after the wait", b.call("badge_release"), False, "released. Tell the sessions")
         check("free again", b.call("badge_status"), False, "claim: free")
+        b.call("badge_claim", holder="b", purpose="leave an app running")
+        usb_is("Bus 1 Device 2: ID 303a:1001 Espressif\n")
+        check("release with an app still running says so", b.call("badge_release"), False,
+              "released, but USB: debug")
+        usb_is("Bus 1 Device 3: ID 16d0:0f9a MCS Tanmatsu\n")
         check("list when free", b.call("appfs_list"), False, "pages of 64K free")
         check("/int free without claim", b.call("fs_upload", badge_file="/int/test.txt", host_file=bin_of(1)),
               False, "/int/test.txt")

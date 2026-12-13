@@ -60,11 +60,12 @@ import time
 import wave
 import zlib
 
-VERSION = "0.8.2"
+VERSION = "0.8.3"
 PROTOCOLS = ("2025-06-18", "2025-03-26", "2024-11-05")
 SCRIPTS = os.environ.get("TANMATSU_SCRIPTS") or os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "skills", "tanmatsu", "scripts")
 RESTART = "bsp_device_restart_to_launcher"
+RECOVER_REACH = 8192  # bytes of code read on each side when another build of the app runs
 PAGE = 65536
 MAX_PAGES = 50
 UPLOAD_BYTES_PER_S = 50_000  # badgelink measured 60 to 73 KB/s; leave room
@@ -477,6 +478,10 @@ def t_release(args):
         if not mine(claim):
             raise Refused(f"the badge is {claim_text(claim)}, not yours to release")
         os.remove(CLAIM_FILE)
+    if usb_mode() == "debug":
+        return ("released, but USB: debug: an app still runs or the launcher is in debug mode. The next session "
+                "cannot install until the badge is in BadgeLink mode (badgelink_mode; badge_recover for an app "
+                "that does not leave). Tell the sessions waiting for it.")
     return "released. Tell the sessions waiting for it, with the AppFS numbers (appfs_list)."
 
 
@@ -765,7 +770,7 @@ def t_badgelink_mode(args):
 
 
 def elf_function(path, name):
-    """Address and first 16 bytes of a function in a 32-bit little-endian ELF (standard library only)."""
+    """Address and code (at least 16 bytes, at most 256) of a function in a 32-bit little-endian ELF."""
     with open(path, "rb") as f:
         d = f.read()
     if d[:6] != b"\x7fELF\x01\x01":
@@ -779,13 +784,13 @@ def elf_function(path, name):
             continue
         strings = sections[sh[6]][4]
         for off in range(sh[4], sh[4] + sh[5] - 15, 16):
-            st_name, value, _, info = struct.unpack_from("<IIIB", d, off)
+            st_name, value, size, info = struct.unpack_from("<IIIB", d, off)
             if info & 15 == 2 and d[strings + st_name:strings + st_name + len(want)] == want:
                 for i in range(phnum):
                     p_type, p_offset, vaddr, _, filesz = struct.unpack_from("<5I", d, phoff + i * phentsize)
                     if p_type == 1 and vaddr <= value and value + 16 <= vaddr + filesz:
                         at = p_offset + value - vaddr
-                        return value, d[at:at + 16]
+                        return value, d[at:at + min(max(size, 16), 256, vaddr + filesz - value)]
                 raise Refused(f"{name} at 0x{value:08x} is in no loaded part of {path}")
     raise Refused(f"no function {name} in {path}: give the ELF of the build that runs, not a stripped one")
 
@@ -803,31 +808,118 @@ def find_elf(args):
     return found[0]
 
 
+def jal_offset(word):
+    """The jump distance in a RISC-V `jal`."""
+    offset = (word >> 31) << 20 | (word >> 12 & 0xff) << 12 | (word >> 20 & 1) << 11 | (word >> 21 & 0x3ff) << 1
+    return offset - (1 << 21) if offset & 1 << 20 else offset
+
+
+def rv_pattern(code):
+    """What stays the same in a RISC-V function when a rebuild moves it: (mask, [(place, jal distance)]).
+
+    A `jal` keeps only its opcode and register, and so does `auipc` or `lui` with the instruction after it,
+    which holds the other half of an address; the compressed jumps and `c.lui` keep their opcode. All else is
+    code that reads the same at every address.
+    """
+    mask, jumps, half_address, at = bytearray(b"\xff" * len(code)), [], False, 0
+    while at + 2 <= len(code):
+        first = code[at] | code[at + 1] << 8
+        size = 4 if first & 3 == 3 else 2
+        if at + size > len(code):
+            break
+        keep, after = None, False
+        if size == 4:
+            word = int.from_bytes(code[at:at + 4], "little")
+            if word & 0x7f == 0x6f:
+                keep = b"\xff\x0f\0\0"
+                jumps.append((at, jal_offset(word)))
+            elif word & 0x7f in (0x17, 0x37):
+                keep, after = b"\xff\x0f\0\0", True
+            elif half_address:
+                keep = b"\x7f\0\0\0"
+        elif first & 3 == 1 and first >> 13 in (1, 5):  # c.jal, c.j
+            keep = b"\x03\xe0"
+        elif first & 3 == 1 and first >> 13 == 3 and first >> 7 & 31 != 2:  # c.lui
+            keep, after = b"\x83\xef", True
+        elif half_address:
+            keep = b"\x03\xe0"
+        if keep:
+            mask[at:at + size] = keep
+        half_address, at = after, at + size
+    mask[at:] = bytes(len(code) - at)
+    return bytes(mask), jumps
+
+
+def find_moved(memory, start, address, code):
+    """Where the function `code` (at `address` in the ELF) is in `memory`, read from `start` on the badge: the
+    address, or None and why not. The fixed code must be there once, and every `jal` in it must go where the
+    ELF's goes: to the same address (what it calls did not move) or as far off as the function itself."""
+    mask, jumps = rv_pattern(code)
+    if sum(m == 0xff for m in mask) < 8:
+        return None, "the function has too little code that is the same at every address"
+    found = []
+    for place in range(0, len(memory) - len(code) + 1, 2):
+        if any((memory[place + n] ^ code[n]) & mask[n] for n in range(len(code))):
+            continue
+        moved = start + place - address
+        distances = [jal_offset(int.from_bytes(memory[place + at:place + at + 4], "little")) for at, _ in jumps]
+        if all(moved + here - there in (0, moved) for here, (_, there) in zip(distances, jumps)):
+            found.append(start + place)
+    if len(found) != 1:
+        return None, (f"the function is there {len(found)} times" if found else "the function is not there")
+    return found[0], ""
+
+
+def jtag(args, tcl):
+    cmd = [os.path.join(SCRIPTS, "p4jtag.sh")]
+    for line in tcl:
+        cmd += ["-c", line]
+    return run_group(cmd, 60, env=script_env(args), cwd=project_dir(args))[1]
+
+
 def t_recover(args):
-    need_claim(90)
+    need_claim(120)
     mode = usb_mode()
     if mode != "debug":
         raise Refused(f"USB: {mode}. badge_recover is for an app that hangs (debug mode)"
                       + (": the launcher runs, there is nothing to recover" if mode == "badgelink" else ""))
     elf = find_elf(args)
-    address, code = elf_function(elf, RESTART)
-    # Both cores halt; the code at the address must be this ELF's, or nothing is written; cpu0 then
-    # continues in the function that restarts into the launcher.
-    tcl = ["init", "halt", "targets esp32p4.hp.cpu0",
-           f"set got [read_memory 0x{address:08x} 8 16]",
-           "set same 1",
-           "foreach a $got b {%s} { if {$a != $b} { set same 0 } }" % " ".join(str(b) for b in code),
-           "if {$same} { reg pc 0x%08x; echo {RECOVER: pc set} } else { echo \"RECOVER: other code: $got\" }" % address,
-           "resume", "targets esp32p4.hp.cpu1", "catch {resume}", "shutdown"]
-    cmd = [os.path.join(SCRIPTS, "p4jtag.sh")]
-    for line in tcl:
-        cmd += ["-c", line]
-    _, out = run_group(cmd, 60, env=script_env(args), cwd=project_dir(args))
+    address, function = elf_function(elf, RESTART)
+    resume = ["resume", "targets esp32p4.hp.cpu1", "catch {resume}", "shutdown"]
+
+    def send(to, code):
+        # Both cores halt; the code at the address must be the code given, or nothing is written; cpu0 then
+        # continues in the function that restarts into the launcher.
+        return jtag(args, ["init", "halt", "targets esp32p4.hp.cpu0",
+                           f"set got [read_memory 0x{to:08x} 8 16]",
+                           "set same 1",
+                           "foreach a $got b {%s} { if {$a != $b} { set same 0 } }" % " ".join(str(b) for b in code),
+                           "if {$same} { reg pc 0x%08x; echo {RECOVER: pc set} } else "
+                           "{ echo \"RECOVER: other code: $got\" }" % to] + resume)
+
+    out = send(address, function[:16])
+    moved = ""
+    if "RECOVER: other code" in out:
+        # A build of the same app from before or after this ELF runs (a rebuild since the install is the
+        # usual case): the function is the same code some bytes away. Read both sides and look for it.
+        start = (address - RECOVER_REACH) & ~1
+        seen = jtag(args, ["init", "halt", "targets esp32p4.hp.cpu0",
+                           f"echo \"RECOVER memory: [read_memory 0x{start:08x} 8 {RECOVER_REACH}] "
+                           f"[read_memory 0x{start + RECOVER_REACH:08x} 8 {RECOVER_REACH}]\""] + resume)
+        found = re.search(r"RECOVER memory: ((?:0x[0-9a-fA-F]+\s*)+)", seen)
+        memory = bytes(int(b, 16) for b in found.group(1).split()) if found else b""
+        at, why = find_moved(memory, start, address, function) if memory else (None, "its code could not be read")
+        if at is None:
+            raise Refused(f"not recovered: the code on the badge at 0x{address:08x} is not this ELF's, and within "
+                          f"{RECOVER_REACH} bytes {why}: another app or another BSP runs. Nothing was written and "
+                          f"the app was resumed. Give the ELF of the build that runs.\n{out[-600:]}")
+        out = send(at, memory[at - start:at - start + 16])
+        moved = (f"; an older or newer build than this ELF runs, the function was found "
+                 f"{abs(at - address)} bytes {'lower' if at < address else 'higher'} by its code")
+        address = at
     if "RECOVER: pc set" not in out:
-        why = ("the code on the badge at that address is not this ELF's: another build runs. Nothing was written "
-               "and the app was resumed" if "RECOVER: other code" in out else "OpenOCD did not get that far")
-        raise Refused(f"not recovered: {why}.\n{out[-1500:]}")
-    head = f"cpu0 sent to {RESTART} (0x{address:08x}, {os.path.basename(elf)})"
+        raise Refused(f"not recovered: OpenOCD did not get that far.\n{out[-1500:]}")
+    head = f"cpu0 sent to {RESTART} (0x{address:08x}, {os.path.basename(elf)}{moved})"
     time.sleep(2)  # the restart takes the USB device away for a moment
     if args.get("stay_debug"):
         return f"{head}. USB: {usb_mode()}"
@@ -1023,10 +1115,13 @@ TOOLS = {
                        "that left for the launcher. Needs your claim.", {"project_dir": PROJECT}, []),
     "badge_recover": (t_recover, "Send an app that hangs to the launcher over JTAG, with nobody at the badge, then "
                       "to BadgeLink mode. Halts the P4, checks that the code at bsp_device_restart_to_launcher is "
-                      "the ELF's, sets cpu0's pc to it and resumes. Writes one register, never the flash. Needs "
-                      "your claim, debug mode, OpenOCD (ESP-IDF's tools) and the ELF of the build that runs.",
-                      {"elf": {"type": "string", "description": "the running build's ELF (default: the one ELF "
-                                                                "under the project's build/*/)"},
+                      "the ELF's, sets cpu0's pc to it and resumes. When an older or newer build of the same app "
+                      "runs (a rebuild since the install), it looks for the function's code within 8 KB and "
+                      "checks where its calls go. Writes one register, never the flash. Needs your claim, debug "
+                      "mode, OpenOCD (ESP-IDF's tools) and an ELF of the app that runs.",
+                      {"elf": {"type": "string", "description": "the app's ELF, best the running build's "
+                                                                "(default: the one ELF under the project's "
+                                                                "build/*/)"},
                        "stay_debug": {"type": "boolean", "description": "do not ask for BadgeLink mode after"},
                        "project_dir": PROJECT}, []),
     "appfs_list": (t_appfs_list, "AppFS room and the installed apps (badgelink). Works under another session's "
