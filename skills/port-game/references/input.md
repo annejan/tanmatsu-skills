@@ -141,6 +141,13 @@ and a USB mouse works at the same time. tanmatsu-redalert:
 - The cost: the game loses its own arrow-key commands. TIC-80 avoids it: the pointer lives on Fn. Fn+arrows move it, Fn+left and right space click, Fn+Shift+up and down scroll, Fn+middle space latches pointer mode so Fn need not be held, and without Fn the arrows and spaces go to the game. A USB mouse moves the pointer either way (annejan/TIC-80 `src/system/tanmatsu/keymap.c:36-50,238-365`). Its speed ramp counts frames (1, then 2 after 6 frames, then 4 after 20); for a game whose frame rate varies, keep the time-based ramp above. Write the pointer keys into the store description, as TIC-80 does.
 - A game that needs the pointer only in its menus avoids the cost too. Supaplex moves the pointer with the arrows only out of a level, at 60 to 240 game pixels a second; in a level the arrows go to the game only (tanmatsu-supaplex: `components/opensupaplex/port/sp_input.c`, `move_pointer()`, the test of `gIsGameRunning`; 0e458a6).
 
+A DOS PC emulator with no INT 33h of its own needs a DOS mouse driver on
+its disk, or games find no mouse. tiny386 has none (DOSBox has); FreeDOS
+1.4 LiteUSB carries CTMOUSE only inside `packages/base/ctmouse.zip`, not
+installed. tanmatsu-dosbox's image script unpacks `CTMOUSE.EXE` to
+`/FREEDOS/BIN` (`tools/t386/mkfreedos.py`, fa9c3fe); Wolfenstein 3D found
+the mouse after that (NOTES.md, playtest 2026-12-13; on the badge).
+
 ## USB devices: components/badge_hid
 
 For a new port, look at `badgeteam/usb-input` first
@@ -298,6 +305,13 @@ queue as navigation press-and-release pairs, so menus need no new code
 (annejan/tanmatsu-portals-grace `main/input.c:21-23,166-236`, ca68fd7). HID
 does not name buttons: `gl_input` uses Stadia numbering, so on some pads a
 name lands on another button.
+
+An engine's menus can use the game's buttons: Crispy Doom's accept with
+fire and go back with use (`src/doom/m_menu.c`, `joybfire`, `joybuse`).
+With fire on the right trigger and use on A, A went back in every menu.
+Send A and B as fire and use while the menu is up (`menuactive`)
+(tanmatsu-doom `components/crispy/port/i_input_tanmatsu.c`, `poll_pad()`,
+not published; from the code).
 
 **Bluetooth pads.** badgeteam/esp32-component-ble-hid-host brings up the
 C6 radio, ESP-Hosted and NimBLE, pairs, and hands over the report map and

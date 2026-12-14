@@ -371,6 +371,16 @@ adding a second pass.
   pass from 25.1 to 24.4 ms (winitboonkliang/doom-esp32p4-hd
   `components/lcd/jd9365_lcd.cpp:108-111`, `README.md:71`). On the badge
   the clock is set in the panel driver that the BSP pins; not tried here.
+- **A second core helps little with a pass that is bound by PSRAM.**
+  Carmageddon gave half of its 8-bit to RGB565 conversion to core 1: 0.7
+  ms saved, not the 2.5 ms of that half (annejan/tanmatsu-dethrace
+  NOTES.md, build 49, 1bac2cf; on the badge).
+- **Without the PPA the present can cost eight times the game.** TaDoom
+  scales and rotates each pixel on the CPU to RGB888 and blits: 80.7 ms a
+  frame as built, 59 ms at -O2, next to about 10 ms for Doom's own frame
+  (nullislandspace/tanmatsu-tadoom `main/i_video_tanmatsu.c`,
+  `I_FinishUpdate()`, 2118383; timed by the tanmatsu-doom session, on the
+  badge, the numbers in its NOTES.md).
 
 ## PPA traps
 
@@ -406,6 +416,11 @@ adding a second pass.
 - **`rgb_swap` is ambiguous** (`ppa.h:176`: "ARGB becomes BGRA, RGB becomes
   BGR"). BlinkenSisters rotates a test pattern both ways at start-up and
   keeps the setting that matches the CPU path byte for byte (6981f3f).
+- **`tpk_display_init()` twice registers a second PPA client.** The port
+  kit has no deinit: a picker that draws before the engine starts the
+  display once, and only when it has something to show (tanmatsu-doom
+  `main/game_picker.c`; tanmatsu-port-kit `tpk_display.c`, ae58c7b; from
+  the code).
 
 ## 8-bit games: convert through a table
 
@@ -639,6 +654,13 @@ overlay text stays in the borders the game does not draw
 (badgeteam/tanmatsu-nofrendo `main/nofrendo/src/esp32/mipi_gfx.c`,
 `mipi_copy_screen()`, `mipi_cls()`; `main/nofrendo/src/nes/nes.c`,
 `system_video()`; 3ba8af2, on the badge).
+
+**An overlay through the PPA after the scale.** Scale an ARGB8888 picture
+into a scratch buffer, then blend it onto the RGB565 framebuffer in
+place: 4.37 ms a shown frame on the present task for 1.4 items a frame,
+the largest a 560x206 picture drawn at up to 420x154, with no failed call
+(ponycamp-demo-2027 `main/ppa_overlay.c`,
+`bench/2026-12-14-build4-show-log.txt`, not published; on the badge).
 
 ## bsp_display_blit returns early
 

@@ -81,19 +81,27 @@ With the `tanmatsu` MCP server:
    `references/playtest.md`, "Unattended runs"). It says how old the file
    is, checks the CRC-32 of what is now in AppFS, and warns when
    `/sd/apps/<slug>` holds another build; `update_card_copy: true`
-   replaces that copy too (name the folder in `sd_folders`). The copy is
+   replaces that copy too (name the folder in `sd_folders`). Only the
+   sizes are compared: from server 0.8.4 `update_card_copy` also replaces
+   a copy of the same size, because a fix can keep the size, and before
+   that the old build stayed on the card (tanmatsu-amiga, 2026-12-14). The copy is
    the file `metadata.json` there names as `executable`; other `.bin`
    files in the folder are assets and stay as they are. Before a
    series, `appfs_verify` answers "is the app on the badge this file?". A
    CI build and a local build of the same code never match byte for byte
    (build paths and times are in the binary): the same size with another
    CRC-32 can be that.
-4. `fs_upload` `autorun.txt` to `/sd/<app>/autorun.txt`.
+4. `fs_upload` `autorun.txt` to `/sd/<app>/autorun.txt`. The folder must
+   exist: without it the upload fails with "Requested file/resource not
+   found"; `badgelink.sh fs mkdir /sd/<app>` first (ponycamp-demo-2027
+   session, 2026-12-14).
 5. `app_start`. The badge leaves BadgeLink mode.
 6. `console_read` with `until: "AUTORUN done"`, `seconds` a bit more than
    the run, and `grep` for the lines you want (your heartbeat, `AUTORUN`,
    `Guru Meditation`, `abort`, `Backtrace`). It returns when the line
-   comes. This replaces polling `badgelink fs stat`, which cannot answer
+   comes. Pick an `until` that an echo of the arguments cannot match:
+   "timed" also matched "-timedemo" in the log line of the arguments;
+   "timed [0-9]" did not (tanmatsu-doom session). This replaces polling `badgelink fs stat`, which cannot answer
    before the launcher is back: 35 s against 118 s for the same 30 s run.
 7. The launcher comes back in debug mode. `badgelink_mode` sends
    `BADGELINK` and waits for the USB id to change, up to five times.
@@ -178,7 +186,11 @@ other cameras.
 Time a picture from the start of the app, not from the install: a 600-frame
 bench race ended about 60 s after the app started, and the picture taken
 110 s after the install showed the launcher; the one at 50 s showed the
-race (tanmatsu-dethrace, 2026-12-12, on the badge).
+race (tanmatsu-dethrace, 2026-12-12, on the badge). A picture right after
+`app_start` shows the boot, black: wait for the app's first log line. An
+all-black picture, also with automatic exposure, can be a closed laptop
+lid: ask the human before you change anything (ponycamp-demo-2027
+session and the human, 2026-12-14).
 
 Seen on 2026-12-12 with a laptop's built-in camera: the launcher's home
 screen with its icons and clock, and a game's picture, both readable at
@@ -262,4 +274,13 @@ screen with its icons and clock, and a game's picture, both readable at
   a host has no console (`serial.md`, "When the console goes away"): wait
   for the badge to come back instead (`badge_status`), then read the SD log.
 - **Nothing happens for a program without a demo.** A game with an attract
-  mode plays itself. Anything else needs its input from the trigger file.
+  mode plays itself. Anything else needs its input from the trigger file,
+  or from a file the game already reads: Half-Life's `valve.rc` execs a
+  `joystick.cfg` that its data lacks, so the session put one on the card
+  for the run and emptied it after (annejan/tanmatsu-halflife NOTES.md,
+  builds 17 and 18; on the badge).
+- **A black panel that is no crash.** A probe or bench that renders
+  without presenting leaves the panel black for its whole length: the
+  human who watched took a 30 s probe for a crash. Present every few
+  frames, outside the timing (ponycamp-demo-2027 `main/main.c`, `probe()`,
+  1624f71, not published).

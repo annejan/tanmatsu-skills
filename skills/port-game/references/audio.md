@@ -238,6 +238,13 @@ shim that stores what was pushed, and the fill function reads from it.
 - **For an OpenAL engine, build upstream's backend unchanged on
   `minial.cpp`** and check which calls it uses. The file has 64 buffers, 16
   sources and 8 queued buffers for each source, with the data in PSRAM.
+- **Mix at the rate the engine resamples to, and double in the driver.**
+  Quake II resamples every sound to the mixing rate when it loads it
+  (`client/snd_mem.c`, `ResampleSfx`): at 44100 Hz the sounds take twice
+  the memory and the mixer twice the work. tanmatsu-quake2 mixes at
+  22050 Hz and doubles the frames for the codec
+  (annejan/tanmatsu-quake2 `components/quake2/port/q2_snd.c`; from the
+  code).
 
 ## OPL3 music: components/adlmidi
 
@@ -306,6 +313,57 @@ task. Also `_stop`, `_pause`, `_playing` and `_set_volume` (0 to 255). A
 mutex guards the player. Change `bank` and the release macro. Shadow
 Warrior's MIDI path (shareware data) was not tested.
 
+### Without libADLMIDI: ymfm and the game's own bank
+
+A Miles Sound System game ships its AdLib timbres as a Global Timbre
+Library (`SOUND/SAMPLE.AD` in Theme Hospital). ymfm (BSD-3-Clause) as the
+chip and a small MIDI player on that bank give the music with no GPL
+synth. The file: an index of 6-byte entries {patch, bank, 32-bit offset},
+then for each timbre a 16-bit length (14), a transpose byte, the
+modulator's registers 0x20 0x40 0x60 0x80 0xE0, the 0xC0 byte, and the
+carrier's 0x20 0x40 0x60 0x80 0xE0 (tanmatsu-themehospital
+`components/opl/opl_midi.c`, fb9ec27, not published; music on the badge
+in builds 2 and 3).
+
+ymfm's YMF262 at its own 49716 Hz took 62-63% of a P4 core in a benchmark
+and 78-79% of core 1 in the game. Its code in IRAM changed nothing: it is
+bound by instructions, not by cache misses. Run the chip on half the
+clock and correct the registers on the way in: double each frequency
+number and add 1 to each attack, decay and release rate (the OPL doubles
+a rate per step). That left 37-38% in the game. On the host A4 stays
+440 Hz and the loudness envelope correlates 0.973 with the full-rate
+render; the tremolo and vibrato LFOs and the noise run at half speed
+(`components/opl/opl_chip.cpp`, 024557b; NOTES.md, builds 2 and 3; on the
+badge). tanmatsu-OpenDUNE took the component for Dune II's music
+(17a2134). Log the music's own peak before the mix: there the chip's
+samples peaked at a few hundred to 3772 of 32767, next to voice samples
+at full scale, and the port added a gain (8e68e48; from the log, not yet
+judged by ear).
+
+### Chocolate and Crispy Doom's own OPL player
+
+- **`opl/opl.c` lists its emulated driver only `#ifndef
+  DISABLE_SDL2MIXER`**: without SDL_mixer the OPL music finds no driver.
+  With upstream unchanged: a `config.h` for `opl.c` alone (`-iquote` for
+  that source file) that `#undef`s it, and the port's driver under the
+  name `opl_sdl_driver` (tanmatsu-doom
+  `components/crispy/port/opl/config.h`, 913ae29, not published; not on
+  the badge yet).
+- **It writes each song to a file and reads it back.**
+  `I_OPL_RegisterSong` writes to `M_TempFile()` (`$TMPDIR`, else `/tmp`)
+  and loads it with `MIDI_LoadFile()`: set `TMPDIR` to a folder on the
+  card. It holds `OPL_Lock()` for that write and read, so the audio task
+  must only try the lock and play on (`port/opl_tanmatsu.c`,
+  `advance_time()`; from the code).
+- **Start the audio task before `I_InitSound()`.** `OPL_Detect()` waits in
+  `OPL_Delay()` for the driver's emulated timer, and only the audio output
+  moves that time (`main/main.c`, a70b1b3; from the code).
+- **DOSBox's OPL3 emulator cost a fifth of Nuked OPL3's on the PC**: 142
+  against 702 ms for 60 s of D_E1M1 at 44100 Hz, and 73 ms at 22050 Hz.
+  Nuked resamples from 49716 Hz inside (`opl3.c`, `rateratio`); it was not
+  timed at the lower rate (tanmatsu-doom `tools/opltime`, NOTES.md
+  "Sound"; host only).
+
 ## Music from files on the card
 
 - **Check the licence of a bundled decoder before the first build.**
@@ -337,6 +395,19 @@ Warrior's MIDI path (shareware data) was not tested.
 - **Take the file names from the engine's lookup code**, not from the
   folder you copied. Lara's first upload had the wrong names for the
   CD-numbered tracks; it was caught while writing the README.
+- **An engine that decodes a whole file into memory needs a streamer.**
+  OpenRW decoded GTA 3's `audio/City.wav` whole: 204 MB on the host. The PC
+  data is IMA ADPCM WAV, MP3 and raw PCM: an ADPCM decoder of about 55
+  lines and lieff/minimp3 (CC0; not the LGPL decoder of that name above)
+  took FFmpeg's place, and the files stream from the card as shipped
+  (tanmatsu-gta `engine/openrw/rwengine/src/audio/SoftAudio.cpp`,
+  11c7ccfd, not published; host only). Count audio memory apart from the
+  engine's when you judge a candidate.
+- **dr_mp3 stands in for an engine's mpg123** in about 95 lines: positions
+  in PCM frames (`drmp3_seek_to_pcm_frame`), `drmp3_init` with read and
+  seek callbacks over the engine's file system, and its allocator on the
+  engine's pool (annejan/tanmatsu-halflife
+  `components/xash3d/port/hl_codecs.c`, b23d49d; decoding on the PC only).
 
 ## Who keeps time: when the game and the codec disagree
 

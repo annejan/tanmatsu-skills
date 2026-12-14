@@ -58,7 +58,7 @@ that was asked for, with a route that does fit, came at +1.
 | GPU | None | The PPA scales and rotates a finished picture. It draws no triangles. |
 | PSRAM | 32 MB; 28443112 bytes free at the first heartbeat, before the game opens sound and video | Heartbeat line in the log of a Duke3D debug build (tanmatsu-duke3d: components/duke3d/port/duke_tanmatsu.c, `heartbeat_task()`). In the menu and in play 13.6 to 14.3 MB stayed free (about 13.0 MB after video mode changes), with a 12 MB engine cache. |
 | Internal RAM | 330679 bytes free at the first heartbeat; about 64 KB free in play | Same log. 64 KB is the reserve that `CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL=65536` keeps. In Duke3D internal RAM was the tight resource. Red Alert and System Shock hit the PSRAM limit instead (see "Hard signs"). Check both. |
-| App image | 2 MB at most | The build checks against a 2048K app partition ("Smallest app partition is 0x200000 bytes"; `partition_tables/16M.csv` in each port). Duke3D's first build was 0x1375c0 bytes. badgelink listed Descent at 2010K. A Red Alert debug build with network play reached 2079568 bytes. |
+| App image | 3200K at most: the launcher's AppFS bootloader maps the first 50 64K pages of an app (`scaffold/size-and-make.md`). 2 MB with the partition table as the template has it | The build checks against a 2048K app partition ("Smallest app partition is 0x200000 bytes"; `partition_tables/16M.csv` in each port). Duke3D's first build was 0x1375c0 bytes. badgelink listed Descent at 2010K. A Red Alert debug build with network play reached 2079568 bytes. |
 | App flash on the badge | 8128K for all apps together | As badgelink reports it. Four of the six ports took 6428K. A full AppFS does not rule a game out: an app installed in `/sd/apps/<slug>/` is copied into AppFS when it starts (tanmatsu-launcher: main/app_management.c, `app_mgmt_cache_to_appfs()`). See `shared-badge.md`. |
 | Data transfer | About 60 to 73 KB/s over the badge link | Four uploads of level files, timed by the port sessions (`storage-memory.md`). A card reader is the fast way. |
 
@@ -353,6 +353,7 @@ OpenLara a commit and a release (tanmatsu-lara: b1bec55, then tag v0.1.1).
 | GPL with non-free terms | Do not decide this. Tell the human before the release. | Whether GPL code and BUILD-licensed code may be distributed together in one binary is a question for the human. It applies to every Build engine port. |
 | Bundled libraries | Read the header of every bundled library. Drop or replace one that does not match the licence the human wants. | OpenLara bundles an LGPL-2.1 minimp3. The port left it out, so MP3 music was off until dr_mp3 (Unlicense or MIT-0) went in (tanmatsu-lara: components/openlara/CMakeLists.txt, 926b97a). |
 | Libraries the port adds | They can raise the licence of the whole app. | libADLMIDI is GPL-3.0-or-later. Duke3D and Shadow Warrior game code is GPL-2.0-or-later, so the app as a whole is GPL-3.0-or-later (both READMEs). |
+| A game library whose licence does not go with the engine's | It can stay out of the app: an overlay on the SD card that the app loads. Whether that is enough for both licences is the human's call. | Half-Life's hlsdk server and client need only the C library, the maths library and the C++ runtime from the app; `valve.ovl` is 949,264 bytes on the card and 1,234,400 in PSRAM, after tanmatsu-scummvm's plugins (annejan/tanmatsu-halflife ed6ef94, `components/xash3d/overlay/`; on the badge, build 12). |
 | Files copied from a sibling port or from ESP-IDF | They keep their licence. Record it. | Duke3D lists `port/display.c` as MIT and `port/sdlog.c` as BSD-2-Clause inside a GPL app (README table, and the SPDX header of each file). Descent's patched copy of ESP-IDF's PPA driver is Apache-2.0 (tanmatsu-descent: LICENSES/Apache-2.0.txt). Apache-2.0 code such as this `esp_driver_ppa` copy cannot be combined with a GPL-2.0-only engine. Check the engine headers for "or later" first. At 320x200 a CPU palette loop avoids the copy: Duke3D reaches about 45 frames a second with one (tanmatsu-duke3d: components/duke3d/port/sdl12_video.c, `convert()`). |
 | An upstream under a licence the sibling files do not fit | Check the licence of each sibling file before you plan to copy it: many are GPL-3.0-or-later (tanmatsu-supaplex `port/`, tanmatsu-descent `crashlog.c`), some MIT (tanmatsu-duke3d `port/display.c`, tanmatsu-devilutionx `panel_refresh.c`). A GPL file cannot go into an app under another licence unless its author relicenses it. Then check every bundled library of upstream too. | DevilutionX is under the Sustainable Use License, so tanmatsu-devilutionx could not take the GPL shims as they were; and DevilutionX 1.5.5 links the GPL-2 libmpq. |
 | Game data and names | No data in the repository or the app binary. Add a trademark line to the README. Freeware data that upstream distributes may come along in the app repository package. | All six READMEs. Supaplex's package brings the freeware data (tanmatsu-supaplex be569d4). |
@@ -425,6 +426,12 @@ objects sum to 3.83 MB of text, a trial link with
 `-nostartfiles -Wl,--gc-sections,-e,main,--unresolved-symbols=ignore-all`
 gives 2.43 MB (tanmatsu-xcom and tanmatsu-keeperfx NOTES.md).
 
+For a 3D engine, count the triangles of the world apart from the fixed
+ones. Of OpenRW's 35 to 56 thousand a frame (the median of its benchmark
+flight, at draw distances 0.3 to 1.0), about 33 thousand were the water
+grid and the sky (tanmatsu-gta NOTES.md, `host/openrw-render-stats.patch`;
+host).
+
 ## Worked examples
 
 | Port | Upstream engine | Why this engine | Rejected, and the reason given |
@@ -454,6 +461,12 @@ gives 2.43 MB (tanmatsu-xcom and tanmatsu-keeperfx NOTES.md).
   asked for and turned down at once: the reimplementations found are C# on a
   GPU framework, and the original asked for 32 MB of RAM, which is all the
   PSRAM there is (the session's web search; not checked again).
+- The engine loads the whole world at the start. OpenRW places every map
+  instance at a new game and loads its model, textures and collision mesh:
+  135.8 MB of engine heap on the host. Getting under 32 MB needs a
+  streamer, which is an engine change, not platform glue (tanmatsu-gta
+  NOTES.md, heaptrack of `rwgame -t`; `rwengine/src/engine/GameWorld.cpp`,
+  `placeItems`; not published).
 - OpenGL is the only renderer, and no weak-console backend exists.
 - The original minimum is 32 MB of RAM or more, or a 3D card.
 - The engine with the options the badge needs is far over 2 MB of code.

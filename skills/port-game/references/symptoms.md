@@ -14,12 +14,12 @@ schema are in the base `tanmatsu` skill and are not repeated here.
 
 | Group | File | Rows |
 |---|---|---|
-| 1. Black screen, or nothing starts | `symptoms/1-black-screen.md` | 13 |
+| 1. Black screen, or nothing starts | `symptoms/1-black-screen.md` | 14 |
 | 2. Boot loop, or the badge is unreachable after a crash | `symptoms/2-boot-loop.md` | 6 |
-| 3. Starts, then crashes at the first load, intro or level | `symptoms/3-crash-at-load.md` | 16 |
-| 4. Hangs or stalls for seconds | `symptoms/4-hangs.md` | 18 |
-| 5. Wrong colours, garbled or missing picture | `symptoms/5-picture.md` | 23 |
-| 6. Slow | `symptoms/6-slow.md` | 24 |
+| 3. Starts, then crashes at the first load, intro or level | `symptoms/3-crash-at-load.md` | 17 |
+| 4. Hangs or stalls for seconds | `symptoms/4-hangs.md` | 19 |
+| 5. Wrong colours, garbled or missing picture | `symptoms/5-picture.md` | 24 |
+| 6. Slow | `symptoms/6-slow.md` | 25 |
 | 7. No sound, wrong sound, crackle | `symptoms/7-sound.md` | 15 |
 | 8. Keys stick or do nothing, mouse problems, USB unplug | `symptoms/8-input.md` | 18 |
 | 9. Install or upload fails | `symptoms/9-install.md` | 14 |

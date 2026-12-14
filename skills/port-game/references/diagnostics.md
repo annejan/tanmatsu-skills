@@ -335,6 +335,12 @@ another build (`tools/testrun.py:9`).
   engine source changes. Wrap `fopen`, `fread` and `fseek` the same way: count
   them for each step, and warn about each call over 300 ms. tanmatsu-redalert:
   `components/vanillaconquer/port/trace.cpp`, `file_stats()`. Published.
+- **Count file opens and stats as progress too.** A load that draws
+  nothing (a menu set-up, a level) passed the stall detector's 30 s on the
+  card, and the badge restarted in the middle of it. Half-Life calls
+  `tpk_crashlog_progress()` from its wrapped `open` and `stat`
+  (annejan/tanmatsu-halflife `components/xash3d/port/hl_cwd.c`, 4f9210b;
+  build 3, on the badge).
 - **Tick sampling profiler: measure before you explain.** The Red Alert
   session told the human that about 11 s of the start-up was computation.
   About 12 hours later the profiler showed that, in the 17 s before the intro,
@@ -347,6 +353,10 @@ another build (`tools/testrun.py:9`).
   `components/vanillaconquer/port/profiler.c`, `sample_task()`, and
   `tools/profile_report.py`; build with `VC_PROFILE_STARTUP=1` (1d1ff4c).
   Published.
+- **Keep the ELF of each profiled build with its profile.** The next build
+  moves every address: a 60 s Doom profile read against the next build's
+  ELF was void. Copy `application.elf` next to `profile.bin` when you fetch
+  it (tanmatsu-dosbox NOTES.md, 2026-12-14; on the badge).
 - **For CPU hot spots in a frame,** sample `mepc` from a 1 kHz gptimer
   interrupt on the game's core into a ring in PSRAM, and let the heartbeat
   append it to a file. This does not show where a blocked task waits.
@@ -359,6 +369,13 @@ another build (`tools/testrun.py:9`).
   interrupt entry code saves mepc but does not change it. The heartbeat
   writes the new words as little-endian 32-bit values and fsyncs. On the
   host, `addr2line` turns them into functions; count them per function.
+- **Samples in the P4's ROM have no names.** Addresses at 0x4fc0xxxx are
+  in no ELF, and the nearest symbol of the ROM's linker script is some
+  other function's. Group those samples by the first app function on the
+  sampled stack: in the first 20 s of a Half-Life level that put 30% of
+  the samples in one loop of `double` compares (`CL_ParseClientData`'s
+  dropped-frame loop; annejan/tanmatsu-halflife NOTES.md, builds 19 and
+  20; tanmatsu-port-kit `tools/profile_report.py`; on the badge).
 
 ## Late refreshes: interrupts off, or slow memory?
 
@@ -613,10 +630,53 @@ time when the order matters.
   it could not test a TLB change. Quake 1.06 shareware runs on CWSDPMI,
   which uses paging: on in 2982 of 3000 frames. Count it in the harness
   with the core's `PAGING_Enabled()` (tanmatsu-dosbox `hosttest/harness.cpp`,
-  `run_tests.sh`; NOTES.md, not published; host build). The same port's
+  `run_tests.sh`; NOTES.md, not published; host build). CWSDPMI
+  also puts its flat memory high: all 3823 pages that Quake links were in
+  one block at linear 256 MB, so a TLB that maps the low 16 MB directly
+  still hashed every Quake access (`components/dosbox/patch/dbp_tlb.h`,
+  d5ecae7; the address from the host's `TLB_DUMP`). The same port's
   frame comparisons of Doom and Quake said "SAME" for four builds and had
   compared a menu: a game folder as content stops in DOSBox Pure's start
   menu. Give the EXE as content, and look at one frame of every test.
+- **Time the platform's memory traffic before you scale a desktop
+  number.** One software 3D scene was 29 times slower on the P4 than on the
+  desktop (68.99 against 2.36 ms), but a plain fill of a 400x240 RGB565
+  frame in PSRAM about 80 times (5.84 against 0.07 ms) (ponycamp-demo-2027
+  `bench/2026-12-14-build2-show-log.txt` and NOTES.md, not published; the
+  badge's numbers on the badge).
+- **Compare a software renderer with the GL one at fixed times of the
+  engine's own benchmark flight.** The same camera path gives the same
+  frames: with `RW_DUMP=<dir>` OpenRW's benchmark writes screenshots at 3,
+  8, 13, 18 and 23 s, and the two sets go side by side (tanmatsu-gta
+  `engine/openrw/rwgame/states/BenchmarkState.cpp`, not published; host).
+- **Check a new decoder against FFmpeg on the game's own files before
+  anyone listens.** GTA 3's IMA ADPCM came out at 67 to 72 dB PSNR and its
+  MP3 bit-exact, but for a lost last frame of 26 ms (tanmatsu-gta
+  NOTES.md, item 10; host).
+- **Measure host memory with `SDL_VIDEODRIVER=dummy`.** SDL's `offscreen`
+  driver loads Mesa, which the badge never has: 5.6 MB of a Half-Life heap
+  by the session's massif run (annejan/tanmatsu-halflife NOTES.md). In a
+  heaptrack of a GL game, take the driver's frames out before you judge
+  the engine: 2.7 MB of OpenRW's 138.5 MB peak at the first count, and
+  more once the textures load (tanmatsu-gta NOTES.md).
+- **A lookup table can go when code is proved equal on every input.**
+  Xash3D's software renderer has a 1.5 MB alpha table; a host test ran all
+  12,884,901,888 inputs against the replacement in 75 s
+  (annejan/tanmatsu-halflife `tools/scout/blendtest/test.c`).
+- **Write-protect what a queued job reads.** Carmageddon's
+  `FunkThoseTronics()` decodes the next frame of each animated texture
+  into the texture's own pixels, and those textures are not in BRender's
+  registry: a hash of every registered texture missed it. A PC build that
+  traps writes to what the queued jobs still read found it at once, 5
+  exact faults in 600 frames (annejan/tanmatsu-dethrace
+  `tools/pipe_trap.py`, 2c2585a; NOTES.md, build 48).
+- **A job that runs later reads its pointers later.** After Carmageddon's
+  swap stopped waiting for the jobs, the fog pass read `gRender_screen`
+  after `RenderAFrame()` had put it back, in frames with the screen wobble
+  only: wrong pictures on the badge, another hash chain each run. Give a
+  job copies of every pixelmap struct and setting it reads
+  (annejan/tanmatsu-dethrace `port/dr_depth.h`, f64a923; NOTES.md, builds
+  46 and 47).
 - A host test cannot see SD timing, memory limits or the panel: use the log.
 
 ## Add logging and ask for one more try

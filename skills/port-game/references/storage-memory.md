@@ -210,6 +210,25 @@ LEVEL3A.PHD took 767 ms against 957 ms for stdio.
 The profile that found this showed the game waiting for the card, not using
 the CPU. Measure before you change engine code.
 
+**Align where the sectors land, not where the read starts.** FATFS copies
+the bytes up to the next sector boundary of the file position itself, and
+DMAs the whole sectors to the destination plus that many bytes. A read
+wrapper must put that address on a 128-byte boundary: with only the
+destination aligned, Half-Life read 37.4 MB at 2.3 MB/s; with the head
+counted, 6.6 MB/s (annejan/tanmatsu-halflife
+`components/xash3d/port/hl_fastread.c`, `head_bytes()`, 15a6ca6; on the
+badge; the human: "DMA only works in 128 byte blocks").
+
+**Remember missing folders, not only missing files.** An engine that
+looks for every resource as a loose file before its package makes one
+`stat` for each, nearly all for a path that is not there, and each is a
+FAT path walk of about 0.17 ms. A cache of missing files caught 648 of
+6400 stats; with missing folders too, the stats that reached the card
+fell from 8228 (1353 ms) to 2039 (376 ms). Empty the cache on every call
+that can create a path (annejan/tanmatsu-halflife
+`components/xash3d/port/hl_cwd.c`, fe6f65a; builds 24 and 25, on the
+badge).
+
 ## Start-up checks: do not read a whole archive to know what it is
 
 - **Use a table of known file sizes in place of a checksum over the file.**
@@ -246,6 +265,15 @@ the CPU. Measure before you change engine code.
 - **One folder for each game, and everything in it:** data, settings, saved
   games, and the debug log. The app makes the folder at first start, so the
   user has a place to copy to.
+- **ESP-IDF's VFS has no current folder.** `chdir` fails ("Function not
+  implemented") and a relative path does not open. An engine that changes
+  to its base folder and opens `./` needs its path functions wrapped
+  (`--wrap=open,fopen,stat,mkdir,opendir,remove,rename,chdir,getcwd`;
+  annejan/tanmatsu-halflife `components/xash3d/port/hl_cwd.c`, 2769e79; on
+  the badge), or an absolute path for everything it writes: Crispy Doom
+  saves to a relative path when its config folder is the folder of
+  `argv[0]`, so pass `-savedir` (`src/m_config.c`, `M_GetSaveGameDir()`;
+  tanmatsu-doom, from the code).
 - **Add-ons and mission packs** are extra archives next to the main one. List
   the ones found on the card at start-up and let the player choose. A Build
   engine add-on is started with the engine's own group and script options
@@ -563,6 +591,23 @@ always check what malloc returns, so the crash is a write through NULL.
    "The SD log", bullet "Log a heartbeat every 2 s"). Duke3D's
    `heartbeat_task()` still calls it: remove those calls if you copy it. The largest-block numbers in this
    file were taken that way; take one once, when you need it.
+
+Three more places to look. An engine's `.bss`: doomgeneric's 225 KB
+(`visplanes` 85 KB, `openings` 40 KB, `ticdata` 20 KB) left 49 KB of
+internal RAM, and the app went back to the launcher before it mounted the
+card, with no log; with the `.bss` moved by a `linker.lf` and the 64 KB
+game stack in PSRAM it ran (tanmatsu-doom `shootout/doomgeneric`,
+4237296, not published; on the badge, by its NOTES.md). A heap that is
+free but in pieces: dump it by allocation site when a big block fails.
+Xash3D's zone header holds the file, line and pool of each block, and
+`multi_heap_walk` and `heap_caps_walk` visit them: 53 small sprite blocks
+and a 1.5 MB entity array kept a 2.62 MB map out of 9.9 MB free
+(annejan/tanmatsu-halflife `components/xash3d/port/hl_arenas.c`, f350182;
+build 31, on the badge). And textures: keep paletted ones paletted. 7730
+of GTA 3's 8180 textures are 8-bit, and the median one has no index above
+15: keep the indices and a palette cut after the highest index used
+(tanmatsu-gta engine commit e9d8ed95, `rwcore/loaders/LoaderTXD.cpp`,
+`tools/pal_stats.py`; host only).
 
 ### Stack sizes that were needed
 
