@@ -320,6 +320,16 @@ def main():
         expect("AppFS and card uploads ran", uploads() == before + 3)
         check("list with sizes", a.call("fs_list", path="/sd/apps/com.example.old", sizes=True), False,
               "      4242  app.bin")
+        same = os.path.join(tmp, "same.bin")
+        with open(same, "wb") as f:
+            f.write(b"\1" * 4242)
+        check("install: a card copy of the same size is only compared by size",
+              a.call("appfs_install", file=same, slug="com.example.old"), False, "Only the size is compared")
+        before = uploads()
+        check("update_card_copy replaces a copy of the same size too",
+              a.call("appfs_install", file=same, slug="com.example.old", update_card_copy=True),
+              False, "app.bin replaced by this build (it was 4242 bytes)")
+        expect("AppFS and card uploads ran for the same size", uploads() == before + 2)
         got = a.call("appfs_install", file=bin_of(30), slug="com.example.old")
         expect("install: an asset .bin is no card copy", "bios.bin" not in got[1] and "app.bin" in got[1])
         expect("verify: an asset .bin is no card copy",

@@ -60,7 +60,7 @@ import time
 import wave
 import zlib
 
-VERSION = "0.8.3"
+VERSION = "0.8.4"
 PROTOCOLS = ("2025-06-18", "2025-03-26", "2024-11-05")
 SCRIPTS = os.environ.get("TANMATSU_SCRIPTS") or os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "skills", "tanmatsu", "scripts")
@@ -521,17 +521,22 @@ def t_install(args):
             lines.append("AppFS now: " + " | ".join(row[0]))
     lines.append(appfs_matches(args, slug, path, guard))
     for copy, copy_size, sure in card_copies(args, slug, guard):
-        if copy_size == size:
-            lines.append(f"{copy} has the same size ({size} bytes): no mismatch")
-        elif not sure:
-            lines.append(f"{copy} ({copy_size} bytes) is the app's binary or an asset: metadata.json in its folder "
-                         "did not name the executable. Not replaced")
-        elif args.get("update_card_copy"):
+        same = copy_size == size
+        if sure and args.get("update_card_copy"):
+            # Also when the size is the same: a fix can keep the size, and the size is all that is known of the copy.
             try:
                 badgelink(args, "fs", "upload", copy, path, timeout=seconds * 3, guard=upload_guard(copy, seconds))
                 lines.append(f"{copy} replaced by this build (it was {copy_size} bytes)")
             except Refused as e:
-                lines.append(f"WARNING: {copy} is another build ({copy_size} bytes) and was not replaced: {e}")
+                lines.append(f"WARNING: {copy} ({copy_size} bytes"
+                             f"{', the same size, perhaps this build' if same else ', another build'}) "
+                             f"was not replaced: {e}")
+        elif same:
+            lines.append(f"{copy} has the same size ({size} bytes). Only the size is compared: another build of "
+                         "that size looks the same. update_card_copy=true replaces it")
+        elif not sure:
+            lines.append(f"{copy} ({copy_size} bytes) is the app's binary or an asset: metadata.json in its folder "
+                         "did not name the executable. Not replaced")
         else:
             lines.append(f"WARNING: {copy} is another build ({copy_size} bytes, this one {size}). The launcher shows "
                          "[Mismatch], and with its reinstall-on-mismatch setting on, a start from its menu copies "
@@ -556,7 +561,7 @@ def t_verify(args):
                      "menu first copies the card's binary into AppFS, if there is one and it fits")
     for copy, copy_size, sure in card_copies(args, slug, anyone):
         if copy_size == size:
-            lines.append(f"{copy}: {copy_size} bytes, the same size as the file")
+            lines.append(f"{copy}: {copy_size} bytes, the same size as the file (only the size is compared)")
         elif not sure:
             lines.append(f"{copy}: {copy_size} bytes, the app's binary or an asset: metadata.json in its folder "
                          "did not name the executable")
@@ -1134,7 +1139,7 @@ TOOLS = {
                        "slug": {"type": "string"}, "title": {"type": "string"},
                        "version": {"type": "integer", "description": "revision number"},
                        "update_card_copy": {"type": "boolean",
-                                            "description": "also replace another build of the app in "
+                                            "description": "also replace the copy of the app in "
                                                            "/sd/apps/<slug> (name that folder in your claim's "
                                                            "sd_folders) or /int/apps/<slug>"},
                        "project_dir": PROJECT},
