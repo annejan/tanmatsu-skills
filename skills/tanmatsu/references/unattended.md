@@ -39,6 +39,13 @@ on (`port-game`, `references/shared-badge.md`, rule 3).
 4. **Print one fixed line when everything is on the card**, for example
    `AUTORUN done`, and one when it starts. The session waits for that line.
 5. Keep it out of release builds (`#ifndef <APP>_RELEASE`).
+6. **Count the time in a task of its own**, not in the game's input or
+   frame loop. OpenDUNE counted it in its input pump; the engine does not
+   call the pump during its intro, so the app never left, and the next
+   session found it on screen. A task that sleeps the seconds, flushes the
+   log and calls `bsp_device_restart_to_launcher()` leaves from any loop
+   of the engine, a hang included (tanmatsu-OpenDUNE, 80ab84c; on the
+   badge: the app left at 45 s, 2026-12-14).
 
 ```c
 #ifndef MYAPP_RELEASE
@@ -146,7 +153,18 @@ that, with no claim:
   7000 Hz. Either that volume is below what a laptop's microphone hears,
   or no sound came out; the recording cannot tell which
   (tanmatsu-OpenDUNE, 2026-12-14, at night). Agree a louder test with the
-  human who sleeps near the badge.
+  human who sleeps near the badge. The level is the wrong number to read
+  on a laptop's microphone: a 1 s beep of 1000 Hz from the laptop's own
+  speaker left the level where it was (-62.7 dBFS) and only showed as that
+  second's strongest frequency. So play a tone, not the game's sound, and
+  look at the tone's own frequency: the 1000 Hz bin against the median of
+  300 to 3400 Hz, in half seconds. The laptop's beep stood 33 to 37 dB
+  above it; three 2 s bursts from the badge at volume 60 stood 18 to 23 dB
+  above it, where the rest of the recording read 8 to 15 dB
+  (tanmatsu-OpenDUNE, 52373a1, 2026-12-14; the human heard the tone too).
+  Game voices at that volume did not show at all. Start the recording
+  right after `app_start` and make it long: one run played its tone 4 s
+  after the start and the recording began at 16 s.
 
 Without the server: `ffmpeg -f v4l2 -i /dev/video<N> -ss 1.5 -frames:v 1
 look.jpg`, then read the file; for a fixed exposure `v4l2-ctl -d
@@ -188,7 +206,10 @@ screen with its icons and clock, and a game's picture, both readable at
   `jal` goes where the ELF's goes (to the same address, or as far off as
   the function itself). By hand on the badge, 2026-12-14: OpenDUNE, four
   commits after its install, sat in its main menu; the function was 848
-  bytes lower, and the launcher was back in 22 s. A reset through
+  bytes lower, and the launcher was back in 22 s. The server did the same
+  that night, for a build one commit old: "found 52 bytes lower by its
+  code", BadgeLink after two `BADGELINK`. The ELF of another session's
+  app works as well: give its path. A reset through
   DTR and RTS only starts the same app again, and so does the ROM's
   `software_reset` (`pc` = 0x4fc00094); OpenOCD's `reset run` resets only
   the CPUs, and the badge stayed silent. The causes that night: an
@@ -205,6 +226,25 @@ screen with its icons and clock, and a game's picture, both readable at
   log.
 - **No trigger file.** The app renames it at the start, so upload it again
   before every run. A run without it sits in the menu.
+- **The log of the wrong run.** A crash starts the app again, and the
+  trigger file is already renamed: the second run has no `AUTORUN` lines,
+  no timed leave, and runs until somebody stops it. `log.txt` is then that
+  second run. Its first lines say so ("The previous run crashed"), and it
+  is much longer than the run you asked for; the run you want is
+  `log.old.txt`. One session read 333 s of the second run as "the trigger
+  file was not read" and looked for the fault in code that worked
+  (tanmatsu-OpenDUNE, 915d4bc, on the badge). The crash was a task
+  function that returned (`port-game`, `references/symptoms/3-crash-at-load.md`).
+- **The claim runs out with the app on screen.** A claim is not a release:
+  two sessions let theirs end during a run, four times in two nights, and
+  the next session met a badge it could not install on. Before the time is over,
+  get the launcher back (`badge_recover` with your own ELF when the app
+  does not leave), then `badgelink_mode`, then `badge_release`.
+- **An old server process.** A session keeps the MCP server process it
+  started with. A fix in the server reaches it only after the human
+  reconnects it (`/mcp` in Claude Code, a restart in opencode): one
+  session's `badge_recover` still refused "another build runs" hours after
+  the server learned to find a moved function.
 - **`BADGELINK` is not answered.** The launcher does not go back to
   BadgeLink mode by itself after an app leaves: one session waited 400 s.
   Send `BADGELINK` only after the app's last line, and send it a second
