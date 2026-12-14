@@ -63,6 +63,22 @@ Check upstream's file names for `display.h`, `input.h` and the others too.
   priority 10. It asks the fill callback for 512 stereo frames and blocks in
   `i2s_channel_write()` with a 100 ms timeout. There is no ring buffer and no
   timer. The game runs on core 0.
+- **That timeout is in milliseconds: pass `100`, not `pdMS_TO_TICKS(100)`.**
+  The argument is `uint32_t timeout_ms` and the driver calls `pdMS_TO_TICKS`
+  itself (`esp_driver_i2s/i2s_common.c`, `i2s_channel_write`, ESP-IDF
+  6.0.2). `pdMS_TO_TICKS(100)` is 10 at the 100 Hz tick: a wait of one tick,
+  0 to 10 ms. The BSP's DMA buffer is 240 frames
+  (`I2S_CHANNEL_DEFAULT_CONFIG`): it frees every 5.4 ms at 44100 Hz and
+  every 10.9 ms at 22050 Hz. At 22050 Hz every block timed out: OpenDUNE
+  logged 1700 `ESP_ERR_TIMEOUT` in 42 s, one for each block, and none after
+  it passed milliseconds (tanmatsu-OpenDUNE, 734ec18, on the badge,
+  2026-12-14; what the speaker did was not measured). Red Alert and Duke
+  Nukem 3D (`port/audio.c:45`) pass `pdMS_TO_TICKS(100)` at 44100 Hz and
+  drop the block when a timeout comes with nothing written; nobody has
+  counted how often. `tpk_audio` of the port kit passes `100` from
+  ae58c7b (not run on the badge yet). The first wait in the function is on a
+  semaphore, and when that one times out the error is
+  `ESP_ERR_INVALID_STATE`, "The channel is not enabled".
 - **Use 512 frames, not the 256 of the base skill's examples.** That is
   11.6 ms at 44100 Hz: short enough for low latency, long enough that the
   mixer's per-call cost does not matter. Keep the count even: the music

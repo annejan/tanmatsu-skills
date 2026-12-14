@@ -140,7 +140,13 @@ that, with no claim:
   each second, the level in dBFS and the strongest frequency. It hears the
   room too: measure once with the app silent, then with sound. A quiet
   room read -56 to -61 dBFS here; a test tone from the app must stand well above
-  that at its own frequency.
+  that at its own frequency. At volume 15 of 100 it proves nothing: a run in
+  which the app's driver played twelve voice samples read the same as the
+  quiet room after it, -64 dBFS and equal in three bands from 300 to
+  7000 Hz. Either that volume is below what a laptop's microphone hears,
+  or no sound came out; the recording cannot tell which
+  (tanmatsu-OpenDUNE, 2026-12-14, at night). Agree a louder test with the
+  human who sleeps near the badge.
 
 Without the server: `ffmpeg -f v4l2 -i /dev/video<N> -ss 1.5 -frames:v 1
 look.jpg`, then read the file; for a fixed exposure `v4l2-ctl -d
