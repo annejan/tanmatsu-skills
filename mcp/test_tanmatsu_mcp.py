@@ -54,6 +54,7 @@ case "$*" in
   *"RECOVER memory"*) [ -e "$FAKE_TMP/memory.txt" ] && cat "$FAKE_TMP/memory.txt";;
   *"read_memory 0x40001000 8 16"*)
     if [ -e "$FAKE_TMP/other-build" ]; then echo "RECOVER: other code: 0x13 0x01"; else echo "RECOVER: pc set"; fi;;
+  *"rom reset"*) echo "RECOVER seen cpu0: pc (/32): 0x4ff0010a sp (/32): 0x4feffc10"; echo "RECOVER: rom reset";;
   *) echo "RECOVER: pc set";;
 esac
 """
@@ -422,6 +423,17 @@ def main():
                and "b {0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15}" in log("jtag.log")
                and log("jtag.log").rstrip().endswith("-c shutdown"))
         check("badgelink_mode when already there", a.call("badgelink_mode"), False, "in BadgeLink mode already")
+        check("recover: rom_reset is for debug mode too", a.call("badge_recover", rom_reset=True), True,
+              "nothing to recover")
+        # The last resort: no ELF, the start selection cleared by hand, the ROM's reset.
+        usb_is("Bus 1 Device 2: ID 303a:1001 Espressif\n")
+        os.remove(os.path.join(tmp, "jtag.log"))
+        got = a.call("badge_recover", rom_reset=True, elf="no-such.elf")
+        check("recover: rom_reset", got, False, "in BadgeLink mode")
+        expect("recover: rom_reset says where the app was", "cpu0: pc (/32): 0x4ff0010a sp (/32): 0x4feffc10" in got[1])
+        expect("recover: rom_reset's OpenOCD commands",
+               "write_memory 0x5010800c 32 {0 0}" in log("jtag.log") and "reg pc 0x4fc00094" in log("jtag.log")
+               and "reg sp 0x4ff3e800" in log("jtag.log") and log("jtag.log").rstrip().endswith("-c shutdown"))
         check("badgelink_mode needs the claim", b.call("badgelink_mode"), True, "claim the badge first")
 
         check("release by other refused", b.call("badge_release"), True, "not yours")

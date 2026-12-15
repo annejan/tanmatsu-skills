@@ -4,7 +4,7 @@ Part of the symptom lookup: `../symptoms.md` has the other groups and how to
 read a row (get the log first; "Where" is `repository: path, symbol (commit)`).
 Other file names here, such as `display.md`, are in `references/`, one folder up.
 
-To get out of a loop, the human starts the badge cold and lands in the launcher. Then read the crash record from the log on the card.
+To get out of a loop, the human starts the badge cold and lands in the launcher; with nobody at the badge, `badge_recover` with `rom_reset: true` clears the start selection over JTAG (the `tanmatsu` skill, `references/unattended.md`, "What can go wrong"). Then read the crash record from the log on the card.
 
 | Symptom | Cause | Fix | Where |
 |---|---|---|---|

@@ -223,10 +223,26 @@ screen with its icons and clock, and a game's picture, both readable at
   code", BadgeLink after two `BADGELINK`. The ELF of another session's
   app works as well: give its path. A reset through
   DTR and RTS only starts the same app again, and so does the ROM's
-  `software_reset` (`pc` = 0x4fc00094); OpenOCD's `reset run` resets only
+  `software_reset` (`pc` = 0x4fc00094) while the launcher's start
+  selection is set; OpenOCD's `reset run` resets only
   the CPUs, and the badge stayed silent. The causes that night: an
   app with no timed leave that sat in its menus, and a test task that
   never blocked.
+- **A hang in which the app's own code cannot run.** Then the jump above
+  does nothing. GTA 3's first build with an entry point of its own
+  stopped right after "Pro cpu start user code": cpu0 in the panic
+  handler with its stack pointer below RAM (0x4feffc10), a store fault on
+  every try, and other bytes in RAM where the app's code should be.
+  `badge_recover` set the `pc` twice and nothing came back. What brought
+  the launcher back with nobody at the badge: clear the launcher's start
+  selection by hand (8 bytes at 0x5010800c, the `custom` field of the RTC
+  retain memory, which is what `bsp_device_restart_to_launcher` clears),
+  give cpu0 a stack (0x4ff3e800) and set `pc` to the ROM's
+  `software_reset`. Nothing is written to the flash. From server 0.8.5
+  that is `badge_recover` with `rom_reset: true`: it needs no ELF, and it
+  returns where both cores were, which is the first clue to the hang (by
+  hand on the badge, 2026-12-15; the server's own call ran against a fake
+  OpenOCD only). The same gets a badge out of a boot loop.
 - **An old build runs.** Two ways. A copy of the app in `/sd/apps/<slug>/`
   can replace your `appfs_install` at the next start from the launcher's
   menu (`port-game`, `references/playtest.md`, "Unattended runs"): upload

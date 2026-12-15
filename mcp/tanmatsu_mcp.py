@@ -60,12 +60,18 @@ import time
 import wave
 import zlib
 
-VERSION = "0.8.4"
+VERSION = "0.8.5"
 PROTOCOLS = ("2025-06-18", "2025-03-26", "2024-11-05")
 SCRIPTS = os.environ.get("TANMATSU_SCRIPTS") or os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "skills", "tanmatsu", "scripts")
 RESTART = "bsp_device_restart_to_launcher"
 RECOVER_REACH = 8192  # bytes of code read on each side when another build of the app runs
+# rom_reset: where the launcher's bootloader keeps the app to start (rtc_retain_mem_t.custom at SOC_RTC_DRAM_LOW +
+# 12; bsp_device_restart_to_launcher clears the same 8 bytes), the ROM's software_reset (esp32p4.rom.ld, the same
+# in rom.eco5.ld) and an address in the RAM the ROM keeps for its own stacks.
+RETAIN_CUSTOM = 0x5010800C
+ROM_RESET = 0x4FC00094
+ROM_STACK = 0x4FF3E800
 PAGE = 65536
 MAX_PAGES = 50
 UPLOAD_BYTES_PER_S = 50_000  # badgelink measured 60 to 73 KB/s; leave room
@@ -888,6 +894,8 @@ def t_recover(args):
     if mode != "debug":
         raise Refused(f"USB: {mode}. badge_recover is for an app that hangs (debug mode)"
                       + (": the launcher runs, there is nothing to recover" if mode == "badgelink" else ""))
+    if args.get("rom_reset"):
+        return rom_reset(args)
     elf = find_elf(args)
     address, function = elf_function(elf, RESTART)
     resume = ["resume", "targets esp32p4.hp.cpu1", "catch {resume}", "shutdown"]
@@ -928,7 +936,36 @@ def t_recover(args):
     time.sleep(2)  # the restart takes the USB device away for a moment
     if args.get("stay_debug"):
         return f"{head}. USB: {usb_mode()}"
-    return f"{head}; {to_badgelink(args)}"
+    try:
+        return f"{head}; {to_badgelink(args)}"
+    except Refused as e:
+        raise Refused(f"{head}, but the launcher did not answer: {e}\nThe app's own code may be unusable (a stack "
+                      "pointer outside RAM, code in RAM overwritten). Try badge_recover with rom_reset=true: it "
+                      "needs no ELF and none of the app's code")
+
+
+def rom_reset(args):
+    """The last resort, for an app whose own code cannot run: do by hand what bsp_device_restart_to_launcher does
+    (clear the launcher's start selection in the RTC retain memory), give cpu0 a stack in the ROM's RAM and send
+    it to the ROM's software_reset. On the badge, 2026-12-15: an app whose stack pointer had run below RAM, with
+    its code in RAM overwritten; the launcher was back in seconds."""
+    out = jtag(args, ["init", "halt", "targets esp32p4.hp.cpu1",
+                      "echo \"RECOVER seen cpu1: [reg pc] [reg sp]\"",
+                      "targets esp32p4.hp.cpu0",
+                      "echo \"RECOVER seen cpu0: [reg pc] [reg sp] [reg ra] [reg mepc] [reg mcause]\"",
+                      f"echo \"RECOVER seen selection: [read_memory 0x{RETAIN_CUSTOM:08x} 32 2]\"",
+                      f"write_memory 0x{RETAIN_CUSTOM:08x} 32 {{0 0}}",
+                      f"reg sp 0x{ROM_STACK:08x}", f"reg pc 0x{ROM_RESET:08x}", "echo {RECOVER: rom reset}",
+                      "resume", "targets esp32p4.hp.cpu1", "catch {resume}", "shutdown"])
+    if "RECOVER: rom reset" not in out:
+        raise Refused(f"not recovered: OpenOCD did not get that far.\n{out[-1500:]}")
+    seen = "\n".join(line.replace("RECOVER seen ", "  ") for line in out.splitlines() if "RECOVER seen" in line)
+    head = (f"start selection cleared (8 bytes at 0x{RETAIN_CUSTOM:08x}), cpu0 sent to the ROM's software_reset "
+            f"(0x{ROM_RESET:08x}). Before that:\n{seen}\nKeep these lines: they say where the app hung")
+    time.sleep(5)  # the chip restarts and the launcher boots
+    if args.get("stay_debug"):
+        return f"{head}\nUSB: {usb_mode()}"
+    return f"{head}\n{to_badgelink(args)}"
 
 
 def number(args, name, default, low, high):
@@ -1123,11 +1160,18 @@ TOOLS = {
                       "the ELF's, sets cpu0's pc to it and resumes. When an older or newer build of the same app "
                       "runs (a rebuild since the install), it looks for the function's code within 8 KB and "
                       "checks where its calls go. Writes one register, never the flash. Needs your claim, debug "
-                      "mode, OpenOCD (ESP-IDF's tools) and an ELF of the app that runs.",
+                      "mode, OpenOCD (ESP-IDF's tools) and an ELF of the app that runs. When that does not bring "
+                      "the launcher back, or there is no ELF: rom_reset.",
                       {"elf": {"type": "string", "description": "the app's ELF, best the running build's "
                                                                 "(default: the one ELF under the project's "
                                                                 "build/*/)"},
                        "stay_debug": {"type": "boolean", "description": "do not ask for BadgeLink mode after"},
+                       "rom_reset": {"type": "boolean",
+                                     "description": "the last resort, with no ELF and none of the app's code: clear "
+                                                    "the launcher's start selection in RTC memory (8 bytes), give "
+                                                    "cpu0 a stack and send it to the ROM's software_reset. For an "
+                                                    "app that boot-loops or whose stack or code is gone. Returns "
+                                                    "where both cores were"},
                        "project_dir": PROJECT}, []),
     "appfs_list": (t_appfs_list, "AppFS room and the installed apps (badgelink). Works under another session's "
                    "claim too.", {"project_dir": PROJECT}, []),
