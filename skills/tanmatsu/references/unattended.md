@@ -38,7 +38,11 @@ on (`port-game`, `references/shared-badge.md`, rule 3).
    files, then `bsp_device_restart_to_launcher()`.
 4. **Print one fixed line when everything is on the card**, for example
    `AUTORUN done`, and one when it starts. The session waits for that line.
-5. Keep it out of release builds (`#ifndef <APP>_RELEASE`).
+5. Keep it out of release builds (`#ifndef <APP>_RELEASE`), and prove it:
+   `strings` on the release binary must not find `autorun`. A guard that
+   names a macro the build never defines compiles, and the test code
+   ships: OpenDUNE 0.1.0 went out that way (annejan/tanmatsu-opendune,
+   263216d; found with `strings` on the CI binary).
 6. **Count the time in a task of its own**, not in the game's input or
    frame loop. OpenDUNE counted it in its input pump; the engine does not
    call the pump during its intro, so the app never left, and the next
