@@ -60,7 +60,7 @@ import time
 import wave
 import zlib
 
-VERSION = "0.8.5"
+VERSION = "0.8.6"
 PROTOCOLS = ("2025-06-18", "2025-03-26", "2024-11-05")
 SCRIPTS = os.environ.get("TANMATSU_SCRIPTS") or os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "skills", "tanmatsu", "scripts")
@@ -213,8 +213,13 @@ def write_claim(claim):
     os.replace(tmp, CLAIM_FILE)
 
 
+QUEUE_LIVE = 10    # seconds: a session that asked this recently is waiting now
+QUEUE_KEEP = 180   # seconds: this long after its wait ran out a session keeps its place
+
+
 def read_queue():
-    """The sessions that wait for the badge now, oldest first. One that did not ask for 10 s is gone."""
+    """The sessions that wait for the badge, oldest first. One whose wait ran out keeps its place for
+    QUEUE_KEEP seconds, so that it can claim again without going to the back; after that it is gone."""
     try:
         with open(QUEUE_FILE) as f:
             queue = json.load(f)
@@ -222,7 +227,12 @@ def read_queue():
         return []
     now = time.time()
     return [w for w in queue if isinstance(w, dict) and isinstance(w.get("seen"), (int, float))
-            and now - 10 < w["seen"] and w.get("token")] if isinstance(queue, list) else []
+            and now - QUEUE_KEEP < w["seen"] and w.get("token")] if isinstance(queue, list) else []
+
+
+def waits_now(waiter):
+    """Is this session in badge_claim now? One that only keeps its place does not hold up the others."""
+    return time.time() - QUEUE_LIVE < waiter["seen"]
 
 
 def write_queue(queue):
@@ -234,7 +244,8 @@ def write_queue(queue):
 
 def queue_text(queue):
     now = time.time()
-    return ", ".join(f"{w.get('holder', '?')} ({int(now - w.get('since', now))} s)" for w in queue)
+    return ", ".join(f"{w.get('holder', '?')} ({int(now - w.get('since', now))} s"
+                     + ("" if waits_now(w) else ", place kept") + ")" for w in queue)
 
 
 def claim_text(claim):
@@ -449,28 +460,28 @@ def t_claim(args):
         with locked(CLAIM_LOCK):
             claim = read_claim()
             queue = read_queue()
-            ahead = [w for w in queue if w["token"] != TOKEN]
             me = next((w for w in queue if w["token"] == TOKEN), None)
-            if me:
-                ahead = ahead[:queue.index(me)]
+            ahead = [w for w in (queue[:queue.index(me)] if me else queue) if w["token"] != TOKEN and waits_now(w)]
             last = time.time() >= deadline
             if mine(claim) or (not claim and not ahead):
                 write_claim({"holder": holder, "purpose": purpose, "sd_folders": folders, "token": TOKEN,
                              "since": time.time(), "expires": time.time() + 60 * minutes})
                 write_queue([w for w in queue if w["token"] != TOKEN])
                 break
-            if last:
-                write_queue([w for w in queue if w["token"] != TOKEN])
-            elif me:
+            if me and wait:
                 me["seen"] = time.time()
+                me["holder"] = holder
                 write_queue(queue)
-            else:
+            elif not me and not last:
                 write_queue(queue + [{"token": TOKEN, "holder": holder, "since": started, "seen": time.time()}])
         if last:
+            kept = (f". Your place in the queue is kept for {QUEUE_KEEP // 60} min: claim again with wait_seconds"
+                    if wait else "")
             if claim:
-                raise Refused(f"the badge is {claim_text(claim)}" + (f", still after {int(wait)} s" if wait else ""))
-            raise Refused(f"the badge is free, but {queue_text(ahead)} waited for it first. Claim with wait_seconds "
-                          "to queue behind")
+                raise Refused(f"the badge is {claim_text(claim)}" + (f", still after {int(wait)} s" if wait else "")
+                              + kept)
+            raise Refused(f"the badge is free, but {queue_text(ahead)} waited for it first"
+                          + (kept if wait else ". Claim with wait_seconds to queue behind"))
         time.sleep(min(2.0, max(0.1, deadline - time.time())))
     sd = f" SD writes allowed in: {', '.join(folders)}." if folders else " No SD folder named: SD writes refused."
     return f"claimed by {holder} for {minutes} min: {purpose}.{sd} Call badge_release when done."
@@ -1129,7 +1140,9 @@ TOOLS = {
                      "minutes": {"type": "integer", "description": "how long, 1 to 120 (default 15)"},
                      "wait_seconds": {"type": "number", "description": "wait this long for another session to "
                                                                         "release it, at most 600 (default 0). The sessions that "
-                                                                        "wait get it in the order they asked"},
+                                                                        "wait get it in the order they asked; when "
+                                                                        "the wait runs out, claim again within 3 min "
+                                                                        "and you keep your place"},
                      "sd_folders": {"type": "array", "items": {"type": "string"},
                                     "description": "your own folders on the SD card that you may write, "
                                                    "e.g. /sd/<game>, /sd/apps/<slug>"}},

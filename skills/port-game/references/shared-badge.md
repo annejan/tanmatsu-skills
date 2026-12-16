@@ -27,7 +27,11 @@ will do, for how long, and the SD folders you will write (`sd_folders`:
 the card, and needs no claim for `/int`. It fails while another session holds the badge,
 and says who and for what; `wait_seconds` waits for the release, up to 10
 minutes; the sessions that wait get the badge in the order they asked, and
-a claim without a wait does not pass them (`badge_status` lists them). Its badgelink tools refuse while someone else holds it, but for
+a claim without a wait does not pass them (`badge_status` lists them). A
+wait that runs out keeps its place for 3 minutes: claim again with
+`wait_seconds` at once (server 0.8.6; before that it went to the back, and
+on 2026-12-16 two sessions waited three times 600 s and were passed each
+time). Its badgelink tools refuse while someone else holds it, but for
 the ones that only read a listing (`appfs_list`, `appfs_verify`, `fs_list`,
 `fs_stat`), and `appfs_install` checks the room before it uploads. Steps 5
 to 9 still hold: keep the claim through the playtest, change only your own

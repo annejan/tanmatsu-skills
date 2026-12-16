@@ -145,7 +145,8 @@ The shared pieces of the ports are components in
 | `badgelink_mode`, `badge_recover` | the way back with nobody at the badge: ask the launcher for BadgeLink mode (it retries), and send an app that hangs to the launcher over JTAG. `badge_recover` compares the code on the badge with the ELF first, then writes one register; when an older or newer build of the same app runs, it finds the function by its code within 8 KB. With `rom_reset`, for an app whose own code cannot run or that boot-loops: it clears the launcher's start selection in RTC memory and resets through the ROM, with no ELF |
 
 `badge_claim` can wait for another session's release (`wait_seconds`); the
-sessions that wait get the badge in the order they asked. The
+sessions that wait get the badge in the order they asked, and a wait that
+runs out keeps its place for 3 minutes. The
 server runs one badgelink command at a time, and none but a read
 (`appfs_list`, `appfs_verify`, `fs_list`, `fs_stat`) while another session
 holds the badge; a command that times out is killed with its children

@@ -250,6 +250,31 @@ def main():
               True, "held by a")
         check("claim with a wait gives up", b.call("badge_claim", holder="b", purpose="other", wait_seconds=1),
               True, "still after 1 s")
+        # A wait that ran out keeps its place: b asked before c, so b gets the badge first.
+        c = Session(env)
+        got_b, got_c = [], []
+        later = threading.Thread(target=lambda: got_c.append(
+            c.call("badge_claim", holder="c", purpose="later", wait_seconds=20)))
+        later.start()
+        for _ in range(50):
+            if "c (" in a.call("badge_status")[1]:
+                break
+            time.sleep(0.1)
+        again = threading.Thread(target=lambda: got_b.append(
+            b.call("badge_claim", holder="b", purpose="again", wait_seconds=20)))
+        again.start()
+        time.sleep(0.5)
+        status = a.call("badge_status")[1]
+        expect("a wait that ran out keeps its place", "b (" in status and "c (" in status
+               and status.index("b (") < status.index("c ("))
+        a.call("badge_release")
+        again.join()
+        check("the session that asked first gets the badge", got_b[0], False, "claimed by b")
+        b.call("badge_release")
+        later.join()
+        check("then the next one", got_c[0], False, "claimed by c")
+        c.call("badge_release")
+        check("claim again", a.call("badge_claim", holder="a", purpose="test"), False, "claimed by a")
         check("other session cannot read the console", b.call("console_read", seconds=1), True, "held by a")
         check("console: bad until pattern", a.call("console_read", seconds=1, until="("), True,
               "not a regular expression")
@@ -519,7 +544,7 @@ def main():
         for t in threads:
             t.join()
         expect(f"race: one winner of six ({sum(1 for e, _ in got if not e)})", sum(1 for e, _ in got if not e) == 1)
-        for s in sessions + [a, b]:
+        for s in sessions + [a, b, c]:
             s.close()
 
     passed = sum(results)
