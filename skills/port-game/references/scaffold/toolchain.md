@@ -65,6 +65,19 @@ More, from others:
   (amcchord/M5Tab-Macintosh `EMULATOR_PERFORMANCE.md:322`). Shrinking the L2
   cache does not give a big function room in IRAM: the link still failed
   for a 135 KB function (winitboonkliang/windows95-esp32p4 `README.md:371-375`).
+- **`int32_t` is `long` here, not `int`.** Code that mixes them builds on
+  the host and fails in the cross build: a type declared as both,
+  `std::clamp(int32_t, 0, 255)`, a template specialised for `int32_t` and
+  called with `int` (a link error). A host build "without Boost" can also
+  still find Boost in `/usr/include`; grep the `.inl` files too
+  (tanmatsu-gta, engine/openrw 4a12fdf4, not published; build only).
+- **With `-D_GLIBCXX_HAVE_ATOMIC_LOCK_POLICY`, keep `std::filesystem`
+  directory walks in one file built without it** (`-U`). The iterators hold
+  a `__shared_ptr` made inside libstdc++ with the mutex policy
+  (`bits/fs_dir.h:471,586`), whose counts sit one word further; inlined
+  copies then change the wrong word. Check with `nm` that no other object
+  has `_Lock_policy)1` (tanmatsu-gta `rwcore/platform/DirectoryList.cpp`,
+  not published; read from the headers, not seen to fail on the badge).
 
 ## Engine statics in PSRAM
 

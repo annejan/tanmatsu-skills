@@ -421,6 +421,17 @@ adding a second pass.
   display once, and only when it has something to show (tanmatsu-doom
   `main/game_picker.c`; tanmatsu-port-kit `tpk_display.c`, ae58c7b; from
   the code).
+- **`tpk_display_present_async()` makes its task at the first call.** When
+  internal RAM is short by then, the creation fails and every present runs
+  on the caller's thread, with a warning each frame: 2750 warnings in one
+  run and about 9 ms a frame lost. Present one picture right after
+  `tpk_display_init()` (tanmatsu-port-kit `tpk_display.c:446-452`;
+  annejan/ponycamp-demo-2027 `main/main.c`, 2ba7468; on the badge).
+- **Skip an item with alpha 0.** A demo's overlay counted 2 to 5 PPA
+  failures a run from the moment its fades came in; it now returns before
+  the scale-rotate call when the alpha is 0 (annejan/ponycamp-demo-2027
+  `main/ppa_overlay.c:79`, 78c60a4; the failures on the badge, the cause
+  not checked).
 
 ## 8-bit games: convert through a table
 

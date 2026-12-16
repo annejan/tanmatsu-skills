@@ -339,6 +339,12 @@ badge). tanmatsu-OpenDUNE took the component for Dune II's music
 samples peaked at a few hundred to 3772 of 32767, next to voice samples
 at full scale, and the port added a gain (8e68e48; from the log, not yet
 judged by ear).
+A music peak that sits at exactly full scale times the volume setting is
+the chip clipping inside itself, not the mixer: ymfm clamps its output to
+16 bits. Theme Hospital leaves 6 dB of headroom on every voice's total
+level and adds the gain back after the chip (tanmatsu-themehospital
+`components/opl/opl_midi.c`, `HEADROOM`; a peak of 16384 in the log, on the
+badge).
 
 ### Chocolate and Crispy Doom's own OPL player
 

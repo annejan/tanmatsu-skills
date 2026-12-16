@@ -378,6 +378,18 @@ got only its title (tanmatsu-amiga b4794e8).
   share AppFS in turn. The steps are in `shared-badge.md`, the launcher code
   in the base `tanmatsu` skill. After a new binary on the card, run
   `appfs delete <slug>` (above; `scaffold/size-and-make.md`, "Makefile targets").
+- **A folder `/sd/apps/<slug>/` without `metadata.json` hides the AppFS app
+  of that slug.** The launcher lists the folders first and then skips the
+  AppFS entries whose slug it has seen (tanmatsu-launcher
+  `main/app_metadata_parser.c:368-460`). When you copy assets there by
+  hand, copy the whole package (annejan/tanmatsu-halflife, the v0.1.0 test;
+  on the badge).
+- **Give an asset's `source_file` a URL-safe name.** The launcher puts it
+  into the download URL as it is, in a buffer of 256 bytes
+  (tanmatsu-launcher `main/app_management.c:208-210`): a space breaks the
+  download. Keep the real name in `target_file`
+  (tanmatsu-themehospital `tools/bundle.py`; from the code, a launcher
+  install was not tried).
 
 ## Checklist: from playable to published
 

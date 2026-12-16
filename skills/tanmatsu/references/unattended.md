@@ -198,6 +198,21 @@ screen with its icons and clock, and a game's picture, both readable at
 
 ## What can go wrong
 
+- **A crash in the run.** The crash handler starts the app again, and
+  `autorun.txt` was renamed before the first run: the second run has no
+  script and never leaves. Its log then starts with the crash record, and
+  the lines of the run that crashed are in `log.old.txt`: read the first
+  lines of one and the last of the other before you conclude anything.
+  The guard: make a marker file when the autorun starts and delete it at
+  the run's last line; at boot, a marker that is still there means the
+  run before did not finish, so delete it, log that, and go back to the
+  launcher. One session's test task crashed three times in a night and a
+  day and left a deaf badge each time; with the guard its next crash
+  ended in the launcher by itself (tanmatsu-OpenDUNE
+  `components/opendune/port/input_tanmatsu.c`, ccf8134, not published;
+  on the badge, 2026-12-16). A task of the test must not return
+  (`vTaskDelete(NULL)`) and must not call the engine: `port-game`,
+  `references/playtest.md`, "Unattended runs".
 - **A hang.** There is no badgelink while the app runs, and nothing leaves
   for it: `console_read` returns without the line. A crash handler that
   ends in the launcher covers crashes (`port-game`,

@@ -394,6 +394,19 @@ builds 10 to 15; on the badge):
    panic names the culprit: here `spinlock_acquire` under
    `multi_heap_malloc_impl`.
 
+Half-Life counts late refreshes with no camera and names the code that
+caused each one. Below chip revision 3 the DPI driver restarts the DMA for
+every refresh with `dw_gdma_channel_enable_ctrl()`
+(`esp_lcd_panel_dpi.c:102`): wrap that function with the linker and time
+the calls. In that interrupt the first word of `pxCurrentTCBs[core]`
+points at the interrupted task's saved registers, so a late refresh gives
+its MEPC. It named `heap_caps_walk()` over PSRAM, 18 to 32 ms with
+interrupts off, in the port's own memory report: 6 late refreshes in a
+100 s run, 0 without it (annejan/tanmatsu-halflife `main/refresh_watch.c`,
+a86ecaa; builds 59 and 60, on the badge). A report like that still runs in
+a release build whose log is off: compile it out there
+(`components/xash3d/port/hl_arenas.c`, 4bd2b15).
+
 ## Frame time
 
 - **Log the frame split every 5 s.** Example from Descent, on one line:
@@ -677,6 +690,15 @@ time when the order matters.
   job copies of every pixelmap struct and setting it reads
   (annejan/tanmatsu-dethrace `port/dr_depth.h`, f64a923; NOTES.md, builds
   46 and 47).
+- **Run the host build with AddressSanitizer and UBSan before the badge.**
+  It found an out-of-bounds read in upstream OpenRW in the first minutes of
+  a new game: water heights, index 128 of 48 (tanmatsu-gta, engine
+  `GameData::getWaterIndexAt`, 2026-12-16, not published; on the PC).
+- **A reference emulator runs with no screen.** Xvfb, `xdotool` for keys
+  and `magick import -window root` for pictures drive fs-uae;
+  `parecord --monitor-stream=<its sink input>` records its sound. The
+  Amiga port compared its CDTV player with fs-uae this way
+  (annejan/tanmatsu-amiga NOTES.md, 2026-12-15; on the PC).
 - A host test cannot see SD timing, memory limits or the panel: use the log.
 
 ## Add logging and ask for one more try

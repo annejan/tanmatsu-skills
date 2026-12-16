@@ -185,7 +185,12 @@ reverted).
    folders (`components/scummvm/plugin/link_plugin.py`, `plugin.ld`;
    `port/tanmatsu_plugins.cpp:58-60` search order, `:122` hash check;
    29b6eb8; on the badge). The pattern fits any engine with several game
-   modules. The trap: `symptoms/12-build.md`. Two faults a review found
+   modules. tanmatsu-doom loads one of three Doom-family engines this way:
+   the three did not fit one binary (each about 205 KB of `.data` in
+   internal RAM), and one plugin at a time was faster than the fat binary,
+   69.3 against 63.2 fps in a timedemo, with 169 KB of internal RAM free
+   against 30 KB (`components/crispy/plugin`, db26e03, not published; on
+   the badge). The trap: `symptoms/12-build.md`. Two faults a review found
    in that loader, neither seen as a failure on the badge, both fixed in
    68db3d0 (SCUMM, Z-Vision and SCI loaded and played one after the other;
    on the badge):

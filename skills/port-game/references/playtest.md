@@ -320,5 +320,23 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   another size, and with `update_card_copy: true` it uploads the same
   build there too (name `/sd/apps/<slug>` in the claim's `sd_folders`).
   Or have no copy on the card.
+- **Watch the run to the launcher's own boot**, not to the app's last
+  line (`until` on the launcher's `Project name:` line). A read that
+  stopped at "time is up" hid an `abort()` on every quit of one build
+  (tanmatsu-doom NOTES.md, build 10, not published; on the badge). And
+  use one `console_read` long enough for the whole run: between two calls
+  the lines are lost.
+- **Keys with nobody there.** `bsp_input_inject_event()` and a key script
+  on the card test a picker, menus, the volume keys and the power button
+  in a debug build (tanmatsu-doom `main/key_script.c`, f894484, not
+  published; on the badge).
+- **A script of keys and clicks runs in the game task's input pump, not in
+  a helper task.** A helper task that called the engine's load functions
+  crashed in the C library's locks; one that only sent a key overflowed
+  its 4096-byte stack ("Stack protection fault"). A table of timed steps
+  that the pump works through reached Dune II's house selection with no
+  crash. Mouse buttons go the way the port's own mouse code sends them
+  (tanmatsu-OpenDUNE `components/opendune/port/input_tanmatsu.c`, 7c6611c,
+  36bf44c and 0c61e87, not published; on the badge).
 - **No hands does not mean no human.** Keep the claim for the whole series.
   When the human is away, all badge work stops (`shared-badge.md`, rule 3).

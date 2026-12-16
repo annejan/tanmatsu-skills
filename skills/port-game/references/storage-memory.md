@@ -34,6 +34,11 @@ the text says otherwise. BSP facts are from badge-bsp 2.0.3,
 4. Add your own files to that count: the log, a file pool, music streams. Red
    Alert's file pool keeps 4 more files open. Its mount with 32 files is in
    tanmatsu-redalert: main/main.c, `mount_sd_card()` (60c5825).
+   A debug build opens two more than the release build: the log and
+   stdout. Quake II with a mission pack went past 10 that way, and the
+   autosave and `config.cfg` were not written, with no message. A mount
+   with 20 fixed it (tanmatsu-quake2 `main/main.c`, `MAX_OPEN_FILES`,
+   07646db, branch `open-files`, not published; on the badge).
 5. Do not ask for hundreds without need. At mount the FAT layer allocates a
    table entry for each place. With `CONFIG_FATFS_USE_DYN_BUFFERS=y` (all six
    ports) each open file then gets a sector buffer (512 bytes on the SD card),
@@ -561,6 +566,20 @@ in `/int/apps/<slug>/engines` crashed at start, with an assert in
 `spi_flash_enable_interrupts_caches_and_other_cpu` and then an illegal
 instruction. The scan and the load now run on a short task with its stack in
 internal RAM while the game task waits (tanmatsu-scummvm c52d5e8).
+
+`CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL` sends every `malloc()` below its
+value to internal RAM. With 16384, a 3D demo's many small mesh arrays took
+about 200 KB of it; `heap_caps_malloc()` with `MALLOC_CAP_SPIRAM` in the
+two loaders raised free internal RAM from 48 KB to 256 KB
+(annejan/ponycamp-demo-2027 `src/scene.c:20`, `src/proc.c`, 2ba7468; on the
+badge). C++ static constructors allocate under the same rule, before the
+main task exists: `symptoms/2-boot-loop.md`.
+
+Short-lived decode buffers in the same heap as level data cut it into
+pieces. Half-Life's level loads failed with 1.9 MB free over three heaps;
+a heap of their own for pictures and their files (768 KB, sized from the
+heartbeat's least-free value) fixed them (annejan/tanmatsu-halflife
+`patches/xash3d-fwgs/0041` to `0043`, builds 50 to 53; on the badge).
 
 ### Find the big allocations before the first run with data
 
