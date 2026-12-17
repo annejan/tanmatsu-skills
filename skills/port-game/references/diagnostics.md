@@ -462,6 +462,22 @@ a release build whose log is off: compile it out there
   pair, the same difference reached 8.9 sigma (adafruit/Adafruit_Arcade_Machines
   `extras/DEVNOTES.md:1196-1214,5112-5120`; RP2350, the method holds
   anywhere).
+- **Or let one run switch between the two ways.** Two runs of a robot player
+  take different roads, so their frame rates do not compare. GTA 3 draws 16
+  frames the old way and 16 the new way by turns, leaves out the first 3 of
+  each turn, and logs both means. By eye, over two runs, a second-core build
+  looked 5% faster; its successor, measured this way, took 7 to 17% less
+  time in seven of eight blocks (tanmatsu-gta, engine `rwgame/RWGame.cpp`, `CompareFrames`,
+  fefc6740, not published; builds 23 and 24, on the badge).
+- **Let the chip say whether to cut instructions or cache misses.** Read
+  `mcycle` and `minstret` with `RV_READ_CSR()` around each phase, and the
+  cache lines from the `CACHE_L1_*` and `CACHE_L2_*_ACS_NXTLVL_RD_CNT_REG`
+  and `_WR_CNT_REG` registers (`soc/cache_reg.h`), after writing 0xFF to
+  `CACHE_L1_CACHE_ACS_CNT_CTRL_REG` and 0xFFFF to
+  `CACHE_L2_CACHE_ACS_CNT_CTRL_REG`. In GTA 3 pixels took 1.54 cycles an
+  instruction: cut instructions. Physics took 2.83: cut misses
+  (tanmatsu-gta `components/openrw/port/rw_perf.cpp`, `make PERF=1`, not
+  published; build 21, on the badge).
 - **For an A/B on an emulator, hold the emulated speed and compare how
   busy the emulation thread is.** tanmatsu-dosbox ran the same key script
   at a fixed 1320 cycles and compared the thread's busy share over 21
@@ -631,6 +647,11 @@ time when the order matters.
   writes the globals after each call, so two builds compare byte for byte
   (c8ebf07). It has no caches and no timing: it compares work and proves
   equal results, it does not predict a frame rate.
+  tanmatsu-gta has the same in C for a whole frame: `tools/rvsim` runs the
+  rasteriser, built with the badge's compiler, on a captured frame. It
+  counted 25.4 million instructions where the chip counted 26.7, with the
+  PC's picture. Captured frames hold game textures: never commit them
+  (0105835, not published; build 22, on the badge).
 - **Find where the game touches a buffer that the other core still draws
   into.** On the PC, let the worker run only inside a flush, `mprotect()`
   the colour and depth buffers `PROT_NONE` while jobs are queued, and let
@@ -732,8 +753,15 @@ time when the order matters.
   build that draws each scene with the old and the new rasteriser and
   prints the PSNR (tanmatsu-gta, build 11, not published; on the PC).
 - **A picture that differs between two builds can be a blinking light.** Run
-  each build several times before you blame the change (tanmatsu-unreal, not
-  published; on the PC).
+  each build several times before you blame the change, with a fixed frame
+  time: what two runs of the old build differ is noise (tanmatsu-unreal,
+  engine `Engine.cpp`, `BADGE_FRAME_TIME`, not published; on the PC).
+- **Compare speed over a fixed number of frames.** With a fixed frame time
+  and a script that presses the keys, two builds do the same work. Without
+  the fixed number, two runs of GTA 3 ended in different places, and a
+  rasteriser that cost 20% more looked equal (tanmatsu-gta `RW_FRAMES`,
+  `RW_FRAMETIME`, engine `rwgame/AutoPlay.cpp`, not published; on the PC, the
+  script also on the badge).
 - **Build the prototype with `-m32`.** Pointers then have the P4's size, and
   an `LD_PRELOAD` library with a heap limit shows if a map fits
   (tanmatsu-unreal, `badge/heapcap.c` in its engine, not published; on the

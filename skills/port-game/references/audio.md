@@ -496,6 +496,13 @@ frame's worth at a time (adafruit/Adafruit_Arcade_Machines
 `extras/DEVNOTES.md:9196-9209`; an RP2350 board, but the engine's problem is
 the same anywhere).
 
+**Let a cutscene with its own sound file follow the sound.** GTA 3 added up
+frame times that were limited to 0.1 s, so at 5 fps a scene took twice as
+long as its sound and the second half was silent. The scene's time now comes
+from the music's position, and its scenery loads before the music starts
+(tanmatsu-gta, engine `RWGame::tickWorld()`, 3bbea723, not published; build
+14, on the badge; the human: "sound is going all the way now, great").
+
 **Start I2S once and gate only the amplifier.** tab5-pc started the channel
 for each sound; the starts took DMA-capable internal RAM, failed with Wi-Fi
 up ("i2s_alloc_dma_desc ... failed") and gave noise (yejun/tab5-pc

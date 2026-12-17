@@ -73,7 +73,10 @@ More, from others:
     twice: data cache to memory, and invalidate the instruction cache
     (`components/xash3d/port/hl_hot.c`). Put the constructor in
     `.init_array.00010` by hand. The C++ library's own constructors have
-    priority 90, before `constructor(101)`, and GTA 3 died before `app_main`.
+    priority 90, before `constructor(101)`, and GTA 3 died before `app_main`:
+    the linker had taken an inline function that `cin`'s constructor calls
+    from the engine's objects. Check the `_ZTV*` tables in flash for PSRAM
+    addresses (tanmatsu-gta `main/psram_code/psram_code.c`, build 15).
   - Place the output section before `.flash.text`: with
     `--enable-non-contiguous-regions` the first match gets the input section.
   - Leave the C library's `mem*` and `str*` in flash. ESP-IDF calls them
@@ -96,6 +99,12 @@ More, from others:
   called with `int` (a link error). A host build "without Boost" can also
   still find Boost in `/usr/include`; grep the `.inl` files too
   (tanmatsu-gta, engine/openrw 4a12fdf4, not published; build only).
+  Worse is a template with a general version: it takes the `int` call with
+  no warning. Unreal's script numbers came out as 0, with a caught exception
+  in each frame: 960 ms a frame, and 278 with the `int` versions added. Put a
+  `static_assert` in the general version that refuses number types
+  (tanmatsu-unreal, engine `VM/ExpressionValue.h`, e8cb21c3, not published;
+  on the badge).
 - **`__builtin_ctz` is a library call** (`__ctzsi2`) on the P4: the core has
   no instruction for it (GCC 15.2, `rv32imafc`). Work out a texture's shift
   once, not for each row (tanmatsu-gta, build 11; build only).

@@ -67,6 +67,12 @@ The buffer of a big `fwrite` needs the 128 too: unpacking 32 MB to the card
 took 80.7 s (0.4 MB/s) with 512 KB writes from a 64-byte aligned PSRAM
 buffer, and 10.9 s (3 MB/s, inflate included) from a 128-byte aligned one
 (tanmatsu-dosbox `main/main.c`, `unpack_freedos()`, 9bac41d; on the badge).
+An engine that reads whole files into a buffer of its own needs no wrapper:
+take that buffer from `::aligned_alloc(128, ...)`, with the size rounded up
+to 128. GTA 3's longest stand-still while streaming went from 11.7 to 7.0 s.
+picolibc has the function in `stdlib.h`, not as `std::aligned_alloc()`
+(tanmatsu-gta, engine `rwcore/platform/FileHandle.hpp`, 2493666d and
+f58d2920, not published; build 18, on the badge).
 
 | The engine reads with | Use | Copy from |
 |---|---|---|
@@ -640,7 +646,8 @@ of GTA 3's 8180 textures are 8-bit, and the median one has no index above
   stop 2.2 MB was free and the biggest piece was 358 KB, while idle sounds
   held 979 KB. Patch 0057 frees the sounds that no channel plays and tries
   again (build 71, on the badge). Patch 0058 lends the renderer's surface
-  cache to the save (build 72, on the PC only).
+  cache to the save (build 72): `of4a2` to `of4a3` and back, with saves,
+  passes on the badge, and three save buffers came from that cache.
 - **Measure a 3D engine while the camera goes over the whole map.** Unreal's
   NyLeve took 22.7 MB at the spawn point and 31.8 MB at the peak of a tour
   (tanmatsu-unreal, not published; on the PC). Its levels also hold a Brush
