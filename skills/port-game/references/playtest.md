@@ -338,5 +338,12 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   crash. Mouse buttons go the way the port's own mouse code sends them
   (tanmatsu-OpenDUNE `components/opendune/port/input_tanmatsu.c`, 7c6611c,
   36bf44c and 0c61e87, not published; on the badge).
+- **Save and load twice in the same level, after shooting at the walls.**
+  One save and one load pass where the second load hangs
+  (`symptoms/4-hangs.md`; annejan/tanmatsu-halflife patch 0056).
+- **A test run must take its settings off the card again.** Dune II's
+  mission run wrote `debug_skip_dialogs = 1` to the game's settings file,
+  which the release build reads too, so the human would have played without
+  the Mentat dialogs (annejan/tanmatsu-opendune f4a8248).
 - **No hands does not mean no human.** Keep the claim for the whole series.
   When the human is away, all badge work stops (`shared-badge.md`, rule 3).

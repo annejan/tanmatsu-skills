@@ -58,6 +58,15 @@ Never edit a file under the submodule. Reason: `git -C components/<engine>/<upst
   `<file> (default)`, or its `.bss` goes to PSRAM with the engine
   (tanmatsu-duke3d: components/duke3d/linker.lf). Check with `nm`: the
   symbols must be at 0x4ff..., not 0x48....
+- **Move old C code to `float` with a force-included header.**
+  `#define sqrt(x) _Generic((x), float: sqrtf, default: sqrt)(x)`, and the
+  same for `floor`, `sin` and the others, changes only the calls with a
+  `float` argument; real doubles such as clocks stay. Add
+  `-fno-math-errno` to get the bare `fsqrt.s`. Half-Life's `c2a1`: 12.4 to
+  13.2 fps standing still (annejan/tanmatsu-halflife
+  `components/xash3d/port/hl_float_c.h`, edf1c69; on the badge).
+- **Before you remove a field as unused, search for `.name` and for
+  `->name`** (tanmatsu-unreal, not published; on the PC).
 - **Replace a whole source file, never a header.** The Jin Yong port builds
   an overlay `.cc` in place of the upstream file of the same name. An
   overlaid header is a trap: quoted includes resolve from the including

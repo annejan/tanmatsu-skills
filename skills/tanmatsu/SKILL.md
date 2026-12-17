@@ -229,7 +229,8 @@ take the I2S handle with `bsp_audio_get_i2s_handle` and set your rate. 16 bit
 signed stereo frames. The BSP sets the slot format (MSB in badge-bsp 2.x,
 Philips in 1.1.0 and 1.4.0) and that does not change what you write. Enable the
 amplifier through `bsp_audio_set_amplifier`. `bsp_audio_set_volume` takes 0 to
-100; badge-bsp 2.x starts at 50. Put the render loop in IRAM, so a flash-cache
+100, not 0.0 to 1.0, in decibels: 60 is soft and 15 is silent; badge-bsp 2.x
+starts at 50. Put the render loop in IRAM, so a flash-cache
 miss cannot stall it (ESP-IDF `docs/en/api-guides/performance/speed.rst`). Put
 hot buffers in internal RAM: the framebuffers, the panel's DMA refresh and
 both cores all use PSRAM, so a big blit and an audio task fight over it (not

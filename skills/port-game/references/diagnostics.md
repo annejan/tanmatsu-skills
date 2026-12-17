@@ -102,6 +102,10 @@ playtester (`playtest.md`), the release build (`release.md`).
 - **Keep the console the hook saw at the start.** If the app later points
   `stdout` at a file on the card, `vprintf()` in the hook writes to the card
   after all (tanmatsu-duke3d: `sdlog.c`, `sdlog_vprintf()`, `console`).
+- **`std::cout` does not follow.** It keeps the stream that `stdout` had at
+  start-up, so the file on the card stays empty. Send a C++ engine's log
+  through `ESP_LOG` (tanmatsu-gta, engine `rwengine/src/core/Logger.cpp`,
+  build 9, not published; the empty file was seen on the badge).
 - **Sync the engine's own files too.** A `stdout.txt` that nobody closes is
   0 bytes after an exit or a crash. Let the heartbeat fsync it
   (tanmatsu-duke3d: `duke_tanmatsu.c`, `game_messages_sync()`). With picolibc,
@@ -314,6 +318,11 @@ another build (`tools/testrun.py:9`).
   `components/vanillaconquer/port/crashlog.c`, `watch_task()`, started in
   `vc_tanmatsu.cpp`, `vc_tanmatsu_start()` (08cb968). Published. Descent,
   Duke3D and Shadow Warrior carry the code and never call `crashlog_watch()`.
+- **The detector's restart starts the same app again.** An app that runs a
+  test at its start then loops for ever. Keep a flag in `RTC_NOINIT_ATTR`
+  memory while the test runs, and leave for the launcher when the flag is
+  set at start-up (tanmatsu-unreal `main/main.c`, `run_magic`, not
+  published; found in review).
 - **Scan the stall stack deep.** Ten code addresses from the top of the
   stack reached only the FatFS and SDMMC frames. ScummVM scans 2048 stack
   words and keeps up to 64 addresses inside the app (0x40000000 to
@@ -376,6 +385,14 @@ another build (`tools/testrun.py:9`).
   the samples in one loop of `double` compares (`CL_ParseClientData`'s
   dropped-frame loop; annejan/tanmatsu-halflife NOTES.md, builds 19 and
   20; tanmatsu-port-kit `tools/profile_report.py`; on the badge).
+- **Soft `double` maths hides there.** The P4 takes `__muldf3` and the
+  others from ROM. Count the calls in `objdump -d` of the app, and name the
+  ROM addresses with `esp32p4_rev0_rom.elf`, with care: the badge's ROM does
+  not match that ELF everywhere. In Half-Life it was 4.5% of a level
+  (annejan/tanmatsu-halflife NOTES.md, build 66; on the badge).
+- **Do not log inside the callback of `heap_caps_walk()`.** The heap is
+  locked, and the app crashes. Collect in the callback, print after
+  (annejan/tanmatsu-halflife NOTES.md, build 72).
 
 ## Late refreshes: interrupts off, or slow memory?
 
@@ -699,6 +716,28 @@ time when the order matters.
   `parecord --monitor-stream=<its sink input>` records its sound. The
   Amiga port compared its CDTV player with fs-uae this way
   (annejan/tanmatsu-amiga NOTES.md, 2026-12-15; on the PC).
+  fs-uae needs `WAYLAND_DISPLAY=` (empty) and `SDL_VIDEODRIVER=x11` too, or
+  its window opens on the human's desktop and Xvfb stays black.
+- **Count cache misses on the PC.** `valgrind --tool=callgrind
+  --cache-sim=yes --D1=65536,2,64 --LL=262144,8,64`, with
+  `--toggle-collect` on the tick and on the frame. In GTA 3 it showed that
+  74% of a tick's misses came from loops over all map objects, which the
+  PC's time profile hides (tanmatsu-gta NOTES.md, build 10, not published;
+  on the PC).
+- **Count renderer work at the badge's picture size.** At 1024x768
+  Half-Life's wall cache seemed to overflow in every frame; at 400x240 it
+  did not. SDL's `video.cfg` can override `-width` and `-height`
+  (annejan/tanmatsu-halflife NOTES.md, build 63; on the PC).
+- **Compare an inexact renderer change inside the game.** Link a scratch
+  build that draws each scene with the old and the new rasteriser and
+  prints the PSNR (tanmatsu-gta, build 11, not published; on the PC).
+- **A picture that differs between two builds can be a blinking light.** Run
+  each build several times before you blame the change (tanmatsu-unreal, not
+  published; on the PC).
+- **Build the prototype with `-m32`.** Pointers then have the P4's size, and
+  an `LD_PRELOAD` library with a heap limit shows if a map fits
+  (tanmatsu-unreal, `badge/heapcap.c` in its engine, not published; on the
+  PC).
 - A host test cannot see SD timing, memory limits or the panel: use the log.
 
 ## Add logging and ask for one more try

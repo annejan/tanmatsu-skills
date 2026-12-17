@@ -66,6 +66,13 @@ the default; the camera actions that were on the arrows move to the keypad
 keys, reached with Fn + 8, 2, 4, 6 (`components/dethrace/port/dr_input.c`,
 `__wrap_LoadKeyMapping()`, 4b1236d; found in review).
 
+**Press the game's main keys (use, walk, fire) in the first playtest.** A
+scripted run does not find a missing binding. Steam's `valve.rc` has
+`exec default.cfg` commented out, so a GoldSrc engine that trusts the
+scripts starts with the arrows and no letters. Half-Life's port takes the
+keys of the menu's "Use defaults" when no letter has a binding
+(annejan/tanmatsu-halflife patch 0049; on the badge).
+
 ### What the ports do with the keys that exist
 
 | Badge key | Duke Nukem 3D, Shadow Warrior | Descent | Red Alert, System Shock | Tomb Raider |

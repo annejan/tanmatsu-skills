@@ -628,6 +628,28 @@ of GTA 3's 8180 textures are 8-bit, and the median one has no index above
 (tanmatsu-gta engine commit e9d8ed95, `rwcore/loaders/LoaderTXD.cpp`,
 `tools/pal_stats.py`; host only).
 
+**Memory in play, not at the spawn point:**
+
+- **Give a buffer that is allocated whole in play its measured size.** A
+  save right after a load passes, because the heap still has its big block;
+  the player's save some minutes later stops the game. Half-Life reserved
+  1 MB for a save, and the biggest of 229 levels needs 247 KB
+  (`SAVE_HEAPSIZE`, 512 KB since 0.1.2; annejan/tanmatsu-halflife NOTES.md,
+  "The stop in Opposing Force"; on the badge).
+- **Free what can be made again before the engine gives up.** At such a
+  stop 2.2 MB was free and the biggest piece was 358 KB, while idle sounds
+  held 979 KB. Patch 0057 frees the sounds that no channel plays and tries
+  again (build 71, on the badge). Patch 0058 lends the renderer's surface
+  cache to the save (build 72, on the PC only).
+- **Measure a 3D engine while the camera goes over the whole map.** Unreal's
+  NyLeve took 22.7 MB at the spawn point and 31.8 MB at the peak of a tour
+  (tanmatsu-unreal, not published; on the PC). Its levels also hold a Brush
+  actor with polygons for each editor brush, which the game does not need.
+- **A second core that reads from an archive needs its own `open()`.**
+  Xash3D gives all files of a PAK one shared handle and seeks before each
+  read (annejan/tanmatsu-halflife `components/xash3d/port/hl_fsfile.c`,
+  7168762; on the badge).
+
 ### Stack sizes that were needed
 
 | Task | Stack | Why |

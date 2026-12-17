@@ -94,8 +94,8 @@ to `main`, on a `v*` tag and on pull requests (tanmatsu-shadowwarrior).
 
 | Job | What it does |
 |---|---|
-| `reuse` | `actions/checkout@v7`, `fsfe/reuse-action@v6`; with submodules: `submodules: recursive` and `args: --include-submodules lint` |
-| `build` | container `espressif/idf:v6.0.2`, matrix `tanmatsu`; `make build DEVICE=<device> RELEASE=1 IDF_PATH="$IDF_PATH" IDF_SOURCE="$IDF_PATH/export.sh"`; uploads `<game>-<device>.bin` with `actions/upload-artifact@v7` |
+| `reuse` | `actions/checkout@v7`, `pipx run reuse==6.3.0 lint`; with submodules: `submodules: recursive` and `reuse --include-submodules lint` |
+| `build` | container `mirror.gcr.io/espressif/idf:v6.0.2`, matrix `tanmatsu`; `make build DEVICE=<device> RELEASE=1 IDF_PATH="$IDF_PATH" IDF_SOURCE="$IDF_PATH/export.sh"`; uploads `<game>-<device>.bin` with `actions/upload-artifact@v7` |
 | `release` | only for `refs/tags/v*`, needs both jobs, `contents: write`; `actions/download-artifact@v8` with `merge-multiple: true`; creates the release if it is missing and uploads `<game>-*.bin` with `--clobber` |
 
 - The `IDF_SOURCE` override is needed: the Makefile's defaults are not there.
@@ -112,6 +112,17 @@ to `main`, on a `v*` tag and on pull requests (tanmatsu-shadowwarrior).
   which GitHub deprecates. The versions in the table run on Node.js 24;
   Shadow Warrior's CI was green after the change (tanmatsu-shadowwarrior:
   `.github/workflows/build.yml`, 5ff22bb). All fifteen ports in `SKILL.md`'s table use them now (their `build.yml`, read on 2026-12-10).
+- **Pull nothing from Docker Hub.** On 2026-12-16 it refused GitHub's
+  runners (429 Too Many Requests), and the run for Doom's v0.1.0 failed
+  before it built anything. Use `container:
+  mirror.gcr.io/espressif/idf:v6.0.2`, Google's mirror with the same digest
+  and no login, and `pipx run reuse==6.3.0 lint` in place of
+  `fsfe/reuse-action` (annejan/tanmatsu-halflife 957f568,
+  annejan/tanmatsu-doom 4c1d5fe, both `.github/workflows/build.yml`).
+- **Give the workflow a `workflow_dispatch` input `tag`** that checks out,
+  builds and releases an existing tag. A run that failed on something
+  outside the repository can then be done again, and the tag need not move
+  (annejan/tanmatsu-doom 4c1d5fe).
 
 **Tag first, then let CI build, and publish the CI binary.** The tag is
 compiled in. System Shock's local release build and the CI build of the same

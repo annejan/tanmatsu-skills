@@ -58,8 +58,33 @@ More, from others:
   and `memalign` (zhing2006/esp-gbx `components/platform/src/esp/platform.cpp:181-197`).
   An engine that checks for NULL to degrade gracefully needs that, or
   exceptions on.
-- **Where code runs is not tested on the badge.** Flash and PSRAM are separate buses
-  on the P4. Espressif's Quake runs from PSRAM (`CONFIG_SPIRAM_XIP_FROM_PSRAM=y`);
+- **Hot code runs faster from PSRAM than from flash.** A code line of 128
+  bytes that is not in the L2 cache costs 1305 cycles from flash (80 MHz)
+  and 187 from PSRAM. With 334 functions (220 KB, about 95% of the time in
+  the app's own code) in PSRAM, Half-Life's `c2a1` went from 13.2 to 15.1
+  fps standing still, one run each (annejan/tanmatsu-halflife NOTES.md,
+  builds 69 and 70). GTA 3 moved all of its engine's code and constants:
+  7.0 to 8.2 fps (tanmatsu-gta, engine 3f14932b, not published). Both on the
+  badge. The method:
+  - Link the functions to run from an aligned array in PSRAM, and after the
+    link move their bytes to a constant array in flash (`hot/fill_image.py`):
+    the launcher's bootloader does not load a segment to PSRAM.
+  - Copy them in the app's first constructor, then call `esp_cache_msync()`
+    twice: data cache to memory, and invalidate the instruction cache
+    (`components/xash3d/port/hl_hot.c`). Put the constructor in
+    `.init_array.00010` by hand. The C++ library's own constructors have
+    priority 90, before `constructor(101)`, and GTA 3 died before `app_main`.
+  - Place the output section before `.flash.text`: with
+    `--enable-non-contiguous-regions` the first match gets the input section.
+  - Leave the C library's `mem*` and `str*` in flash. ESP-IDF calls them
+    before the copy.
+  - It costs the size of the code in PSRAM. Choose the functions from a
+    profile of the badge.
+- **Do not use `CONFIG_SPIRAM_XIP_FROM_PSRAM` in an AppFS app.** It copies
+  the image from one contiguous range of physical flash
+  (`esp_psram/xip_impl/mmu_psram_flash_v2.c`, `s_do_load_from_flash()`), and
+  AppFS spreads an app over loose 64 KB pages (read in the code by the GTA 3
+  port, not tried). Espressif's Quake uses it as a whole-flash app;
   alexkid77's Quake 2 turned it off; neither measured. The BasiliskII
   emulator copied 500-710 KB of generated code to PSRAM for 4.6% more
   (amcchord/M5Tab-Macintosh `EMULATOR_PERFORMANCE.md:322`). Shrinking the L2
@@ -71,6 +96,9 @@ More, from others:
   called with `int` (a link error). A host build "without Boost" can also
   still find Boost in `/usr/include`; grep the `.inl` files too
   (tanmatsu-gta, engine/openrw 4a12fdf4, not published; build only).
+- **`__builtin_ctz` is a library call** (`__ctzsi2`) on the P4: the core has
+  no instruction for it (GCC 15.2, `rv32imafc`). Work out a texture's shift
+  once, not for each row (tanmatsu-gta, build 11; build only).
 - **With `-D_GLIBCXX_HAVE_ATOMIC_LOCK_POLICY`, keep `std::filesystem`
   directory walks in one file built without it** (`-U`). The iterators hold
   a `__shared_ptr` made inside libstdc++ with the mutex policy
