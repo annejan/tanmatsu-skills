@@ -105,6 +105,21 @@ More, from others:
   `static_assert` in the general version that refuses number types
   (tanmatsu-unreal, engine `VM/ExpressionValue.h`, e8cb21c3, not published;
   on the badge).
+- **`thread_local` in code that a static constructor reaches resets the
+  P4 at start**: constructors run before FreeRTOS has tasks and their
+  thread-local storage (annejan/tanmatsu-unreal, engine `UObject.h`,
+  `TryCast()`; version 35, on the badge).
+- **The P4's vector instructions (PIE), on chip revision 1.x.**
+  `esp.vmul.u16` gives 65535 when the product does not fit, where the
+  manual for newer chips lets you think it wraps: mask before you multiply,
+  and let a simulator try both ways (`tools/rvsim`, `RVSIM_SATURATE`).
+  `std::vector` and `malloc` in PSRAM give multiples of 4, and vector code
+  that tests the alignment and falls back to the plain loop does so without
+  a word: log which loop runs. Cycles, with all data in the first cache:
+  nearly every instruction 1; a load or `vmul` whose result the next one
+  needs 2; a taken branch 3; 16 textured, lit pixels 296
+  (annejan/tanmatsu-unreal, engine `badge/SimdRow.S`, `tools/ue_bench.cpp`;
+  on the badge).
 - **`__builtin_ctz` is a library call** (`__ctzsi2`) on the P4: the core has
   no instruction for it (GCC 15.2, `rv32imafc`). Work out a texture's shift
   once, not for each row (tanmatsu-gta, build 11; build only).

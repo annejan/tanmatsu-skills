@@ -230,6 +230,21 @@ counted, 6.6 MB/s (annejan/tanmatsu-halflife
 `components/xash3d/port/hl_fastread.c`, `head_bytes()`, 15a6ca6; on the
 badge; the human: "DMA only works in 128 byte blocks").
 
+**Split a slow load into read, convert and build, and time a bare read of
+the same file next to it.** GTA 3's streaming spent 75 to 80% of its time
+reading, 16 ms a read however small, while the card gives 32 KB from
+anywhere in the archive in 3.3 ms. The engine opened another file for
+nearly each collision mesh: 370 opens in 300 frames. An `open()` on FAT is
+a directory search plus, with `CONFIG_FATFS_USE_FASTSEEK`, a walk through
+the file's whole chain. Keep the files you stream from open
+(`bsp_storage_mount()` allows 10 open files; `bsp_storage_mount_advanced()`
+takes the number), and give one thread all reads, with an urgent flag for
+what the game waits for: a reader thread next to the game's own reads made
+it slower while both opened files by turns. Reading the same 363 files
+went from 5910 to 1573 ms (tanmatsu-gta, engine
+`rwcore/platform/ReadAhead.cpp`, e64da338, `main/main.c`, not published;
+builds 27 to 30, on the badge).
+
 **Remember missing folders, not only missing files.** An engine that
 looks for every resource as a loose file before its package makes one
 `stat` for each, nearly all for a path that is not there, and each is a
@@ -648,6 +663,16 @@ of GTA 3's 8180 textures are 8-bit, and the median one has no index above
   again (build 71, on the badge). Patch 0058 lends the renderer's surface
   cache to the save (build 72): `of4a2` to `of4a3` and back, with saves,
   passes on the badge, and three save buffers came from that cache.
+- **Read big objects through a window.** After a few levels the PSRAM has
+  no big block left: Unreal's 6.36 MB level object ended in `bad_alloc`.
+  Objects over 256 KB now go through a 64 KB window (annejan/tanmatsu-unreal,
+  engine `Package/ObjectStream.h`; version 33, on the badge).
+- **A cache that gives memory back from the `new_handler` must be reached.**
+  A container with its own `malloc` (SurrealEngine's `Array`) skips the
+  handler: call it and retry, as `operator new` does. And `x = {}` on a
+  class with `operator=(std::initializer_list)` keeps the capacity, so a
+  cache that "frees" that way gives nothing back (engine `Utils/Array.h`,
+  9474c5d7; versions 31 and 39, on the badge).
 - **Measure a 3D engine while the camera goes over the whole map.** Unreal's
   NyLeve took 22.7 MB at the spawn point and 31.8 MB at the peak of a tour
   (tanmatsu-unreal, not published; on the PC). Its levels also hold a Brush

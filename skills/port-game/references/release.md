@@ -123,6 +123,12 @@ to `main`, on a `v*` tag and on pull requests (tanmatsu-shadowwarrior).
   builds and releases an existing tag. A run that failed on something
   outside the repository can then be done again, and the tag need not move
   (annejan/tanmatsu-doom 4c1d5fe).
+- **Check that Actions is on before you push the tag.** On a new public
+  repository (not a fork) it was off, while the account's other
+  repositories ran CI, and the tag made no run:
+  `gh api repos/<owner>/<repo>/actions/permissions`. Turning it on is the
+  human's call. The `tag` input above then built the tag that existed
+  (annejan/tanmatsu-unreal `.github/workflows/build.yml`, 85ad5ca).
 
 **Tag first, then let CI build, and publish the CI binary.** The tag is
 compiled in. System Shock's local release build and the CI build of the same
@@ -429,7 +435,12 @@ got only its title (tanmatsu-amiga b4794e8).
 13. Ask for the badge. Run the `tanmatsu` skill's `scripts/appfs-fit.sh
     <bin> <slug>`, or install on the SD card. Install
     the CI binary and start it once. Ask the playtester. Say when the badge
-    is free.
+    is free. An app installed with `appfs_install` has no icon in the
+    launcher, which reads metadata from `/sd/apps/<slug>` or
+    `/int/apps/<slug>`: to see the package as it will land, `make install-sd
+    BIN=<CI binary> SD_APP_DIR=/sd/apps/<slug> APP_EXECUTABLE=<name>.bin`
+    (port kit), and upload `LICENSE` by hand (annejan/tanmatsu-unreal,
+    v0.1.0; on the badge).
 14. With the human's go-ahead: the pull request steps above. Then put the
     link in the README.
 15. Next version: change all three numbers, tag, wait for CI, then push to

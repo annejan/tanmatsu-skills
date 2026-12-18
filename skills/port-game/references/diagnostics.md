@@ -378,6 +378,21 @@ another build (`tools/testrun.py:9`).
   interrupt entry code saves mepc but does not change it. The heartbeat
   writes the new words as little-endian 32-bit values and fsyncs. On the
   host, `addr2line` turns them into functions; count them per function.
+- **The profiler of the port kit (`tpk_profiler`) has three traps.** It
+  takes only flash addresses from the stack, so code that runs from PSRAM
+  or IRAM gives a pc and no callers: group the samples by the inlined
+  function at the pc (`addr2line -i`). To sample a task on the second
+  core, give it that core (`tpk_profiler_start(task, core)`); it found 4%
+  of GTA 3's drawing core in ROM `memset` (a depth clear) and 2% in
+  `std::min({a, b, c})`, which goes through a stack array on RISC-V.
+  `addr2line -f` names the innermost inlined function, so sort by line.
+  And it can show an old place of a task: 10% of the samples of Unreal's
+  drawing thread sat in `xTaskNotifyGive`, while a tick hook that counted
+  `xTaskGetCurrentTaskHandle()` gave the display task 1%. Time each kind
+  of work with `esp_timer` as well (tanmatsu-gta
+  `components/openrw/port/rw_tanmatsu.cpp`, `start_profile()`, builds 37
+  and 40a, not published; annejan/tanmatsu-unreal NOTES.md; both on the
+  badge).
 - **Samples in the P4's ROM have no names.** Addresses at 0x4fc0xxxx are
   in no ELF, and the nearest symbol of the ROM's linker script is some
   other function's. Group those samples by the first app function on the
@@ -468,7 +483,9 @@ a release build whose log is off: compile it out there
   each turn, and logs both means. By eye, over two runs, a second-core build
   looked 5% faster; its successor, measured this way, took 7 to 17% less
   time in seven of eight blocks (tanmatsu-gta, engine `rwgame/RWGame.cpp`, `CompareFrames`,
-  fefc6740, not published; builds 23 and 24, on the badge).
+  fefc6740, not published; builds 23 and 24, on the badge). It also
+  finds small gains: 2.2% over 22 windows for a change in the vertex stage
+  (`RW_COMPARE`, build 45).
 - **Let the chip say whether to cut instructions or cache misses.** Read
   `mcycle` and `minstret` with `RV_READ_CSR()` around each phase, and the
   cache lines from the `CACHE_L1_*` and `CACHE_L2_*_ACS_NXTLVL_RD_CNT_REG`
@@ -762,6 +779,13 @@ time when the order matters.
   rasteriser that cost 20% more looked equal (tanmatsu-gta `RW_FRAMES`,
   `RW_FRAMETIME`, engine `rwgame/AutoPlay.cpp`, not published; on the PC, the
   script also on the badge).
+- **To move `double` code to `float`, keep the `double` code and check
+  each `float` result against it over a long scripted run.** Count the
+  differences to stderr, then take the check out. Unreal's traces: 0 of 5.4
+  million culled nodes wrong, and 5 of about 600,000 cylinder traces
+  differed, each a hit exactly at the end of the trace
+  (annejan/tanmatsu-unreal, engine `TraceRayModel.cpp`, `TraceTest.cpp`;
+  on the PC).
 - **Build the prototype with `-m32`.** Pointers then have the P4's size, and
   an `LD_PRELOAD` library with a heap limit shows if a map fits
   (tanmatsu-unreal, `badge/heapcap.c` in its engine, not published; on the

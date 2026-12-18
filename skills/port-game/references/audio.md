@@ -409,6 +409,13 @@ badge).
   (tanmatsu-gta `engine/openrw/rwengine/src/audio/SoftAudio.cpp`,
   11c7ccfd, not published; host only). Count audio memory apart from the
   engine's when you judge a candidate.
+- **libxmp plays a tracker song straight from the game's package file.**
+  `xmp_load_module_from_callbacks()` takes read, seek and tell over the
+  open file, so no copy of the song sits in memory: a song needs its own
+  size plus 2.5 MB free, where loading from memory needed twice its size
+  plus 1.5 MB, and Unreal's big levels had no music
+  (annejan/tanmatsu-unreal, engine `badge/Audio.cpp`, version 40; on the
+  badge).
 - **dr_mp3 stands in for an engine's mpg123** in about 95 lines: positions
   in PCM frames (`drmp3_seek_to_pcm_frame`), `drmp3_init` with read and
   seek callbacks over the engine's file system, and its allocator on the
@@ -502,6 +509,17 @@ long as its sound and the second half was silent. The scene's time now comes
 from the music's position, and its scenery loads before the music starts
 (tanmatsu-gta, engine `RWGame::tickWorld()`, 3bbea723, not published; build
 14, on the badge; the human: "sound is going all the way now, great").
+
+**Mix at the game's own rate, and keep a small mixer in internal RAM.**
+Unreal's sounds are 22050 and 11025 Hz; mixing at 44100 Hz cost twice the
+time. A mixer for 7 voices took 10% of core 1, far more than its
+instructions: its code ran from PSRAM, and the drawing on that core pushed
+it out of the cache. With 22050 Hz output and `IRAM_ATTR` on the mixer
+(about 1 KB), sound went from 20% to 13% of core 1. libxmp's mixer at
+`-O2` instead of `-Os` gained nothing. Time the music and the effects apart
+in the heartbeat (annejan/tanmatsu-unreal `sdkconfigs/tanmatsu`, bd4b21d;
+engine `badge/Audio.cpp`; versions 42 to 44, on the badge; the human: "both
+sounded great").
 
 **Start I2S once and gate only the amplifier.** tab5-pc started the channel
 for each sound; the starts took DMA-capable internal RAM, failed with Wi-Fi
