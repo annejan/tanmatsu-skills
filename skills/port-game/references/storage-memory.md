@@ -685,6 +685,21 @@ of GTA 3's 8180 textures are 8-bit, and the median one has no index above
   because names are never freed (annejan/tanmatsu-unreal, engine
   `Package/PackageManager.cpp`, `FreeDeletedActors()`, 6dddf364 and
   76119f29; on the PC, the pause on the badge: 41 to 52 ms for 100).
+- **Run a memory test until the last bot has joined and a match has
+  ended.** A Quake III map that played for 600 frames ran the zone out at
+  frame 2000, when a bot joined. The peak was in parsing, not in what
+  stays: the bots' files are read with a token of 1 KB for each word of
+  each `#define`, 0.5 MB of the zone for a moment. The longest string in
+  them has 135 characters; the token is now 384 (tanmatsu-quake3
+  `patches/0019-shorter-tokens-for-the-bots-scripts.patch`, ae6c562, not
+  published; builds 11 to 13, on the badge).
+- **A loader that keeps the whole map file while it fills its own
+  memory needs both at once.** Quake III's renderer held the .bsp (up to
+  8 MB) while it filled the hunk. It now reads the lumps that each step
+  needs, in five passes at most, and loads the textures before the largest
+  lump: q3dm7, out of hunk before, plays with 4 bots (tanmatsu-quake3
+  `patches/0016-the-renderer-reads-a-map-in-parts.patch`, 79db435, not
+  published; build 11, on the badge).
 - **libjpeg 9 starts with `scale_num` and `scale_denom` at 8, not 1**
   (`jdapimin.c`, the block size). To unpack a picture at half size or
   less, set both: `scale_denom = 2` alone gives a picture four times as

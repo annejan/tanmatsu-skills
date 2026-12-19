@@ -108,7 +108,7 @@ reverted).
 
 | Sign | What it costs | Example |
 |---|---|---|
-| OpenGL is the only renderer | A renderer must be written. Not done in any of the six. | OpenLara's GL backends were deleted from the vendored tree. Shockolate's `OpenGL.cc` is left out of the build; upstream has stubs for that (tanmatsu-shockolate: components/shockolate/CMakeLists.txt). |
+| OpenGL is the only renderer | A renderer must be written. Not done in any of the six. Quake III did it after them, for a fixed-function GL 1.1 renderer (`renderergl1`): a software GL that collects a frame's triangles and draws them in bands. What a real GL hides and such a library must do: the engine's arrays may change after `glDrawElements()`, so a recorded frame copies them, and the texture's parameters too; a texture upload waits for the frame that still reads the texture; `GL_EQUAL` needs the same depth value from each pass, so every path computes depth in one way (tanmatsu-quake3 `components/softgl`, bcdc6fe, not published; build 1 at 7.7 to 10.8 fps with bots, build 13 at 15.9 fps in the demo `four`, on the badge). | OpenLara's GL backends were deleted from the vendored tree. Shockolate's `OpenGL.cc` is left out of the build; upstream has stubs for that (tanmatsu-shockolate: components/shockolate/CMakeLists.txt). |
 | The software renderer is old or unused upstream | Expect to repair it. | OpenLara's `sw.h` had its depth buffer commented out, no near-plane clipping and affine textures. The software path also could not load TR2 or TR3 levels. Fixes: tanmatsu-lara 08983b7, b37dfb2, 89eee38. DXX-Rebirth's SDL 1.2 video file did not link (see "Build natively first"). |
 | A managed runtime (.NET, Java) or a large framework | No runtime exists for the target. A rewrite is a new engine, not a port. | OpenRA was asked for and turned down: C# on .NET, an OpenGL GPU, hundreds of MB of RAM (the session's reasons). The original C++ engine was ported in its place. |
 | A JIT or a dynamic recompiler | Possible, with work. Not in any of the six. | HowBoyAdvance runs a gpSP dynarec in an AppFS app on the badge: it allocates a page-aligned PSRAM block, maps the same physical pages a second time as executable (`esp_mmu_map(..., MMU_MEM_CAP_EXEC, ESP_MMU_MMAP_FLAG_PADDR_SHARED)`), and after writing code syncs the caches and runs `fence.i` (Irak4t0n/HowBoyAdvance `components/gpsp/gpsp_esp.c:82-132`, `cpu_threaded.c:262-298`). Its log gives 49-69 fps against 28-44 for the mGBA interpreter it replaced (`DEVLOG.md:9`). The second mapping is not needed with the template's configuration, and the costs are measured: "A JIT on the P4: what was measured", below. |
@@ -473,7 +473,9 @@ host).
   streamer, which is an engine change, not platform glue (tanmatsu-gta
   NOTES.md, heaptrack of `rwgame -t`; `rwengine/src/engine/GameWorld.cpp`,
   `placeItems`; not published).
-- OpenGL is the only renderer, and no weak-console backend exists.
+- OpenGL is the only renderer, and no weak-console backend exists. The
+  exception is a fixed-function GL 1.1 renderer on a software GL of your
+  own ("Hard signs", Quake III).
 - The original minimum is 32 MB of RAM or more, or a 3D card.
 - The engine with the options the badge needs is far over 2 MB of code.
 - The game is only playable at the full 800x480 and at more than about 15

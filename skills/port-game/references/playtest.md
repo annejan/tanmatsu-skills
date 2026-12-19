@@ -278,7 +278,10 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   (`tpk_profiler`) and syncs the SD log before
   `bsp_device_restart_to_launcher()`.
 - **A game with an attract or demo mode plays itself.** Wolfenstein 3D and
-  Commander Keen do. For a game without one, put key presses in the trigger
+  Commander Keen do. Quake III with `timedemo 1`, `demo four` and
+  `nextdemo quit` in the command line is a benchmark that ends by itself:
+  1260 frames, the same each run, 126 s at 10 fps (tanmatsu-quake3
+  NOTES.md, from build 2, not published; on the badge). For a game without one, put key presses in the trigger
   file: tanmatsu-dosbox reads `<seconds> <key> [down|up]` lines after the
   first two (`components/dosbox/port/dbp_tanmatsu.cpp`,
   `dbp_tanmatsu_key_script()`, 0591ef3). Time the keys from the moment the

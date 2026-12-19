@@ -643,6 +643,15 @@ for good after a switch, and now keeps one screen for every mode up to
   draws nothing (tanmatsu-xcom `components/openxcom/port/display.c:89-90,313-322`;
   `port/sdl12_video.c`, `sdl12_video_cycle_aspect()`, `sdl12_video_idle()`;
   f5e3dd7).
+- **A renderer of your own can choose the size for each picture.** The
+  PPA scales each call by its own factors: 320x192 by 2.5 and 400x240 by 2
+  both fill 800x480. The PonyCamp demo draws its crowded camera shots at
+  320x192, so the size changes at a cut only: 50 to 40 ms in the worst
+  shots. `tpk_display` knows one size, so the demo wraps
+  `ppa_do_scale_rotate_mirror` (`-Wl,--wrap`) and puts the picture's own
+  size and scale in (annejan/ponycamp-demo-2027 `main/ppa_overlay.c`,
+  `__wrap_ppa_do_scale_rotate_mirror()`, 1fe6cdf, not published; build 32,
+  on the badge).
 
 ## Sharp text over a scaled picture
 

@@ -319,3 +319,8 @@ screen with its icons and clock, and a game's picture, both readable at
   human who watched took a 30 s probe for a crash. Present every few
   frames, outside the timing (ponycamp-demo-2027 `main/main.c`, `probe()`,
   1624f71, not published).
+- **An average that hides the slow parts.** A film at 27.8 fps on average
+  was under 25 fps for 29 s of its length. Log the time every 32 frames
+  and look at each block (annejan/ponycamp-demo-2027
+  `bench/2026-12-19-build32-story-show-log.txt`, 86e8601, not published;
+  on the badge).

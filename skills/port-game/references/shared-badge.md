@@ -163,7 +163,7 @@ gave 6428K for the same four apps: Descent's release had replaced its debug buil
 | Done | "done. Port D is off the badge: the release is installed and nothing was started. The badge is yours for the first Port A run." |
 | Hand-back with numbers | "AppFS now: systemshock 1470K, duke3d 1187K, descent 1852K, shadowwarrior 1761K = 6270K of 8128K, so about 1858K free: your 1700K fits." |
 
-## The one incident
+## The incidents
 
 A session checked `lsusb`, ran `fs list`, and told one other session: "No reply
 needed if that is fine." It did not wait. It made a folder and started a 44 MB
@@ -176,6 +176,13 @@ The repair is the model. The session told both others exactly what it had run
 (`fs list`, `fs mkdir`, 2 percent of one upload, no AppFS command, no app
 start), said that it had stopped, and wrote the rule to its notes in the same
 minute. Its three mistakes are steps 1 and 3 and the `lsusb` row above.
+
+A second one, with the MCP server in use (2026-12-19): a script of a
+session's own called `badgelink.sh` directly, and one 8-byte upload went to
+the badge during another session's claim. A script that calls badgelink
+passes by the claim; only the server's tools check it. Upload with
+`fs_upload` only. The session told the holder, deleted the script and wrote
+the slip in its notes (annejan/ponycamp-demo-2027 NOTES.md, "A slip", not published).
 
 ## Passing on a finding
 

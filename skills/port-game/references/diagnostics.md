@@ -505,7 +505,10 @@ a release build whose log is off: compile it out there
   `CACHE_L2_CACHE_ACS_CNT_CTRL_REG`. In GTA 3 pixels took 1.54 cycles an
   instruction: cut instructions. Physics took 2.83: cut misses
   (tanmatsu-gta `components/openrw/port/rw_perf.cpp`, `make PERF=1`, not
-  published; build 21, on the badge).
+  published; build 21, on the badge). The PonyCamp demo's rasteriser took
+  1.5 cycles an instruction too: fewer instructions paid, fewer misses did
+  not (annejan/ponycamp-demo-2027 `src/meter.c`, b41b71b, not published; on the
+  badge).
 - **A PC profile by instructions overstates a gain in branchy C++.** Three
   cheaper searches gave GTA 3's physics (Bullet) less than half of the
   instructions on the PC. On the badge the physics took 11.2 against 12.7 ms
@@ -829,6 +832,19 @@ time when the order matters.
   refused to write any file and that large pictures did not fit the zone,
   and it showed that 26 of the 30 maps load with 4 bots
   (tanmatsu-quake3 `host/badge`, 6e9d01e, not published; on the PC).
+  Build 1 then played on the badge at the first try. The session's
+  reasons: those sources had run for hours on the PC with the badge's
+  limits (32 bits, 12 MB hunk, 3 MB zone, the same port files), the
+  software GL was checked there picture by picture, and a file write, a
+  missing file and a full heap each had a message on the card
+  (tanmatsu-quake3 NOTES.md, build 1, not published; on the badge).
+- **Time a new fast path on the PC too, not only its result.** Quake
+  III's port built the sound decoder's table "at the first call", and the
+  test read an entry that is 0 by right (`steps[0][0]`), so the table was
+  built at every call: 31% of a core. The result was bit-exact, so the PC
+  test passed; only the profile on the badge showed it. With the test on
+  the last row: 13.3 to 15.3 fps (tanmatsu-quake3 patch 0011, 0a70af8,
+  not published; builds 5 and 6, on the badge).
 - **To test code that frees objects, make it run far more often than in
   the game, under the address sanitizer.** Unreal frees deleted actors at
   400 of them. The test set the limit to 8 to 10 (`BADGE_DELETED`) in a
