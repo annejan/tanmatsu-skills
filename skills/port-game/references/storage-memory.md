@@ -677,6 +677,21 @@ of GTA 3's 8180 textures are 8-bit, and the median one has no index above
   NyLeve took 22.7 MB at the spawn point and 31.8 MB at the peak of a tour
   (tanmatsu-unreal, not published; on the PC). Its levels also hold a Brush
   actor with polygons for each editor brush, which the game does not need.
+- **Watch the memory of a match over minutes, not only after the map
+  load.** SurrealEngine never freed an actor before the level ended (its
+  `GC::Collect()` is commented out), and each shot, effect and sound is an
+  actor. The port frees deleted actors between frames, 100 at a time, after
+  it has cleared what still points to them. Their names are used again,
+  because names are never freed (annejan/tanmatsu-unreal, engine
+  `Package/PackageManager.cpp`, `FreeDeletedActors()`, 6dddf364 and
+  76119f29; on the PC, the pause on the badge: 41 to 52 ms for 100).
+- **libjpeg 9 starts with `scale_num` and `scale_denom` at 8, not 1**
+  (`jdapimin.c`, the block size). To unpack a picture at half size or
+  less, set both: `scale_denom = 2` alone gives a picture four times as
+  large. Quake III sets both to 1 and doubles `scale_denom` until the
+  picture is no larger than the texture limit (tanmatsu-quake3
+  `patches/0006-jpeg-no-larger-than-the-texture-limit.patch`, jpeg-9f, not
+  published; on the PC).
 - **A second core that reads from an archive needs its own `open()`.**
   Xash3D gives all files of a PAK one shared handle and seeks before each
   read (annejan/tanmatsu-halflife `components/xash3d/port/hl_fsfile.c`,

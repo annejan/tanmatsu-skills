@@ -260,6 +260,11 @@ was known two minutes after the playtester's report (fix: 2d835f8).
   8 to a line (same commit).
 - Seen once, not confirmed: the toolchain's ROM ELF did not match the chip.
   ROM addresses in a System Shock profile fitted only after subtracting 0x5e4.
+- **A profile shows code in the chip's ROM as "??".** `memset`, `memcpy` and
+  the soft `double` routines run there. The return address names the
+  caller. In Half-Life `memset` and `memcpy` were 4% of a level, 1% of it a
+  32 KB send buffer cleared for each packet (annejan/tanmatsu-halflife
+  NOTES.md, builds 66 and 72; on the badge).
 
 ## The exit path
 
@@ -486,6 +491,12 @@ a release build whose log is off: compile it out there
   fefc6740, not published; builds 23 and 24, on the badge). It also
   finds small gains: 2.2% over 22 windows for a change in the vertex stage
   (`RW_COMPARE`, build 45).
+  Half-Life switches a cvar and logs the frames and the time at each
+  switch (`s_core1`, `hl_mark`), in the order 1 0 0 1 1 0 0 1, and leaves
+  out the first parts, while the level still settles. That showed a gain of
+  1.7%, which two separate runs cannot show
+  (annejan/tanmatsu-halflife `tools/badgerun/ab_sound.cfg`; build 76, on
+  the badge).
 - **Let the chip say whether to cut instructions or cache misses.** Read
   `mcycle` and `minstret` with `RV_READ_CSR()` around each phase, and the
   cache lines from the `CACHE_L1_*` and `CACHE_L2_*_ACS_NXTLVL_RD_CNT_REG`
@@ -495,6 +506,27 @@ a release build whose log is off: compile it out there
   instruction: cut instructions. Physics took 2.83: cut misses
   (tanmatsu-gta `components/openrw/port/rw_perf.cpp`, `make PERF=1`, not
   published; build 21, on the badge).
+- **A PC profile by instructions overstates a gain in branchy C++.** Three
+  cheaper searches gave GTA 3's physics (Bullet) less than half of the
+  instructions on the PC. On the badge the physics took 11.2 against 12.7 ms
+  a frame, 12%. The counters said why: 4.0 million cycles for 1.37 million
+  instructions a frame (0.34 instructions a cycle), with 18,000 lines of
+  code from the L2 cache and 4,000 lines from PSRAM. Count cycles,
+  instructions and cache lines around the step on the badge before you
+  spend time on its instruction count (tanmatsu-gta
+  `components/openrw/port/rw_perf.cpp`, engine b37de2c4, not published;
+  builds 54 and 54b, on the badge).
+- **See how busy each core is.** With
+  `CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS` the run time of the `IDLE0` and
+  `IDLE1` tasks gives each core's idle time. One heartbeat line showed
+  Half-Life's core 0 at 99% and core 1 at 41 to 58% idle, which a sampling
+  profile of one task cannot show. Ask for a few tasks by name with
+  `vTaskGetInfo(task, &info, pdFALSE, eReady)`. Do not use
+  `uxTaskGetSystemState()`: it looks for the free stack of every task in a
+  critical section, and with a 512 KB stack in PSRAM that made the panel's
+  refresh late, 9 times in 100 s (0 in 95 s after the change). Keep it out
+  of release builds (annejan/tanmatsu-halflife `main/main.c`,
+  `task_load_log()`; builds 73 to 77, on the badge).
 - **For an A/B on an emulator, hold the emulated speed and compare how
   busy the emulation thread is.** tanmatsu-dosbox ran the same key script
   at a fixed 1320 cycles and compared the thread's busy share over 21
@@ -790,6 +822,24 @@ time when the order matters.
   an `LD_PRELOAD` library with a heap limit shows if a map fits
   (tanmatsu-unreal, `badge/heapcap.c` in its engine, not published; on the
   PC).
+- **Build the app's own sources as a headless 32-bit PC program too.**
+  Quake III's `host/badge` compiles the app's sources, patches and port
+  files with about 40 lines of stub headers, so its memory use is the
+  badge's. Before the first run on the badge it found that the engine
+  refused to write any file and that large pictures did not fit the zone,
+  and it showed that 26 of the 30 maps load with 4 bots
+  (tanmatsu-quake3 `host/badge`, 6e9d01e, not published; on the PC).
+- **To test code that frees objects, make it run far more often than in
+  the game, under the address sanitizer.** Unreal frees deleted actors at
+  400 of them. The test set the limit to 8 to 10 (`BADGE_DELETED`) in a
+  64-bit build with `-fsanitize=address`: bot matches, the intro, level
+  changes, save and load (annejan/tanmatsu-unreal, engine `Engine.cpp`,
+  6dddf364; on the PC).
+- **Test a save format with load, save again, compare the bytes.** In
+  GTA 3 this also found a field that upstream never set: new script threads
+  now start with all fields set (tanmatsu-gta, engine
+  `rwengine/src/engine/SaveState.cpp`, c29d2f98, not published; build 56,
+  on the PC and on the badge).
 - A host test cannot see SD timing, memory limits or the panel: use the log.
 
 ## Add logging and ask for one more try

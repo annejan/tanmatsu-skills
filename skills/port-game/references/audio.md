@@ -245,6 +245,15 @@ shim that stores what was pushed, and the fill function reads from it.
   22050 Hz and doubles the frames for the codec
   (annejan/tanmatsu-quake2 `components/quake2/port/q2_snd.c`; from the
   code).
+- **The part of a Quake-family mixer that can go to another core is the
+  part after the channels**: room effect, gain and the copy to the ring. The
+  channel loop needs the sounds, the entities and the game's state.
+  Half-Life splits `S_PaintChannels` there, with a second set of mixing
+  buffers (16 KB more PSRAM). The task takes no lock; the engine waits for
+  it before the room's settings change and before the sound is cleared or
+  shut down. The gain is small: 1.7% standing still, less than the spread
+  while turning (annejan/tanmatsu-halflife patch 0060, `hl_sound.c`;
+  build 76, on the badge).
 
 ## OPL3 music: components/adlmidi
 
