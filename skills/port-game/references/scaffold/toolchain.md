@@ -31,7 +31,7 @@ Warnings: `-w` for upstream sources only. Upstream code is not the port's to fix
 
 Optimisation: `-O2` for the component, and `CONFIG_COMPILER_OPTIMIZATION_PERF=y` for ESP-IDF. Close to the 50-page limit, use `-O2` only for the files a profile names: on OpenXcom's Engine, Globe and Map files it cost 203 KB over `-Os`, and the debug build fit its 3200K `ota_0` only at `-Os` everywhere (tanmatsu-xcom build logs 1 and 2). Its release build takes `-O2` for 32 hot files (the yaml-cpp parser, battlescape AI, line of sight, pathfinding and sprites, the surface code), about 107 KB, leaving 4% of the slot: rulesets load in 18 s instead of 22, and the playtester called it "extremely playable" (on the badge). Pick the files by measuring each one's `-O2` size cost with the release compile commands (tanmatsu-xcom `components/openxcom/CMakeLists.txt:148-150`, `fast_srcs`, eef2a8d; NOTES.md, release build R1, 6ca9ded). `-Os` for the whole engine made System Shock 92 KB smaller (1,630,960 to 1,538,768 bytes) and was reverted for speed. `-Os` on files that never run in play is the size tool that held (see "Partition table and size"). Keep an upstream per-file exception: Duke3D builds `premap.c` with `-O0`, as upstream's build does. What it is worth, from others: esp_duke moved its engine from ESP-IDF's default `-Og` to `-O2` and went from 28.5 to 35.5 fps, 65 KB smaller (raoulh/esp_duke `docs/done/T7.4-reglages-compilo.md:23-33`, 9666751). It measured `-O3` on two files at 6% more and held it back until it could check the output, then took it once a per-frame CRC of the framebuffer was the same (raoulh/esp_duke `docs/done/T7.4-reglages-compilo.md`, `docs/done/T7.6-rasterizer-optim.md`; the CRC check is in `diagnostics.md`). At `-Os`, GCC would not inline SynthEngine's `static inline` span functions, 28,000 calls a frame; `-O2` took a flat fill from 22.0 to 19.4 ms. `ceilf` and `floorf` stayed library calls even at `-O2`, 57,000 a frame; inline integer versions took it on to 13.4 ms (nullislandspace/tanmatsu-synthminer-grace `claudeplans/synthminer.md:3730-3744`, F-39). Grep the renderer's hot loops for `floor`, `ceil` and `round`.
 
-`-O3` can make a hot loop slower: it made 49 KB of the triangle loop of Quake III's software rasteriser, three times the L1 instruction cache. `-O2` with the set-up in a separate function: 19 KB (tanmatsu-quake3 `components/softgl/CMakeLists.txt`, not published; on the badge).
+`-O3` can make a hot loop slower: it made 49 KB of the triangle loop of Quake III's software rasteriser, three times the L1 instruction cache. `-O2` with the set-up in a separate function: 19 KB (annejan/tanmatsu-quake3 `components/softgl/CMakeLists.txt`; on the badge).
 
 More, from others:
 
@@ -122,6 +122,15 @@ More, from others:
   needs 2; a taken branch 3; 16 textured, lit pixels 296
   (annejan/tanmatsu-unreal, engine `badge/SimdRow.S`, `tools/ue_bench.cpp`;
   on the badge).
+- **PIE from C, without an assembly file.** Inline assembly works with
+  GCC 15 and the default `-march` of ESP-IDF 6. The instructions take
+  addresses in x8 to x15 only: constraint `"cr"`. q0 to q7 belong to no
+  compiler, so each function is one block of assembly. RGB565 times a light
+  for 8 pixels: 6 cycles a pixel, C 29. Keep a twin in C (the PC build draws
+  with it) and compare the two on the badge. Do not fill that test with
+  `esp_random()`: it waits 14 us for each word (annejan/tanmatsu-quake3
+  `components/softgl/raster_vec.h`, `vec_test.c`, 6cef1c7; build 15, with
+  unfiltered smoke: 16.2 to 17.3 fps in the demo; on the badge).
 - **`__builtin_ctz` is a library call** (`__ctzsi2`) on the P4: the core has
   no instruction for it (GCC 15.2, `rv32imafc`). Work out a texture's shift
   once, not for each row (tanmatsu-gta, build 11; build only).

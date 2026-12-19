@@ -690,23 +690,32 @@ of GTA 3's 8180 textures are 8-bit, and the median one has no index above
   frame 2000, when a bot joined. The peak was in parsing, not in what
   stays: the bots' files are read with a token of 1 KB for each word of
   each `#define`, 0.5 MB of the zone for a moment. The longest string in
-  them has 135 characters; the token is now 384 (tanmatsu-quake3
-  `patches/0019-shorter-tokens-for-the-bots-scripts.patch`, ae6c562, not
-  published; builds 11 to 13, on the badge).
+  them has 135 characters; the token is now 384 (annejan/tanmatsu-quake3
+  `patches/0019-shorter-tokens-for-the-bots-scripts.patch`, af0d47e; builds 11 to 13, on the badge).
+- **A test with a smaller budget must print the budget it got.** Quake
+  III raises a hunk size below its minimum to that minimum and goes on
+  (`Com_InitHunkMemory()`, `nMinAlloc`), so a run that asked for less
+  tested more (annejan/tanmatsu-quake3 NOTES.md; on the PC).
+- **Look for tables sized for the worst case of each element.** Quake
+  III's bot library reserved 32 areas for each link between two areas,
+  where few links have any, and kept a table of travel times between each
+  way into an area and each way out: 1 MB on most large maps, 3.4 MB on
+  q3ctf2, for a few KB of use. Count first and then allocate, and compute
+  the travel time where the search reads it (annejan/tanmatsu-quake3
+  `patches/0021-compute-the-bots-travel-times.patch`,
+  `0022-room-for-the-areas-the-bots-pass.patch`, feecc56; on the badge).
 - **A loader that keeps the whole map file while it fills its own
   memory needs both at once.** Quake III's renderer held the .bsp (up to
   8 MB) while it filled the hunk. It now reads the lumps that each step
   needs, in five passes at most, and loads the textures before the largest
-  lump: q3dm7, out of hunk before, plays with 4 bots (tanmatsu-quake3
-  `patches/0016-the-renderer-reads-a-map-in-parts.patch`, 79db435, not
-  published; build 11, on the badge).
+  lump: q3dm7, out of hunk before, plays with 4 bots (annejan/tanmatsu-quake3
+  `patches/0016-the-renderer-reads-a-map-in-parts.patch`, c02cf52; build 11, on the badge).
 - **libjpeg 9 starts with `scale_num` and `scale_denom` at 8, not 1**
   (`jdapimin.c`, the block size). To unpack a picture at half size or
   less, set both: `scale_denom = 2` alone gives a picture four times as
   large. Quake III sets both to 1 and doubles `scale_denom` until the
-  picture is no larger than the texture limit (tanmatsu-quake3
-  `patches/0006-jpeg-no-larger-than-the-texture-limit.patch`, jpeg-9f, not
-  published; on the PC).
+  picture is no larger than the texture limit (annejan/tanmatsu-quake3
+  `patches/0006-jpeg-no-larger-than-the-texture-limit.patch`, jpeg-9f; on the PC).
 - **A second core that reads from an archive needs its own `open()`.**
   Xash3D gives all files of a PAK one shared handle and seeks before each
   read (annejan/tanmatsu-halflife `components/xash3d/port/hl_fsfile.c`,

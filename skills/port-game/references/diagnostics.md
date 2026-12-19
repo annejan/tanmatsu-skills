@@ -327,7 +327,12 @@ another build (`tools/testrun.py:9`).
   test at its start then loops for ever. Keep a flag in `RTC_NOINIT_ATTR`
   memory while the test runs, and leave for the launcher when the flag is
   set at start-up (tanmatsu-unreal `main/main.c`, `run_magic`, not
-  published; found in review).
+  published; found in review). A stall anywhere in the start makes the
+  same loop. Quake III notes the restart itself: a shutdown handler
+  (`esp_register_shutdown_handler()`) sets a word in `RTC_NOINIT_ATTR`
+  memory when the watch task is the one that restarts, and the next start
+  goes to the launcher (annejan/tanmatsu-quake3 `main/main.c`,
+  `on_restart()`, 6e1d446; on the badge).
 - **Scan the stall stack deep.** Ten code addresses from the top of the
   stack reached only the FatFS and SDMMC frames. ScummVM scans 2048 stack
   words and keeps up to 64 addresses inside the app (0x40000000 to
@@ -831,20 +836,19 @@ time when the order matters.
   badge's. Before the first run on the badge it found that the engine
   refused to write any file and that large pictures did not fit the zone,
   and it showed that 26 of the 30 maps load with 4 bots
-  (tanmatsu-quake3 `host/badge`, 6e9d01e, not published; on the PC).
+  (annejan/tanmatsu-quake3 `host/badge`, 5fe2bd1; on the PC).
   Build 1 then played on the badge at the first try. The session's
   reasons: those sources had run for hours on the PC with the badge's
   limits (32 bits, 12 MB hunk, 3 MB zone, the same port files), the
   software GL was checked there picture by picture, and a file write, a
   missing file and a full heap each had a message on the card
-  (tanmatsu-quake3 NOTES.md, build 1, not published; on the badge).
+  (annejan/tanmatsu-quake3 NOTES.md, build 1; on the badge).
 - **Time a new fast path on the PC too, not only its result.** Quake
   III's port built the sound decoder's table "at the first call", and the
   test read an entry that is 0 by right (`steps[0][0]`), so the table was
   built at every call: 31% of a core. The result was bit-exact, so the PC
   test passed; only the profile on the badge showed it. With the test on
-  the last row: 13.3 to 15.3 fps (tanmatsu-quake3 patch 0011, 0a70af8,
-  not published; builds 5 and 6, on the badge).
+  the last row: 13.3 to 15.3 fps (annejan/tanmatsu-quake3 patch 0011, ef0080a; builds 5 and 6, on the badge).
 - **To test code that frees objects, make it run far more often than in
   the game, under the address sanitizer.** Unreal frees deleted actors at
   400 of them. The test set the limit to 8 to 10 (`BADGE_DELETED`) in a

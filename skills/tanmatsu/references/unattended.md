@@ -324,3 +324,7 @@ screen with its icons and clock, and a game's picture, both readable at
   and look at each block (annejan/ponycamp-demo-2027
   `bench/2026-12-19-build32-story-show-log.txt`, 86e8601, not published;
   on the badge).
+- **A crash record after `badge_recover`.** Recovering a running game
+  leaves a crash record (an assert in `IDLE0`). The next start of that app
+  only reports it and goes to the launcher: start the app twice
+  (annejan/tanmatsu-quake3 NOTES.md, 2026-12-19; on the badge).
