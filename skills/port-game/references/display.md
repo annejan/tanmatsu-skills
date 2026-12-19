@@ -688,6 +688,10 @@ place: 4.37 ms a shown frame on the present task for 1.4 items a frame,
 the largest a 560x206 picture drawn at up to 420x154, with no failed call
 (ponycamp-demo-2027 `main/ppa_overlay.c`,
 `bench/2026-12-14-build4-show-log.txt`, not published; on the badge).
+That overlay leaves out a picture that stands one pixel over the panel's
+edge, without a word: its box test returns before the PPA call. Let the PC
+build of the show say so, with the time and the box (nurds-and-new
+`main/ppa_overlay.c`, `desktop/story.c`, not published; on the PC).
 
 ## bsp_display_blit returns early
 

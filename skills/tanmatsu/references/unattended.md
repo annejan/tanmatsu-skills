@@ -99,7 +99,9 @@ With the `tanmatsu` MCP server:
    exist: without it the upload fails with "Requested file/resource not
    found". `fs_mkdir` `/sd/<app>` first (server 0.8.8; before that
    `badgelink.sh fs mkdir /sd/<app>`, which passes by the claim:
-   ponycamp-demo-2027 session, 2026-12-14).
+   ponycamp-demo-2027 session, 2026-12-14). An app that makes its own
+   folder can also be started once (nurds-and-new, 2026-12-19; on the
+   badge).
 5. `app_start`. The badge leaves BadgeLink mode.
 6. `console_read` with `until: "AUTORUN done"`, `seconds` a bit more than
    the run, and `grep` for the lines you want (your heartbeat, `AUTORUN`,
