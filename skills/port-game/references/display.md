@@ -647,9 +647,13 @@ for good after a switch, and now keeps one screen for every mode up to
   PPA scales each call by its own factors: 320x192 by 2.5 and 400x240 by 2
   both fill 800x480. The PonyCamp demo draws its crowded camera shots at
   320x192, so the size changes at a cut only: 50 to 40 ms in the worst
-  shots. `tpk_display` knows one size, so the demo wraps
-  `ppa_do_scale_rotate_mirror` (`-Wl,--wrap`) and puts the picture's own
-  size and scale in (annejan/ponycamp-demo-2027 `main/ppa_overlay.c`,
+  shots. `tpk_display` holds one size for all pictures:
+  `tpk_display_set_picture_size()` changes it between frames, but the size
+  is not kept with a picture that waits for the present task
+  (`pic_width` and `pic_height` are read when the PPA call is made;
+  tanmatsu-port-kit `components/tpk_display/src/tpk_display.c`, ae58c7b).
+  So the demo wraps `ppa_do_scale_rotate_mirror` (`-Wl,--wrap`) and puts
+  the picture's own size and scale in (annejan/ponycamp-demo-2027 `main/ppa_overlay.c`,
   `__wrap_ppa_do_scale_rotate_mirror()`, 1fe6cdf, not published; build 32,
   on the badge).
 
