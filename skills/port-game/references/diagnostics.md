@@ -522,7 +522,7 @@ a release build whose log is off: compile it out there
   (tanmatsu-gta `components/openrw/port/rw_perf.cpp`, `make PERF=1`, not
   published; build 21, on the badge). The PonyCamp demo's rasteriser took
   1.5 cycles an instruction too: fewer instructions paid, fewer misses did
-  not (annejan/ponycamp-demo-2027 `src/meter.c`, b41b71b, not published; on the
+  not (annejan/ponycamp-demo-2027 `src/meter.c`, b41b71b; on the
   badge).
 - **A PC profile by instructions overstates a gain in branchy C++.** Three
   cheaper searches gave GTA 3's physics (Bullet) less than half of the
@@ -760,7 +760,7 @@ time when the order matters.
   number.** One software 3D scene was 29 times slower on the P4 than on the
   desktop (68.99 against 2.36 ms), but a plain fill of a 400x240 RGB565
   frame in PSRAM about 80 times (5.84 against 0.07 ms) (ponycamp-demo-2027
-  `bench/2026-12-14-build2-show-log.txt` and NOTES.md, not published; the
+  `bench/2026-12-14-build2-show-log.txt` and NOTES.md; the
   badge's numbers on the badge).
 - **Compare a software renderer with the GL one at fixed times of the
   engine's own benchmark flight.** The same camera path gives the same

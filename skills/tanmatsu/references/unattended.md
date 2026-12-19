@@ -100,7 +100,7 @@ With the `tanmatsu` MCP server:
    found". `fs_mkdir` `/sd/<app>` first (server 0.8.8; before that
    `badgelink.sh fs mkdir /sd/<app>`, which passes by the claim:
    ponycamp-demo-2027 session, 2026-12-14). An app that makes its own
-   folder can also be started once (nurds-and-new, 2026-12-19; on the
+   folder can also be started once (annejan/nurd-and-new-2026, 2026-12-19; on the
    badge).
 5. `app_start`. The badge leaves BadgeLink mode.
 6. `console_read` with `until: "AUTORUN done"`, `seconds` a bit more than
@@ -321,11 +321,11 @@ screen with its icons and clock, and a game's picture, both readable at
   without presenting leaves the panel black for its whole length: the
   human who watched took a 30 s probe for a crash. Present every few
   frames, outside the timing (ponycamp-demo-2027 `main/main.c`, `probe()`,
-  1624f71, not published).
+  1624f71).
 - **An average that hides the slow parts.** A film at 27.8 fps on average
   was under 25 fps for 29 s of its length. Log the time every 32 frames
   and look at each block (annejan/ponycamp-demo-2027
-  `bench/2026-12-19-build32-story-show-log.txt`, 86e8601, not published;
+  `bench/2026-12-19-build32-story-show-log.txt`, 86e8601;
   on the badge).
 - **A crash record after `badge_recover`.** Recovering a running game
   leaves a crash record (an assert in `IDLE0`). The next start of that app

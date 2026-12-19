@@ -657,7 +657,7 @@ for good after a switch, and now keeps one screen for every mode up to
   read when the PPA call was made, so the demo wrapped
   `ppa_do_scale_rotate_mirror` (`-Wl,--wrap`) and put the picture's own
   size and scale in (annejan/ponycamp-demo-2027 `main/ppa_overlay.c`,
-  `__wrap_ppa_do_scale_rotate_mirror()`, 1fe6cdf, not published; build 32,
+  `__wrap_ppa_do_scale_rotate_mirror()`, 1fe6cdf; build 32,
   on the badge).
 
 ## Sharp text over a scaled picture
@@ -687,11 +687,11 @@ into a scratch buffer, then blend it onto the RGB565 framebuffer in
 place: 4.37 ms a shown frame on the present task for 1.4 items a frame,
 the largest a 560x206 picture drawn at up to 420x154, with no failed call
 (ponycamp-demo-2027 `main/ppa_overlay.c`,
-`bench/2026-12-14-build4-show-log.txt`, not published; on the badge).
+`bench/2026-12-14-build4-show-log.txt`; on the badge).
 That overlay leaves out a picture that stands one pixel over the panel's
 edge, without a word: its box test returns before the PPA call. Let the PC
-build of the show say so, with the time and the box (nurds-and-new
-`main/ppa_overlay.c`, `desktop/story.c`, not published; on the PC).
+build of the show say so, with the time and the box (annejan/nurd-and-new-2026
+`main/ppa_overlay.c`, `desktop/story.c`; on the PC).
 
 ## bsp_display_blit returns early
 

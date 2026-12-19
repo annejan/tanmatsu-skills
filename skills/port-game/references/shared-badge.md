@@ -184,7 +184,7 @@ passes by the claim; only the server's tools check it. Upload with
 `fs_upload` only, and make a folder with `fs_mkdir` (server 0.8.8): a
 missing tool for that is what sends a session to `badgelink.sh`. The
 session told the holder, deleted the script and wrote
-the slip in its notes (annejan/ponycamp-demo-2027 NOTES.md, "A slip", not published).
+the slip in its notes (annejan/ponycamp-demo-2027 NOTES.md, "A slip").
 
 ## Passing on a finding
 
