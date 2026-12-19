@@ -97,8 +97,9 @@ With the `tanmatsu` MCP server:
    CRC-32 can be that.
 4. `fs_upload` `autorun.txt` to `/sd/<app>/autorun.txt`. The folder must
    exist: without it the upload fails with "Requested file/resource not
-   found"; `badgelink.sh fs mkdir /sd/<app>` first (ponycamp-demo-2027
-   session, 2026-12-14).
+   found". `fs_mkdir` `/sd/<app>` first (server 0.8.8; before that
+   `badgelink.sh fs mkdir /sd/<app>`, which passes by the claim:
+   ponycamp-demo-2027 session, 2026-12-14).
 5. `app_start`. The badge leaves BadgeLink mode.
 6. `console_read` with `until: "AUTORUN done"`, `seconds` a bit more than
    the run, and `grep` for the lines you want (your heartbeat, `AUTORUN`,

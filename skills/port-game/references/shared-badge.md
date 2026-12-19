@@ -181,7 +181,9 @@ A second one, with the MCP server in use (2026-12-19): a script of a
 session's own called `badgelink.sh` directly, and one 8-byte upload went to
 the badge during another session's claim. A script that calls badgelink
 passes by the claim; only the server's tools check it. Upload with
-`fs_upload` only. The session told the holder, deleted the script and wrote
+`fs_upload` only, and make a folder with `fs_mkdir` (server 0.8.8): a
+missing tool for that is what sends a session to `badgelink.sh`. The
+session told the holder, deleted the script and wrote
 the slip in its notes (annejan/ponycamp-demo-2027 NOTES.md, "A slip", not published).
 
 ## Passing on a finding

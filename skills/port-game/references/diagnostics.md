@@ -182,6 +182,12 @@ Three facts, in this order:
    launcher, loses its own record. OpenLara found this with a test build in
    which one key crashed on purpose: the report never showed.
 
+A fourth, found later: the wrapper can fault itself, and then nothing is
+kept. Set a "recording" magic before the first field, write the stack last,
+and let a second panic in the same run keep the part that is there
+(`symptoms/2-boot-loop.md`, the "Panic handler entered multiple times" row;
+annejan/tanmatsu-port-kit a7a5024).
+
 So report in a second run of the app, then go to the launcher:
 
 1. In the panic handler: store the record, keep the app slot, call the real
@@ -332,7 +338,11 @@ another build (`tools/testrun.py:9`).
   (`esp_register_shutdown_handler()`) sets a word in `RTC_NOINIT_ATTR`
   memory when the watch task is the one that restarts, and the next start
   goes to the launcher (annejan/tanmatsu-quake3 `main/main.c`,
-  `on_restart()`, 6e1d446; on the badge).
+  `on_restart()`, 6e1d446; on the badge). The port kit does this itself
+  now: `tpk_crashlog_pending()` is true after a stall too, and
+  `tpk_crashlog_report()` logs the stall with the crash
+  (`CONFIG_TPK_CRASHLOG_STALL_TO_LAUNCHER`, default on; annejan/tanmatsu-port-kit
+  a7a5024; the example with `stall` in its trigger file, on the badge).
 - **Scan the stall stack deep.** Ten code addresses from the top of the
   stack reached only the FatFS and SDMMC frames. ScummVM scans 2048 stack
   words and keeps up to 64 addresses inside the app (0x40000000 to

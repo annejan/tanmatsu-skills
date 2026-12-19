@@ -284,7 +284,9 @@ def anyone():
 
 def run_group(cmd, timeout, **kw):
     """Run cmd in its own process group; on timeout kill the whole group and wait."""
-    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+    # errors="replace": a console that restarts sends bytes that are no UTF-8, and a
+    # tool must not end on them (badgelink_mode, 2026-12-19).
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace",
                          start_new_session=True, **kw)
     try:
         out, _ = p.communicate(timeout=timeout)
@@ -669,6 +671,22 @@ def t_fs_upload(args):
     guard()
     out = badgelink(args, "fs", "upload", target, host, timeout=seconds * 3, guard=guard)
     return f"{host} -> {target} ({os.path.getsize(host)} bytes); check the size on the card\n{out[-300:]}"
+
+
+def t_fs_mkdir(args):
+    target = plain("path", badge_path(args["path"])).rstrip("/")
+    guard = upload_guard(target + "/", 30)
+    guard()
+    try:
+        badgelink(args, "fs", "mkdir", target, timeout=30, guard=guard)
+    except Refused as failed:
+        # badgelink fails on a folder that exists: that is fine here
+        try:
+            badgelink(args, "fs", "stat", target, timeout=30, guard=guard)
+        except Refused:
+            raise failed from None
+        return f"{target} is there already"
+    return f"made {target}"
 
 
 def share_p4port(args):
@@ -1222,6 +1240,10 @@ TOOLS = {
                   "game data goes by card reader.",
                   {"badge_file": {"type": "string"}, "host_file": {"type": "string"}, "project_dir": PROJECT},
                   ["badge_file", "host_file"]),
+    "fs_mkdir": (t_fs_mkdir, "Make a folder on the badge, before the first fs_upload into it (an upload into a "
+                 "missing folder fails with \"Requested file/resource not found\"). Same rule as fs_upload: "
+                 "/int is free, /sd needs your claim with that folder in sd_folders.",
+                 {"path": {"type": "string"}, "project_dir": PROJECT}, ["path"]),
     "console_find": (t_console_find, "Find the P4's console tty (p4port.sh). In BadgeLink mode it learns the P4's "
                      "USB port; while an app runs it prints the tty. Opens no port.",
                      {"project_dir": PROJECT}, []),

@@ -377,6 +377,9 @@ def main():
               True, "outside the SD folders")
         check("SD inside folder, any case", a.call("fs_upload", badge_file="/SD/GAME/data.bin", host_file=bin_of(1)),
               False, "data.bin")
+        check("mkdir outside claimed folders", a.call("fs_mkdir", path="/sd/other"), True, "outside the SD folders")
+        check("mkdir of the claimed folder", a.call("fs_mkdir", path="/sd/Game/"), False, "made /sd/Game")
+        check("mkdir under /int blocked while another holds", b.call("fs_mkdir", path="/int/t"), True, "held by a")
         check("whole card refused", a.call("badge_claim", holder="a", purpose="t", sd_folders=["/sd"]),
               True, "your own folders")
         check("all apps refused", a.call("badge_claim", holder="a", purpose="t", sd_folders=["/sd/apps"]),
