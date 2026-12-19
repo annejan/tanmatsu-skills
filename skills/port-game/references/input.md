@@ -399,6 +399,12 @@ Descent:
   frames is not lost then. Wait at least one tick between samples
   (`symptoms/1-black-screen.md`).
 
+- **An engine can read analog sticks and still not bind them by default.**
+  Look at the default bindings in the source, and ask for a race with the
+  pad in the first playtest that has one (annejan/tanmatsu-wipeout-rewrite
+  `components/wipeout/port/wo_input.c`, `bind_free_axes()`, 13db074; on the
+  badge).
+
 ## Plug it, pull it, plug it again
 
 The badge has one USB-A port, so every unplug removes the last device. That

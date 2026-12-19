@@ -96,6 +96,12 @@ Check upstream's file names for `display.h`, `input.h` and the others too.
   volume at 100 and a gain of 2 with clamping in the mixer, because the
   game's default levels were set for PC speakers (tanmatsu-redalert:
   `minial.cpp`, `Mix()`, 12be5f5). The volume keys step by 5.
+- **Or start at the launcher's volume**, when the levels are your own and
+  not a PC game's. The launcher keeps it in NVS, namespace `system`:
+  `speaker.volume` and `hp.volume`, a `uint8_t` of 0 to 100. Read
+  `BSP_INPUT_ACTION_TYPE_AUDIO_JACK` to know which of the two, and show a
+  line when the volume keys change it (annejan/nurd-and-new-2026 `main/main.c`,
+  7c5f96a and 5eca211; on the badge).
 - **None of the six ports handles the headphone jack.** None reacts to
   `BSP_INPUT_ACTION_TYPE_AUDIO_JACK`. The speaker amplifier stays on with
   headphones in, and the volume does not change for them. Add the jack

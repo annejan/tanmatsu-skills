@@ -659,6 +659,30 @@ for good after a switch, and now keeps one screen for every mode up to
   size and scale in (annejan/ponycamp-demo-2027 `main/ppa_overlay.c`,
   `__wrap_ppa_do_scale_rotate_mirror()`, 1fe6cdf; build 32,
   on the badge).
+- **A texel can hold two lights.** A is the light that is always there, B a
+  second group; a pixel is `A * ka + B * kb`, with one `ka` and `kb` for
+  the whole picture. A flash of fireworks or a light on the beat then costs
+  no light sum for each pixel. B's colours cannot change while it plays:
+  for LEDs that go round the rainbow the same surfaces are in three
+  textures with B's hue turned, and the story swaps the texture on the beat
+  (annejan/nurd-and-new-2026 NOTES.md, "The renderer's rules"; `src/stage.c`).
+- **A mirror is a small second picture, not a second scene.** The panes of
+  a tile go into a depth buffer of their own; the mirrored actors are drawn
+  by the same loops into a second tile picture that is open only where a
+  pane shows, and that goes over the tile. Pale streaks that move half as
+  fast as the camera tell the eye that there is glass. Cost: about 1.2 ms a
+  picture on each core for the panes and 1 ms for the mirrored actors; the
+  film holds 30.8 fps (annejan/nurd-and-new-2026 `src/stage.c`, `draw_glass()`,
+  `sheen()`, c6776da and 646c6fd; on the badge).
+- **Water and a wet street are a pass over the finished picture.** PonyCamp's
+  lake: each column mirrors what stands above its far shore, moved by
+  ripples, darker, with a little of the water's own blue (annejan/ponycamp-demo-2027
+  `src/stage.c`, `mirror()`). Nurd & New's street: for a ground pixel the
+  mirrored ray goes to the wall across or to the sky, that point is put
+  back on the screen, and its pixel is mixed in, most where the eye looks
+  flat along the ground and where a 64x64 puddle map says so (annejan/nurd-and-new-2026
+  `src/stage.c`, `wet_street()`, 500aba3; on the badge). Neither draws a
+  triangle twice.
 
 ## Sharp text over a scaled picture
 

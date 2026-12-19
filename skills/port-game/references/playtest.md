@@ -353,3 +353,11 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   the Mentat dialogs (annejan/tanmatsu-opendune f4a8248).
 - **No hands does not mean no human.** Keep the claim for the whole series.
   When the human is away, all badge work stops (`shared-badge.md`, rule 3).
+- **A free camera in a set made for fixed shots needs a scan from everywhere
+  the eye can be, in every direction it can turn, the zenith too.**
+  PonyCamp's flight was checked with 42,000 random pictures (never inside
+  anything) and 5,640 views from the fence's ring (no black). Straight up
+  there was still a hole, "a weird pacman in the sky" (the human, at the
+  badge): the scan did not look up, and the hole holds old tiles, not
+  black. Look up now stops at 0.76 rad (annejan/ponycamp-demo-2027 `src/camp.c`,
+  b0833da; on the badge).

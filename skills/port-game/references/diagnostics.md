@@ -398,6 +398,12 @@ another build (`tools/testrun.py:9`).
   interrupt entry code saves mepc but does not change it. The heartbeat
   writes the new words as little-endian 32-bit values and fsyncs. On the
   host, `addr2line` turns them into functions; count them per function.
+- **`tpk_profiler` reads the target task's control block until `tpk_profiler_stop()`.**
+  A game whose task returns before the app stops crashes it: the power
+  button stopped The Ur-Quan Masters' game task, and the profiler read a
+  task that was gone. Park the task (annejan/tanmatsu-sc2
+  `components/uqm/port/uqm_tanmatsu.c`, `uqm_tanmatsu_thread_ends()`,
+  4ea0ebb; on the badge).
 - **The profiler of the port kit (`tpk_profiler`) has three traps.** It
   takes only flash addresses from the stack, so code that runs from PSRAM
   or IRAM gives a pc and no callers: group the samples by the inlined
@@ -561,6 +567,12 @@ a release build whose log is off: compile it out there
   esp_duke withdrew "about 58 fps at 320x200". A later change that forced
   a full redraw each frame had brought it to about 30, and that resolution
   had not been measured again since (raoulh/esp_duke 225bd00).
+- **Draw the last frame again on one core with parts left out, and read
+  `mcycle` and `minstret`.** Without the pixels, or with the texels in
+  internal RAM: one run says whether set-up, instructions or PSRAM is the
+  limit (annejan/tanmatsu-wipeout-rewrite
+  `components/wipeout/port/wo_render.c`, `wo_render_bench()`;
+  `wo_os_esp.c`; on the badge).
 
 ## Fetch the log after every run
 
@@ -870,6 +882,24 @@ time when the order matters.
   now start with all fields set (tanmatsu-gta, engine
   `rwengine/src/engine/SaveState.cpp`, c29d2f98, not published; build 56,
   on the PC and on the badge).
+- **A key script with fixed time steps runs on the PC and on the badge.**
+  With pictures saved on the card it proves the badge's renderer against
+  the PC's without a human (annejan/tanmatsu-wipeout-rewrite
+  `components/wipeout/port/wo_autorun.c`, `wo_script.h`, d1e9567; on the
+  badge).
+- **PIE code can be checked while the badge is in use elsewhere.** Run the
+  loop's instructions, as `objdump -d` gives them, in a small simulator of
+  just those instructions (12 here, 60 lines of Python) against the C
+  formula. The loop was right on the badge the first time
+  (ponycamp-demo-2027 session, 2026-12-19; the simulator is not in the
+  repository).
+- **One measured ratio turns the PC bench into a budget.** The pony story
+  takes 0.77 ms a frame on the desktop and 32.6 ms on the badge, about 42
+  times. For 25 fps on the badge the desktop bench of the whole picture
+  must stay under 0.8 ms on average and 1.2 ms in the worst shot: a shot
+  can be judged before any upload (annejan/nurd-and-new-2026 NOTES.md, "The
+  renderer's rules"; `story --bench`). Measure the ratio again when the
+  renderer changes: it holds for one mix of work.
 - A host test cannot see SD timing, memory limits or the panel: use the log.
 
 ## Add logging and ask for one more try

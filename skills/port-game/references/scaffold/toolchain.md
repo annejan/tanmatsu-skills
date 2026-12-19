@@ -122,6 +122,7 @@ More, from others:
   needs 2; a taken branch 3; 16 textured, lit pixels 296
   (annejan/tanmatsu-unreal, engine `badge/SimdRow.S`, `tools/ue_bench.cpp`;
   on the badge).
+- **A vector loop that is 6 times faster is not a faster frame.** PonyCamp's light pass in PIE gave 32.57 to 32.44 ms: `symptoms/dead-ends.md`, the PIE row.
 - **PIE from C, without an assembly file.** Inline assembly works with
   GCC 15 and the default `-march` of ESP-IDF 6. The instructions take
   addresses in x8 to x15 only: constraint `"cr"`. q0 to q7 belong to no
@@ -176,3 +177,4 @@ entries:
 - **Libraries made with `ld -r` and `objcopy -G` must lose their COMDAT groups too** (`objcopy -R .group`). Otherwise the final link keeps one library's copy of an inline C++ function and drops the other's: "defined in discarded section" (the same file).
 - **Link an overlay that takes the app's symbols through `--just-symbols` with `-Wl,--no-relax-gp`**, so that it reads none of the app's small data through the app's global pointer (annejan/tanmatsu-halflife `components/xash3d/overlay/link_overlay.py`).
 - **Take a static build's export list from `nm -D` of the host library.** Upstream's list can be incomplete: Xash3D's `filesystem/exports.txt` holds only `GetFSAPI`, and the engine then failed on `CreateInterface` (annejan/tanmatsu-halflife `tools/gen-exports.sh`, 885af27; on the badge).
+- **With this compiler `int32_t` is `long`.** Tremor's `ogg_int32_t` must be `int` in `config_types.h`, or the decoder does not compile (annejan/tanmatsu-sc2 `components/uqm/port/config/ogg/config_types.h`; a compile error, on the PC).

@@ -787,6 +787,11 @@ other session during the upload (see `shared-badge.md`).
   times, and once the app started before every plugin was there: the
   missing engines were silently absent (tanmatsu-scummvm session). After an upload over the badge link:
   check the file sizes on the card.
+- **A big upload over the badge link needs longer time-outs.** 11.5 MB
+  timed out at 63% with the default chunk time-out of 0.5 s;
+  `--chunk-timeout 5 --xfer-timeout 30` finished it in under 6 minutes
+  (annejan/tanmatsu-sc2 NOTES.md, first install, 2026-12-19; the defaults are
+  in `badgelink.py`: 0.5 and 10; on the badge).
 - Game data never goes in the repository or the app package. `release.md`
   has the README rules. The one exception is freeware data whose licence
   allows it: the app repository package can bring it along as assets.
