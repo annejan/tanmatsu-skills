@@ -29,7 +29,10 @@ agents". The record shows read-only readers and a lead that wrote the files.
 
 1. **Say "read-only" unless the agent owns files, and then name the files.**
    No commit, no push, scratch files in one named folder. Shadow Warrior's
-   fixer edited a file outside the places its task named.
+   fixer edited a file outside the places its task named. Builders that
+   run at the same time each get a scratch folder with their own name, for
+   test binaries too: one checker overwrote another's sanitizer build in a
+   shared folder (badger-repl session, 2026-12-20).
 2. **Forbid hardware in plain words.** No badgelink, no `make install`,
    `make run` or `make flash`, no esptool, no `idf.py flash` or `monitor`, no
    `/dev/ttyACM*`. No MCP tool that changes the badge: `badge_claim`,

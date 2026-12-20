@@ -330,4 +330,13 @@ screen with its icons and clock, and a game's picture, both readable at
 - **A crash record after `badge_recover`.** Recovering a running game
   leaves a crash record (an assert in `IDLE0`). The next start of that app
   only reports it and goes to the launcher: start the app twice
-  (annejan/tanmatsu-quake3 NOTES.md, 2026-12-19; on the badge).
+  (annejan/tanmatsu-quake3 NOTES.md, 2026-12-19; on the badge). With
+  `rom_reset` the record is a "Stack protection fault" with an MEPC in the
+  ROM: the reset trips the running app's stack guard. The next app that
+  reads the crash record reports it, also when it is another app. It is
+  not a crash of that app (badger-repl NOTES.md, 2026-12-20, not published; on
+  the badge).
+- **A prompt on the USB console must not take every line.** A tty on the
+  host that still echoes sends the app's own log back to it. Take only
+  lines with a mark before them: `!` in `>>> badger` (badger-repl `main/main.c`,
+  not published; on the badge).
