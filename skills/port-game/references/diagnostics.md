@@ -893,13 +893,13 @@ time when the order matters.
   formula. The loop was right on the badge the first time
   (ponycamp-demo-2027 session, 2026-12-19; the simulator is not in the
   repository).
-- **One measured ratio turns the PC bench into a budget.** The pony story
-  takes 0.77 ms a frame on the desktop and 32.6 ms on the badge, about 42
-  times. For 25 fps on the badge the desktop bench of the whole picture
-  must stay under 0.8 ms on average and 1.2 ms in the worst shot: a shot
-  can be judged before any upload (annejan/nurd-and-new-2026 NOTES.md, "The
-  renderer's rules"; `story --bench`). Measure the ratio again when the
-  renderer changes: it holds for one mix of work.
+- **One measured ratio turns the PC bench into a budget, and the ratio is
+  the project's own.** PonyCamp's story takes 0.77 ms a frame on the
+  desktop and 32.6 ms on the badge: 42 times. Nurd & New on the same
+  engine: 0.41 and 28.55 ms, 70 times, and 0.46 and 33.9 ms with all of
+  version 2, 74 times. Measure it once on the badge; then a shot can be
+  judged on the PC before any upload (annejan/nurd-and-new-2026 NOTES.md, the
+  probes of 2026-12-19; `story --bench`; on the badge).
 - A host test cannot see SD timing, memory limits or the panel: use the log.
 
 ## Add logging and ask for one more try

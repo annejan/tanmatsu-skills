@@ -671,8 +671,8 @@ for good after a switch, and now keeps one screen for every mode up to
   by the same loops into a second tile picture that is open only where a
   pane shows, and that goes over the tile. Pale streaks that move half as
   fast as the camera tell the eye that there is glass. Cost: about 1.2 ms a
-  picture on each core for the panes and 1 ms for the mirrored actors; the
-  film holds 30.8 fps (annejan/nurd-and-new-2026 `src/stage.c`, `draw_glass()`,
+  picture on each core for the panes and 1 ms for the mirrored actors;
+  version 0.2.0, with the panes only, holds 30.8 fps over the film (annejan/nurd-and-new-2026 `src/stage.c`, `draw_glass()`,
   `sheen()`, c6776da and 646c6fd; on the badge).
 - **Water and a wet street are a pass over the finished picture.** PonyCamp's
   lake: each column mirrors what stands above its far shore, moved by
@@ -681,8 +681,14 @@ for good after a switch, and now keeps one screen for every mode up to
   mirrored ray goes to the wall across or to the sky, that point is put
   back on the screen, and its pixel is mixed in, most where the eye looks
   flat along the ground and where a 64x64 puddle map says so (annejan/nurd-and-new-2026
-  `src/stage.c`, `wet_street()`, 500aba3; on the badge). Neither draws a
-  triangle twice.
+  `src/stage.c`, `wet_street()`, 500aba3; on the badge). Where the ground
+  shows comes from the depth buffer: a block of 2x2 pixels whose depth is
+  the plane y = 0. Cost: 1.5 ms a core at 400x240, 0.9 at 320x192. Neither
+  draws a triangle twice.
+- **A flying camera sees through a wall with the corners of its near
+  plane.** With the near plane at 0.25 m and a view 90 degrees wide the
+  corners reach a wall at 0.32 m. Keep the eye 0.43 m off every surface
+  (annejan/nurd-and-new-2026 `src/story.c`, `air[]`; played on the badge).
 
 ## Sharp text over a scaled picture
 

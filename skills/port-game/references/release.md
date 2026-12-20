@@ -230,7 +230,13 @@ the app repository folder; `make install-bundle` puts them where the
 launcher would, to test without the app repository (tanmatsu-supaplex,
 be569d4). The launcher deletes the app's folder before it installs an
 update, so the game writes nothing there (`storage-memory.md`). The asset
-fields and the launcher code are in the base `tanmatsu` skill.
+fields and the launcher code are in the base `tanmatsu` skill. An app
+that first read its data from a folder of its own must look in the app's
+folder first: the store puts the assets there. Nurd & New reads
+`/sd/apps/<slug>/` and falls back to `/sd/nurdnew/` when that folder has
+no `set.bin`. Test that layout before the pull request
+(annejan/nurd-and-new-2026 `main/main.c`, 5eca211, version 2.1.0; on the
+badge).
 
 - Put `/gamedata` in `.gitignore` for a local copy (five of the six ports
   do). No port tracks a data file.
