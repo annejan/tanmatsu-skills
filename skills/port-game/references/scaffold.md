@@ -77,8 +77,10 @@ Files to copy: `Makefile`, `CMakeLists.txt`, `.gitignore`, `esp_idf_project_conf
 (https://github.com/annejan/tanmatsu-port-kit, 6017341) holds one copy of
 the display path (refresh flip, stride, mailbox), audio output, the ring
 that measures the codec's rate, badge_hid with the right button names, the
-SD log, the crash record and the profiler, as ESP-IDF components split by
-licence, and `port-kit.mk` with the badgelink targets and a flash guard.
+SD log, the crash record and the profiler, as ESP-IDF components, each
+with its licence (all MIT or BSD-2-Clause from 2dd8dd4 on; the crash
+record, the profiler and the sound ring were GPL-3.0-or-later before),
+and `port-kit.mk` with the badgelink targets and a flash guard.
 Add it as a submodule and `EXTRA_COMPONENT_DIRS`; its `examples/minimal`
 builds with ESP-IDF v6.0.2. tanmatsu-dethrace was the first port to use
 it: it pins f4ace9c and takes `tpk_display`, `tpk_audio`, `tpk_badge_hid`,
