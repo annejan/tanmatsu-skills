@@ -29,3 +29,4 @@ This is the long version of `SKILL.md`, one file per subject. Open the one you n
 | `conventions/input.md` | Input; Bluetooth |
 | `conventions/storage.md` | Storage |
 | `conventions/pitfalls.md` | Pitfalls |
+| `conventions/other-badges.md` | MCH2022 and SHA2017 beside the Tanmatsu: protocol, FPGA, RGB light, e-ink, memory |

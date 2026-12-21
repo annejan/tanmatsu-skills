@@ -900,6 +900,26 @@ time when the order matters.
   version 2, 74 times. Measure it once on the badge; then a shot can be
   judged on the PC before any upload (annejan/nurd-and-new-2026 NOTES.md, the
   probes of 2026-12-19; `story --bench`; on the badge).
+- **To compare a film before and after a change, hash every picture and the
+  sound, and wait until the script engine is ready before each step.** Two
+  runs of the same program differ when the sound and Python race
+  (annejan/badger-repl `src/play.c`, `film`; on the PC).
+- **The same seed gives another world on the badge when the order of two
+  calls is the compiler's own.** `f(dice(6), dice(9))`: C does not fix which
+  argument is worked out first. One dice for each statement, and
+  `-ffp-contract=off`; then a checksum of the world is equal on both sides
+  (annejan/badger-repl `mch2022/common/story.c`, `src/history.c`; on the MCH2022
+  badge).
+- **A desktop model only proves what it shares with the badge.** On the
+  MCH2022 the app gave the FPGA's answer to the story with its first 18
+  bytes still on it; the PC film handed over the bare window. The film was
+  right, and on the badge the badger felt the world 36 pixels beside him.
+  Now one function takes the whole answer in both. What found it: the same
+  trace line, printed by both programs (annejan/badger-repl `mch2022/common/send.c`,
+  `send_window()`; on the MCH2022 badge).
+- **Pictures through ffmpeg: rows that alternate lose their colour in
+  4:2:0.** Scale up with `flags=neighbor` first (annejan/badger-repl `tools/video.sh`;
+  on the PC).
 - A host test cannot see SD timing, memory limits or the panel: use the log.
 
 ## Add logging and ask for one more try
