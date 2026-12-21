@@ -123,6 +123,7 @@ More, from others:
   (annejan/tanmatsu-unreal, engine `badge/SimdRow.S`, `tools/ue_bench.cpp`;
   on the badge).
 - **A vector loop that is 6 times faster is not a faster frame.** PonyCamp's light pass in PIE gave 32.57 to 32.44 ms: `symptoms/dead-ends.md`, the PIE row.
+- **PIE has no gather: it cannot load from a table for each lane.** A texture map or a palette lookup for each pixel gains nothing from it: the two hot loops of a tunnel, 42% of the heaviest scene, stayed in C (annejan/badger-repl `src/space.c`, `blocks()` and `put()`, 865731d; from the profile on the badge). Arithmetic on runs of neighbouring pixels does gain: PonyCamp's copy of a tile with a glow added took 2.0 to 2.1 ms a core in C and 1.7 ms in PIE, 8 pixels at a time, against 1.61 ms with no glow. That copy compares itself with C in 16000 random pixels at start and C draws if one differs; round each part down on its own in both, or the two are a step apart (annejan/ponycamp-demo-2027 `src/stage.c`, `stage_glow_test()`, e1e52d9; on the badge).
 - **PIE from C, without an assembly file.** Inline assembly works with
   GCC 15 and the default `-march` of ESP-IDF 6. The instructions take
   addresses in x8 to x15 only: constraint `"cr"`. q0 to q7 belong to no

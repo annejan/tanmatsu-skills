@@ -101,7 +101,8 @@ Check upstream's file names for `display.h`, `input.h` and the others too.
   `speaker.volume` and `hp.volume`, a `uint8_t` of 0 to 100. Read
   `BSP_INPUT_ACTION_TYPE_AUDIO_JACK` to know which of the two, and show a
   line when the volume keys change it (annejan/nurd-and-new-2026 `main/main.c`,
-  7c5f96a and 5eca211; on the badge).
+  7c5f96a and 5eca211; on the badge). PonyCamp took it over
+  (annejan/ponycamp-demo-2027 `main/main.c`, `launcher_volume()`, a0b5822).
 - **None of the six ports handles the headphone jack.** None reacts to
   `BSP_INPUT_ACTION_TYPE_AUDIO_JACK`. The speaker amplifier stays on with
   headphones in, and the volume does not change for them. Add the jack
@@ -260,6 +261,28 @@ shim that stores what was pushed, and the fill function reads from it.
   shut down. The gain is small: 1.7% standing still, less than the spread
   while turning (annejan/tanmatsu-halflife patch 0060, `hl_sound.c`;
   build 76, on the badge).
+- **Effects made by code, for a film that is a function of time only.**
+  For each picture queue what starts in [last picture + lookahead, this
+  picture + lookahead) with its exact delay, mix with integer sums, and
+  reset nothing but on a jump. Make the effects in chunks of their own
+  size, not in the caller's blocks: a short block let the bangs' slow
+  points run on past its end, and 882-frame blocks gave bangs 0.7% fast
+  with a step each 20 ms. Then an offline render at a fixed picture rate
+  is the same to the bit twice and from any start. Two traps, found by
+  numbers and not by ear: an envelope that decays by multiplying goes
+  into denormal floats and costs 10 times more (set it to 0 below a
+  floor), and `fmaxf`, `fminf` and `lrintf` without `-ffast-math` are
+  calls into libm (`symptoms/6-slow.md` has the `fminf` row). The whole
+  effects mixer: 2.11% of a core over 300 s, the worst second 7.1%, 0
+  underruns (annejan/nurd-and-new-2026 `src/sfx.c`, v3.0.1; the traps
+  with callgrind on the PC, the cost on the badge).
+- **Work out the slow parts of a voice at a slower rate.** PonyCamp's
+  animals are a sawtooth through two formants with a moving pitch,
+  vibrato and a flutter. The pitch for every sample cost 42 ms of work
+  for a second of sound, every 32 samples 34 ms; the fire's crackle alone
+  4.6 ms. The free flight stayed at 49.7 fps with 0 dropped
+  (annejan/ponycamp-demo-2027 `src/sfx.c`, a0b5822, v0.2.40; on the
+  badge).
 
 ## OPL3 music: components/adlmidi
 

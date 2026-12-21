@@ -327,6 +327,12 @@ screen with its icons and clock, and a game's picture, both readable at
   and look at each block (annejan/ponycamp-demo-2027
   `bench/2026-12-19-build32-story-show-log.txt`, 86e8601;
   on the badge).
+- **A scripted run that goes by the time since the boot.** A slower card
+  load then starts the script at another place: PonyCamp's unattended
+  flight flew another route, 25.9 against 19.5 ms a picture for the same
+  build. Start the script's clock at the first picture of what is
+  measured (annejan/ponycamp-demo-2027 `main/main.c`, `fly_alone`,
+  a0b5822; on the badge).
 - **A crash record after `badge_recover`.** Recovering a running game
   leaves a crash record (an assert in `IDLE0`). The next start of that app
   only reports it and goes to the launcher: start the app twice
@@ -334,9 +340,9 @@ screen with its icons and clock, and a game's picture, both readable at
   `rom_reset` the record is a "Stack protection fault" with an MEPC in the
   ROM: the reset trips the running app's stack guard. The next app that
   reads the crash record reports it, also when it is another app. It is
-  not a crash of that app (badger-repl NOTES.md, 2026-12-20, not published; on
+  not a crash of that app (annejan/badger-repl NOTES.md, 2026-12-20; on
   the badge).
 - **A prompt on the USB console must not take every line.** A tty on the
   host that still echoes sends the app's own log back to it. Take only
-  lines with a mark before them: `!` in `>>> badger` (badger-repl `main/main.c`,
-  not published; on the badge).
+  lines with a mark before them: `!` in `>>> badger` (annejan/badger-repl `main/main.c`;
+  on the badge).

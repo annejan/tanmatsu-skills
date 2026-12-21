@@ -340,6 +340,15 @@ badge).
   older build kept the mouse and the joystick off. After a fix that changes a
   default, delete the file on the card or say so in the README. Shadow
   Warrior reads `swbadge.cfg`, so a DOS `SW.CFG` in the folder does no harm.
+- **`rename()` onto a name that exists fails on FAT.** FatFs `f_rename`
+  gives `FR_EXIST`, and ESP-IDF's `vfs_fat_rename()` calls nothing else
+  (ESP-IDF v6.0.2 `components/fatfs/src/ff.c`, `vfs/vfs_fat.c`). So "write
+  a temp file, rename it over the old one" is not atomic on the card:
+  rename, and when that fails remove the old file and rename again. On
+  reading, take the `.tmp` when the real file is missing: a save that
+  stopped half way (annejan/nurd-and-new-2026 `src/arcade.c`,
+  `save_scores()`, `arcade_scores_file()`, v3.0.1; from the code, not
+  tried on the badge).
 
 | Port | Folder in the app | Settings and saved games |
 |---|---|---|

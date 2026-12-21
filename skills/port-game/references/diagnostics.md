@@ -909,7 +909,13 @@ time when the order matters.
   argument is worked out first. One dice for each statement, and
   `-ffp-contract=off`; then a checksum of the world is equal on both sides
   (annejan/badger-repl `mch2022/common/story.c`, `src/history.c`; on the MCH2022
-  badge).
+  badge). On the Tanmatsu the world of the same seed is not the desktop's:
+  hash d237d8cd on the PC, 7ae84c3d on the badge (the session names newlib
+  and RV32's fused multiply-add; the cause was not checked here). So to
+  prove that a change leaves the world as it was, take the hash on the
+  badge before and after, not only on the PC. Work cut into steps must
+  keep the order of the dice (annejan/badger-repl `src/history.c`,
+  `history_fill()`, 4ffca9a; on the badge).
 - **A desktop model only proves what it shares with the badge.** On the
   MCH2022 the app gave the FPGA's answer to the story with its first 18
   bytes still on it; the PC film handed over the bare window. The film was

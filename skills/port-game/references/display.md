@@ -382,6 +382,17 @@ adding a second pass.
   `I_FinishUpdate()`, 2118383; timed by the tanmatsu-doom session, on the
   badge, the numbers in its NOTES.md).
 
+**A fade to black is one blend.** The picture is the background; the
+foreground is `PPA_BLEND_COLOR_MODE_A4` with one fixed alpha
+(`PPA_ALPHA_FIX_VALUE`, `fg_alpha_fix_val`) and a fixed black
+(`fg_fix_rgb_val`). The foreground's bytes do not count, but the buffer
+must be there: width x height / 2 bytes. 400x240 RGB565: 2.8 ms, against
+5.5 ms for the CPU's loop, at most one step apart in each colour. Buffers
+on 128 bytes; the driver syncs the caches of what it reads
+(`ppa_blend.c`). The call was blocking: in the background it could free
+the CPU too, which was not tried (annejan/badger-repl `main/main.c`,
+`plat_fade()` and its test `fade_test()` at start, dbbed27; on the badge).
+
 ## PPA traps
 
 - **A zero block size hangs for ever.** A scale-rotate call that leaves
@@ -685,6 +696,22 @@ for good after a switch, and now keeps one screen for every mode up to
   shows comes from the depth buffer: a block of 2x2 pixels whose depth is
   the plane y = 0. Cost: 1.5 ms a core at 400x240, 0.9 at 320x192. Neither
   draws a triangle twice.
+- **An effect added to the picture must leave key-colour pixels alone.**
+  PonyCamp draws its water as a key colour (`0xF81F`) that the mirror
+  replaces later. The glow was added to it, so the mirror no longer found
+  it: purple in the pond, 1233 pixels at 132 s. Pixels with the key are
+  now copied as they are, and the copy's self-test has the key in a
+  quarter of its pixels (annejan/ponycamp-demo-2027 `src/stage.c`, 8c5bf93,
+  v0.2.42; the human saw it on the badge in v0.2.41).
+- **Clear a tile's colours too, not only its depth.** A pixel between two
+  triangles kept another tile's old colour. Cost in PonyCamp: 32.57 to
+  32.90 ms as shown, 37.99 to 38.34 at 400x240 (annejan/ponycamp-demo-2027
+  `src/stage.c`, `draw_tiles()`, a0b5822; found in Nurd & New; on the
+  badge).
+- **Thin additive smoke in RGB565 turns green.** At a low strength the 6
+  bits of green outlast the 5 of red and blue. Give such a colour less
+  green than grey: 0.84, 0.75, 0.87 (annejan/nurd-and-new-2026
+  `src/story.c`, the carbide's smoke, v3.0.1; on the PC).
 - **A flying camera sees through a wall with the corners of its near
   plane.** With the near plane at 0.25 m and a view 90 degrees wide the
   corners reach a wall at 0.32 m. Keep the eye 0.43 m off every surface
@@ -722,6 +749,11 @@ That overlay leaves out a picture that stands one pixel over the panel's
 edge, without a word: its box test returns before the PPA call. Let the PC
 build of the show say so, with the time and the box (annejan/nurd-and-new-2026
 `main/ppa_overlay.c`, `desktop/story.c`; on the PC).
+
+**A 3 x 5 pixel font needs wider M, N and W.** At 3 dots wide "GAME
+OVER" reads "GAHE OUER" and "NEW" reads "NEH": give those letters 4 or
+5 dots. Look at the picture, not at the bitmap (annejan/nurd-and-new-2026
+`src/arcade.c`, `glyph()`, v3.0.1; on the PC).
 
 ## bsp_display_blit returns early
 
