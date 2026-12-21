@@ -333,6 +333,19 @@ screen with its icons and clock, and a game's picture, both readable at
   build. Start the script's clock at the first picture of what is
   measured (annejan/ponycamp-demo-2027 `main/main.c`, `fly_alone`,
   a0b5822; on the badge).
+- **One part of a long film, in a loop.** A file on the card names the
+  part. The app goes through the film up to it with no pictures and no
+  sound out, so the film's state is right; plays the part; and starts
+  itself again with `esp_restart()` for the next round, which starts the
+  same app slot. What it measured stays in an `RTC_NOINIT_ATTR` struct
+  with a magic number. One fixed line at the end for the console read
+  (annejan/badger-repl `main/main.c`, `scene.txt`, b8dc961; on the
+  badge).
+- **A log line to the card costs a picture later.** The log task writes
+  and syncs about 200 ms after the line: that took 3 to 5 ms from a
+  picture. In a measurement, send the lines of each second to the USB
+  console only (annejan/badger-repl `main/main.c`, with
+  tanmatsu-port-kit's `tpk_sdlog`, b8dc961; on the badge).
 - **A crash record after `badge_recover`.** Recovering a running game
   leaves a crash record (an assert in `IDLE0`). The next start of that app
   only reports it and goes to the launcher: start the app twice

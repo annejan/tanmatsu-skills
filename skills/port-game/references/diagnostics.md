@@ -904,6 +904,12 @@ time when the order matters.
   sound, and wait until the script engine is ready before each step.** Two
   runs of the same program differ when the sound and Python race
   (annejan/badger-repl `src/play.c`, `film`; on the PC).
+- **A picture that is skipped must change the state as a drawn one does**
+  (counters, clocks, dice). If not, a film that skips is another film, and
+  a test from the middle shows other pictures. Find it on the PC: start
+  from many places with skipped pictures before, and compare with the
+  whole film byte for byte (annejan/badger-repl `src/demo.c`, `src/term.c`,
+  `src/cave.c`, b8dc961; on the PC).
 - **The same seed gives another world on the badge when the order of two
   calls is the compiler's own.** `f(dice(6), dice(9))`: C does not fix which
   argument is worked out first. One dice for each statement, and

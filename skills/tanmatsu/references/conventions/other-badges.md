@@ -42,3 +42,14 @@ numbers from the ELF.
   heap is in pieces** of some 50 KB and 110 KB. An app links and then fails
   at the first big `calloc`. Look at `.dram0.bss` and `.dram0.heap_start`
   after each build (`sha2017/part/flow.c`).
+
+## A badge in a picture, and whose badge it was
+
+- **A picture of a badge from its KiCad files.**
+  `kicad-cli pcb export svg --layers F.Silkscreen,Edge.Cuts,F.Mask --exclude-drawing-sheet --page-size-mode 2`,
+  then `inkscape X.svg --export-type=png --export-width=900 --export-background=white --export-background-opacity=1`.
+  The back (`B.Silkscreen,B.Mask`, with `--mirror`) often has the logo and
+  the words (annejan/badger-repl NOTES.md, 48735de; on the PC).
+- **Check who made a badge before it goes into one team's history.** Hacker
+  Hotel 2023's badge was not badge.team's; the demo shows WICCON 2024 in
+  its place (annejan/badger-repl `src/history.c`, 48735de).
