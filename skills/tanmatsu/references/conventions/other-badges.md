@@ -43,7 +43,7 @@ numbers from the ELF.
   at the first big `calloc`. Look at `.dram0.bss` and `.dram0.heap_start`
   after each build (`sha2017/part/flow.c`).
 
-## A badge in a picture, and whose badge it was
+## Pictures of real things: a badge, a building
 
 - **A picture of a badge from its KiCad files.**
   `kicad-cli pcb export svg --layers F.Silkscreen,Edge.Cuts,F.Mask --exclude-drawing-sheet --page-size-mode 2`,
@@ -53,3 +53,12 @@ numbers from the ELF.
 - **Check who made a badge before it goes into one team's history.** Hacker
   Hotel 2023's badge was not badge.team's; the demo shows WICCON 2024 in
   its place (annejan/badger-repl `src/history.c`, 48735de).
+- **A real building after photos, without copying them.** Match each block
+  of the open 3D model to the photos first: the aerial photo of the place
+  (PDOK's WMS, with the blocks' outlines over it) and what each photo shows
+  around it. A guest's video gave more than the photo sites: a walk round,
+  a view from a gallery, a floor plan (`yt-dlp --js-runtimes node`, a frame
+  each 2 s, a contact sheet). Then write one look for each wall in the
+  model's data, not for each block: one block had balconies on the street
+  and galleries on the courtyard (annejan/badger-repl `tools/hotel_depth.py`,
+  `LOOKS`, 3822cab; on the PC).

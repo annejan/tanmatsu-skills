@@ -32,7 +32,13 @@ agents". The record shows read-only readers and a lead that wrote the files.
    fixer edited a file outside the places its task named. Builders that
    run at the same time each get a scratch folder with their own name, for
    test binaries too: one checker overwrote another's sanitizer build in a
-   shared folder (badger-repl session, 2026-12-20).
+   shared folder (badger-repl session, 2026-12-20). Two sessions in one
+   working tree: a before-and-after comparison did not match, because the
+   other session changed an earlier scene of the film in between. Build
+   both sides from a copy of HEAD (`git archive HEAD src desktop`), with
+   only your own files in the second, and the firmware for HEAD in a copy
+   of the tree. Never stash in the shared tree (annejan/badger-repl
+   NOTES.md, 2026-12-22; on the PC).
 2. **Forbid hardware in plain words.** No badgelink, no `make install`,
    `make run` or `make flash`, no esptool, no `idf.py flash` or `monitor`, no
    `/dev/ttyACM*`. No MCP tool that changes the badge: `badge_claim`,
