@@ -352,7 +352,11 @@ Before the version is chosen and before the release is called done:
   reviewer then found a picture one line too high in a demo that 0.16.2
   had right; the pull requests said the pictures differ only where they
   are corrected (annejan/tanmatsu-amiga NOTES.md, 2026-12-23, "KNOWN FAULT IN
-  0.16.3"; the fix is patch 64, ad4379b, branch `v0.16.4`).
+  0.16.3"; the fix is patch 64, in 0.16.4, 9e7e7fe).
+- **Do not give a branch the tag's name.** With a branch `v0.16.4`,
+  `git push origin v0.16.4` fails ("matches more than one"). Push
+  `refs/tags/v0.16.4`, or name the branch otherwise (annejan/tanmatsu-amiga
+  NOTES.md, 2026-12-23).
 
 1. Ask the human before anything is pushed to the fork.
 2. `git fetch upstream`. Make a branch from `upstream/main` in a worktree of

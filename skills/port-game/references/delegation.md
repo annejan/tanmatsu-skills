@@ -294,3 +294,5 @@ prove it. Per finding: id, real, confidence, reason, better fix.
 | Reviewers on a tree the lead edits | Duke3D: 4 of 28 findings "not real" because already fixed | Review a commit or a copy |
 | A fixer with a loose scope | Shadow Warrior: an edit outside the named files, and a README that kept the old settings file name | Name the files; docs after the fix |
 | A large hunt for a bug nobody reproduced | Duke3D: 8 agents, 40 minutes, no cause | Log line, one retest |
+| Agents' diffs merged with `patch` | Amiga emulator: `patch` with fuzz put a DIVS hunk into DIVU's handler, without an error, when two diffs touched near-identical code (annejan/tanmatsu-amiga NOTES.md, 2026-12-23) | Merge three ways (`git merge-file` against the common base), then run the whole suite again |
+| One agent for each fix, and the suite as the only check | Amiga emulator: a second agent for each fix found a regression the first one made (a register changed after an interrupt through an odd vector) that the whole suite did not show (annejan/tanmatsu-amiga NOTES.md, 2026-12-23) | A second reader for each fix, next to the suite |
