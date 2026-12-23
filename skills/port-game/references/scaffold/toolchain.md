@@ -144,6 +144,21 @@ More, from others:
   has `_Lock_policy)1` (tanmatsu-gta `rwcore/platform/DirectoryList.cpp`,
   not published; read from the headers, not seen to fail on the badge).
 
+- **`esp_pthread_set_cfg()` is stored for the calling task only** (a thread-specific key, ESP-IDF v6.0.2
+  `components/pthread/pthread.c`, `esp_pthread_set_cfg()`): call it in the
+  task that creates the `std::thread`, not in `app_main` (tanmatsu-homm2
+  `components/fheroes2/port/fh_tanmatsu.cpp`, `gameTask()`, not published;
+  read from the source, not seen to fail on the badge).
+- **`int*` passed for `int32_t*` is an error from GCC 14 on riscv32**, where
+  `int32_t` is `long`. 1oom's `menu_make_enum()` calls do it:
+  `-Wno-incompatible-pointer-types` for the engine's files only
+  (tanmatsu-mor `components/oom/CMakeLists.txt`, 209747b, not published).
+- **An include directory in the build folder cannot go in
+  `idf_component_register(PRIV_INCLUDE_DIRS)`**: it must exist at configure
+  time. Add it after the register call with `file(MAKE_DIRECTORY)` and
+  `target_include_directories(${COMPONENT_LIB} PRIVATE ...)` (tanmatsu-mor
+  `components/oom/CMakeLists.txt`, 209747b, not published).
+
 ## Engine statics in PSRAM
 
 Move the engine's `.bss` and `COMMON` to PSRAM with a linker fragment. Reason: the engines keep their state in static arrays (about 750 KB in Red Alert, 3 MB in Duke3D, 5 MB in Shadow Warrior) and internal RAM cannot hold that. Without the fragment Red Alert's first link failed: `Total discarded sections size is 694175 bytes`, and the linker crashed.
@@ -170,6 +185,8 @@ entries:
 - **The published fragments of tanmatsu-redalert and tanmatsu-shockolate have no exceptions.** Do not copy those two.
 - **A `[sections]` entry takes no wildcard inside a name**, only a trailing `+`, which matches the name and `name.*`; a symbol entry with a dot in it (GCC's `.isra.0` and `.part.0` clones) does not parse. For C++ templates and those clones, list the exact section names from `objdump -h` (ESP-IDF 6.0.2 `tools/ldgen/ldgen/fragments.py`; tanmatsu-themehospital `components/opl/linker.lf`).
 - **A fragment cannot move data with start values.** Shadow Warrior moves 176,875 bytes (about 173 KiB) of initialised tables with a compiler launcher (tanmatsu-shadowwarrior: components/shadowwarrior/tools/data_image_cc.py). When the feature is not needed, leave the file out and link stubs: DOSBox Pure's DOS keyboard layouts and codepages are 103,246 bytes of tables with start values (`src/dos/dos_keyboard_layout_data.h`, `dos_codepages.h`, both included only by `dos_keyboard_layout.cpp`; libretro/dosbox-pure e39497e), and the badge has one US keyboard, so tanmatsu-dosbox filters out `dos_keyboard_layout.cpp` and its stubs keep the US layout and codepage 437 (tanmatsu-dosbox `components/dosbox/CMakeLists.txt`, `port/dbp_stubs.cpp`, 9e6af7c).
+
+- **One start value puts a whole struct in `.data`.** Julius' `} data = {.current_climate = -1};` in `core/image.c` is 668,700 bytes of internal RAM for one field. Patch the start value out and set the field in the init function; the struct is then `.bss` and the fragment can move it (tanmatsu-julius `components/julius/patch_engine.py`, the `core/image.c` patches, 739913e, not published).
 
 ## Linking traps
 
