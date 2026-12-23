@@ -319,6 +319,18 @@ decision").
 - **Keep the hot code well under the 256 KB L2 cache.** Instructions per
   cycle from PSRAM: 1.0 for loops up to 4 KB (the same as internal RAM),
   0.84 at 13 KB, 0.56 from 64 to 256 KB, 0.13 at 480 KB.
+- **Size the translator's arena from the working set of a heavy program,
+  not from a game.** An A1200 demo (Mesh) made about 600 translations a
+  second with 1 to 2 arena flushes in 5 s; on the PC its working set was
+  9292 blocks, 10.6 MB of RISC-V over 180 KB of distinct 68k code (94 bytes
+  for each 68k instruction, of which the work itself is 19). With the
+  arena at up to three regions of 2 MB: 30015 translations in place of
+  122664 and 5 flushes in place of 71 on the PC; on the badge the heavy
+  part went from 91.8 to 99.4% speed, and short sound blocks from 85 to 18
+  in 5 s. Each flush left is a dip: all hot code is translated again at
+  once. The cost: PSRAM free 6.3 to 2.2 MB (annejan/tanmatsu-amiga, patch 62,
+  8da82fe, branch `aga-fixes`, not published; NOTES.md, 2026-12-23; a debug
+  build on the badge, a save state and the CD32 not tested with it).
 
 ## Prior art: other people's ports on the P4
 

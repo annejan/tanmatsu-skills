@@ -568,6 +568,18 @@ without a lock (yejun/tab5-pc `docs/NOTES.md:17-19`), and
 windows95-esp32p4 uses a spinlock for the same reason
 (winitboonkliang/windows95-esp32p4 `adlib.c:85-96`).
 
+**Do not resample to hide a slow emulation; make it faster.** The Amiga
+emulator at 93 to 98% speed in an A1200 demo left the speaker short of
+samples, and three ways to pace the speaker by the emulation were heard by
+the human and dropped: by the ring's level (a fast tape wobble: every
+fourth frame is longer, so the level swings every 80 ms), by the frame's
+measured time (a slow wobble, and still gaps), and from frame start to
+frame start less the waits ("tiny glitches and slowdown, rough"). What
+stayed is a fade out and in at a gap, with the pitch untouched
+(annejan/tanmatsu-amiga `components/port/gapfade.c`, 8e15a76, branch
+`aga-fixes`, not published; on the badge). The gaps went when the
+emulation got faster: see `choosing.md`, "A JIT on the P4".
+
 **One task owns the channel.** BlinkenSisters had the music task and the
 game task both write to I2S; they chopped each other up, and effects blocked
 the game for up to 200 ms. One mixer task with up to eight voices fixed it
