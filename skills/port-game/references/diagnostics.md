@@ -168,9 +168,25 @@ playtester (`playtest.md`), the release build (`release.md`).
 
 On a shared badge, a crash record at an app's first start can be another
 app's: RTC memory is the same for every app. Heroes II's build 5 reported
-an assert on core 1 in `IDLE1` that no run of it made; another kit app had
-its first boot in between (the session's reading, not proved;
-tanmatsu-homm2 NOTES.md, build 5, ddac8b0, not published; on the badge).
+an assert on core 1 in `IDLE1` that no run of it seemed to make, and read
+it as another app's (tanmatsu-homm2 NOTES.md, build 5, ddac8b0, not
+published; on the badge). A later reading of the record against the 84
+ELFs on disk says it was probably its own: only Heroes II's ELF fits the
+addresses. The assert is `assert(0)` in `esp_ipc_isr_release_other_cpu`
+(ESP-IDF v6.0.2 `esp_ipc_isr.c:141`), called from `do_switch` in
+`esp_pm/pm_impl.c`, a change of the processor's clock, before the panel
+started (the panel's lock stops these changes). Any app with
+`CONFIG_PM_ENABLE` and `CONFIG_PM_DFS_INIT_AUTO` runs this code at the
+start; the launcher has power management off. Why the counter was wrong
+is not known, and there is no fix (annejan/tanmatsu-bytetactics NOTES.md,
+2026-12-23, not committed yet; the crash on the badge).
+
+"`Illegal instruction` on core 1 in `IDLE1`" only says that an assert
+fired in the idle task. Two such crashes had different causes: the one
+above, and the Amiga emulator's `tlsf_free` from `prvDeleteTCB`, a heap
+damaged by a notify to a freed task (`symptoms/3-crash-at-load.md`). Look
+up the record's stack addresses in the ELF before you name a cause.
+
 The port kit's `tpk_crashlog` has kept the app's identity in its records
 since 8a93df8, the first four bytes of the ELF's SHA-256: an app drops
 another app's record with one log line and starts normally
