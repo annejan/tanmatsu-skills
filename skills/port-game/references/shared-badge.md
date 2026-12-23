@@ -20,6 +20,16 @@ are not repeated here. A session that works alone reads the last section.
 
 ## The protocol
 
+**Agents of one session share one claim.** The MCP server's claim belongs
+to the session, so `badge_claim` does not keep a session's own sub-agents
+apart, and one agent's `badge_release` frees the claim that another works
+under. First Light's producer lost its claim between its install and its
+upload that way (2026-12-23 03:39, six agents; tanmatsu-first-light
+NOTES.md, not published; `mcp/tanmatsu_mcp.py`, "The claim belongs to this
+session"). Let one agent do all badge work, or have each look at
+`badge_status` and take turns by the holder's name; only the last one
+releases.
+
 **With the `tanmatsu` MCP server** (tanmatsu-skills `mcp/tanmatsu_mcp.py`),
 steps 1 to 4 are one call: `badge_claim` with your session's name, what you
 will do, for how long, and the SD folders you will write (`sd_folders`:
