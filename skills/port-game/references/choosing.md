@@ -329,8 +329,18 @@ decision").
   part went from 91.8 to 99.4% speed, and short sound blocks from 85 to 18
   in 5 s. Each flush left is a dip: all hot code is translated again at
   once. The cost: PSRAM free 6.3 to 2.2 MB (annejan/tanmatsu-amiga, patch 62,
-  8da82fe, branch `aga-fixes`, not published; NOTES.md, 2026-12-23; a debug
+  8da82fe, in 0.16.3; NOTES.md, 2026-12-23; a debug
   build on the badge, a save state and the CD32 not tested with it).
+- **A larger code cache can be slower.** Pages of old translated code stay
+  marked, and each CPU write beside that code takes the slow way. Another
+  demo (Arte) did 26000 such writes a frame and fell to 62% speed, against
+  82% with the small arena, which had hidden it by being wiped often. The
+  rule that came of it: wipe before a new region when more than a million
+  such writes were made since the last wipe. Found by counting per address
+  range on the PC, confirmed by the badge's profile (11% of core 1 in that
+  write path). After a speed change, measure a second program that is not
+  the one the change was for (annejan/tanmatsu-amiga, 0.16.3, e7470d6; NOTES.md,
+  2026-12-23; on the badge).
 
 ## Prior art: other people's ports on the P4
 

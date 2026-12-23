@@ -347,6 +347,12 @@ Before the version is chosen and before the release is called done:
   one version twice first, to know which pixels differ by themselves
   (annejan/nurd-and-new-2026, versions 3.2.0 and 3.2.1; the session's report,
   2026-12-23).
+- **Do not tag before every review agent has reported.** The Amiga
+  emulator's 0.16.3 was tagged and merged in the store, and the last
+  reviewer then found a picture one line too high in a demo that 0.16.2
+  had right; the pull requests said the pictures differ only where they
+  are corrected (annejan/tanmatsu-amiga NOTES.md, 2026-12-23, "KNOWN FAULT IN
+  0.16.3"; the fix is patch 64, ad4379b, branch `v0.16.4`).
 
 1. Ask the human before anything is pushed to the fork.
 2. `git fetch upstream`. Make a branch from `upstream/main` in a worktree of
