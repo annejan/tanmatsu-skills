@@ -140,6 +140,7 @@ a few seconds (seen by the OpenLara session).
 1. **Run `appfs usage` and `appfs list` in your slot, before the first install.** Compare the free room with the size of your binary.
 2. **If it does not fit, stop.** Do not upload to see what happens: the upload deletes your old copy first.
 3. **Install on the SD card instead.** `make install-sd` writes only your own `/sd/apps/<slug>/`. Then remove your own copy of `make install`: `appfs delete <slug>` and the files in `/int/apps/<slug>` (tanmatsu-descent: `make uninstall-appfs`, 3045db2). The launcher never drops an app that exists only in AppFS.
+   A first install works that way too, with AppFS full of other ports: `fs_upload` of `metadata.json`, the icons and the binary to `/sd/apps/<slug>/`, then start the app from the launcher's menu, which copies it in (`app_start` does not know an app that is only on the card). After that, `appfs_install` with `update_card_copy` keeps both in step (annejan/tanmatsu-moo NOTES.md, 969ab2c; on the badge).
 4. **If that is not possible, tell the human what is installed and how big, and ask which app may go.** That is the human's decision. A session answered a peer: "That is the user's decision, not mine: ask them."
 5. **Never delete another port's app or data unless the human says so. Then tell that port.** Remove only the AppFS entry and `/int/apps/<slug>`, or `/sd/apps/<slug>` for an app on the SD card. Leave `/sd/<game>`: it holds the game data, the savegames and the logs.
 6. **Ask the human before you put back an app that the human let go.**

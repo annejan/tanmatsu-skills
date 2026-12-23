@@ -166,6 +166,16 @@ playtester (`playtest.md`), the release build (`release.md`).
 
 ## The crash record
 
+On a shared badge, a crash record at an app's first start can be another
+app's. The port kit's `tpk_crashlog` keeps its record in RTC memory with no
+identity of the app (`RTC_NOINIT_ATTR crash_record_t record`,
+annejan/tanmatsu-port-kit `components/tpk_crashlog/src/tpk_crashlog.c`,
+2dd8dd4). Heroes II's build 5 reported an assert on core 1 in `IDLE1` that
+no run of it made; another kit app had its first boot in between (the
+session's reading, not proved; tanmatsu-homm2 NOTES.md, build 5, ddac8b0, not
+published; on the badge). Check the record's addresses against your own
+ELF before you look for the bug.
+
 Three facts, in this order:
 
 1. The launcher leaves the app to start in RTC retain memory, and a restart

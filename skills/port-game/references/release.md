@@ -397,6 +397,11 @@ For an update, name the branch `update-<game>-<version>` and the commit
 "Update <Name> to <version> (revision N)". While a pull request is open, push
 the next version to the same branch and change the title with `gh pr edit`.
 
+After the merge the store answers 404 for a new slug until the repository's
+Deploy workflow run ends, about 2 minutes: `gh run list -R
+Nicolai-Electronics/app-repository`, then check (annejan/tanmatsu-julius
+NOTES.md, a6e2b33; runs of 2026-12-23).
+
 Write a merge message to its file in a step of its own, then
 `gh pr merge --body-file <file>`. Amiga's `--body "$(sed ... file)"` read a
 file that a refused earlier command was to have made: the squash commit

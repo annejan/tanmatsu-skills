@@ -95,6 +95,7 @@ reverted).
 
 | Sign | Why it matters | Example |
 |---|---|---|
+| The engine has a hardware interface of its own, and the game is turn-based at 320x200 | The port is that one interface; nothing in the engine changes, and no frame rate has to be won. | 1oom's `src/hw.h` (Master of Orion): from scout to first play in one session, no engine patch, played on the first boot (annejan/tanmatsu-moo, 969ab2c; on the badge). |
 | Source released, or a maintained source port of it | Current GCC builds it. The platform sits behind a few files. | All six. Red Alert's video, keyboard and sound backends are separate upstream files; the port adds its own next to them (tanmatsu-redalert: components/vanillaconquer/CMakeLists.txt). |
 | A software renderer in upstream, or a backend for a weak console | No renderer to write. | OpenLara: `_GAPI_SW` is set for `__SDL3__` (a desktop build), `__BITTBOY__`, `__MIYOO__` and `__NDLESS__` (tanmatsu-lara: components/openlara/src/core.h). The SDL3 build gives a native test of the software path. The Bittboy build runs 320x240 in 16-bit colour (upstream OpenLara: src/platform/bittboy/main.cpp). |
 | Original minimum of a 486 or Pentium and 8 MB | The badge has more of everything except fast RAM. | Red Alert: 486/66, 8 MB, 640x400 in 8-bit colour (the session's reason). Duke3D: "The DOS game ran in 8 MB" (tanmatsu-duke3d: components/duke3d/CMakeLists.txt, `tiles.c` patch). |
@@ -373,6 +374,11 @@ and are not repeated here.
 Build the engine on the PC with the options the badge will use, before any
 ESP-IDF work. Descent's native build worked at +6. Red Alert's took about 1
 minute (CMake, with OpenAL and the second game switched off).
+
+For the fit check, do not trust the whole process's heap on a host where
+SDL 2 is sdl2-compat: SDL 3 and X11 allocate about 40 MB of their own.
+Count only the allocations whose near callers are in the game binary
+(tanmatsu-homm2 `tools/host/gamemalloc.c`, 6244213, not published; on the PC).
 
 1. Switch off OpenGL, the mixer library, the editor and every optional
    library. Descent's final line:

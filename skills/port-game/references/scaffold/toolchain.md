@@ -165,12 +165,12 @@ More, from others:
 - **`int*` passed for `int32_t*` is an error from GCC 14 on riscv32**, where
   `int32_t` is `long`. 1oom's `menu_make_enum()` calls do it:
   `-Wno-incompatible-pointer-types` for the engine's files only
-  (tanmatsu-mor `components/oom/CMakeLists.txt`, 209747b, not published).
+  (annejan/tanmatsu-moo `components/oom/CMakeLists.txt`, 209747b).
 - **An include directory in the build folder cannot go in
   `idf_component_register(PRIV_INCLUDE_DIRS)`**: it must exist at configure
   time. Add it after the register call with `file(MAKE_DIRECTORY)` and
-  `target_include_directories(${COMPONENT_LIB} PRIVATE ...)` (tanmatsu-mor
-  `components/oom/CMakeLists.txt`, 209747b, not published).
+  `target_include_directories(${COMPONENT_LIB} PRIVATE ...)` (annejan/tanmatsu-moo
+  `components/oom/CMakeLists.txt`, 209747b).
 
 ## Engine statics in PSRAM
 

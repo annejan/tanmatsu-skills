@@ -633,6 +633,12 @@ for good after a switch, and now keeps one screen for every mode up to
   exactly half of 800x480.
 - **Fractional scale** is for fixed sizes. Red Alert's 640x400 has no whole
   factor above 1 that fits, and 1.1875 leaves 20 pixels at each side.
+- **Set the pixel aspect before the picture size.** In the port kit,
+  `tpk_display_set_pixel_aspect()` only counts at the next
+  `tpk_display_init()` or `tpk_display_set_picture_size()`. Master of
+  Orion's first build called it after and showed 320x200 as 760x475, with
+  square pixels (annejan/tanmatsu-moo `components/oom/port/hw_video.c`,
+  969ab2c; on the badge).
 - **Non-square pixels.** 320x200 and 640x400 were drawn for a 4:3 monitor:
   pixels 1.2 times as tall as wide. Pass that to `display_set_pixel_aspect()`
   and the PPA scales the height by more (tanmatsu-duke3d:

@@ -71,8 +71,8 @@ is RX, and the PC's baud rate and framing apply live.
 To read an app's first lines, start the read on the P4's tty before
 `app_start`: the tty goes away and comes back at the start. `console_read`
 right after `app_start` fails or misses the boot; one app needed about 12 s
-before it worked (tanmatsu-homm2 NOTES.md, builds 1 to 4, 60f3cd6, not
-published; annejan/nurd-and-new-2026 NOTES.md, 2775cf5; both on the badge).
+before it worked (tanmatsu-homm2 `tools/p4capture.py` and NOTES.md, builds
+1 to 4, 6244213, not published; annejan/nurd-and-new-2026 NOTES.md, 2775cf5; both on the badge).
 
 Read the console with `scripts/p4console.py`, `idf.py -p <tty> monitor
 --no-reset` or `cat`. What resets the chip is the state "DTR low, RTS
