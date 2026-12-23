@@ -111,6 +111,16 @@ More, from others:
   P4 at start**: constructors run before FreeRTOS has tasks and their
   thread-local storage (annejan/tanmatsu-unreal, engine `UObject.h`,
   `TryCast()`; version 35, on the badge).
+- **All thread-local data of the app is copied onto the stack of every new
+  task**, also the 1 KB `ipc` tasks that are made before `app_main`.
+  fheroes2 had 2896 bytes of it (`thread_local std::random_device` is 2500):
+  it overwrote the heap, and the badge went back to the launcher on an
+  `assert` in `esp_ipc_init` with no log line. With a `static` device, 384
+  bytes, it boots. Check after the first link:
+  `readelf -S app.elf | grep -E 'tdata|tbss'`, and keep it at a few hundred
+  bytes (tanmatsu-homm2 `components/fheroes2/CMakeLists.txt`, the
+  `engine/rand.cpp` patch, and NOTES.md, builds 1 to 4, 60f3cd6, not
+  published; on the badge).
 - **The P4's vector instructions (PIE), on chip revision 1.x.**
   `esp.vmul.u16` gives 65535 when the product does not fit, where the
   manual for newer chips lets you think it wraps: mask before you multiply,
@@ -142,7 +152,10 @@ More, from others:
   (`bits/fs_dir.h:471,586`), whose counts sit one word further; inlined
   copies then change the wrong word. Check with `nm` that no other object
   has `_Lock_policy)1` (tanmatsu-gta `rwcore/platform/DirectoryList.cpp`,
-  not published; read from the headers, not seen to fail on the badge).
+  not published; read from the headers). Seen on the badge since: fheroes2
+  with the define crashed at its first folder listing, `Load access fault`
+  in `xQueueSemaphoreTake` from `pthread_mutex_destroy` (tanmatsu-homm2
+  NOTES.md, build 4, 60f3cd6, not published).
 
 - **`esp_pthread_set_cfg()` is stored for the calling task only** (a thread-specific key, ESP-IDF v6.0.2
   `components/pthread/pthread.c`, `esp_pthread_set_cfg()`): call it in the
@@ -186,7 +199,7 @@ entries:
 - **A `[sections]` entry takes no wildcard inside a name**, only a trailing `+`, which matches the name and `name.*`; a symbol entry with a dot in it (GCC's `.isra.0` and `.part.0` clones) does not parse. For C++ templates and those clones, list the exact section names from `objdump -h` (ESP-IDF 6.0.2 `tools/ldgen/ldgen/fragments.py`; tanmatsu-themehospital `components/opl/linker.lf`).
 - **A fragment cannot move data with start values.** Shadow Warrior moves 176,875 bytes (about 173 KiB) of initialised tables with a compiler launcher (tanmatsu-shadowwarrior: components/shadowwarrior/tools/data_image_cc.py). When the feature is not needed, leave the file out and link stubs: DOSBox Pure's DOS keyboard layouts and codepages are 103,246 bytes of tables with start values (`src/dos/dos_keyboard_layout_data.h`, `dos_codepages.h`, both included only by `dos_keyboard_layout.cpp`; libretro/dosbox-pure e39497e), and the badge has one US keyboard, so tanmatsu-dosbox filters out `dos_keyboard_layout.cpp` and its stubs keep the US layout and codepage 437 (tanmatsu-dosbox `components/dosbox/CMakeLists.txt`, `port/dbp_stubs.cpp`, 9e6af7c).
 
-- **One start value puts a whole struct in `.data`.** Julius' `} data = {.current_climate = -1};` in `core/image.c` is 668,700 bytes of internal RAM for one field. Patch the start value out and set the field in the init function; the struct is then `.bss` and the fragment can move it (tanmatsu-julius `components/julius/patch_engine.py`, the `core/image.c` patches, 739913e, not published).
+- **One start value puts a whole struct in `.data`.** Julius' `} data = {.current_climate = -1};` in `core/image.c` is 668,700 bytes of internal RAM for one field. Patch the start value out and set the field in the init function; the struct is then `.bss` and the fragment can move it (annejan/tanmatsu-julius `components/julius/patch_engine.py`, the `core/image.c` patches, 739913e).
 
 ## Linking traps
 

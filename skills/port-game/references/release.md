@@ -139,6 +139,10 @@ the binary. The commands are in the checklist.
 
 ## REUSE
 
+Run the REUSE check after every new file, not only before the release:
+Caesar III's first push failed CI on one new text file with no licence
+information (annejan/tanmatsu-julius `tools/reuse-check.sh`, 10a683a).
+
 Each licence in use has its text in `LICENSES/<SPDX-id>.txt`
 (`reuse download <id>` fetches a standard one). A licence with no SPDX id is
 `LICENSES/LicenseRef-<name>.txt`. The port's own files carry SPDX headers.
@@ -323,6 +327,26 @@ once. Shadow Warrior did this in the minute before it committed the folder.
 For an app on the SD card: `make install-sd BIN=<file>` (tanmatsu-descent:
 `Makefile`, 3045db2), then `appfs delete <slug>` so that the launcher copies
 the new binary.
+
+Before the version is chosen and before the release is called done:
+
+- **Take the version from the store's main branch, not from the project.**
+  Another session had merged 3.1.0, revision 8, while the project's
+  `metadata.json` said 3.0.1, revision 7: `git fetch upstream; git show
+  upstream/main:<slug>/metadata.json`. Fetch the project's own origin too
+  before a push or a pull request (annejan/nurd-and-new-2026 NOTES.md, "The
+  tour of the effects", 2775cf5).
+- **Prove that the release switch is alive.** `#ifndef NURDNEW_RELEASE`
+  guarded the autorun, and no build defined it: `strings application.bin |
+  grep autorun` showed the text in the release (annejan/nurd-and-new-2026
+  `main/main.c`, 2775cf5; not fixed there).
+- **Run the release build itself on the badge**, with an autorun that ends
+  in the launcher and `badgelink_mode` after it: a clean exit with nobody
+  at the badge. For a film or a demo, compare it with the last release, a
+  picture every 0.5 s: only the scenes you meant to change may differ. Run
+  one version twice first, to know which pixels differ by themselves
+  (annejan/nurd-and-new-2026, versions 3.2.0 and 3.2.1; the session's report,
+  2026-12-23).
 
 1. Ask the human before anything is pushed to the fork.
 2. `git fetch upstream`. Make a branch from `upstream/main` in a worktree of

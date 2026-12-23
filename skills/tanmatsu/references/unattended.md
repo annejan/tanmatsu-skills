@@ -359,3 +359,21 @@ screen with its icons and clock, and a game's picture, both readable at
   host that still echoes sends the app's own log back to it. Take only
   lines with a mark before them: `!` in `>>> badger` (annejan/badger-repl `main/main.c`;
   on the badge).
+- **Test state in `RTC_NOINIT_ATTR` outlives an app restart and a new
+  install.** A test midnight stayed for an hour, so the next benchmark
+  measured another scene. The sign: 301 s of music in a run of 166 s. Clear
+  test state at the start of a run, and check in the log that the run was
+  the scene you meant (annejan/nurd-and-new-2026 `main/main.c`, `test_midnight`,
+  and NOTES.md, "3.2.1", 2775cf5; on the badge).
+- **The badge's tty moves between sittings** (another hub or cable). In
+  debug mode `p4port.sh` then finds none, and a guess can open the C6's.
+  Ask the human for the purple diamond and call `console_find` in BadgeLink
+  mode: it learns the new port (annejan/nurd-and-new-2026, the session's
+  report, 2026-12-23; on the badge).
+- **Something that happens once needs a rehearsal file.** For New Year's
+  Eve (time over Wi-Fi, a restart, a countdown) a file on the card with the
+  seconds to a made-up midnight let the released build be rehearsed on the
+  badge. Write the results of such a run to the card's log in release
+  builds too: that the time came over Wi-Fi could not be confirmed
+  (annejan/nurd-and-new-2026 `main/main.c`, `nye.txt`, NOTES.md, "3.2.1",
+  2775cf5; on the badge).

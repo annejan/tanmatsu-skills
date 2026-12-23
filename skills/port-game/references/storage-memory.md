@@ -730,7 +730,7 @@ of GTA 3's 8180 textures are 8-bit, and the median one has no index above
   read (annejan/tanmatsu-halflife `components/xash3d/port/hl_fsfile.c`,
   7168762; on the badge).
 
-**An engine that turns 16-bit files into 32-bit pixels at load can keep them 16-bit behind an unchanged 32-bit colour type.** Change the storage type only in the loader and the blitters; a colour that the game passes around stays 32 bits. Julius mallocs about 52 MB of pixels where the badge has 28; with RGB565 storage, force-included into the files that touch stored pixels, 17 MB (the pictures 13.4 MB; tanmatsu-julius `components/julius/port/jl_pixel.h`, 739913e, not published; build 1 ran on the badge with 6.5 MB free in the city).
+**An engine that turns 16-bit files into 32-bit pixels at load can keep them 16-bit behind an unchanged 32-bit colour type.** Change the storage type only in the loader and the blitters; a colour that the game passes around stays 32 bits. Julius mallocs about 52 MB of pixels where the badge has 28; with RGB565 storage, force-included into the files that touch stored pixels, 17 MB (the pictures 13.4 MB; annejan/tanmatsu-julius `components/julius/port/jl_pixel.h`, 739913e; build 1 ran on the badge with 6.5 MB free in the city).
 
 ### Stack sizes that were needed
 

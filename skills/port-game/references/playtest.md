@@ -366,5 +366,5 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   build (wait, click, key, mem, quit) from `autorun.txt`, renamed first.
   The first boot was then a measurement with nobody at the badge: 30
   frames a second and 6.5 MB free in the city were known 3 minutes after
-  the install (tanmatsu-julius `components/julius/port/jl_autorun.c`,
-  e12058d, not published; build 1, on the badge).
+  the install (annejan/tanmatsu-julius `components/julius/port/jl_autorun.c`,
+  e12058d; build 1, on the badge).

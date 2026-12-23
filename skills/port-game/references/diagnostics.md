@@ -811,6 +811,14 @@ time when the order matters.
   It found an out-of-bounds read in upstream OpenRW in the first minutes of
   a new game: water heights, index 128 of 48 (tanmatsu-gta, engine
   `GameData::getWaterIndexAt`, 2026-12-16, not published; on the PC).
+  For the port's own code: a soak program with the app's key and clock
+  rules in made-up time and random keys plays hours in about a minute. Put
+  the player near rare things by hand; random flight never reached them. It
+  found no crash in Nurd & New, and the one bug anybody could see, a shadow
+  that vanished in the middle of a window, was found by the human watching
+  the film: sheets of frames 0.05 to 0.1 s apart then showed the cause
+  (annejan/nurd-and-new-2026 NOTES.md, "3.2.1", 2775cf5; the soak program is
+  not in the repository; on the PC).
 - **A reference emulator runs with no screen.** Xvfb, `xdotool` for keys
   and `magick import -window root` for pictures drive fs-uae;
   `parecord --monitor-stream=<its sink input>` records its sound. The
@@ -938,8 +946,8 @@ time when the order matters.
   change before a badge is there.** Julius: system stubs, a script of
   frames and clicks, PPM pictures and a malloc count took about 15 minutes
   and showed the change of stored pixels from 32 to 16 bits correct, before
-  the first install (tanmatsu-julius `tools/host/host.c`, `build.sh`,
-  417498e, not published; the session's time).
+  the first install (annejan/tanmatsu-julius `tools/host/host.c`, `build.sh`,
+  417498e; the session's time).
 
 ## Add logging and ask for one more try
 
