@@ -158,6 +158,14 @@ that, with no claim:
   show; 20 and 60 were too dark (the tanmatsu-c64 session, 2026-12-12,
   a laptop's built-in camera). The tool puts the camera back on automatic
   after the picture.
+- To prove the speaker with nobody there when the level says nothing (a
+  room's hum at 100 Hz was louder than the badge at volume 60): take
+  `badge_listen`'s WAV, compare the energy from 450 to 3000 Hz with a
+  recording of the room alone, and match its spectrogram against the
+  app's own sound over all lags. One sharp peak at the right time is the
+  proof: r = 0.39 there, under 0.18 at every other lag
+  (tanmatsu-first-light NOTES.md, 08:30, not published, no commit yet; on the
+  badge). It proves that the sound plays, not how it sounds.
 - `badge_listen` records the microphone for 1 to 30 s and returns, for
   each second, the level in dBFS and the strongest frequency. It hears the
   room too: measure once with the app silent, then with sound. A quiet
@@ -377,3 +385,9 @@ screen with its icons and clock, and a game's picture, both readable at
   builds too: that the time came over Wi-Fi could not be confirmed
   (annejan/nurd-and-new-2026 `main/main.c`, `nye.txt`, NOTES.md, "3.2.1",
   2775cf5; on the badge).
+- **A second start in one run has no trigger file.** The app removes
+  `autorun.txt` when it reads it, so the next start plays as for a human,
+  with sound: a film played 45 s at volume 67 in the night. Upload the
+  file before every start and look at it with `fs_stat`
+  (tanmatsu-first-light NOTES.md, 04:53, not published, no commit yet; on the
+  badge).

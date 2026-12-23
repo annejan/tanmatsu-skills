@@ -787,6 +787,20 @@ time when the order matters.
   frame in PSRAM about 80 times (5.84 against 0.07 ms) (ponycamp-demo-2027
   `bench/2026-12-14-build2-show-log.txt` and NOTES.md; the
   badge's numbers on the badge).
+- **A forecast from the PC, and where it fails.** For code that runs on
+  both cores, count instructions on the PC in a build where the "both
+  cores" call runs its two halves one after the other on one thread: (work
+  outside the call) + (work inside it) / 2, times 3.6 to 4.2 ms for a
+  million instructions, was right to within 0.5 ms for six seconds of one
+  scene. callgrind's `--toggle-collect=<function>` counts only the thread
+  that entered the function: with worker threads it shows one core's share
+  and a gain that is not there (forecast 24.5 ms, the badge 26.1). A fixed
+  factor is wrong for small jobs: a boat of 10 pixels was 0.001 ms on the
+  PC and 0.15 to 0.3 ms on the badge, where pixel code was 70 to 75 times
+  slower; float code that works a sample at a time was about 200 times
+  (152 s of a small synth: 0.08 s on the PC, 10.9% of a core on the badge)
+  (tanmatsu-first-light NOTES.md, runs of 03:07, 05:32, 05:49 and 06:08; not published, no commit yet;
+  the badge's numbers on the badge).
 - **Compare a software renderer with the GL one at fixed times of the
   engine's own benchmark flight.** The same camera path gives the same
   frames: with `RW_DUMP=<dir>` OpenRW's benchmark writes screenshots at 3,
@@ -931,6 +945,21 @@ time when the order matters.
   from many places with skipped pictures before, and compare with the
   whole film byte for byte (annejan/badger-repl `src/demo.c`, `src/term.c`,
   `src/cave.c`, b8dc961; on the PC).
+- **Log on the badge what the PC logs at the start, and compare the two
+  lines as text**: where each camera way begins, a hash of the map, how
+  many rivers. Speed numbers say nothing about whether the badge shows the
+  PC's picture. First Light's line showed that the badge's land had had no
+  rivers and lamps for 35 minutes: a request for 5.5 MB of work room in
+  PSRAM gave NULL after the song had taken 13.4 MB first, and the
+  generator went on without (tanmatsu-first-light `src/demo.c`, `demo_ways()`,
+  `main/main.c`, and NOTES.md, 04:25; not published, no commit yet; on the
+  badge). For a map that is the same to the last bit on both, compile its
+  making without fast-math and without joined multiply-adds: `#pragma GCC
+  optimize("no-fast-math", "no-math-errno", "fp-contract=off")` over
+  that part (`src/land.c`). GCC 15.2 for the P4 stops with an internal
+  error when an `always_inline` function compiled with fast-math goes into
+  a function under that pragma: give that part its own copy (the session's
+  report).
 - **The same seed gives another world on the badge when the order of two
   calls is the compiler's own.** `f(dice(6), dice(9))`: C does not fix which
   argument is worked out first. One dice for each statement, and

@@ -783,6 +783,18 @@ whole one, 0 pixels differ. The human: "this does feel a lot better"
 (konsool-HID `main/main.c`, `main/screen.c`, `tools/screenshot/screenshot.c`
 `check_partial()`, debf238; on the badge).
 
+## A landscape from a height map, without triangles
+
+A voxel-space landscape draws 400x240 at 30 pictures a second on both
+cores: a 1024x1024 map of 16 bits in PSRAM with two smaller levels, 400
+columns of up to 400 steps, strips of 16 columns made in internal RAM. A
+table of the largest heights in tiles of 8x8 lets a column jump over
+hidden land; smooth land near the eye (height and colour between four
+texels for the first 100 texels) costs about 35% more. Land time in the
+finished film: at most 22.9 ms a picture, the film's worst second 27.4 ms
+(tanmatsu-first-light `src/land.c` and NOTES.md, runs of 03:24, 03:40 and
+06:50; not published, no commit yet; on the badge).
+
 ## Log the frame split from the first build
 
 **Every 5 s, log fps, picture size and three times: game, conversion,
