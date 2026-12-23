@@ -580,8 +580,8 @@ A synthesizer that costs too much live can make its song ahead: First
 Light's took 10.9% of a core at 44100 Hz, so a task renders the 152 s at
 22050 Hz into PSRAM (13.4 MB) while the film's first part leaves the cores
 free, and the samples are doubled on play: 0 gaps, 0.0% of a core while it
-plays (tanmatsu-first-light `main/main.c`, `song_task`, and NOTES.md, 03:50;
-4f57bbc, not published; on the badge). The room it takes is gone for
+plays (annejan/tanmatsu-first-light `main/main.c`, `song_task`, and NOTES.md, 03:50;
+4f57bbc; on the badge). The room it takes is gone for
 every later request: see `storage-memory.md`, the peak of PSRAM.
 
 A badge test costs the human an upload and a play session. A PC test costs

@@ -792,8 +792,8 @@ table of the largest heights in tiles of 8x8 lets a column jump over
 hidden land; smooth land near the eye (height and colour between four
 texels for the first 100 texels) costs about 35% more. Land time in the
 finished film: at most 22.9 ms a picture, the film's worst second 27.4 ms
-(tanmatsu-first-light `src/land.c` and NOTES.md, runs of 03:24, 03:40 and
-06:50; 4f57bbc, not published; on the badge).
+(annejan/tanmatsu-first-light `src/land.c` and NOTES.md, runs of 03:24, 03:40 and
+06:50; 4f57bbc; on the badge).
 
 ## Log the frame split from the first build
 

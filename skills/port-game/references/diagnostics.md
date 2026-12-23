@@ -799,7 +799,7 @@ time when the order matters.
   PC and 0.15 to 0.3 ms on the badge, where pixel code was 70 to 75 times
   slower; float code that works a sample at a time was about 200 times
   (152 s of a small synth: 0.08 s on the PC, 10.9% of a core on the badge)
-  (tanmatsu-first-light NOTES.md, runs of 03:07, 05:32, 05:49 and 06:08; 4f57bbc, not published;
+  (annejan/tanmatsu-first-light NOTES.md, runs of 03:07, 05:32, 05:49 and 06:08; 4f57bbc;
   the badge's numbers on the badge).
 - **Compare a software renderer with the GL one at fixed times of the
   engine's own benchmark flight.** The same camera path gives the same
@@ -951,8 +951,8 @@ time when the order matters.
   PC's picture. First Light's line showed that the badge's land had had no
   rivers and lamps for 35 minutes: a request for 5.5 MB of work room in
   PSRAM gave NULL after the song had taken 13.4 MB first, and the
-  generator went on without (tanmatsu-first-light `src/demo.c`, `demo_ways()`,
-  `main/main.c`, and NOTES.md, 04:25; 4f57bbc, not published; on the
+  generator went on without (annejan/tanmatsu-first-light `src/demo.c`, `demo_ways()`,
+  `main/main.c`, and NOTES.md, 04:25; 4f57bbc; on the
   badge). For a map that is the same to the last bit on both, compile its
   making without fast-math and without joined multiply-adds: `#pragma GCC
   optimize("no-fast-math", "no-math-errno", "fp-contract=off")` over
