@@ -361,3 +361,10 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   badge): the scan did not look up, and the hole holds old tiles, not
   black. Look up now stops at 0.76 rad (annejan/ponycamp-demo-2027 `src/camp.c`,
   b0833da; on the badge).
+- **Write the runner before the first boot, with the host test's own words.**
+  Julius' debug build reads the same script words as its headless host
+  build (wait, click, key, mem, quit) from `autorun.txt`, renamed first.
+  The first boot was then a measurement with nobody at the badge: 30
+  frames a second and 6.5 MB free in the city were known 3 minutes after
+  the install (tanmatsu-julius `components/julius/port/jl_autorun.c`,
+  e12058d, not published; build 1, on the badge).

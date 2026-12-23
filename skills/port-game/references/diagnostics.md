@@ -934,6 +934,13 @@ time when the order matters.
   on the PC).
 - A host test cannot see SD timing, memory limits or the panel: use the log.
 
+- **A headless host build with the port's own patches proves a format
+  change before a badge is there.** Julius: system stubs, a script of
+  frames and clicks, PPM pictures and a malloc count took about 15 minutes
+  and showed the change of stored pixels from 32 to 16 bits correct, before
+  the first install (tanmatsu-julius `tools/host/host.c`, `build.sh`,
+  417498e, not published; the session's time).
+
 ## Add logging and ask for one more try
 
 When a report has no clear cause, add log lines around the suspect and ask the
