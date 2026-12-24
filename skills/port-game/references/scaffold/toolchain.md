@@ -203,6 +203,10 @@ entries:
 
 ## Linking traps
 
+- **A float over 2^32 cast to `uint32_t` wraps on a PC and saturates on
+  the P4.** A slow sine in a demo's music moved on the PC and stood still
+  on the badge. Cast to `int64_t` first (tanmatsu-decay NOTES.md, 1d6c211,
+  not published; on the badge).
 - **`CLOCK_MONOTONIC_RAW` is defined and does not work.** picolibc defines
   it, and ESP-IDF's `clock_gettime()` returns `EINVAL` for it: an engine
   that prefers it when it exists has a clock that never moves. Patch the
