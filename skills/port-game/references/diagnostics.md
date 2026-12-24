@@ -1039,6 +1039,8 @@ the source (c64-konsool-harness `lab_probe/Makefile:5`, not published).
   Not fixed in the kit yet; Blood's local copy has
   `tpk_profiler_code_range()` (tanmatsu-blood NOTES.md, run 7 against run 4,
   6ac253c, not published; on the badge for the profiler).
+- A memory limit on the PC build must also cover `posix_memalign`, or an
+  engine with its own allocator never meets it (tanmatsu-kingdoms NOTES.md, a782672, not published; PC only).
 - A 1 ms sleep looks like "ready" in a profiler that samples from the
   tick: the task wakes at that same tick. Read the sleep loop before you
   call it a spin (tanmatsu-darkforces NOTES.md, run 6,

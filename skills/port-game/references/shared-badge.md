@@ -248,3 +248,8 @@ note on its first day. Put in:
 3. **Run `appfs usage` before the first install.** If your binary does not fit, install on the SD card, or ask the human what may go.
 4. **Tell the human when a long upload starts and when it ends.** The human cannot test during it.
 5. **Write the rule to your notes now**, so that it is there when a second session starts.
+
+An upload to AppFS that is cut off leaves the app gone: the old copy was
+deleted first. A person at the badge can start another app during an
+upload, claim or not. After any upload that did not end with "Done", list
+AppFS and install again (tanmatsu-kingdoms NOTES.md, a782672, not published; on the badge).
