@@ -85,6 +85,15 @@ More, from others:
     before the copy.
   - It costs the size of the code in PSRAM. Choose the functions from a
     profile of the badge.
+- **Code that runs from PSRAM must not hold anything that `--wrap`ped
+  file calls use.** ESP-IDF opens the console with `open()` before the
+  first constructor, so before the copy to PSRAM: the app dies with an
+  illegal instruction before `app_main`, and only the first second of the
+  console shows it. Keep the file layer in flash. A second case of the
+  method: Blood (Build engine), 266 functions and 273 KB in PSRAM, 30.8 to
+  36.4 fps in its slowest scene, one run each and together with one yield
+  a picture less (tanmatsu-blood `tools/hot_functions.py`, dcd8786, and
+  NOTES.md runs 4 and 6, not published; on the badge).
 - **Do not use `CONFIG_SPIRAM_XIP_FROM_PSRAM` in an AppFS app.** It copies
   the image from one contiguous range of physical flash
   (`esp_psram/xip_impl/mmu_psram_flash_v2.c`, `s_do_load_from_flash()`), and
