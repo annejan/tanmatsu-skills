@@ -1024,7 +1024,7 @@ given three wrong explanations (`symptoms/4-hangs.md`; badgeteam/tanmatsu-c64
 (`-Dprivate=public -Dprotected=public`) reads that state without a change to
 the source (c64-konsool-harness `lab_probe/Makefile:5`, not published).
 
-## Port kit traps (cfabc18)
+## Measuring traps, and the port kit's (at cfabc18)
 
 - `tpk_profiler` samples once a tick. With `CONFIG_FREERTOS_HZ=1000` that
   is 1000 Hz: the file holds 6 s, not a minute, `tools/profile_report.py`
