@@ -490,3 +490,6 @@ got only its title (tanmatsu-amiga b4794e8).
     link in the README.
 15. Next version: change all three numbers, tag, wait for CI, then push to
     the open pull request or open an "Update" one.
+- The licence list names the linked libraries too (ESP-IDF Apache-2.0,
+  a sensor driver BSD-3-Clause), not only what is in the repository
+  (tanmatsu-darkforces LICENSE section 5, 14dddba).

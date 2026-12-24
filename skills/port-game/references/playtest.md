@@ -368,3 +368,7 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   frames a second and 6.5 MB free in the city were known 3 minutes after
   the install (annejan/tanmatsu-julius `components/julius/port/jl_autorun.c`,
   e12058d; build 1, on the badge).
+- State that a mission leaves behind can crash the next one: a held fire
+  key did in Dark Forces. Script it: abort and finish a mission with the
+  fire key down, and open the menu in the very first turn (tanmatsu-darkforces
+  `tools/host/scripts/abort_firing.txt`, 14dddba; PC only).
