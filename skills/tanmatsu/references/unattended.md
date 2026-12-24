@@ -395,3 +395,13 @@ screen with its icons and clock, and a game's picture, both readable at
   for a key: a choice of games and an error screen both kept the badge
   with nobody there (tanmatsu-blood `components/nblood/port/bl_autorun.cpp`,
   412880c, not published; found in review, no badge run).
+- With the camera dark, the app can save the panel's own frame buffer
+  after the PPA: `esp_lcd_dpi_panel_get_frame_buffer()`, a cache
+  invalidate, the picture turned upright, written as a PNG to the card.
+  It shows scale, letterbox, rotation and colours as the panel gets them.
+  For sound with nobody there: record the PC's microphone, render the
+  same tune in the host build, and match the two spectrograms at each
+  offset; a clear peak proves the tune, and the same offset for the first
+  and the last third proves the speed (tanmatsu-pop
+  `components/sdlpop/port/pop_autorun.c`, `save_panel()`, aa863f1, not
+  published; on the badge).
