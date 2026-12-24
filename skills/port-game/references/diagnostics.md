@@ -1033,6 +1033,12 @@ the source (c64-konsool-harness `lab_probe/Makefile:5`, not published).
   not start. Found by two ports on the same day (tanmatsu-blood NOTES.md, 412880c, not published;
   tanmatsu-pop NOTES.md, 9f68737, not published; from the code, `tpk_profiler.c`). Not fixed in the kit
   yet: Blood carries a fixed copy in `components/tpk_profiler`.
+- Code that runs from PSRAM is missing from `tpk_profiler`'s backtraces
+  and from `tpk_crashlog`'s stall report: both keep only words from
+  0x40000000 to 0x44000000, so a wait is named after the wrong function.
+  Not fixed in the kit yet; Blood's local copy has
+  `tpk_profiler_code_range()` (tanmatsu-blood NOTES.md, run 7 against run 4,
+  6ac253c, not published; on the badge for the profiler).
 - A 1 ms sleep looks like "ready" in a profiler that samples from the
   tick: the task wakes at that same tick. Read the sleep loop before you
   call it a spin (tanmatsu-darkforces NOTES.md, run 6,
