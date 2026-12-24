@@ -422,3 +422,8 @@ physical unplug after them crashed the app. No round had reported that.
 7. Fetch the log and read it. After an unplug with the fixed copy, the log had one line "USB HOST: EP command error: ESP_ERR_INVALID_STATE" and the game went on (seen once, not confirmed as harmless).
 
 Say in the README which of these steps a human did.
+
+`badge_hid`'s `device_connected` goes false when any HID device is
+unplugged, also when a pad on the same hub stays. Use `gamepad_seen` to
+know that a pad is there (`badge_hid_host.c:743`; tanmatsu-darkforces NOTES.md, ce94b14, not published; from the
+code).

@@ -391,3 +391,7 @@ screen with its icons and clock, and a game's picture, both readable at
   file before every start and look at it with `fs_stat`
   (annejan/tanmatsu-first-light NOTES.md, 04:53, 4f57bbc; on the
   badge).
+- An app with a test script starts its clock before anything that waits
+  for a key: a choice of games and an error screen both kept the badge
+  with nobody there (tanmatsu-blood `components/nblood/port/bl_autorun.cpp`,
+  412880c, not published; found in review, no badge run).

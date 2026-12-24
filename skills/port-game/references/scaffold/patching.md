@@ -114,3 +114,5 @@ Text patches that CMake's `string(REPLACE)` cannot hold (semicolons, brackets, t
 A CMake patch function that takes pairs of old and new text must not read them through `set(args ${ARGN})`: that drops empty arguments, so a list with an empty replacement shifts by one and can still match. Walk `ARGV${i}` by number (tanmatsu-blood `components/nblood/CMakeLists.txt`, `nb_patch()`, d74e67e, not published; tanmatsu-homm2's `fh_patch` has the older form).
 
 An `SDL_image` shim must keep a palette PNG as an 8-bit surface when the game changes the palette later. stb_image's loader cannot give the palette; its zlib decoder can be used with an own PNG reader (tanmatsu-pop `components/sdlpop/port/sdl2_image.c`, 3745375, not published; no badge run).
+
+An engine whose headers need patches: copy the whole tree into the build folder and compile the copy. Copies of single files do not see a patched header through a quoted include, which looks beside the including file first (tanmatsu-darkforces `components/tfe/patch_tfe.py`, ce94b14, not published).

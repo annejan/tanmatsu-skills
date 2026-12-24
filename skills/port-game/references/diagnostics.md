@@ -1024,6 +1024,18 @@ given three wrong explanations (`symptoms/4-hangs.md`; badgeteam/tanmatsu-c64
 (`-Dprivate=public -Dprotected=public`) reads that state without a change to
 the source (c64-konsool-harness `lab_probe/Makefile:5`, not published).
 
+## Port kit traps (cfabc18)
+
+- `tpk_profiler` samples once a tick. With `CONFIG_FREERTOS_HZ=1000` that
+  is 1000 Hz: the file holds 6 s, not a minute, `tools/profile_report.py`
+  gives times ten times too long, and the game is slowed.
+  `tpk_profiler_stop()` also waits for ever when the sampler task could
+  not start. Found by two ports on the same day (tanmatsu-blood NOTES.md, 412880c, not published;
+  tanmatsu-pop NOTES.md, 9f68737, not published; from the code, `tpk_profiler.c`). Not fixed in the kit
+  yet: Blood carries a fixed copy in `components/tpk_profiler`.
+- `tpk_crashlog_progress()` does nothing until `tpk_crashlog_watch()` is
+  called, and the build does not warn (tanmatsu-pop NOTES.md, 9f68737, not published).
+
 ## What you want to know, and how to get it
 
 | Question | How to get the answer |
