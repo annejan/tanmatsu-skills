@@ -372,3 +372,10 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   key did in Dark Forces. Script it: abort and finish a mission with the
   fire key down, and open the menu in the very first turn (tanmatsu-darkforces
   `tools/host/scripts/abort_firing.txt`, 14dddba; PC only).
+- A test run must not use the player's own saves: give it its own
+  folder. A tour wrote 26 saved games into the human's player, because
+  the engine takes the last player (tanmatsu-jediknight
+  `jkp_config.players`, 6935ca4, not published; on the badge).
+- A script that waits a number of pictures runs at another speed on the
+  badge: a wait of 110 pictures was 3.6 s on the PC and 2.7 s there.
+  Wait by the clock (tanmatsu-jediknight NOTES.md, 5127d00, not published; on the badge).

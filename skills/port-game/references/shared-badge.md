@@ -253,3 +253,7 @@ An upload to AppFS that is cut off leaves the app gone: the old copy was
 deleted first. A person at the badge can start another app during an
 upload, claim or not. After any upload that did not end with "Done", list
 AppFS and install again (tanmatsu-kingdoms NOTES.md, a782672, not published; on the badge).
+
+Keep the claim while the human plays, or tell the other sessions: after
+a release of the claim the human started the game, and another session's
+upload was cut off at 22% (tanmatsu-jediknight NOTES.md, 5127d00, not published; on the badge).
