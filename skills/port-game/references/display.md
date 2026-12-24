@@ -812,6 +812,14 @@ Compile it out of release builds. tanmatsu-duke3d: `port/sdl12_video.c`,
 | Conversion small, waiting 0, game large | the renderer | lower the resolution, then profile the game |
 | Game grows when work moves to core 1 | PSRAM bandwidth | move the work to DMA or the PPA, not to a CPU loop |
 
+## A wide view without loss at the top and bottom
+
+An engine with a fixed sideways view angle loses the top and bottom in a
+wide picture. Keep the focal length of the 320x200 picture and add the
+sides: 400x200 on the badge. The proof: the middle 320 columns are nearly
+the same as before (tanmatsu-jediknight 5ac39c9, not published; on the
+badge).
+
 ## An SDL2 engine can keep its renderer calls
 
 An engine that draws through `SDL_Renderer` (copies, fills, lines) does

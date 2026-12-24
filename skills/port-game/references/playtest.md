@@ -379,3 +379,5 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
 - A script that waits a number of pictures runs at another speed on the
   badge: a wait of 110 pictures was 3.6 s on the PC and 2.7 s there.
   Wait by the clock (tanmatsu-jediknight NOTES.md, 5127d00, not published; on the badge).
+- A test that quits after a number of turns stops a film early: a film's
+  turns are 5 ms and a level's 30 ms (tanmatsu-jediknight NOTES.md, df908e9, not published; on the badge).
