@@ -203,6 +203,12 @@ entries:
 
 ## Linking traps
 
+- **`CLOCK_MONOTONIC_RAW` is defined and does not work.** picolibc defines
+  it, and ESP-IDF's `clock_gettime()` returns `EINVAL` for it: an engine
+  that prefers it when it exists has a clock that never moves. Patch the
+  engine to `CLOCK_MONOTONIC` (ESP-IDF v6.0.2
+  `components/esp_libc/src/time.c`, `clock_gettime()`; tanmatsu-blood NOTES.md, d74e67e, not published; from
+  the code, no badge run).
 - **The P4's ROM has its own miniz, and its names win.** `esp32p4.rom.ld` gives 16 miniz functions fixed addresses (`tinfl_decompress = 0x4fc000f8`, `mz_adler32`, `mz_free`, the `tdefl_*` set). A linker-script assignment overrides a bundled `miniz.c`'s own definition, so a newer miniz's `mz_inflate` calls the ROM's `tinfl` with its own state struct: Half-Life crashed in `memcpy` on its first zip read. Rename the 16 names with `-Dname=<prefix>_name` for every unit that sees `miniz.h` (+14K). DOSBox uses the ROM's `tinfl` on purpose, with no bundled miniz (annejan/tanmatsu-halflife `components/xash3d/CMakeLists.txt`, 4f9210b; build 4, on the badge).
 - **A plain `add_library()` target inside an IDF component gets IDF's global defines (`ESP_PLATFORM`) and include folders**: do not add them by hand (annejan/tanmatsu-halflife `components/xash3d/CMakeLists.txt`, `xash_static_lib()`).
 - **Libraries made with `ld -r` and `objcopy -G` must lose their COMDAT groups too** (`objcopy -R .group`). Otherwise the final link keeps one library's copy of an inline C++ function and drops the other's: "defined in discarded section" (the same file).

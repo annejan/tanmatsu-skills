@@ -406,7 +406,10 @@ badge).
   against 702 ms for 60 s of D_E1M1 at 44100 Hz, and 73 ms at 22050 Hz.
   Nuked resamples from 49716 Hz inside (`opl3.c`, `rateratio`); it was not
   timed at the lower rate (tanmatsu-doom `tools/opltime`, NOTES.md
-  "Sound"; host only).
+  "Sound"; host only). A simulation for rv32 of NBlood's `opl3.cpp` gives
+  335 million instructions a second for Nuked against 27 to 41 for
+  DOSBox's: Nuked cannot run in real time next to a game on the P4
+  (tanmatsu-blood NOTES.md, d74e67e, not published; a simulation, no badge run).
 
 ## Music from files on the card
 
