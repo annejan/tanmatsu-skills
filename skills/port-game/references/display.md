@@ -811,3 +811,11 @@ Compile it out of release builds. tanmatsu-duke3d: `port/sdl12_video.c`,
 | Conversion 14 to 17 ms | CPU loop on a large frame | PPA L8 blend |
 | Conversion small, waiting 0, game large | the renderer | lower the resolution, then profile the game |
 | Game grows when work moves to core 1 | PSRAM bandwidth | move the work to DMA or the PPA, not to a CPU loop |
+
+## An SDL2 engine can keep its renderer calls
+
+An engine that draws through `SDL_Renderer` (copies, fills, lines) does
+not need a rewrite to a frame buffer. Put the calls of a frame in a list
+and draw the list in bands that fit the cache, on both cores: the picture
+is the same (tanmatsu-kingdoms bb17e8a and bff9e36, not published; on the
+badge).
