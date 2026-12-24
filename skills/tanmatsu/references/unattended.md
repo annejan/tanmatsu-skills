@@ -405,3 +405,10 @@ screen with its icons and clock, and a game's picture, both readable at
   and the last third proves the speed (tanmatsu-pop
   `components/sdlpop/port/pop_autorun.c`, `save_panel()`, aa863f1, not
   published; on the badge).
+- A release build has no log and no autorun, but JTAG still works:
+  `p4jtag.sh` with `halt`, `read_memory` on the ELF's symbols,
+  `write_memory` on the game's own key variable to press a key,
+  `dump_image` of the game's surface for a picture (192 KB in 6 s),
+  `resume`, `shutdown`; `badge_recover` ends the run. The local release
+  ELF fits the CI binary of the same code (tanmatsu-pop NOTES.md, 0.1.0,
+  00b5220, not published; on the badge).
