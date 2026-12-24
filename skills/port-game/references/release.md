@@ -493,3 +493,10 @@ got only its title (tanmatsu-amiga b4794e8).
 - The licence list names the linked libraries too (ESP-IDF Apache-2.0,
   a sensor driver BSD-3-Clause), not only what is in the repository
   (tanmatsu-darkforces LICENSE section 5, 14dddba).
+- The launcher reads the size and revision of the card copy when its app
+  list opens. Replace the app (`appfs_install` with `update_card_copy`)
+  while that list is open, and it shows "[Mismatch]" until the list is
+  opened again. `update_card_copy` replaces only the binary: upload
+  `metadata.json` and `LICENSE` too (annejan/tanmatsu-darkforces NOTES.md,
+  c632b64; tanmatsu-launcher `main/menu/apps.c:78-92,420`, 98acfb4; seen
+  on the badge, the cause likely, not proven).
