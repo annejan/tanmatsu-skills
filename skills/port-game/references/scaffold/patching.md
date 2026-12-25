@@ -122,3 +122,11 @@ for generated headers first with `file(MAKE_DIRECTORY ...)`, and not in the
 early expansion pass (`if(NOT CMAKE_BUILD_EARLY_EXPANSION)`)
 (tanmatsu-syndicate `components/freesynd/CMakeLists.txt`, c3fcee3, not
 published).
+
+## The LP core in a build
+
+An LP core program (`ulp_lp_core`) needs `ulp` and also `esp_driver_uart`
+in the main component's `REQUIRES`: `ulp_lp_core_lp_uart_shared.h` includes
+`driver/uart_wakeup.h`, and without it the build stops with "BUG:
+component_requirements.py" (tanmatsu-third-core `main/CMakeLists.txt`, c7ad0e8, not
+published; build only, the LP core has not run on a badge).

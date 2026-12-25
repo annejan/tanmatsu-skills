@@ -1071,3 +1071,14 @@ the source (c64-konsool-harness `lab_probe/Makefile:5`, not published).
 | Is the faster code still correct? | A host test against the engine's own function, case by case. |
 | Does the picture still match after a renderer change? | A CRC of each frame over a paced demo, against the previous build. |
 | Why did the playtester see something odd once? | More log lines around it, and one more try. |
+
+## An LP core program without a badge
+
+An LP core binary can be tested on the PC: a simulator of about 100 lines
+runs the `.bin`, compares its output with a PC build of the same source and
+counts instructions. `memset` is in the LP ROM and must be supplied; the
+program is loaded 0x200 bytes into the LP RAM. One measured load: a synth of
+eight kinds of voices with filters and an echo takes about 21400
+instructions for 64 stereo frames at 22050 Hz, 18.5% of a 40 MHz core at
+one cycle each. The real load is higher and not measured (tanmatsu-third-core
+`desktop/lpsim.c`, `tools/lpsim.sh`, cc33120, not published; PC only).

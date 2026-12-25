@@ -245,7 +245,7 @@ note on its first day. Put in:
 
 1. **List the sessions before the first badgelink command anyway.** The human can start a second port at any time. If the list is empty, send no asks.
 2. **Ask the human whether the badge is free.** The human may be playing another app, and badgelink only answers from the launcher in link mode.
-3. **Run `appfs usage` before the first install.** If your binary does not fit, install on the SD card, or ask the human what may go.
+3. **Run `appfs usage` before the first install, and before you plan a night around a badge run.** On 2026-12-25 AppFS was full (0 pages free) with five ports and Graceloader, and a new demo had no way onto the badge with nobody there to say which app may go (tanmatsu-third-core NOTES.md, c7ad0e8). If your binary does not fit, install on the SD card, or ask the human what may go.
 4. **Tell the human when a long upload starts and when it ends.** The human cannot test during it.
 5. **Write the rule to your notes now**, so that it is there when a second session starts.
 
