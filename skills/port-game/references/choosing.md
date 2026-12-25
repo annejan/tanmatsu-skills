@@ -523,6 +523,16 @@ host).
   in an hour: peak RSS with a level loaded, instructions a frame
   (callgrind), and triangles a frame (tanmatsu-dk2 `SCOUT.md`, 890989b, not
   published; PC only, the P4 figures are estimates).
+- A GPU-era engine can fail on memory alone. Descent 3
+  (DescentDevelopers/Descent3, OpenGL 3.2 only) was scouted on the PC with
+  the game's files: 3.4 million instructions a frame on the CPU side, 937
+  triangles a frame in the median (5,752 at most), 2.55 MB of RV32 text:
+  all fine. But level 1 holds 64 MB and later levels 77 to 93 MB, with a
+  floor of 34 MB for the training mission at `-superlowmem -nosound`,
+  because every room's geometry and collision lists are in memory at once.
+  A GL engine without a null renderer still counts headless: stub its GL
+  entry points (71 there, a 223-line patch) and run with SDL's dummy video
+  driver (tanmatsu-descent3 `SCOUT.md`, a3f837a, not published; PC only).
 - `int32_t` is `long` on `riscv32-esp-elf`: code with `std::max(int32_t,
   int)` and the like does not compile (66 files in Flametal). Count those
   in a trial RV32 build before the port is promised (same source).
