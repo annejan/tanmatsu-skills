@@ -779,7 +779,13 @@ def t_console_read(args):
     cmd = [sys.executable, os.path.join(SCRIPTS, "p4console.py"), "--seconds", str(seconds), *patterns]
     if send:
         cmd += ["--send", send]
-    code, out = run_group(cmd, seconds + 30, env=script_env(args), cwd=project_dir(args))
+    # Right after app_start the P4's console port is gone for some seconds:
+    # the chip starts again and the tty comes back. Wait for it, do not fail.
+    for attempt in range(6):
+        code, out = run_group(cmd, seconds + 30, env=script_env(args), cwd=project_dir(args))
+        if not (code and "no tty on the P4's port" in out) or attempt == 5:
+            break
+        time.sleep(2)
     if code and not (code == 4 and args.get("until")):
         raise Refused(f"p4console.py failed ({code}): {out[-1500:]}")
     return out[-20000:] or "(nothing printed)"
