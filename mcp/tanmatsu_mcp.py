@@ -417,7 +417,8 @@ def old_pages(listing, slug):
 
 def t_status(args):
     claim = read_claim()
-    lines = [f"USB: {usb_mode()}", f"claim: {claim_text(claim)}" + (" (yours)" if mine(claim) else "")]
+    lines = [f"USB: {usb_mode()}", f"claim: {claim_text(claim)}" + (" (this session's: yours only if that holder name is yours)"
+                                                                       if mine(claim) else "")]
     if mine(claim):
         lines.append("your SD folders: " + (", ".join(claim.get("sd_folders") or []) or "none"))
     queue = read_queue()
@@ -465,6 +466,12 @@ def t_claim(args):
             me = next((w for w in queue if w["token"] == TOKEN), None)
             ahead = [w for w in (queue[:queue.index(me)] if me else queue) if w["token"] != TOKEN and waits_now(w)]
             last = time.time() >= deadline
+            if mine(claim) and claim.get("holder") != holder:
+                # Sub-agents of one session share its server and so its token: the name tells them apart.
+                raise Refused(f"the badge is {claim_text(claim)}, by this same session under the name "
+                              f"{claim.get('holder')!r}, and you claim as {holder!r}. If that is another "
+                              "sub-agent of your session, wait until badge_status says free; if it is you, "
+                              "claim with the same holder name or release first")
             if mine(claim) or (not claim and not ahead):
                 write_claim({"holder": holder, "purpose": purpose, "sd_folders": folders, "token": TOKEN,
                              "since": time.time(), "expires": time.time() + 60 * minutes})
@@ -1151,7 +1158,9 @@ def t_listen(args):
     return "\n".join(lines)
 
 
-HOLDER = {"type": "string", "description": "your session's name, for the other sessions to read"}
+HOLDER = {"type": "string", "description": "your session's name, for the other sessions to read. Keep one name: "
+                                           "a claim of this session under another name is refused, so that "
+                                           "sub-agents of one session do not take each other's claim"}
 PROJECT = {"type": "string", "description": "the app's project folder (default: this session's); "
                                             "relative host paths start here"}
 TOOLS = {

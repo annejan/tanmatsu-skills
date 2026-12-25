@@ -267,6 +267,11 @@ the first then gets "outside the SD folders of your claim" or "claim the
 badge first" (2026-12-25 13:37, the workers for Cannon Fodder and
 Hexen II; on the badge).
 
+Since tanmatsu-skills 0.8.15 the server refuses a `badge_claim` of the same
+session under another holder name, and `badge_status` says "this session's:
+yours only if that holder name is yours". A server that was started before
+the update still has the fault until its session restarts.
+
 - A sub-session reads `badge_status` before every `badge_claim` and before
   each badge step, and compares the holder's name with its own. Another
   name: wait for "claim: free", do not claim.

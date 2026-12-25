@@ -547,6 +547,14 @@ def main():
         for t in threads:
             t.join()
         expect(f"race: one winner of six ({sum(1 for e, _ in got if not e)})", sum(1 for e, _ in got if not e) == 1)
+        # The holder of a claim keeps it under its own name only: a sub-agent of the same session, with
+        # another name, does not take it over.
+        other = [s.call("badge_claim", holder="sub-agent", purpose="take over") for s in sessions]
+        expect("claim: another name in the holder's session is refused",
+               sum(1 for e, text in other if e and "this same session under the name" in text) == 1
+               and all(e for e, _ in other))
+        again = [s.call("badge_claim", holder=f"s{i}", purpose="again") for i, s in enumerate(sessions)]
+        expect("claim: the holder claims again under its own name", sum(1 for e, _ in again if not e) == 1)
         for s in sessions + [a, b, c]:
             s.close()
 
