@@ -414,3 +414,15 @@ screen with its icons and clock, and a game's picture, both readable at
   `resume`, `shutdown`; `badge_recover` ends the run. The local release
   ELF fits the CI binary of the same code (tanmatsu-pop NOTES.md, 0.1.0,
   00b5220, not published; on the badge).
+
+## The camera can be black, and a screenshot costs frames
+
+- `badge_look` gave an all-black picture to every session on 2026-12-25
+  while the apps' logs said pictures were shown. Check the camera with one
+  picture of the launcher before a run that depends on it, and have the app
+  write its own picture to the card as the fallback (tanmatsu-fodder,
+  tanmatsu-third-core, 2026-12-25; on the badge).
+- A picture written to the card from the present path (192 KB PPM) cost
+  about 6 pictures of that 4 s heartbeat: do not read a frame rate from a
+  heartbeat that holds a screenshot (tanmatsu-fodder log of 86c1146; on the
+  badge).

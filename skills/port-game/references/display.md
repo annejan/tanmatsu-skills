@@ -862,3 +862,14 @@ Replacing the engine's draw function at link time (see
 hands the 8 bit pixels and a 256-entry RGB565 table to the platform layer
 gave 50.0, with the main thread at 27% (tanmatsu-fodder `port/of_surface.cpp`,
 5749750, not published; on the badge).
+
+## A low frame rate with idle cores is a wait
+
+A wait for the panel in the present call can slow the whole game when the
+engine presents while it holds a lock that its timer thread needs:
+OpenFodder ran 41 to 45 ticks a second instead of 50, with both cores 70%
+idle. Three picture buffers and no wait in the present call gave 50
+(`tpk_display.h`: "With three pictures the game always has one to draw
+into"). An idle CPU with a low frame rate means a wait, not work: look for
+it before any optimising (tanmatsu-fodder `port/of_tanmatsu.cpp` `ofp_present`,
+46c793f, not published; on the badge).

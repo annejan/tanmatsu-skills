@@ -674,3 +674,20 @@ offset: the level alone misleads (3 dB over an older baseline was the room).
   pitch and tempo read from the same match (tanmatsu-third-core NOTES.md, 2589f35, not published; on the badge).
 - Volume: at 60 the microphone heard nothing or was at the edge; 85 and 100
   worked.
+
+## Module music: what it costs, and a check without ears
+
+- Cannon Fodder 2's DOS music is DSMI "AMF" version 14 (`AMF\x0e`),
+  4-channel modules converted from MOD. A player for the 13 commands in use
+  is 400 lines and costs 27 to 34 ms of mixing a second at 44100 Hz; the
+  format is described in OpenMPT's `soundlib/Load_amf.cpp`
+  (tanmatsu-fodder `port/of_amf.cpp`, 86c1146, not published; on the badge).
+- The engine's Paula mixer for the Amiga music (from ScummVM) costs 112 to
+  181 ms a second at 44100 Hz, four to six times the AMF player (same
+  build's log; on the badge).
+- A module player can be checked without ears: render the same file with
+  `ffmpeg -i x.AMF -f s16le` (ffmpeg with libopenmpt) and compare the level
+  per 0.1 s and the strongest frequency per 0.5 s. The waveforms themselves
+  do not correlate: a 0.7% pitch difference is enough. Compare left and
+  right apart: a narrower stereo width looked like a 43 times louder
+  channel (tanmatsu-fodder `host/amf2raw.cpp`, 86c1146, not published; PC only).
