@@ -463,3 +463,25 @@ screen with its icons and clock, and a game's picture, both readable at
   build. Keep work out of log arguments, and test the release build for
   what the debug build did (tanmatsu-fodder `ofp_present`, 93435b2, not
   published; on the badge).
+- Look for the engine's own frame dump before you write one: a Quake-family
+  `screenshot` command writes the 8-bit frame with its palette as PCX to
+  the card, from a script, before any scaling. Six of them, fetched with
+  `fs_download` and opened with Pillow, were the picture proof with no
+  camera (tanmatsu-hexen2 `tools/t1c.cfg`, NOTES.md build 3, 8b96ad9, not published;
+  on the badge).
+- A Quake-family command buffer is 8192 bytes, so a script of 11 KB (many
+  `wait` lines) cannot be exec'ed whole; and a menu key adds its command
+  behind the rest of the script, so the lines after the key run before the
+  level exists. One port command solves both: `h2_later <seconds>
+  <command>` runs a command by the clock, and each script ends with it to
+  start the next (tanmatsu-hexen2 `components/hexen2/port/h2_input.c` `H2_Later_f()`,
+  8b96ad9; on the badge).
+- Sound by microphone gives a clear answer when the script makes the sound:
+  10 s of silence after a marker, then one short effect every 30 frames.
+  That gave 9 dB between the two phases; a level's own sparse sounds gave
+  nothing to decide on (tanmatsu-hexen2 `tools/t1.cfg`, NOTES.md build 3; on the
+  badge).
+- A release build has no console: the engine's own log switch (`-condebug`
+  in a Quake-family engine, a log file in the user folder) in the trigger
+  file's arguments gave the release build's timedemo result (tanmatsu-hexen2
+  NOTES.md build 3; on the badge).
