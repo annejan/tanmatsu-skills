@@ -873,3 +873,23 @@ idle. Three picture buffers and no wait in the present call gave 50
 into"). An idle CPU with a low frame rate means a wait, not work: look for
 it before any optimising (tanmatsu-fodder `port/of_tanmatsu.cpp` `ofp_present`,
 46c793f, not published; on the badge).
+
+## A resolution choice from the game's own menu, with numbers per mode
+
+DXX-Rebirth's SDL 1.2 "Screen resolution" menu is fed by `SDL_ListModes()`
+and applies at once, so a resolution choice needs no menu work: curate the
+shim's list. Descent II, level 1, on the badge: 800x480 16 fps, 640x480
+20 fps, 400x240 41 fps, 320x240 and 320x200 45 fps; from about 46 fps the
+wait for the panel is the limit (tanmatsu-descent2 `components/dxx/port/sdl12_video.c`
+`SDL_ListModes()`, b695ab1, not published; on the badge).
+
+- List only modes whose text is readable. The game has large fonts from
+  640x480 up and small ones below, and does not scale them: 640x400 shows
+  the small set at 1.19 times.
+- The game switches mode by itself: the briefing sets 640x480 and the level
+  sets the chosen mode back, so every new game is two switches. The shim's
+  `SDL_SetVideoMode()` must take a switch at any time: new pictures first,
+  old ones freed last (seven runs' logs; on the badge).
+- A free "custom values" field needs the panel's size as its limit, or a
+  refused size falls back to 640x480 and saves that without a message
+  (b695ab1; built, not run).

@@ -438,3 +438,13 @@ screen with its icons and clock, and a game's picture, both readable at
   before the first key. Keep the cap (it is right for long loads), but look
   at the frame rate before blaming the script (tanmatsu-descent2
   `port/autorun.c`, run 1 log; on the badge).
+
+- A fault inside the restart: `bsp_device_restart_to_launcher()` called
+  from a helper task on core 1 while the game task still draws gave, once
+  in seven runs, a 'Store access fault' in `Cache_WriteBack_All` under
+  `esp_restart_noos_inner`. The badge reached the launcher, but the next
+  start of the app spent itself on the crash report and skipped its trigger
+  script. Cause not found; stop the game task's drawing before the restart
+  call, and check after each run that the next start is a clean one
+  (tanmatsu-descent2 NOTES.md "A fault inside the restart", 9237585; on the
+  badge).

@@ -1121,3 +1121,10 @@ Descent II's level load used 244 KB of a 256 KB PSRAM stack that was enough
 for Descent 1: 12 KB left, seen only because the heartbeat logs the mark.
 Log it in every port and read it after the first level (tanmatsu-descent2 run 3
 log, `dxx_tanmatsu.cpp`, 91934e3, not published; on the badge).
+
+sdl12-compat on the PC overruns its own texture when an SDL 1.2 game
+changes from a small mode to a larger one in a window (valgrind: invalid
+write in `SDL_UpdateRects`), and glibc aborts with "corrupted double-linked
+list". It looks like a bug of the game: run valgrind before reading the
+game's code, and test low modes on the badge (tanmatsu-descent2 NOTES.md, 9237585,
+not published; PC only).
