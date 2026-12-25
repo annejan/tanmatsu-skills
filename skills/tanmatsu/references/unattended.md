@@ -517,3 +517,11 @@ screen with its icons and clock, and a game's picture, both readable at
   line it waited for, and once dropped lines in the middle. Time a phase by
   the app's own script and the host's `date`, and read the marks from the
   card's log afterwards (tanmatsu-hexen2, 2026-12-25; on the badge).
+- A test script on the card whose events enter the port's own input queue,
+  with one status line of the game's state after each step (window list,
+  element counts, cash), tested window, scroll, build, save and load with
+  nobody at the badge. Ask the engine where a button is (window class and
+  widget number to a screen place) in place of fixed coordinates: the first
+  guessed place lay under another window (tanmatsu-rct
+  `components/openrct2/port/app/rct_script.c`, d352d8f, not published; on
+  the badge).

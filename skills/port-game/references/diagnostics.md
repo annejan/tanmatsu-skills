@@ -1144,3 +1144,9 @@ A handle kept in a pointer field needs a limit below the lowest address the
 process uses: on a non-PIE x86-64 program the image starts at 0x00400000,
 so "below 0x01000000 is a handle" took a real pointer for a handle
 (`rct_store.h`; PC only).
+
+The port kit's crash record did not catch a `Stack protection fault`: the
+badge went to the launcher and the next start found no record; only the
+console had the line. Read the console of a run that ended early, also
+when the next start reports nothing (tanmatsu-rct run 7, 2026-12-25; on the
+badge; open for `tpk_crashlog`).
