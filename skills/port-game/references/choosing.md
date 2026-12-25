@@ -655,3 +655,48 @@ they are (tanmatsu-picodrive `SCOUT.md`, 692ce9e, not published; PC only).
 - Pass extra flags to an upstream Makefile in the environment (`CFLAGS=-g
   make`), not on the command line: `make CFLAGS=-g` replaces every
   `CFLAGS +=` of the Makefile.
+
+## OpenTTD: which release, and what its scout taught
+
+Scouted on the PC only: go with cuts on OpenTTD 1.0.5 (2010), not on 16.0.
+1.0.5 is 1.99 MB as RV32 without the network (6.90 MB for 16.0), 0.5 MB of
+`.bss`, 8.2 MB of heap in a new game; a full 800x480 redraw is 2.1 to 4.3 M
+host instructions and a tick 0.07 to 4.0 M. Seven script AIs take 14 MB
+and have no memory limit there. Every window fits 800x480; 6 of 13 do not
+fit 400x240. It is GPL-2.0-only: GPL-3 sibling files and Apache-2.0 files
+cannot go in, the port kit (MIT) can, and ESP-IDF's Apache-2.0 makes a
+release a question for the human (tanmatsu-openttd `SCOUT.md`, a83e00f, not
+published; PC only).
+
+- **The middle releases can be the worst.** Limits are often raised in
+  static tables first and moved to the heap years later: `.bss` is 0.5 MB
+  in 1.0.5, 1.5 MB in 1.3.3, 19.3 MB in 1.10.3, 2.4 MB in 16.0. Run `size`
+  on several tags, and build the oldest candidate first (2 minutes against
+  23 for 16.0).
+- **An old engine needs old data**: 1.0.5 crashes with OpenGFX 8.0 and runs
+  with 0.4.7; the official site keeps every release.
+- **Pre-2015 C++ on a current GCC may need `-fno-lifetime-dse`**: the
+  compiler removes a store that a destructor makes (1.0.5 marks a closed
+  window that way and crashed on a stale object).
+- **The engine's null video driver is the scout's harness**: give it the
+  real 8-bit blitter and a buffer, and wrap the tick, the usual frame and a
+  forced full redraw in three `noinline` functions; one callgrind run gives
+  all three.
+- **A frame of changed parts can cost more than a full redraw**: 10.6 M
+  against 6.6 M in a busy town of 16.0, because the dirty rectangles of
+  dozens of vehicles overlap. Measure the frame on a busy view.
+- **Print each window's smallest size before you promise a half-resolution
+  mode.**
+- **Peak RSS of a long run against massif of a short one**: 66 MB against
+  24 MB with seven AIs. Take `/usr/bin/time -v` of the long run too, and
+  plan a cap for a script engine.
+- **An engine may checksum its data at every start**: 1.0.5 reads 66 MB for
+  22 MB of files (an MD5 sum of every base-set file). `strace` with a sum
+  of bytes per file shows it in a minute.
+- **A good sign**: the engine's own `configure` lists small machines (PSP,
+  WinCE, DOS) and has `--without-threads` and `--disable-network`.
+- With CMake, `-DCMAKE_DISABLE_FIND_PACKAGE_<Name>=ON` switches off an
+  optional library that has no option of its own. For a size scout of code
+  with sockets, a stub header of 85 lines lets the network files compile
+  with the bare toolchain; without it the size came out 1.3 MB too low
+  (`scout/rv32-stubs/`).
