@@ -118,7 +118,7 @@ reverted).
 | A cache or buffer sized from the data | It takes the PSRAM that the game needs. | Red Alert kept every sprite frame uncompressed: 12 MB plus 2 MB for each theater. A new game ran out of memory (tanmatsu-redalert: components/vanillaconquer/port/vc_tanmatsu.cpp, `__wrap__Z27Check_Use_Compressed_Shapesv()`, 41e2718). Duke3D's cache would be 20 MB for the Atomic Edition; the port caps it at 12 MB (`DUKE_CACHE_SIZE`). |
 | Large static tables with start values | `.bss` can go to PSRAM with a linker fragment. Data with start values cannot, and lands in internal RAM. | Shadow Warrior has 176,875 bytes (about 173 KiB) of such tables and needed a compiler launcher to move them (tanmatsu-shadowwarrior: components/shadowwarrior/tools/data_image_cc.py, 11e5f4c). Red Alert's native build showed data 32984 and bss 766504 bytes: no problem there. |
 | Hot loops in `double` | Software floating point. | Duke3D's mixer and reverb: a prefix header makes `double` a `float` for the audio files only. |
-| A modern rewrite with raised limits | Static arrays far past the original's RAM: read `.bss` first. | KeeperFX 1.4.0 (86038e0): 77 MB of static arrays (12,288 things of 2,244 bytes, 170x170 maps, a 16 MB polygon pool) and 98 MB of heap in level 1, where Dungeon Keeper needed 16 MB (tanmatsu-keeperfx NOTES.md, not published). |
+| A modern rewrite with raised limits | Static arrays far past the original's RAM: read `.bss` first. | KeeperFX 1.4.0 (86038e0): 77 MB of static arrays (12,288 things of 2,244 bytes, 170x170 maps, a 16 MB polygon pool) and 98 MB of heap in level 1, where Dungeon Keeper needed 16 MB (tanmatsu-keeperfx NOTES.md, not published). OpenRCT2 (9de72181): 158 MB of heap with the smallest scenario, of which one 73.6 MB state block (65,535 entities of 512 bytes, a `std::vector` for each of 1001 x 1001 tiles, 1,000 rides of 16 KB) and 46 MB of sprites held whole; 7.5 MB as RV32 `-Os` before any library. Its CPU cost would fit (0.5 to 2.5 M host instructions a tick, 18 to 49 M for a full 800x480 redraw) (tanmatsu-rct `SCOUT.md`, ed100e2, not published; PC only). |
 | The engine cannot save, or restores only a part | Saving must be written. Nobody may have missed it. | OpenRW's `SaveGame::writeGame()` was a stub, and its reader of the PC format restores a part only. The port saves where the game's own script asks for it (the door of the hideout): then the state to keep is small, about 58 KB, and the script puts the player back (tanmatsu-gta, engine `rwengine/src/engine/SaveState.cpp`, c29d2f98, not published; build 56, on the badge). |
 | A build system with a configure step | The configure result must be written by hand for the cross build. | DXX-Rebirth (SCons). Solved by a native build first. |
 | The data that the engine reads is not the edition in the shops | The human has to find the right one. | Shockolate needs the DOS CD data; the floppy version does not work (README). Shadow Warrior: the `SW.GRP` in the root of the Redux release is changed and is not the original (README). |
@@ -528,3 +528,22 @@ host).
   in a trial RV32 build before the port is promised (same source).
 - The data that the engine reads cannot be bought or downloaded legally today.
 - The licence forbids what the human wants to do with the port.
+- The engine's state struct times its limit constants is past the PSRAM.
+  Read `sizeof` and the limits before any build: in OpenRCT2
+  `kMaxEntities = 65535` times a 512-byte union and a map limit of 1001
+  gave the verdict in ten minutes of reading; the one-hour build only
+  confirmed it. A `-O0 -g` compile of one probe file and
+  `gdb -batch -ex 'p sizeof(T)'` gives the sizes without a full build
+  (tanmatsu-rct `SCOUT.md`, ed100e2, not published; PC only).
+- A code-size scout needs no cross build: compile every source file to an
+  RV32 object with the host's library headers borrowed into one include
+  folder, then one trial link with
+  `--gc-sections,-e,main,--unresolved-symbols=ignore-all`, and `int32_t`
+  forced to `int` (`-U__INT32_TYPE__ -D__INT32_TYPE__=int`). 629 of 635
+  files of OpenRCT2 compiled that way in 25 minutes on one core
+  (tanmatsu-rct `scout/rv32-objects.sh`, ed100e2, not published).
+- Game data, RollerCoaster Tycoon: GOG's RCT Classic unpacks with
+  `innoextract` to an `Assets` folder, and OpenRCT2 takes it as base data
+  when `game_path` in `config.ini` names the folder above `Assets`
+  (`openrct2-cli set-rct2` refuses it). It also needs its own `objects.zip`
+  or every scenario fails with "Object not found" (same source).
