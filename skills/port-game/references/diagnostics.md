@@ -1037,10 +1037,11 @@ the source (c64-konsool-harness `lab_probe/Makefile:5`, not published).
   Blood and Prince of Persia on the same day).
 - Code that runs from PSRAM is missing from `tpk_profiler`'s backtraces
   unless the app names it: call `tpk_profiler_code_range(from, to)` before
-  the start (port kit 7a3b66c). `tpk_crashlog`'s stall report still keeps
-  only words from 0x40000000 to 0x44000000, so a stall in such code is
-  named after the wrong function (annejan/tanmatsu-blood NOTES.md, run 7
-  against run 4, 6ac253c; on the badge for the profiler).
+  the start (port kit 7a3b66c). The stall record has the same rule: call
+  `tpk_crashlog_code_range(from, to)` with the code only, or a stall in
+  such code is named after the wrong function (port kit ee1a3d2, on the
+  badge with the kit's example; found by annejan/tanmatsu-blood NOTES.md,
+  run 7 against run 4, 6ac253c).
 - A memory limit on the PC build must also cover `posix_memalign`, or an
   engine with its own allocator never meets it (tanmatsu-kingdoms NOTES.md, a782672, not published; PC only).
 - A 1 ms sleep looks like "ready" in a profiler that samples from the
