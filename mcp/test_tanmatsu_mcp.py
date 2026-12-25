@@ -547,6 +547,21 @@ def main():
         for t in threads:
             t.join()
         expect(f"race: one winner of six ({sum(1 for e, _ in got if not e)})", sum(1 for e, _ in got if not e) == 1)
+        # A call that waits does not hold up another call of the same server: sub-agents share one.
+        # Both requests go in at once; the answers are read by id, in the order they arrive.
+        loser = next(s for s in sessions if "this session's" not in s.call("badge_status")[1])
+        began = time.time()
+        for mid, name, arguments in ((9001, "badge_claim", {"holder": "waits", "purpose": "wait", "wait_seconds": 6}),
+                                     (9002, "badge_status", {})):
+            loser.p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": mid, "method": "tools/call",
+                                            "params": {"name": name, "arguments": arguments}}) + "\n")
+        loser.p.stdin.flush()
+        first = json.loads(loser.p.stdout.readline())
+        took = time.time() - began
+        second = json.loads(loser.p.stdout.readline())
+        expect(f"threads: badge_status answers while a claim of the same server waits ({took:.1f} s)",
+               first["id"] == 9002 and took < 4 and second["id"] == 9001 and second["result"]["isError"])
+
         # The holder of a claim keeps it under its own name only: a sub-agent of the same session, with
         # another name, does not take it over.
         other = [s.call("badge_claim", holder="sub-agent", purpose="take over") for s in sessions]

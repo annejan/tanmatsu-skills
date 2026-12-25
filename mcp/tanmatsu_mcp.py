@@ -56,6 +56,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import wave
 import zlib
@@ -1309,7 +1310,11 @@ def handle(msg):
             return error(mid, -32602, f"no tool {params.get('name')}")
         arguments = params.get("arguments") if isinstance(params.get("arguments"), dict) else {}
         try:
-            text, failed = tool[0](arguments), False
+            if params.get("name") in NO_DEVICE:
+                text, failed = tool[0](arguments), False
+            else:
+                with DEVICE:
+                    text, failed = tool[0](arguments), False
             if isinstance(text, list):  # content blocks: a text, then pictures
                 return {"jsonrpc": "2.0", "id": mid, "result": {"content": text, "isError": False}}
         except Refused as e:
@@ -1322,7 +1327,23 @@ def handle(msg):
     return error(mid, -32601, f"no method {method}")
 
 
+# A session's sub-agents share this server. A tool call runs in its own thread, so that a long one (an
+# upload, a console read) does not hold up another agent's badge_status or badge_claim. The tools that
+# talk to the badge still run one at a time: the badge has one USB link.
+NO_DEVICE = {"badge_status", "badge_claim", "badge_release", "badge_look", "badge_listen"}
+DEVICE = threading.Lock()
+WRITE = threading.Lock()
+
+
+def send(reply):
+    if reply is not None:
+        with WRITE:
+            sys.stdout.write(json.dumps(reply) + "\n")
+            sys.stdout.flush()
+
+
 def main():
+    calls = []
     for line in sys.stdin:
         line = line.strip()
         if not line:
@@ -1330,12 +1351,16 @@ def main():
         try:
             msg = json.loads(line)
         except ValueError:
-            reply = error(None, -32700, "not JSON")
+            send(error(None, -32700, "not JSON"))
+            continue
+        if isinstance(msg, dict) and msg.get("method") == "tools/call" and msg.get("id") is not None:
+            call = threading.Thread(target=lambda m=msg: send(handle(m)))
+            call.start()
+            calls = [c for c in calls if c.is_alive()] + [call]
         else:
-            reply = handle(msg)
-        if reply is not None:
-            sys.stdout.write(json.dumps(reply) + "\n")
-            sys.stdout.flush()
+            send(handle(msg))
+    for call in calls:  # the input ended: let the running calls answer
+        call.join()
 
 
 if __name__ == "__main__":

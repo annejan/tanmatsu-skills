@@ -272,6 +272,13 @@ session under another holder name, and `badge_status` says "this session's:
 yours only if that holder name is yours". A server that was started before
 the update still has the fault until its session restarts.
 
+The server also handled one call at a time: a 20-minute upload of one
+sub-agent held up `badge_status` and `badge_claim` of all the others, and
+one such call failed after 1800 s (2026-12-25). After 0.8.15 a tool call
+runs in its own thread: the tools that talk to the badge still run one at a
+time, the claim tools do not wait for them. This too needs a restart of the
+session.
+
 - A sub-session reads `badge_status` before every `badge_claim` and before
   each badge step, and compares the holder's name with its own. Another
   name: wait for "claim: free", do not claim.
