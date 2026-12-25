@@ -448,3 +448,18 @@ screen with its icons and clock, and a game's picture, both readable at
   call, and check after each run that the next start is a clean one
   (tanmatsu-descent2 NOTES.md "A fault inside the restart", 9237585; on the
   badge).
+
+- A release build has no log and no console, so a test with nobody there
+  needs its own record: a script on the card switches on a line every 4 s
+  in a file on the card (frame rate, ticks, free and least-ever heap, stack
+  mark, reset reason at the start, "quitting" at the end), and the app adds
+  a line when the crash record says the run before crashed. With that, the
+  install, two games, three exits and a 10-minute soak of a release build
+  took 27 minutes of badge time (tanmatsu-fodder `port/of_tanmatsu.cpp`
+  `testLine`, `main/main.c`, 240af7a, not published; on the badge).
+- A call with a side effect inside `ESP_LOGI(...)` does not run in a build
+  with the log compiled out: `ESP_LOGI(TAG, "%s", write_file() ? "" :
+  "failed")` wrote the file in the debug build and nothing in the release
+  build. Keep work out of log arguments, and test the release build for
+  what the debug build did (tanmatsu-fodder `ofp_present`, 93435b2, not
+  published; on the badge).

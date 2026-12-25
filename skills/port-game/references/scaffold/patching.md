@@ -174,3 +174,10 @@ on the badge).
 
 In `.gitignore`, `host/` also ignores `tools/host/`: write `/host/` for a
 folder at the top (d067957).
+
+A game whose quit is `exit(0)` from the game thread while another thread
+still runs (OpenFodder, `Source/Fodder.cpp`): on a PC build that is
+"terminate called without an active exception"; on the badge
+`-Wl,--wrap=exit` goes straight to the launcher and never runs the
+destructors (tanmatsu-fodder `port/of_tanmatsu.cpp` `__wrap_exit`, three
+exits; on the badge).
