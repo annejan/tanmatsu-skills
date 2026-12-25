@@ -63,3 +63,9 @@ replaces a newer AppFS install at the next start from the menu
 - **Or keep your own log lines and drop everyone else's.** Half-Life's `make build SMALL=1` sets `LOG_LOCAL_LEVEL=ESP_LOG_NONE` for every component but its own, in a loop over `BUILD_COMPONENTS`: the debug build went from 29 to 27 pages, the size of the release build, with its own measurements still in. ESP-IDF's errors are silent in it, so it is for measurements, not for finding a fault (annejan/tanmatsu-halflife `CMakeLists.txt`, `sdkconfigs/small`, cbff4ab; build 80, on the badge).
 
 The copied `Makefile` still has `flash`, `flashmonitor`, `erase` and `monitor` with `PORT ?= /dev/ttyACM0`. Never run `flash`, `flashmonitor` or `erase`: they write the chip over serial, and the base `tanmatsu` skill says why that is forbidden. Do not run the template's `monitor` target either: it resets the chip and guesses `PORT`. Reading the console is fine with `idf.py -p <tty> monitor --no-reset` on the P4's tty (`diagnostics.md`, the paragraphs before "Put these in the first build"). Delete the four targets in a new port. tanmatsu-supaplex did, with a comment that says why (`Makefile`, 0e458a6).
+
+`std::format` links libstdc++'s `floating_to_chars.o`, 154 KB, even when no
+float is printed. Own definitions of `std::to_chars` for float, double and
+long double, made with `snprintf`, keep it out (tanmatsu-syndicate
+`components/freesynd/port/float_to_chars.cpp`, c3fcee3, not published; from
+the link map).

@@ -116,3 +116,9 @@ A CMake patch function that takes pairs of old and new text must not read them t
 An `SDL_image` shim must keep a palette PNG as an 8-bit surface when the game changes the palette later. stb_image's loader cannot give the palette; its zlib decoder can be used with an own PNG reader (tanmatsu-pop `components/sdlpop/port/sdl2_image.c`, 3745375, not published; no badge run).
 
 An engine whose headers need patches: copy the whole tree into the build folder and compile the copy. Copies of single files do not see a patched header through a quoted include, which looks beside the including file first (tanmatsu-darkforces `components/tfe/patch_tfe.py`, ce94b14, not published).
+
+`idf_component_register` needs its include folders to exist. Make a folder
+for generated headers first with `file(MAKE_DIRECTORY ...)`, and not in the
+early expansion pass (`if(NOT CMAKE_BUILD_EARLY_EXPANSION)`)
+(tanmatsu-syndicate `components/freesynd/CMakeLists.txt`, c3fcee3, not
+published).
