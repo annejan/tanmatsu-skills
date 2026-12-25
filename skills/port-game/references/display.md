@@ -827,3 +827,26 @@ not need a rewrite to a frame buffer. Put the calls of a frame in a list
 and draw the list in bands that fit the cache, on both cores: the picture
 is the same (tanmatsu-kingdoms bb17e8a and bff9e36, not published; on the
 badge).
+
+## The P4's other picture hardware, measured
+
+All from tanmatsu-third-core `main/hw.c` `hw_bench()`, 2589f35, not published; on
+the badge, unless another source is named.
+
+- **PPA fill** beats a CPU fill from about 32000 pixels up, with the CPU's
+  write back counted: a whole 800x480 picture takes 2.2 ms against 4.9. A
+  call costs at least 0.08 ms, so small rectangles stay with the CPU.
+- **DMA copy** (`esp_async_memcpy` on the AXI GDMA): 768000 bytes of PSRAM
+  in 5.1 ms with a burst of 128 (12.6 ms with 16), `memcpy` 9.4 ms; the call
+  returns after 0.2 ms, so the core draws meanwhile. Settlers II measured
+  the same copy at 6.7 ms against 12.6, and 8.4 ms while the CPU draws
+  beside it; with a line fence so that drawing does not pass the copy, a
+  picture took 10 ms less (tanmatsu-settlers2
+  `port/terrain/badge/terr_dma.cpp`, build 3, not published; on the badge).
+- **Hardware JPEG decoder:** 4.0 ms for 800x480, 0.95 ms for 256x256; the
+  size of the file hardly matters. Textures and whole backgrounds can stay
+  JPEG on the card.
+- **Hardware JPEG encoder:** an 800x480 screenshot in 6 ms (30 to 146 KB).
+  Write back and invalidate its output buffer before the call, or zeros from
+  the cache wipe pieces of the file (ESP-IDF v6.0.2,
+  `jpeg_encoder_process()`).

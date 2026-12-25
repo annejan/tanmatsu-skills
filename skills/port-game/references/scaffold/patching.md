@@ -128,5 +128,5 @@ published).
 An LP core program (`ulp_lp_core`) needs `ulp` and also `esp_driver_uart`
 in the main component's `REQUIRES`: `ulp_lp_core_lp_uart_shared.h` includes
 `driver/uart_wakeup.h`, and without it the build stops with "BUG:
-component_requirements.py" (tanmatsu-third-core `main/CMakeLists.txt`, c7ad0e8, not
-published; build only, the LP core has not run on a badge).
+component_requirements.py" (tanmatsu-third-core `main/CMakeLists.txt`, 2589f35, not
+published; a build fault, the program runs on the badge).

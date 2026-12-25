@@ -69,3 +69,10 @@ float is printed. Own definitions of `std::to_chars` for float, double and
 long double, made with `snprintf`, keep it out (tanmatsu-syndicate
 `components/freesynd/port/float_to_chars.cpp`, c3fcee3, not published; from
 the link map).
+
+A test build with its log on the card need not be large: the error texts of
+all of ESP-IDF take 58 KB. `CONFIG_LOG_DEFAULT_LEVEL_NONE`, with
+`LOG_LOCAL_LEVEL=3` for the own components and
+`esp_log_level_set("*", ESP_LOG_INFO)` at the start, keeps the own log in a
+build only 17 KB larger than the release (tanmatsu-third-core `sdkconfigs/test`,
+`main/CMakeLists.txt`, 9fddeb2, not published; on the badge).

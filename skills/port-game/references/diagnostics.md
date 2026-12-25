@@ -1077,8 +1077,8 @@ the source (c64-konsool-harness `lab_probe/Makefile:5`, not published).
 An LP core binary can be tested on the PC: a simulator of about 100 lines
 runs the `.bin`, compares its output with a PC build of the same source and
 counts instructions. `memset` is in the LP ROM and must be supplied; the
-program is loaded 0x200 bytes into the LP RAM. One measured load: a synth of
-eight kinds of voices with filters and an echo takes about 21400
-instructions for 64 stereo frames at 22050 Hz, 18.5% of a 40 MHz core at
-one cycle each. The real load is higher and not measured (tanmatsu-third-core
-`desktop/lpsim.c`, `tools/lpsim.sh`, cc33120, not published; PC only).
+program is loaded 0x200 bytes into the LP RAM. The program then ran on the
+badge the first time. The simulator counted 18.5% load at one cycle for an
+instruction; the badge measured 29.3%, so about 1.6 cycles each
+(tanmatsu-third-core `desktop/lpsim.c`, `tools/lpsim.sh`, 2589f35, not published;
+on the badge).

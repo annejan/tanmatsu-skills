@@ -634,3 +634,43 @@ works" does not say which of them the human listened to.
 
 Say in each report what no one checked. The Duke3D session wrote that the
 right-channel fix was not checked by ear.
+
+## The LP core can make the music
+
+The P4's third core (the LP core, `ulp_lp_core`) can play a whole song while
+both HP cores draw: a sequencer, eight kinds of voices, filters and an echo
+at 22050 Hz stereo take 29% of it on average and 43% in the busiest block,
+with 0 gaps in three films of 130 s. The HP side only doubles the sample
+rate and feeds I2S (tanmatsu-third-core `lp/band.c`, `main/band_hp.c`, 2589f35,
+not published; on the badge, heard by a microphone only).
+
+- `CONFIG_RTC_FAST_CLK_SRC_XTAL=y` gives the LP core 40.00 MHz with the
+  launcher's bootloader.
+- Its code took about 1.6 cycles for an instruction (integer synthesis,
+  code and data in the LP RAM, the echo in HP RAM): multiply a simulated
+  instruction count by that.
+- A restart of the HP cores does not stop the LP core: after a crash it ran
+  on into the next start. Let its program halt itself when nobody takes its
+  data (3 s there), and call `ulp_lp_core_stop()` on the way out.
+- `CONFIG_ULP_COPROC_RESERVE_MEM=24576` works beside `tpk_crashlog`'s
+  records, which are RTC no-init data in the same LP RAM: a crash record
+  survived with the LP core running.
+- Build: `ulp` and also `esp_driver_uart` in the main component's
+  `REQUIRES`, or the build stops with "BUG: component_requirements.py".
+- Test the LP binary on the PC first, see diagnostics.md, "An LP core
+  program without a badge": it then ran on the badge the first time.
+
+## Is a recording the game or the room?
+
+A laptop's microphone can prove that a tune plays, not how it sounds.
+Compare the recording's spectrum with the PC build's rendering at every
+offset: the level alone misleads (3 dB over an older baseline was the room).
+
+- Syndicate: the log spectrum in 40 bands against the host build's
+  `sound.wav`. Use 30 s; a recording of 5 or 10 s matched a silent part
+  (tanmatsu-syndicate NOTES.md, not published; on the badge).
+- Night Shift: the spectrogram from 450 to 3000 Hz, each band against its
+  own mean of 3 s: r 0.32 to 0.46 against 0.08 for the empty room, and
+  pitch and tempo read from the same match (tanmatsu-third-core NOTES.md, 2589f35, not published; on the badge).
+- Volume: at 60 the microphone heard nothing or was at the edge; 85 and 100
+  worked.

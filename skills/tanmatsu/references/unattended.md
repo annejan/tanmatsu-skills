@@ -166,6 +166,8 @@ that, with no claim:
   proof: r = 0.39 there, under 0.18 at every other lag
   (annejan/tanmatsu-first-light NOTES.md, 08:30, 4f57bbc; on the
   badge). It proves that the sound plays, not how it sounds.
+- To know that a recording is the app and not the room, see port-game
+  `references/audio.md`, "Is a recording the game or the room?".
 - `badge_listen` records the microphone for 1 to 30 s and returns, for
   each second, the level in dBFS and the strongest frequency. It hears the
   room too: measure once with the app silent, then with sound. A quiet
