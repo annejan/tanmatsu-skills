@@ -295,3 +295,7 @@ claims again within seconds of its own release: three turns of other
 workers passed before the coordinator gave an order. With several workers,
 the coordinator gives the order at the start, and a worker asks for one
 early (tanmatsu-descent2 and tanmatsu-hexen2, 2026-12-25; on the badge).
+A waiting session can read (not write) the claim file
+`~/.local/state/tanmatsu-badge/claim.json`: a shell loop that logs each
+change of holder shows a claim that came and went between two polls of
+`badge_status` (tanmatsu-hexen2, 2026-12-25).

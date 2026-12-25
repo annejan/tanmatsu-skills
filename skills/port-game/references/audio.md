@@ -691,3 +691,19 @@ offset: the level alone misleads (3 dB over an older baseline was the room).
   do not correlate: a 0.7% pitch difference is enough. Compare left and
   right apart: a narrower stereo width looked like a 43 times louder
   channel (tanmatsu-fodder `host/amf2raw.cpp`, 86c1146, not published; PC only).
+## MIDI music on an emulated OPL3 (libADLMIDI)
+
+Hexen II's 16 MIDI songs play through libADLMIDI (DOSBox OPL3 core, one
+chip at 22050 Hz doubled to 44100, one embedded bank: 58, "Fat Man 2op,
+Win9x") for 9 to 15% of core 1 and 140 KB of internal RAM, with no change
+in frame rate (the game is on core 0); no files on the card. The engine
+side is small: uHexen2's `bgmusic.c` takes a MIDI driver with open, close,
+pause, resume and volume; the driver hands the file to `adl_openData()` and
+the audio task calls `adl_play()`. The component around libADLMIDI came
+from tanmatsu-descent2 (tanmatsu-hexen2 `components/hexen2/port/h2_midi.c`,
+`components/adlmidi`, c754cea, 32703f1, not published; on the badge, heard
+by microphone only).
+
+uHexen2's default music type is "cd", saved in `config.cfg`: a MIDI driver
+alone plays nothing. The port sets "midi" once when it reads "cd"; "none"
+from the menu stays (`h2_tanmatsu.c`; on the badge).

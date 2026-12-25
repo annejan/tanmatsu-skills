@@ -505,3 +505,15 @@ screen with its icons and clock, and a game's picture, both readable at
   it. Say "not reproduced", keep the fix that the code reading points to,
   and do not report clean runs with the fix as proof of it
   (tanmatsu-descent2 NOTES.md "A fault inside the restart"; on the badge).
+- Music by microphone needs the app to switch it off and on in a known
+  rhythm (6 s each): the level then shows the rhythm (13 dB), whatever the
+  room does. One recording with the music on against one with the app
+  closed proved nothing: the room had become 20 dB louder in an hour, and
+  the song's first bars were quiet and below 250 Hz. The digital peak of
+  the samples that go into the mix, in the log, is a second proof for three
+  lines of code (tanmatsu-hexen2 NOTES.md builds 4 and 5, `tools/m3.cfg`, 32703f1,
+  not published; on the badge).
+- `console_read` with `until` is not a clock: it returned 28 s after the
+  line it waited for, and once dropped lines in the middle. Time a phase by
+  the app's own script and the host's `date`, and read the marks from the
+  card's log afterwards (tanmatsu-hexen2, 2026-12-25; on the badge).
