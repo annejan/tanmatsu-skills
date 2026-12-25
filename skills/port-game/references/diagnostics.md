@@ -1024,21 +1024,23 @@ given three wrong explanations (`symptoms/4-hangs.md`; badgeteam/tanmatsu-c64
 (`-Dprivate=public -Dprotected=public`) reads that state without a change to
 the source (c64-konsool-harness `lab_probe/Makefile:5`, not published).
 
-## Measuring traps, and the port kit's (at cfabc18)
+## Measuring traps, and the port kit's
 
-- `tpk_profiler` samples once a tick. With `CONFIG_FREERTOS_HZ=1000` that
-  is 1000 Hz: the file holds 6 s, not a minute, `tools/profile_report.py`
-  gives times ten times too long, and the game is slowed.
-  `tpk_profiler_stop()` also waits for ever when the sampler task could
-  not start. Found by two ports on the same day (tanmatsu-blood NOTES.md, 412880c, not published;
-  tanmatsu-pop NOTES.md, 9f68737, not published; from the code, `tpk_profiler.c`). Not fixed in the kit
-  yet: Blood carries a fixed copy in `components/tpk_profiler`.
+- `tpk_profiler` before port kit 7a3b66c sampled once a tick: with
+  `CONFIG_FREERTOS_HZ=1000` the file holds 6 s, not a minute,
+  `tools/profile_report.py` gives times ten times too long, and the game
+  is slowed; its stop could wait for ever when the sampler task could not
+  start. Since 7a3b66c it samples every 10 ms at any tick rate. Update the
+  kit before you read a profile (annejan/tanmatsu-port-kit
+  `components/tpk_profiler/src/tpk_profiler.c`, 7a3b66c; on the badge at
+  100 Hz with the kit's example, at 1000 Hz in Blood's copy; found by
+  Blood and Prince of Persia on the same day).
 - Code that runs from PSRAM is missing from `tpk_profiler`'s backtraces
-  and from `tpk_crashlog`'s stall report: both keep only words from
-  0x40000000 to 0x44000000, so a wait is named after the wrong function.
-  Not fixed in the kit yet; Blood's local copy has
-  `tpk_profiler_code_range()` (tanmatsu-blood NOTES.md, run 7 against run 4,
-  6ac253c, not published; on the badge for the profiler).
+  unless the app names it: call `tpk_profiler_code_range(from, to)` before
+  the start (port kit 7a3b66c). `tpk_crashlog`'s stall report still keeps
+  only words from 0x40000000 to 0x44000000, so a stall in such code is
+  named after the wrong function (annejan/tanmatsu-blood NOTES.md, run 7
+  against run 4, 6ac253c; on the badge for the profiler).
 - A memory limit on the PC build must also cover `posix_memalign`, or an
   engine with its own allocator never meets it (tanmatsu-kingdoms NOTES.md, a782672, not published; PC only).
 - A 1 ms sleep looks like "ready" in a profiler that samples from the
