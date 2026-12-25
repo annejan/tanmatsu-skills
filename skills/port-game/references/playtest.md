@@ -381,3 +381,8 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   Wait by the clock (tanmatsu-jediknight NOTES.md, 5127d00, not published; on the badge).
 - A test that quits after a number of turns stops a film early: a film's
   turns are 5 ms and a level's 30 ms (tanmatsu-jediknight NOTES.md, df908e9, not published; on the badge).
+- A script file on the card with the same format as the host build (move,
+  click, key, text, shot, quit) brought a whole port up with nobody at the
+  badge. The app must then leave by itself on an error, not wait for a key
+  (tanmatsu-syndicate `components/freesynd/port/fs_script.h`, 45318c5, not
+  published; on the badge).
