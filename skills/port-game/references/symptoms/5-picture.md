@@ -40,3 +40,12 @@ Rotation, panel size and blit coordinates are in the base `tanmatsu` skill. Most
 | Blocks built from footprints look wrong: a wall hangs below the ground, a roof is missing. | Here the outward normal had the wrong sign, so the back walls were drawn and the front ones were not. | For one picture fill the walls in red and the roofs in green, and draw one block at a time. | annejan/badger-repl: `src/space.c`, `wings_make()` (48735de); on the PC. |
 | White bars beside a film that is smaller than the screen (fheroes2 at 800x480). | The bars are colour 0 of the film's palette. A PC redraws only the film's rectangle; a shim that converts the whole picture again at a palette change shows what colour 0 has become. Upstream's search for the darkest colour compares the wrong way. | Patch the search, or fill the bars with a fixed dark colour after each palette change. | tanmatsu-homm2 `components/fheroes2/CMakeLists.txt`, the `game_video.cpp` patch, 637b23f, not published; build 5 seen on the badge, the fix of build 6 not confirmed by the human |
 | Single pixels of a wrong colour in the brightest parts of a picture that adds dither and film grain to RGB565 in one addition. | Over 255 a channel carries into the next one. | Lower the light's ceiling by the largest sum of dither and grain, for the largest grain the film uses. | tanmatsu-decay NOTES.md, 96a1dd8, not published |
+
+A patched default resolution that never shows on a fresh card: Rebirth
+without a `descent.cfg` returns from `ReadConfigFile()` before it copies
+the default to `Game_screen_mode` (1024x768 in `game.cpp`); the SDL shim
+refuses that, the game falls back to 640x480 and saves it. Patch the
+default where the variable is defined too, and test with an empty data
+folder. tanmatsu-descent has only the config patch (tanmatsu-descent2
+`components/dxx/CMakeLists.txt`, 91934e3, not published; the fallback seen
+on the badge, the fix not run on an empty folder).

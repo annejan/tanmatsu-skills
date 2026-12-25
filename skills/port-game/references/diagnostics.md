@@ -1114,3 +1114,10 @@ e78b163, not published; on the badge).
   in one unattended run, and leaves by the power-button path
   (tanmatsu-hexen2 `components/hexen2/port/h2_tanmatsu.c` `read_autorun()`,
   9670860, not published; on the badge).
+
+## Log the stack's high-water mark in the heartbeat
+
+Descent II's level load used 244 KB of a 256 KB PSRAM stack that was enough
+for Descent 1: 12 KB left, seen only because the heartbeat logs the mark.
+Log it in every port and read it after the first level (tanmatsu-descent2 run 3
+log, `dxx_tanmatsu.cpp`, 91934e3, not published; on the badge).

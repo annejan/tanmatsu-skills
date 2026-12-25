@@ -426,3 +426,15 @@ screen with its icons and clock, and a game's picture, both readable at
   about 6 pictures of that 4 s heartbeat: do not read a frame rate from a
   heartbeat that holds a screenshot (tanmatsu-fodder log of 86c1146; on the
   badge).
+
+- A `shot` step in the trigger file that writes the RGB565 picture before
+  the PPA's scale step (after `esp_cache_msync` M2C when the PPA wrote it)
+  showed menu and level with the right colours while the camera was dark:
+  768 KB a picture, 11 s to download. It does not show the panel's rotation
+  or scaling (tanmatsu-descent2 `port/sdl12_video.c` `sdl12_video_dump()`,
+  `tools/shot2png.py`, 91934e3; on the badge).
+- A script clock that counts at most 100 ms per input poll stands still in
+  a slow screen: at 1.3 fps a 14 s wait took over 100 s and the run ended
+  before the first key. Keep the cap (it is right for long loads), but look
+  at the frame rate before blaming the script (tanmatsu-descent2
+  `port/autorun.c`, run 1 log; on the badge).

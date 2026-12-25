@@ -282,3 +282,9 @@ The MCP server has no tool to delete an app from AppFS. Until it has:
 `badgelink.sh appfs delete <slug>` from a project's `badgelink/tools`,
 under your own claim, and only your own slug (tanmatsu-hexen2,
 tanmatsu-fodder, 2026-12-25; on the badge).
+
+Polling `badge_status` every 2 minutes loses the badge to a worker that
+claims again within seconds of its own release: three turns of other
+workers passed before the coordinator gave an order. With several workers,
+the coordinator gives the order at the start, and a worker asks for one
+early (tanmatsu-descent2 and tanmatsu-hexen2, 2026-12-25; on the badge).
