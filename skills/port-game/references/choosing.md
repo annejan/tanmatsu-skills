@@ -512,5 +512,19 @@ host).
   frames a second. None of the six measured more there: Descent 15, Shadow Warrior
   14, OpenLara 10.
 - A hot loop that cannot leave `double`.
+- The engine was written for a GPU and a PC's memory, however clean its
+  renderer boundary. Flametal (Dungeon Keeper II, nasedkinpv/Flametal at
+  2026-12-24) was scouted on the PC with the game's files and turned down
+  for now: a level holds 240 to 330 MB (the mesh and texture archives are
+  read whole, every texture kept as BGRA8), and composing a frame costs 28
+  to 131 million host instructions before a pixel is drawn. Its simulation
+  alone would fit: 3 to 4 million instructions a tick at 20 Hz, under 10 MB,
+  2.0 MB of RV32 code. Three measurements decided it, each taken headless
+  in an hour: peak RSS with a level loaded, instructions a frame
+  (callgrind), and triangles a frame (tanmatsu-dk2 `SCOUT.md`, 890989b, not
+  published; PC only, the P4 figures are estimates).
+- `int32_t` is `long` on `riscv32-esp-elf`: code with `std::max(int32_t,
+  int)` and the like does not compile (66 files in Flametal). Count those
+  in a trial RV32 build before the port is promised (same source).
 - The data that the engine reads cannot be bought or downloaded legally today.
 - The licence forbids what the human wants to do with the port.
