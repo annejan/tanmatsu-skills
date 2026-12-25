@@ -485,3 +485,23 @@ screen with its icons and clock, and a game's picture, both readable at
   in a Quake-family engine, a log file in the user folder) in the trigger
   file's arguments gave the release build's timedemo result (tanmatsu-hexen2
   NOTES.md build 3; on the badge).
+- A row of starts and exits in one `app_start`: `esp_restart()` without
+  `bsp_device_restart_to_launcher()` starts the same app again (the
+  launcher's choice of app stays in the RTC memory). A count in a file on
+  the card ends the row, and each start writes how the exit before it went.
+  50 restarts took 15 minutes of badge time and 6 tool calls
+  (tanmatsu-descent2 `components/dxx/port/autorun.c` `autorun_exit_loop()`, 370d1ce,
+  not published; on the badge).
+- A third build variant for the release's numbers: the release sdkconfig
+  and defines plus only the trigger script (`RELEASE=1 RELEASE_TEST=1`),
+  writing frame rates in windows of 5 s and the heap to a file on the card.
+  The real release still has no script in it: check with `strings`
+  (tanmatsu-descent2 Makefile, `autorun.h` `DXX_AUTORUN`, 6dbbcaa; on the badge).
+- A Quit from the game's own menu before the script's time is up left the
+  run's marker file, and the next start went back to the launcher as "the
+  run before did not finish". Remove the marker in the quit function
+  (tanmatsu-descent2 `dxx_tanmatsu_quit()`, `autorun_end()`; on the badge).
+- A fault seen once in 7 runs was not seen in 30 tries made to reproduce
+  it. Say "not reproduced", keep the fix that the code reading points to,
+  and do not report clean runs with the fix as proof of it
+  (tanmatsu-descent2 NOTES.md "A fault inside the restart"; on the badge).
