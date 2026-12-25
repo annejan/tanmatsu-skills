@@ -185,3 +185,9 @@ find their text. It is a second app, not a second engine in one app:
 `DXX_BUILD_DESCENT` is a compile-time constant and each game is 1.1 MB of
 code and 8.9 MB of static data (tanmatsu-descent2 `components/dxx/CMakeLists.txt`,
 `SCOUT.md`, e387649, not published; it links, not on the badge).
+
+The port kit's display with three RGB565 pictures and
+`tpk_display_picture_busy()` took the place of tanmatsu-quake's own
+`display.c` with no change on the engine side: "0.0 ms waiting for the
+panel" in every log line (tanmatsu-hexen2 `components/hexen2/port/h2_vid.c`
+`present()`, 9670860, not published; on the badge).

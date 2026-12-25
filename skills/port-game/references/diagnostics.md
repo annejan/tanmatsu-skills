@@ -1101,3 +1101,16 @@ One script format for the host build and the badge's debug build
 on the PC in seconds a try and then run unchanged on the badge, with kept
 pictures (PPM on the card) as proof (tanmatsu-fodder `port/of_script.cpp`,
 e78b163, not published; on the badge).
+
+## A timedemo of your own, and a Quake-family engine with nobody there
+
+- A game without demos in its data (Hexen II) still gets a timedemo: record
+  one on the PC with a script of `+forward`, `wait`, `-forward` lines
+  (`record bench demo1` first, `stop` last) and put the `.dem` on the card
+  (tanmatsu-hexen2 `SCOUT.md`, b1e0d3c, not published; on the badge).
+- A trigger file on the card with seconds and engine arguments
+  (`110 +exec test.cfg`) and a cfg with `wait` lines between commands
+  (`map`, `+attack`, `timedemo`) covers a level load, play and the timedemo
+  in one unattended run, and leaves by the power-button path
+  (tanmatsu-hexen2 `components/hexen2/port/h2_tanmatsu.c` `read_autorun()`,
+  9670860, not published; on the badge).

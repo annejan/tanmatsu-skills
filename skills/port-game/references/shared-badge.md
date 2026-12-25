@@ -277,3 +277,8 @@ the update still has the fault until its session restarts.
   name: wait for "claim: free", do not claim.
 - A coordinator gives each sub-session a fixed holder name and says so in
   the brief, or gives the badge to one sub-session at a time.
+
+The MCP server has no tool to delete an app from AppFS. Until it has:
+`badgelink.sh appfs delete <slug>` from a project's `badgelink/tools`,
+under your own claim, and only your own slug (tanmatsu-hexen2,
+tanmatsu-fodder, 2026-12-25; on the badge).

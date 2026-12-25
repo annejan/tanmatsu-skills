@@ -567,3 +567,13 @@ host).
   whole `.pig`; its sounds are the big part (`descent2.s22` is 5.16 MB in
   RAM, `-sound11k` halves it) (tanmatsu-descent2 `SCOUT.md`, e387649, not published;
   PC only).
+
+- Hexen II (Hammer of Thyrion, uhexen2 aa259cf) is a go: its software
+  renderer at 400x240 gives 29.5 fps in a recorded walk through Blackmarsh,
+  22 fps standing at its start and 72 fps in the menu, with a 20 MB engine
+  heap and 7.8 MB of PSRAM left; the PC ran the same demo 21 times faster
+  (616.8 fps, one x86-64 core). Game data: it accepts the Steam and GOG
+  files as they are, knows the 1.11 PAK files by file count, directory CRC
+  and size, and stops for 1.03 or for `pak0.pak` alone; the 1.11 game code
+  is beside the PAK files (`progs.dat`, `progs2.dat`, `strings.txt`)
+  (tanmatsu-hexen2 NOTES.md builds 1 and 2, b1e0d3c, not published; on the badge).

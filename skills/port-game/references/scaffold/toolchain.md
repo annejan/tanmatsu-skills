@@ -234,3 +234,10 @@ entries:
 - **`module.name = x` on a built-in MicroPython module goes to the module's delegation function.** Its globals are in ROM, so a store and a del come to the function of `MP_REGISTER_MODULE_DELEGATION` too: `dest[0]` is `MP_OBJ_SENTINEL` and `dest[1]` the value, or NULL for a del. A Python object that C keeps (a function, a generator) needs `MP_REGISTER_ROOT_POINTER`, or the collector frees it. There is no `RecursionError`: it is a `RuntimeError`, "maximum recursion depth exceeded" (annejan/badger-repl `src/py/modbadger.c`, `src/py/modworld.c`, `src/repl.c`, 2949688; on the PC).
 - **User Python that steers a world in C on another thread.** The world only raises a flag "I want an answer" and goes on. The Python thread answers between lines and hands the answer in through the same calls as the prompt. A time limit in the VM hook (`mp_sched_keyboard_interrupt()` after 200 ms, with a flag to tell it from Ctrl-C) makes `while True: pass` harmless. Without a screen, let each picture wait for the open answers: then the tests stay the same to the byte (annejan/badger-repl `src/repl.c`, `between()`, `repl_vm_hook()`; `src/critter.c`, 2949688; on the PC).
 - **A module `__getattr__` in C returns `MP_OBJ_NULL` for a name that it does not know.** It must not raise: `import` itself asks the module for `__init__` (annejan/badger-repl `src/py/modsnake.c`; on the PC).
+
+An engine that chooses its platform by compiler macros gets none from the
+ESP-IDF toolchain. uHexen2 needs `PLATFORM_UNIX=1` by hand, and
+`PLATFORM_BSD=1` because lwIP's `struct sockaddr` starts with `sa_len` (a
+compile-time assert in `common/net_sys.h:89` fails without it)
+(tanmatsu-hexen2 `components/hexen2/CMakeLists.txt`, 9670860, not published; a
+build fact).
