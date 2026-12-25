@@ -118,7 +118,7 @@ reverted).
 | A cache or buffer sized from the data | It takes the PSRAM that the game needs. | Red Alert kept every sprite frame uncompressed: 12 MB plus 2 MB for each theater. A new game ran out of memory (tanmatsu-redalert: components/vanillaconquer/port/vc_tanmatsu.cpp, `__wrap__Z27Check_Use_Compressed_Shapesv()`, 41e2718). Duke3D's cache would be 20 MB for the Atomic Edition; the port caps it at 12 MB (`DUKE_CACHE_SIZE`). |
 | Large static tables with start values | `.bss` can go to PSRAM with a linker fragment. Data with start values cannot, and lands in internal RAM. | Shadow Warrior has 176,875 bytes (about 173 KiB) of such tables and needed a compiler launcher to move them (tanmatsu-shadowwarrior: components/shadowwarrior/tools/data_image_cc.py, 11e5f4c). Red Alert's native build showed data 32984 and bss 766504 bytes: no problem there. |
 | Hot loops in `double` | Software floating point. | Duke3D's mixer and reverb: a prefix header makes `double` a `float` for the audio files only. |
-| A modern rewrite with raised limits | Static arrays far past the original's RAM: read `.bss` first. | KeeperFX 1.4.0 (86038e0): 77 MB of static arrays (12,288 things of 2,244 bytes, 170x170 maps, a 16 MB polygon pool) and 98 MB of heap in level 1, where Dungeon Keeper needed 16 MB (tanmatsu-keeperfx NOTES.md, not published). OpenRCT2 (9de72181): 158 MB of heap with the smallest scenario, of which one 73.6 MB state block (65,535 entities of 512 bytes, a `std::vector` for each of 1001 x 1001 tiles, 1,000 rides of 16 KB) and 46 MB of sprites held whole; 7.5 MB as RV32 `-Os` before any library. Its CPU cost would fit (0.5 to 2.5 M host instructions a tick, 18 to 49 M for a full 800x480 redraw) (tanmatsu-rct `SCOUT.md`, ed100e2, not published; PC only). |
+| A modern rewrite with raised limits | Static arrays far past the original's RAM: read `.bss` first. | KeeperFX 1.4.0 (86038e0): 77 MB of static arrays (12,288 things of 2,244 bytes, 170x170 maps, a 16 MB polygon pool) and 98 MB of heap in level 1, where Dungeon Keeper needed 16 MB (tanmatsu-keeperfx NOTES.md, not published). OpenRCT2 (9de72181): 158 MB of heap with the smallest scenario, of which one 73.6 MB state block (65,535 entities of 512 bytes, a `std::vector` for each of 1001 x 1001 tiles, 1,000 rides of 16 KB) and 46 MB of sprites held whole; 7.5 MB as RV32 `-Os` before any library. Its CPU cost would fit (0.5 to 2.5 M host instructions a tick, 18 to 49 M for a full 800x480 redraw) (tanmatsu-rct `SCOUT.md`, ed100e2, not published; PC only). That is `develop`: the release `v0.3.5.1` loads a park on the badge, see "An old release of a modern rewrite" at the end of this file. |
 | The engine cannot save, or restores only a part | Saving must be written. Nobody may have missed it. | OpenRW's `SaveGame::writeGame()` was a stub, and its reader of the PC format restores a part only. The port saves where the game's own script asks for it (the door of the hideout): then the state to keep is small, about 58 KB, and the script puts the player back (tanmatsu-gta, engine `rwengine/src/engine/SaveState.cpp`, c29d2f98, not published; build 56, on the badge). |
 | A build system with a configure step | The configure result must be written by hand for the cross build. | DXX-Rebirth (SCons). Solved by a native build first. |
 | The data that the engine reads is not the edition in the shops | The human has to find the right one. | Shockolate needs the DOS CD data; the floppy version does not work (README). Shadow Warrior: the `SW.GRP` in the root of the Redux release is changed and is not the original (README). |
@@ -577,3 +577,33 @@ host).
   and size, and stops for 1.03 or for `pak0.pak` alone; the 1.11 game code
   is beside the PAK files (`progs.dat`, `progs2.dat`, `strings.txt`)
   (tanmatsu-hexen2 NOTES.md builds 1 and 2, b1e0d3c, not published; on the badge).
+
+## An old release of a modern rewrite
+
+A modern rewrite with raised limits may have an old release that still has
+the game's own limits, and the changelog names it. OpenRCT2 `develop`
+needs 158 MB of heap; `v0.3.5.1`, the last release that writes the original
+SV6 park file (10,000 entities, 256x256 map, 255 rides), needs 53 MB
+unchanged and 17 MB with the sprites left on the card. Find the tag with
+`grep -n "limit\|file format" distribution/changelog.txt`, then check
+`sizeof` and the limit constants in that tag. On the badge, Forest
+Frontiers loads with 7.9 MB of PSRAM free and draws 31.5 pictures a second;
+the load takes 141 s and nobody has played it (tanmatsu-rct `SCOUT.md`,
+NOTES.md run 5, 2459b9e, not published; on the badge).
+
+- Before a sprite cache is designed, log which sprites one drawn view
+  touches: one line in the engine's "get sprite" function that writes index
+  and size, views across the map, the sum of the unique bytes. RCT2: 78 KB
+  to 1 MB a view, of 16.5 MB plus 20 to 64 MB loaded, so a 2 MB ring with
+  the pixels read from the card is enough (`scout/sprite-sweep.sh`; on the
+  badge).
+- `strace -f -e trace=openat` of a headless load and one drawn view gives
+  the smallest data set a game needs: 604 files and 36.5 MB of RCT
+  Classic's 357 MB for one park, 17 MB packed, 4 minutes over badgelink
+  (`tools/make-data.py`; on the badge).
+- A dependency cut as "not needed" may be needed by one data file: libzip
+  and libpng were stubs, and one object of that park is a zip with PNG
+  pictures ("Object not found", on the badge only). List the data files by
+  type before cutting. A zip and a PNG reader on zlib are 480 lines and
+  test on the PC against Python's zipfile and Pillow
+  (`port/plugin/rct_mini.cpp`; on the badge).

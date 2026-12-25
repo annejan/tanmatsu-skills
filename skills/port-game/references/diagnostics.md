@@ -1128,3 +1128,19 @@ write in `SDL_UpdateRects`), and glibc aborts with "corrupted double-linked
 list". It looks like a bug of the game: run valgrind before reading the
 game's code, and test low modes on the badge (tanmatsu-descent2 NOTES.md, 9237585,
 not published; PC only).
+
+## Build the patched tree for the PC too, and compare pixels
+
+Build the patched engine for the PC with upstream's own build, and compare
+screenshots with the unpatched build pixel by pixel after every patch. For
+OpenRCT2 it found a `thread_local` crash, a wrong handle limit and a broken
+patch before any badge time was spent. Compare pixels, not files: two PNG
+files of one picture differed in metadata. Its limit: the PC build linked
+the real libzip, libpng and threads, so two faults passed it and showed
+only on the badge. Give the PC build the badge's stubs too
+(tanmatsu-rct `tools/host/build.sh`, 2459b9e, not published; PC only).
+
+A handle kept in a pointer field needs a limit below the lowest address the
+process uses: on a non-PIE x86-64 program the image starts at 0x00400000,
+so "below 0x01000000 is a handle" took a real pointer for a handle
+(`rct_store.h`; PC only).

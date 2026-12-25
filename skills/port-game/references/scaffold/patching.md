@@ -144,3 +144,33 @@ published; a build fault, the program runs on the badge).
   every path from it runs unchanged with `-Wl,--wrap=getcwd` returning the
   data folder on the card (tanmatsu-fodder `port/of_tanmatsu.cpp`, 7d00e1f,
   not published; on the badge).
+
+## A C++ engine as a plugin in PSRAM
+
+An engine too large for the app slot can be a plugin on the card that a
+small loader app reads into PSRAM: OpenRCT2 is 5.2 MB on the card, loads in
+0.7 s, and the app is 14 AppFS pages (tanmatsu-rct
+`components/openrct2/plugin/plugin.ld`, `port/app/rct_plugin.c`, 2459b9e, not published;
+on the badge).
+
+- **Exceptions work.** Keep `.eh_frame` and `.gcc_except_table` in the
+  plugin's link script, end `.eh_frame` with a zero word, and have the
+  loader call `__register_frame_info(eh_frame_start, &object)` before the
+  constructors. A `std::runtime_error` thrown in the plugin was caught in
+  the plugin.
+- **No thread-local storage.** Remove `thread_local` at configure time, and
+  make the removed word `static` inside a function: a `thread_local` buffer
+  that a function returns a pointer to is an automatic variable otherwise.
+  `errno` is TLS too: redirect it to a function of the app in a forced
+  header that comes before the C++ headers, or the link fails on
+  `TLS init function for errno` (fecaba4).
+- **The ELF hash is 9 characters.** `esp_app_get_elf_sha256()` gives 9 by
+  default (`CONFIG_APP_RETRIEVE_LEN_ELF_SHA`), not 64: a plugin check that
+  compares the whole hash refuses every plugin. Compare `strlen()` of what
+  the app got.
+- **The profiler:** run the port kit's `tools/profile_report.py` twice,
+  once with `application.elf` and once with the plugin's ELF; each resolves
+  its own addresses and shows the other's as `??`.
+
+In `.gitignore`, `host/` also ignores `tools/host/`: write `/host/` for a
+folder at the top (d067957).
