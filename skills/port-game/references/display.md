@@ -850,3 +850,15 @@ the badge, unless another source is named.
   Write back and invalidate its output buffer before the call, or zeros from
   the cache wipe pieces of the file (ESP-IDF v6.0.2,
   `jpeg_encoder_process()`).
+
+## An 8-bit engine that goes through a 32-bit surface
+
+A PC engine that converts its 8 bit picture to a 32 bit SDL surface and
+then to a texture pays twice on the badge. In OpenFodder the 8 to 32 bit
+pass, the clear of the surface and the 32 to 16 bit pass took the main
+thread to 78% and the game from 50 to 46 pictures a second at 320x200.
+Replacing the engine's draw function at link time (see
+`scaffold/patching.md`, "`--wrap` of a C++ member function") with one that
+hands the 8 bit pixels and a 256-entry RGB565 table to the platform layer
+gave 50.0, with the main thread at 27% (tanmatsu-fodder `port/of_surface.cpp`,
+5749750, not published; on the badge).

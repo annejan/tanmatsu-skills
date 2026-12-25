@@ -130,3 +130,17 @@ in the main component's `REQUIRES`: `ulp_lp_core_lp_uart_shared.h` includes
 `driver/uart_wakeup.h`, and without it the build stops with "BUG:
 component_requirements.py" (tanmatsu-third-core `main/CMakeLists.txt`, 2589f35, not
 published; a build fault, the program runs on the badge).
+
+## `--wrap` of a C++ member function, and of `getcwd()`
+
+- `-Wl,--wrap=_ZN8cSurface4drawEss` works with the mangled name. The
+  replacement is `void __wrap__ZN8cSurface4drawEss(cSurface* self, short,
+  short)` in an `extern "C"` block; reach protected members with
+  `#define protected public` around the engine's header in that one port
+  file. `--wrap` only catches calls from other translation units: check
+  with `grep` that the function has no caller in its own file
+  (tanmatsu-fodder `port/of_surface.cpp`, 5749750, not published; on the badge).
+- ESP-IDF has no working folder. An engine that calls `getcwd()` and builds
+  every path from it runs unchanged with `-Wl,--wrap=getcwd` returning the
+  data folder on the card (tanmatsu-fodder `port/of_tanmatsu.cpp`, 7d00e1f,
+  not published; on the badge).

@@ -257,3 +257,18 @@ AppFS and install again (tanmatsu-kingdoms NOTES.md, a782672, not published; on 
 Keep the claim while the human plays, or tell the other sessions: after
 a release of the claim the human started the game, and another session's
 upload was cut off at 22% (tanmatsu-jediknight NOTES.md, 5127d00, not published; on the badge).
+
+## Sub-sessions of one coordinator share one claim identity
+
+Sub-agents that one session starts have the same identity for the tanmatsu
+MCP server. `badge_claim` of the second replaces the claim of the first
+without an error, `badge_status` shows the other's claim as "(yours)", and
+the first then gets "outside the SD folders of your claim" or "claim the
+badge first" (2026-12-25 13:37, the workers for Cannon Fodder and
+Hexen II; on the badge).
+
+- A sub-session reads `badge_status` before every `badge_claim` and before
+  each badge step, and compares the holder's name with its own. Another
+  name: wait for "claim: free", do not claim.
+- A coordinator gives each sub-session a fixed holder name and says so in
+  the brief, or gives the badge to one sub-session at a time.

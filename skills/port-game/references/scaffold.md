@@ -147,3 +147,41 @@ LICENSE  LICENSES/  REUSE.toml  .github/workflows/build.yml
 ## BSP version
 
 Pin `badgeteam/badge-bsp: "=2.0.3"` and `robotman2412/pax-gfx: "=2.2.2"` in `main/idf_component.yml`, and put `"bsp_version": 2` directly below `revision` in the application entry of `metadata/metadata.json`. Reason: the app repository reads the key as "the major BSP version used to build this application, used to indicate support for newer hardware such as the updated Tanmatsu display". The template pins `=2.0.3` upstream, but an old checkout of it seen here still pinned `=1.1.0`: check the pin after every copy. OpenLara started on BSP 1.6.4 and moved to 2.0.3 in its first hour (tanmatsu-lara e42255d: nine files, its hand-made SD mount removed).
+
+## An SDL stand-in in place of SDL
+
+An engine that uses little of SDL ports faster with a hand-written `SDL.h`
+and one `.cpp` behind it than with SDL. Count first:
+`grep -oh "SDL_[A-Za-z_]*\|Mix_[A-Za-z_]*" Source | sort | uniq -c`.
+Under about 150 distinct uses with one window and one streaming texture:
+write the stand-in. OpenFodder had about 140; its stand-in needs 6 platform
+functions, the same file runs in a headless PC build, and the first badge
+build linked without an engine change and ran a mission on its first start
+(tanmatsu-fodder `components/openfodder/shim/SDL.h`, `port/of_sdl.cpp`, 7d00e1f,
+not published; on the badge).
+
+What the stand-in must do that is easy to miss:
+
+- Send `SDL_WINDOWEVENT_FOCUS_GAINED` once at the start: a game in
+  relative mouse mode may ignore motion until it has seen it (e78b163; PC
+  only).
+- Add all pointer motion since the last poll into one event and clamp it:
+  OpenFodder keeps only the last motion event of a poll round and drops a
+  motion of more than 100 pixels (57b7926; PC only).
+- Run SDL_mixer's "channel finished" callback on the game's thread (at the
+  next `Mix_PlayChannel` or poll), not on the audio task: the engine's
+  callback may change a `std::vector` without a lock (`port/of_mixer.cpp`,
+  57b7926; on the badge, no crash in 3 runs).
+- `Mix_LoadWAV_RW` may be given Creative Voice (VOC) data: Cannon Fodder's
+  effects in `CF_ENG.DAT`. A reader for block types 1 and 9, 8 bit PCM, is
+  60 lines (same file; on the badge).
+
+## A second game of one engine tree
+
+DXX-Rebirth's d2x builds from tanmatsu-descent's component by changing the
+source list, `DXX_BUILD_DESCENT=2`, the include folder and
+`D2X_REBIRTH_HOME`: all seven configure-time patches of the sibling still
+find their text. It is a second app, not a second engine in one app:
+`DXX_BUILD_DESCENT` is a compile-time constant and each game is 1.1 MB of
+code and 8.9 MB of static data (tanmatsu-descent2 `components/dxx/CMakeLists.txt`,
+`SCOUT.md`, e387649, not published; it links, not on the badge).

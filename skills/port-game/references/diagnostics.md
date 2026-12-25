@@ -1082,3 +1082,22 @@ badge the first time. The simulator counted 18.5% load at one cycle for an
 instruction; the badge measured 29.3%, so about 1.6 cycles each
 (tanmatsu-third-core `desktop/lpsim.c`, `tools/lpsim.sh`, 2589f35, not published;
 on the badge).
+
+## A host scout of an SDL 1.2 game without a debugger
+
+Under Xvfb: `SDL_VIDEODRIVER=x11` (without it sdl12-compat could not set a
+video mode), keys with xdotool, pictures with ImageMagick
+`import -window root`. Such a game may ignore SIGTERM: `kill -9` by pid, or
+old copies keep writing the same log. Heap and frames where
+`ptrace_scope 1` refuses a gdb attach: an `LD_PRELOAD` library that counts
+`SDL_Flip`, prints `mallinfo2()` on SIGUSR1 and a backtrace for each
+allocation over 200 KB (tanmatsu-descent2 `tools/host-probe.c`, e387649,
+not published; PC only).
+
+## One input script for the PC and the badge
+
+One script format for the host build and the badge's debug build
+(`<ms> key|move|down|up|shot|end`) lets a walk through the menus be made
+on the PC in seconds a try and then run unchanged on the badge, with kept
+pictures (PPM on the card) as proof (tanmatsu-fodder `port/of_script.cpp`,
+e78b163, not published; on the badge).

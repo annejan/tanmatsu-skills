@@ -547,3 +547,13 @@ host).
   when `game_path` in `config.ini` names the folder above `Assets`
   (`openrct2-cli set-rct2` refuses it). It also needs its own `objects.zip`
   or every scenario fails with "Object not found" (same source).
+
+- Game data notes. A GOG installer for Linux (`gog_*.sh`, makeself) is a
+  zip archive after the script: `unzip -q installer.sh -d dir` opens it
+  without running it (unzip warns and returns 1); the game is in
+  `data/noarch/data` (tanmatsu-fodder scout, not published). Descent II needs less
+  texture RAM than Descent 1, not more: a 2.4 MB cache paged from one
+  `.pig` per level set (`PIGGY_BUFFER_SIZE`), where Descent 1 loads the
+  whole `.pig`; its sounds are the big part (`descent2.s22` is 5.16 MB in
+  RAM, `-sound11k` halves it) (tanmatsu-descent2 `SCOUT.md`, e387649, not published;
+  PC only).
