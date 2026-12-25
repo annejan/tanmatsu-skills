@@ -607,3 +607,51 @@ NOTES.md run 5, 2459b9e, not published; on the badge).
   type before cutting. A zip and a PNG reader on zlib are 480 lines and
   test on the PC against Python's zipfile and Pillow
   (`port/plugin/rct_mini.cpp`; on the badge).
+
+## Scouting an emulator: PicoDrive, and the method
+
+PicoDrive (irixxxx fork, `ea492ccd`) with its plain C cores (FAME/C, CZ80),
+scouted on the PC only: Mega Drive and Master System go, Sega CD go with
+cuts, 32X no-go. Host instructions a frame: a game 3.3 M (video 1.26,
+YM2612 0.84 at 44.1 kHz, 68000 0.46, Z80 0.21), the same frame not drawn
+2.0 M, Master System 1.0 M, Sega CD BIOS logo 5.5 M, a 32X menu 16 M with
+the SH2 interpreters. 906 KB of RV32 code for all four systems, 1.25 MB
+static. Its licence is its own: no sale, source with every modified
+binary, not GPL-compatible, so GPL sibling files cannot be copied in as
+they are (tanmatsu-picodrive `SCOUT.md`, 692ce9e, not published; PC only).
+
+- **No measured rate from host instructions to P4 time exists for an
+  emulator core**, and the skill's sources differ by a factor of 3.6 (100
+  to 360 M instructions a second). A verdict moves with that choice: say
+  which rate you used, and calibrate first with a core that already runs on
+  the badge (the SNES core costs 1.81 M a frame drawn on the PC).
+- **Scout through libretro** when the emulator has such a build: a frontend
+  of 250 lines calls `retro_run` per frame, sets core options, and writes a
+  save state before the heavy window so that callgrind starts there with no
+  warm-up. The same frontend runs a second core unchanged for a comparison
+  (`scout/harness.c`).
+- **Count instructions per frame with `perf_event_open`**
+  (`PERF_COUNT_HW_INSTRUCTIONS`, `exclude_kernel`) inside the harness, not
+  with callgrind: it runs at full speed and agrees to three digits. Pick the
+  light and heavy windows from that series, then use callgrind on those
+  windows only.
+- **Split a callgrind profile by source file of the exclusive cost**: the
+  inclusive cost of a CPU core contains the video and sound work that its
+  memory handlers start, so it overstates the CPU (`scout/cgsplit.py`).
+- **Check `size` of the "more accurate" core first**: Genesis Plus GX has
+  43 MB of static data against PicoDrive's 1.8 MB, and needs half as many
+  instructions again.
+- **A recompiler that lists RISC-V may mean RV64 only.** PicoDrive's SH2
+  emitter compiles for RV32 (69 KB); nobody ran it.
+- **Look for an old two-CPU handheld in the tree before moving sound to
+  core 1**: PicoDrive still has the GP2X hooks that ran the YM2612 on that
+  machine's second CPU (`POPT_EXT_FM`, `pico/memory.c`; read, not run).
+- **Code size without a file list**: run each compile line of the host
+  build's log again with `riscv32-esp-elf-gcc`, without `-fPIC`, `-flto`
+  and `-g` (`scout/rv32-objects.sh`: 122 of 123 files in 30 s).
+- **Test data**: free test suites (240p Test Suite) and scene demos from
+  their authors' pages; test suites are still screens, so take a demo for
+  the heavy case and say that no commercial game was measured.
+- Pass extra flags to an upstream Makefile in the environment (`CFLAGS=-g
+  make`), not on the command line: `make CFLAGS=-g` replaces every
+  `CFLAGS +=` of the Makefile.
