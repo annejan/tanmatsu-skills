@@ -525,3 +525,9 @@ screen with its icons and clock, and a game's picture, both readable at
   guessed place lay under another window (tanmatsu-rct
   `components/openrct2/port/app/rct_script.c`, d352d8f, not published; on
   the badge).
+- Testing an installed game whose folder holds the owner's own files: copy
+  the settings and pilot files aside with `fs_download` first, keep the
+  script's trigger, results and pictures in another folder (`make build
+  AUTORUN_DIR=/sd/<own folder>`), compare checksums after, and put back
+  what changed (tanmatsu-descent 5a8fcb3, not published; on the badge:
+  the pilot files had the same md5 after three runs).

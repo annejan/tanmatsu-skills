@@ -181,3 +181,12 @@ still runs (OpenFodder, `Source/Fodder.cpp`): on a PC build that is
 `-Wl,--wrap=exit` goes straight to the launcher and never runs the
 destructors (tanmatsu-fodder `port/of_tanmatsu.cpp` `__wrap_exit`, three
 exits; on the badge).
+## A fault found in a port made from a sibling is a fault to look for in the sibling
+
+Descent II was made from the released Descent port, and its three faults
+were in Descent 0.1.1 too, measured on the badge at 800x480: whole-file
+PhysicsFS buffers (PSRAM free 8.6 MB, 14.5 MB with the 64 KB cap); colour
+fonts read again each frame (menus at 4 to 6 fps, 18 to 23 with the
+check); the game stack (15.7 KB left of 256 KB after the load of level 1).
+Carry each fix back, as its own commit (tanmatsu-descent branch
+`fixes-0.1.2`, 0b7d2a7, not published; on the badge).
