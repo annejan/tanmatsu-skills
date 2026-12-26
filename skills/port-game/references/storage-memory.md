@@ -255,6 +255,13 @@ that can create a path (annejan/tanmatsu-halflife
 `components/xash3d/port/hl_cwd.c`, fe6f65a; builds 24 and 25, on the
 badge).
 
+### Count the bytes read, not only the instructions
+
+Exult asks for 164 MB of reads at one start, for 18 MB of game data: each
+seek refills an 8 KB stream buffer. Replay the `strace` log of a PC run
+through a simulated LRU block cache before you write one: 1 MB of cache
+brings the 164 MB down to 47 MB (tanmatsu-ultima7 44f9f4a, `scout/iocache.py`, not published; PC only).
+
 ## Start-up checks: do not read a whole archive to know what it is
 
 - **Use a table of known file sizes in place of a checksum over the file.**
@@ -285,6 +292,11 @@ badge).
   for each line. Both are patched out (tanmatsu-shadowwarrior:
   components/shadowwarrior/CMakeLists.txt, the `grpscan.c` patch;
   port/sw_engine.c, `--wrap=buildsetlogfile`).
+
+A fingerprint of the game folders that decides "search for games again" must
+hold the app's own hash too: a new version has engines for folders that were
+there before (tanmatsu-scummvm-engines beadc4c, `main/main.c`,
+`game_folders_changed()`, not published; not run on the badge).
 
 ## Paths, case, and where files live
 

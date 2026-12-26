@@ -91,3 +91,7 @@ build only 17 KB larger than the release (tanmatsu-third-core `sdkconfigs/test`,
   the 3200K limit; in a PSRAM plugin the app is 2.25 MB and the plugin
   3.24 MB (tanmatsu-grim c85ded4, not published:
   `components/scummvm/CMakeLists.txt`; build only).
+- CMake keeps the default of an `option()` or a `set(... CACHE)` from the
+  first configure. A changed default, such as a new list of engines, is
+  ignored in an old build folder without a message: give the value on the
+  command line (tanmatsu-scummvm-engines beadc4c, not published).

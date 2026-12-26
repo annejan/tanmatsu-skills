@@ -1245,6 +1245,12 @@ level 1, debug build with music and sound: 53 to 60 pictures a second at
 320x200, 36 to 44 at 400x240, 24 to 35 at 640x384, 21 to 29 at 800x480;
 the level loads in 1.2 s; 7.5 MB of PSRAM free at the lowest (tanmatsu-rr f65d410, not published; on the badge).
 
+To compare the CPUs as well, give the PC build and the badge build the same
+fixed step, a constant `time()`, `-ffp-contract=off` and `-fwrapv`, and make
+a checksum over all pictures. The 32-bit and the 64-bit x86 build of X-Wing
+agree this way (tanmatsu-xwing dd14785, `tools/host`, not published; not
+compared with the badge yet).
+
 ## Test the input path, not only the engine
 
 Put the mapping from the badge's events to the engine's in functions with no

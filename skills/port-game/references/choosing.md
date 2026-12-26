@@ -474,6 +474,26 @@ flight, at draw distances 0.3 to 1.0), about 33 thousand were the water
 grid and the sky (tanmatsu-gta NOTES.md, `host/openrw-render-stats.patch`;
 host).
 
+Measure a whole tour, not only the start and one town. Exult (Ultima VII)
+held 14.7 MB in Britain; a scripted teleport tour of 81 places took it to
+27.5 MB and named the block that grows, the terrain tables. A patch for them
+gave 21.3 MB (tanmatsu-ultima7 44f9f4a, `SCOUT.md`, not published; PC only).
+
+To count the heap of the engine alone in a 32-bit build, link it with
+`-Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=free
+-static-libstdc++`: SDL and X11, in shared libraries, are then not counted.
+Without a 32-bit callgrind on the host, a SIGPROF handler that calls
+`backtrace()` in the same hook gives a profile
+(tanmatsu-ultima7 44f9f4a, `scout/link-hook.sh`, `scout/hook/scout_hook.cc`, not published; PC only).
+
+Switch fades off before you measure a load. A fade that draws as fast as it
+can looks like load cost: Exult's load fell from 5,700 to 480 million
+instructions with `disable_fades` (tanmatsu-ultima7 44f9f4a, `NOTES.md`, not published; PC only).
+
+A GOG installer can hold several languages under the same file names. List
+them with `innoextract --list-languages` and choose one with `--language`
+(Eye of the Beholder II 1.1, tanmatsu-scummvm-engines NOTES.md).
+
 ## Worked examples
 
 | Port | Upstream engine | Why this engine | Rejected, and the reason given |

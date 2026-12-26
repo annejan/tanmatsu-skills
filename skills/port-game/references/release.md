@@ -551,3 +551,8 @@ got only its title (tanmatsu-amiga b4794e8).
 - reuse ignores files named `LICENSE`, so a licence text that only a
   `metadata/LICENSE` annotation uses counts as unused and the lint fails.
   Another name (`metadata/TERMS.txt`) passes (tanmatsu-picodrive 78f2ae0, not published).
+
+GOG's `game.gog` is a raw CD image. An engine that reads ISO images takes it
+as it is, and the player has nothing to unpack: X-Wing and TIE Fighter need
+only `game.gog` and `game.ins` (tanmatsu-xwing dd14785, `README.md`, not
+published; PC only).

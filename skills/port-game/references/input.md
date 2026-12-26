@@ -435,3 +435,7 @@ code).
 - The kit's HID host keeps one gamepad's state: two USB pads cannot be two
   players. Let the pad and the keys be the two (tanmatsu-picodrive 78f2ae0, not published; read in
   `badge_hid_host.h`).
+- A port that replaces an engine's frame loop must copy its small calls too.
+  OpenTIE's loop also draws the menu pointer and calls
+  `TieInput_UpdateCursor()`; without them the menus had no pointer
+  (tanmatsu-xwing dd14785, `sw_game_tie.c`, not published; PC only).
