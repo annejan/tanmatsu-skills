@@ -777,13 +777,17 @@ a whole core.
   miss (tanmatsu-xwing 90d645a, not published, `pc/opl3_dbopl.cpp`).
 - `opl.c` has one `#define fltype double`. With `float` the level differs by
   at most 0.11 dB; the samples drift in phase, so compare levels (tanmatsu-tyrian a549f3d, not published).
-- A second of Flashback's title music took 28 million PC instructions with
-  `opl.c` in `float`, and about 340 million with Nuked OPL3, both at 44,100
-  Hz. Over 921 s the level of each second differed by 0.1 dB in the median.
+- Four OPL emulators on Flashback's music, PC instructions for a second of
+  the title at 44,100 Hz, the emulator alone: Nuked OPL3 340 million, emu8950
+  1.2.5 (MIT) 99 million, ymfm (BSD-3-Clause) 71 million, DOSBox's `opl.c` in
+  `float` (LGPL) 25 million. Over 921 s of film music ymfm had the level and
+  the treble of Nuked OPL3; `opl.c` had 2 dB more above 6 kHz, and emu8950
+  was 5.9 dB softer. Where no GPL or LGPL code may be in the app, take ymfm.
   An engine that has `#include "opl3.c"` takes another emulator without a
   patch: a file of that name with Nuked's type and the three functions that
-  the engine calls (tanmatsu-flashback f6a9a15, `shim/opl3.c`, NOTES.md, not
-  published; PC only).
+  the engine calls (tanmatsu-flashback 61ed968, `shim/opl3.c`,
+  `port/fb_opl.cpp`, NOTES.md, not published; PC only, and nobody has
+  listened yet).
 - **MIDI for a GPL-2.0-only engine**: libADLMIDI's core is GPL-3.0-or-later
   and cannot go in. DBOPL (GPL-2.0-or-later), Freedoom's GENMIDI bank
   (BSD-3-Clause) and a MIDI player of one's own (450 lines) can (tanmatsu-openttd f529889, not published,
