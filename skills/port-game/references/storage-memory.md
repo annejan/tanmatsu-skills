@@ -768,6 +768,41 @@ of GTA 3's 8180 textures are 8-bit, and the median one has no index above
 
 **An engine that turns 16-bit files into 32-bit pixels at load can keep them 16-bit behind an unchanged 32-bit colour type.** Change the storage type only in the loader and the blitters; a colour that the game passes around stays 32 bits. Julius mallocs about 52 MB of pixels where the badge has 28; with RGB565 storage, force-included into the files that touch stored pixels, 17 MB (the pictures 13.4 MB; annejan/tanmatsu-julius `components/julius/port/jl_pixel.h`, 739913e; build 1 ran on the badge with 6.5 MB free in the city).
 
+### Cutting an engine that holds everything
+
+Descent 3 went from 79 to 17.6 MB in level 1 with these, all on the PC
+(tanmatsu-descent3 1de3c16, one commit a cut in `patches/`, the gain of each
+in `results/cuts.tsv`; not published). The check for each cut is in
+`diagnostics.md`, "To see whether a memory cut loses anything".
+
+- **A table with the maximum of the campaign needs pages, not a smaller
+  maximum.** `PagedTable<T,N>` keeps `table[i]` in the code and allocates a
+  page of entries at the first touch (`lib/pagedtable.h`). A loop over all
+  entries must ask `has(i)` first, or it allocates everything.
+- **A guessed lower maximum breaks quietly.** 512 sound objects in place of
+  3,000 refused 1,775 sounds, and only the log said so.
+- **One kind of store serves textures, lightmaps, samples and models**: read on first
+  use, and drop the least recently used, only between frames. What the last
+  frame used stays, so a pointer is safe within its frame. Give data that the
+  game may write into a hash: a changed block cannot be read again and must
+  stay (`bitmap/lightmap.cpp`, `lm_StoreFrame()`).
+- **Keep the small lists and drop the geometry.** The AI asks each robot for
+  its guns every frame, which brought every model back every frame
+  (`model/polymodel.cpp`, `FreePolymodelParts()`).
+- **Search for every `&table[i]` when data is paged**, also in the module that
+  owns the table: each is a pointer to data that may be gone. Crashes of this
+  kind passed the check on three levels and showed on others, so run them all
+  (`tools/all.sh`).
+- **Lists computed for all rooms at once need work memory for all rooms at
+  once.** One room at a time took the peak at a level change from 118.5 to
+  101.5 MB, with the same result.
+- **Round what is stored, not what is derived from it.** Sort order,
+  room centres and path points made from bounding boxes in 16 bits changed the
+  game until they came from the exact vertices again (`Descent3/BOA.cpp`,
+  `ComputeFaceBoxes()`). The boxes themselves, rounded outwards, can still give
+  a test one face more: the state differed in 246 of 2,176 frames, all in one
+  level, and no picture there did.
+
 ### Stack sizes that were needed
 
 | Task | Stack | Why |

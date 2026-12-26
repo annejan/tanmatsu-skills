@@ -305,8 +305,9 @@ SNES emulator (tanmatsu-snes 803052a). What differs:
 - **A console ROM may not say 50 or 60 Hz.** A Master System demo made for
   50 Hz loses step with its music at 60. When the player has not chosen,
   read it from the file name: "(PAL)", "(Europe)", "50Hz"
-  (tanmatsu-picodrive 9c53804, `main/settings.c`,
-  `settings_region_for_file()`, not published yet; PC only).
+  (annejan/tanmatsu-picodrive 9c53804, `main/settings.c`,
+  `settings_region_for_file()`; two "(PAL)" files ran at 50 Hz that way on the
+  badge, 10be2a7, NOTES.md, "The set on the badge").
 - **Save state on leave, load it on start.** A battery save changes only at
   the game's save points, and players expect to resume. Check the core's
   state loader for pointers saved in the file: snes9x's `S9xLoadState`
@@ -455,6 +456,11 @@ Count only the allocations whose near callers are in the game binary
    SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./d1x-rebirth -hogdir <data>
    ```
 
+   A game can ignore `$HOME` and write in your real home folder: Tux Racer
+   asks `getpwuid()`. Look for that call and replace it before the first run
+   (`game_config.c`; tanmatsu-tuxracer f44dc13, `scout/harness.c`, not
+   published; PC only).
+
    An engine without SDL that has null or stub drivers: link those drivers
    for the host smoke test. Code that is not 64-bit clean: build with `-m32`
    (needs `gcc-multilib`), or use only the `-fsyntax-only` check below.
@@ -503,10 +509,26 @@ Measure a whole tour, not only the start and one town. Exult (Ultima VII)
 held 14.7 MB in Britain; a scripted teleport tour of 81 places took it to
 27.5 MB and named the block that grows, the terrain tables. A patch for them
 gave 21.3 MB (tanmatsu-ultima7 44f9f4a, `SCOUT.md`, not published; PC only).
+The same holds for speed. Descent 3's largest level costs 3.6 times the
+instructions of its first (19.0 against 5.2 million a frame, median), and the
+first scout had called the CPU side "not a problem" from level 1 alone. An
+effect needs a light and a heavy level too: Tux Racer's reflection on ice cost
+0.5 million instructions a frame on a snow course and 9.6 on an ice course
+(tanmatsu-descent3 1de3c16 and tanmatsu-tuxracer f44dc13, `SCOUT.md`, not
+published; PC only).
+
+RSS can say too little as well: it leaves out pages that were never touched,
+and the badge has no such pages. Descent 3 showed 64 MB of anonymous RSS where
+heap and static data in a 32-bit build are 71 to 79 MB. Count those two
+(tanmatsu-descent3 1de3c16, `SCOUT.md`, not published; PC only).
 
 To count the heap of the engine alone in a 32-bit build, link it with
 `-Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=free
 -static-libstdc++`: SDL and X11, in shared libraries, are then not counted.
+Defining `malloc` and its family in the program works as well; leave out
+blocks whose caller is in SDL, and keep each block's call stack for a heap
+sorted by caller (tanmatsu-descent3 1de3c16, `renderer/scout_heap.cpp` in
+`patches/`, `tools/build32.sh`, not published; PC only).
 Without a 32-bit callgrind on the host, a SIGPROF handler that calls
 `backtrace()` in the same hook gives a profile
 (tanmatsu-ultima7 44f9f4a, `scout/link-hook.sh`, `scout/hook/scout_hook.cc`, not published; PC only).
@@ -605,16 +627,20 @@ them with `innoextract --list-languages` and choose one with `--language`
   the engine, and list the largest blocks by name. The ones that nobody has
   tried to cut are the answer. The Remastered data runs in the classic
   640x480 path with 16 changed lines, without its cutscenes and menus.
-- A GPU-era engine can fail on memory alone. Descent 3
-  (DescentDevelopers/Descent3, OpenGL 3.2 only) was scouted on the PC with
-  the game's files: 3.4 million instructions a frame on the CPU side, 937
-  triangles a frame in the median (5,752 at most), 2.55 MB of RV32 text:
-  all fine. But level 1 holds 64 MB and later levels 77 to 93 MB, with a
-  floor of 34 MB for the training mission at `-superlowmem -nosound`,
-  because every room's geometry and collision lists are in memory at once.
-  A GL engine without a null renderer still counts headless: stub its GL
-  entry points (71 there, a 223-line patch) and run with SDL's dummy video
-  driver (tanmatsu-descent3 `SCOUT.md`, a3f837a, not published; PC only).
+- **A no-go on memory is a question when the memory is tables and copies.**
+  Descent 3 (DescentDevelopers/Descent3, OpenGL 3.2 only) was turned down on
+  its first scout: 64 MB in level 1, 77 to 93 MB in later ones. A day of cuts
+  inside the engine then took heap and static data from 79 and 117 MB (levels
+  1 and 8, the peak with a save and a load) to 17.6 and 22.7, and all 17
+  levels fit in 23.5 MB, each toured by script. Textures at half size are the
+  one cut that a player can see. So sort the heap by call stack and judge what
+  it is, not how much it is; how the cuts were made is in `storage-memory.md`,
+  "Cutting an engine that holds everything". Open is now the speed: 105 to
+  129 ms a frame in level 8 before a pixel is drawn (estimate). A GL engine
+  without a null renderer still counts headless: stub its GL entry points (71
+  there, a 223-line patch) and run with SDL's dummy video driver
+  (tanmatsu-descent3 1de3c16, `SCOUT.md`, `results/cuts.tsv`, not published;
+  PC only).
 - `int32_t` is `long` on `riscv32-esp-elf`: code with `std::max(int32_t,
   int)` and the like does not compile (66 files in Flametal). Count those
   in a trial RV32 build before the port is promised (same source).
@@ -711,14 +737,24 @@ they are (annejan/tanmatsu-picodrive `SCOUT.md`; PC only).
   calibrate on a light and a heavy scene, and stay between them: a Master
   System menu of 1.04 M took 4.0 ms, where the line says 6.2. It is integer
   code with the machine's RAM internal: float or 32-bit pixel work in PSRAM
-  can be slower. Say which rate a verdict used (tanmatsu-picodrive NOTES.md,
-  "Overdrive 2 on the badge", 0cff976, not published yet;
-  annejan/tanmatsu-picodrive `docs/badge-runs/`; on the badge).
+  can be slower. Say which rate a verdict used (annejan/tanmatsu-picodrive
+  0cff976, NOTES.md, "Overdrive 2 on the badge", `docs/badge-runs/`; on the
+  badge).
 - **A float-heavy engine is three times slower by the same count**: Grim
   Fandango's casino took 256 ms for 21.07 M PC instructions, 12.2 ms a
   million (debug build). Double maths in software and waits do not show in
   an instruction count, and its data is in PSRAM. Use the line above only for
   integer code with its data in internal RAM (tanmatsu-grim e994461, not published; on the badge).
+  After the `sqrt` and heap fixes the same engine works out at 5.5 to 6.8 ms a
+  million at the docks: a division by the Descent 3 scout, with counts from
+  the PC and turns a second from the badge (tanmatsu-descent3 1de3c16,
+  `SCOUT.md`, "Speed", not published).
+- **One rate hides the maths library, even inside one game.** Wing Commander's
+  drawing took 4.3 to 5.0 ms a million and its simulation 53 to 77: the PC does
+  a double `sqrt` in one instruction, the P4 in a software loop. Count the
+  calls of `sqrt` and `sin` and the divisions in `double` on their own in a
+  scout (tanmatsu-wc1 f446006, NOTES.md, "Measured on the badge", not
+  published; on the badge, debug build).
 - **Between the two: plain C with float and 8-bit drawing.** OpenXW took
   about 7.6 ms for a million PC instructions (64-bit, `-O2`). It is
   approximate: the PC and the badge did not fly the same flight
@@ -737,7 +773,9 @@ they are (annejan/tanmatsu-picodrive `SCOUT.md`; PC only).
   (`PERF_COUNT_HW_INSTRUCTIONS`, `exclude_kernel`) inside the harness, not
   with callgrind: it runs at full speed and agrees to three digits. Pick the
   light and heavy windows from that series, then use callgrind on those
-  windows only.
+  windows only. It also counts a `-m32` build where valgrind has no 32-bit
+  tool, and works with `perf_event_paranoid` at 2 (tanmatsu-descent3 1de3c16,
+  `scout_instructions()` in `patches/0036-*`, not published; PC only).
 - **Split a callgrind profile by source file of the exclusive cost**: the
   inclusive cost of a CPU core contains the video and sound work that its
   memory handlers start, so it overstates the CPU (`scout/cgsplit.py`).
@@ -765,8 +803,8 @@ they are (annejan/tanmatsu-picodrive `SCOUT.md`; PC only).
   and the maker's own screenshot settled one; BlastEm builds as a libretro
   core. Before you read the glue, run the ROM in the core's own unmodified
   build: a film that ended 1.7 s early did so there too, so it is upstream's
-  68000 timing (tanmatsu-picodrive 9c53804, NOTES.md, "Demos and homebrew",
-  `tools/demos/`, not published yet; PC only).
+  68000 timing (annejan/tanmatsu-picodrive 9c53804, NOTES.md, "Demos and
+  homebrew", `tools/demos/`; PC only).
 - Pass extra flags to an upstream Makefile in the environment (`CFLAGS=-g
   make`), not on the command line: `make CFLAGS=-g` replaces every
   `CFLAGS +=` of the Makefile.
@@ -901,6 +939,15 @@ Commander 1 have run on the badge since.
   uses took 33 M (tanmatsu-strike a8527f0, not published, `scout/soft.cpp`). ScummVM's TinyGL has no
   `tglVertex2d`/`tglVertex3d` and no `glCopyTexImage2D`, and stops on an
   assert for a vertex outside `glBegin`.
+- **With small triangles the set-up is a third of the frame.** Tux Racer's
+  own rasteriser takes about 2,100 instructions for each triangle drawn, so
+  fewer pixels help less than you expect: 400x240 has 50 % more of them than
+  320x200 and costs 27 % more (tanmatsu-tuxracer f44dc13, `SCOUT.md`,
+  `scout/softgl.c`, not published; PC only).
+- **A game that needs Tcl does not need the library.** List the API functions
+  and the script commands that it uses. For Tux Racer about 200 dense lines of C
+  replace 35 functions and read every script, 10 to 13 KB on RV32 (same
+  source, `scout/minitcl.c`).
 - **Hundreds of MB for a small DOS game** are often fixed arrays in vectors
   of structures, or `.bss` of another edition (12.6 of 15.3 MB in OpenTIE).
   massif on a `-m32` build and `nm --size-sort` name them (tanmatsu-strike a8527f0, not published; annejan/tanmatsu-xwing 90d645a).

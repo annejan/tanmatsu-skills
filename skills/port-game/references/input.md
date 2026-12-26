@@ -100,7 +100,7 @@ the number aloud.
    - Only the arrows repeat; an action key fires once per press. With a repeat on every key and a 180 ms first repeat, one firm Enter went through two menus at once, and one arrow press moved two rows. 400 ms before the first repeat, then every 100 ms, fixed it (P-39, `:364-370`).
    - A source that reports a held key again (the Tab5's I2C keyboard; not badge-bsp 2.0.3, whose repeat thread is commented out, `badge_bsp_input.c:447-479`) must mark those reports as repeats (`repeat = 1`) when it makes SDL events. Otherwise one Enter confirmed two screens in a row (P-34, `:422-427`).
 
-   OpenJazz on the badge ignores a second press of the same key within 100 ms. This also drops a real double tap faster than that (daandobber/openjazzfortanmatsu `main/main.cpp`, `push_key()`, fe09314).
+   OpenJazz on the badge ignores a second press of the same key within 100 ms, because the BSP reports many keys twice, as a navigation key and as a scancode. This also drops a real double tap faster than that (daandobber/openjazzfortanmatsu `main/main.cpp`, `push_key()`, fe09314). Filter by the key's state instead: a press of a key that is down, or a release of one that is up, is the other report (openjazzfortanmatsu 9331e83, not published; PC only).
 6. **For buttons that the game reads once a frame, read the key's level.** `bsp_input_read_scancode()` returns whether a key is down now, from the coprocessor's keyboard state (badge-bsp 2.0.3 `targets/tanmatsu/badge_bsp_input.c:606-620`). It sees no repeats, but it misses a tap that starts and ends between two reads. The Game Boy emulators on the badge switched to it once a timed auto-release broke variable-height jumps (Irak4t0n/HowBoyMatsu `DEVLOG.md:329-358`; Irak4t0n/HowBoyAdvance `main/main.c:399-423`). Keep the events for menus and text.
 7. **The BSP's scancodes are PC set 1** (Esc 0x01, A 0x1E, a release is the code with 0x80 set, extended keys as 0xE0xx; `bsp/input.h`). A DOS engine that reads port 0x60 takes one-byte codes as they are. Give an extended key as two bytes: 0xE0, then the low byte. Nicolai-Electronics/tanmatsu-xtulator passes the codes to its emulated keyboard controller (`main/xtulator/main.c:141-146`). It stores the code in a `uint8_t` (`main/xtulator/modules/video/sdlconsole.c:44,162`), so the 0xE0 is lost and the grey arrows arrive as keypad arrows.
 
@@ -162,8 +162,10 @@ the mouse after that (NOTES.md, playtest 2026-12-13; on the badge).
 ## USB devices: components/badge_hid
 
 For a new port, look at `badgeteam/usb-input` first
-(badgeteam/esp32-component-usb-input, MIT, ec12d4d): a registry component,
-moved out of the TIC-80 port so that apps stop carrying copies. It runs the
+(badgeteam/esp32-component-usb-input, MIT, ec12d4d): a component
+moved out of the TIC-80 port so that apps stop carrying copies. It is not in
+the component registry and has no tag (2026-12-26), so name it in
+`idf_component.yml` with `git:` and the commit as `version:`. It runs the
 USB host and the HID driver, decodes with `badgeteam/hid-host`, and hands
 keyboards (every key down, past six), mice (movement as changes) and
 gamepads (a player number each) to one callback; up to four interfaces;
@@ -444,10 +446,14 @@ Say in the README which of these steps a human did.
 goes false when any HID device is unplugged; only the pad's own unplugging
 clears `gamepad_seen` (the kit's `badge_hid_host.c`,
 `HID_HOST_INTERFACE_EVENT_DISCONNECTED`). A test of both leaves the pad dead
-after a mouse beside it is pulled out. Tyrian and PicoDrive 0.1.0 had that
-test (annejan/tanmatsu-tyrian 2220cfb, case `mouse_leaves` in
-`host/test_pad.sh`; tanmatsu-picodrive 0cff976, `input_pad_present()`, not
-published yet; PC only).
+after a mouse beside it is pulled out. Many ports copied that test, so look
+for it in a copied pad file: Tyrian and PicoDrive 0.1.0 had it
+(annejan/tanmatsu-tyrian 2220cfb, case `mouse_leaves` in `host/test_pad.sh`;
+annejan/tanmatsu-picodrive 0cff976, `input_pad_present()`; PC only), and so
+have the released Carmageddon 0.3.0, OpenLara 0.3.1, Star Control II 0.1.0 and
+wipEout 0.1.0. Their fix is committed, not published yet (tanmatsu-dethrace
+f721fde, tanmatsu-lara 5c4c2d4, tanmatsu-sc2 70e2260, tanmatsu-wipeout-rewrite
+e46a5e6; PC only).
 
 ## Gaps to look for in a scout
 

@@ -462,6 +462,11 @@ badge).
   seek callbacks over the engine's file system, and its allocator on the
   engine's pool (annejan/tanmatsu-halflife
   `components/xash3d/port/hl_codecs.c`, b23d49d; decoding on the PC only).
+- **libacm (Interplay's ACM music) keeps 256 KB for each open stream** in a
+  table that is only `index * step`. Multiply instead: 47 streams of Descent 3
+  came out identical. Indexes beyond the block's range occur (5 samples
+  in one damaged stream): give those silence. Its 64 KB read buffer can be 4 KB
+  (tanmatsu-descent3 1de3c16, `patches/0028-*` and `0035-*`, not published; PC only).
 
 ### Several music files at once, beside a painter on the same core
 
@@ -738,6 +743,9 @@ offset: the level alone misleads (3 dB over an older baseline was the room).
   is 400 lines and costs 27 to 34 ms of mixing a second at 44100 Hz; the
   format is described in OpenMPT's `soundlib/Load_amf.cpp`
   (tanmatsu-fodder `port/of_amf.cpp`, 86c1146, not published; on the badge).
+- libxmp (MIT) plays Impulse Tracker files: a tune of 18 channels cost 19.5 M
+  PC instructions a second at 22,050 Hz, 27.0 M at 32,000 Hz
+  (tanmatsu-tuxracer f44dc13, `scout/xmpcost.c`, `SCOUT.md`, not published; PC only).
 - The engine's Paula mixer for the Amiga music (from ScummVM) costs 112 to
   181 ms a second at 44100 Hz, four to six times the AMF player (same
   build's log; on the badge).

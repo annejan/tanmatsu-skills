@@ -683,6 +683,11 @@ time when the order matters.
   footer of PicoDrive's list was 54 characters in a picture of 50 columns.
   Ten lines of test code around `main/menu.c` and a PNG showed it
   (annejan/tanmatsu-picodrive `main/menu.h`; PC only).
+  Look at the error screens too, not only at their text in the log:
+  `pax_draw_text()` does not break lines, and X-Wing's message for missing data
+  ran off the panel. A throwaway build with an empty data folder, which wrote
+  the pax buffer to a file, showed it (annejan/tanmatsu-xwing 7c138b9,
+  `main/main.c`, `wrap()`; on the badge).
 - **Test an emulated processor against a second one.** Random instructions
   on both, then compare registers, defined flags and memory: it found within
   a second that Fake86, as in pbf-table, differs from a 386 in SBB, DAA, DAS,
@@ -1216,6 +1221,26 @@ e78b163, not published; on the badge).
   Read in all that the count looks at first (`ensure_chunk_read()` there): a
   build that reads ahead has more around the hero, which looks like a fault
   (0a1efe0, not published; PC only).
+  Descent 3's check hashes all objects and all polygons in each frame of a
+  tour with fixed time steps, and keeps a picture at some views. Four things
+  got past it or spoilt it (tanmatsu-descent3 1de3c16, `tools/cmprun.py`,
+  `cmplog.sh`, `run32.sh`, not published; PC only):
+  - A refused sound leaves state and pictures equal. Compare the kinds of
+    warnings in the two logs as well.
+  - Script modules of another build do not load, and the game plays on without
+    them, with fewer instructions and less memory. Fail on that log line.
+  - An engine with its own signal handler can leave a crash with exit code 0.
+    Look for the last line of the plan, not for the code.
+  - A script read fields that nobody had set, so the state changed with every
+    change of the heap's layout. Zero the heap in both builds, and give such an
+    engine zeroed memory on the badge too.
+- **A script that plays blind can press a destructive key in a menu.** A
+  fight's keys reached X-Wing's menus, where Backspace opens Delete Pilot: the
+  pilot of the script existed already, and the clicks had gone elsewhere. Check
+  that the game is in flight before those keys (`must fly` ends the script),
+  save an early picture, and test on the PC with the files that the card holds
+  (annejan/tanmatsu-xwing 9d266b3, `components/game/port/sw_script.c`; NOTES.md,
+  "On the badge, second slot"; on the badge).
 
 ## A timedemo of your own, and a Quake-family engine with nobody there
 
