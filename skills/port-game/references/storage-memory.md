@@ -812,6 +812,13 @@ other session during the upload (see `shared-badge.md`).
   (tanmatsu-supaplex: tools/bundle.py, be569d4). The metadata is in the
   base `tanmatsu` skill.
 
+For a first test, make a small pack: log every file the engine opens on
+the PC, and every file it only asks for by name (a check that a file exists
+loads nothing, but a set picture left out for that reason crashed the PC
+build later). Write the archives again with only those files, and run the
+PC build on the pack before the badge does: 41 MB in place of 1.3 GB
+(tanmatsu-grim `tools/testpack.py`, not published; PC only).
+
 ## Sounds that are all read at level start (EDuke32 family)
 
 Rednukem reads every sound at each level, and a sound with `snd.ptr == NULL`

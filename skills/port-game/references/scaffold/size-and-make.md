@@ -86,3 +86,8 @@ build only 17 KB larger than the release (tanmatsu-third-core `sdkconfigs/test`,
 - The hot area's reserve is part of the app: 288 KB for 155 KB of functions
   was two AppFS pages for nothing. Set it from the linked size after each
   change of the list (same port: `RN_HOT_KB`; build only).
+- TinyGL's triangle rasteriser is 1.86 MB of RV32 code at `-O2`: every
+  option is a template argument. In the app it made a 4.47 MB binary, over
+  the 3200K limit; in a PSRAM plugin the app is 2.25 MB and the plugin
+  3.24 MB (tanmatsu-grim c85ded4, not published:
+  `components/scummvm/CMakeLists.txt`; build only).

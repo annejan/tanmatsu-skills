@@ -1228,3 +1228,9 @@ measurements. Compare the app's size in AppFS pages with the free pages
 before the slot, not in it. When room is short, test with the release
 build: it was 160 KB smaller, and `tpk_heartbeat_record` writes the numbers
 to the card without a log (tanmatsu-picodrive `docs/badge-runs/`, not published; on the badge).
+
+**To find what grows in a long run**, on the PC: keep every live block with
+its call stack (`backtrace()`, 8 addresses) in the malloc wrapper, dump the
+live bytes per stack at the same place in the game twice, and subtract. One
+73 s run named three causes that a peak figure had not shown (tanmatsu-grim
+`scout/hook.cpp`, `scout/heapdiff.py`, 5fd7f15, not published; PC only).
