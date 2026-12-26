@@ -525,15 +525,18 @@ host).
   published; PC only, the P4 figures are estimates).
 - Grim Fandango in ScummVM (`grim` engine, TinyGL software renderer) was a
   no-go twice before it was a go on memory (tanmatsu-grim SCOUT.md 430d48e,
-  not published; PC only, nothing has run on the badge). Peak heap in a
+  not published; the peaks are from the PC). Peak heap in a
   32-bit build at 320x240, over 19 sets and 10 later scenes: 39.25 MB with
   the first cuts, 29.19 after six more, 24.21 with packed draw calls, 22.65
   with the subtitle text left on the card. The limit is 25.2 MB, from one old
   badge reading. What gave most: packed draw calls 5.0 MB, no raw file cache
   up to 4.7, the renderer flushed at a set change up to 2.3, packed keyframes
   1.9, subtitles 1.6. The uncut peak counts too: a save took 4.4 MB more
-  until it was written in pieces. Open: speed (estimated 6.5 fps at the docks
-  and 8.5 in the casino on one core) and a slow growth over a long game.
+  until it was written in pieces. **First badge test** (tanmatsu-grim e994461, not published):
+  27.07 MB free for the engine and 19.15 used at most, so memory fits; the
+  casino runs at 3.9 to 4.3 pictures a second in a debug build, where the
+  scout had estimated 8.5. Open: that speed, the docks, and a slow growth
+  over a long game.
 - **What went wrong in those two no-gos**: the first figures were guesses
   (a 32-bit build saved 3.5 to 4 MB, not the 40 % assumed), and the room was
   taken from another port's notes. Before a no-go on memory: measure in a
@@ -645,6 +648,11 @@ they are (tanmatsu-picodrive `SCOUT.md`, 692ce9e, not published; PC only).
   integer code with the machine's RAM internal: float or 32-bit pixel work
   in PSRAM can be slower. Say which rate a verdict used (tanmatsu-picodrive `docs/badge-runs/`, not published; on the
   badge).
+- **A float-heavy engine is three times slower by the same count**: Grim
+  Fandango's casino took 256 ms for 21.07 M PC instructions, 12.2 ms a
+  million (debug build). Double maths in software and waits do not show in
+  an instruction count, and its data is in PSRAM. Use 4 only for integer
+  code with its data in internal RAM (tanmatsu-grim e994461, not published; on the badge).
 - **Scout through libretro** when the emulator has such a build: a frontend
   of 250 lines calls `retro_run` per frame, sets core options, and writes a
   save state before the heavy window so that callgrind starts there with no

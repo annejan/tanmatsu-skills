@@ -844,6 +844,10 @@ From RollerCoaster Tycoon 2 (tanmatsu-rct 6b517b8, not published; on the badge):
   both steps in one pass: an iterator over the run-length step removed a
   2.56 MB block (`RleBytes` in `patch_engine.py`).
 
+A 32-bit PC heap figure is an upper bound: the badge used 19.15 MB where
+the PC counted 22.24 for the same scene. glibc's smallest chunk is 16 bytes,
+and blocks under 128 bytes can go to internal RAM on the badge (tanmatsu-grim e994461, not published; on the badge).
+
 ## File names in DOS add-ons
 
 - An add-on that a DOS launcher starts may be only a set of file renames:

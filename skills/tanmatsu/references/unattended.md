@@ -531,3 +531,5 @@ screen with its icons and clock, and a game's picture, both readable at
   AUTORUN_DIR=/sd/<own folder>`), compare checksums after, and put back
   what changed (tanmatsu-descent 5a8fcb3, not published; on the badge:
   the pilot files had the same md5 after three runs).
+- An app that shows an error and waits for a key hangs a timed run. With
+  the test trigger set, restart to the launcher instead (tanmatsu-grim e994461, not published; on the badge: `badge_recover` was needed).

@@ -1234,3 +1234,8 @@ its call stack (`backtrace()`, 8 addresses) in the malloc wrapper, dump the
 live bytes per stack at the same place in the game twice, and subtract. One
 73 s run named three causes that a peak figure had not shown (tanmatsu-grim
 `scout/hook.cpp`, `scout/heapdiff.py`, 5fd7f15, not published; PC only).
+
+Numbers to compare a Build engine port with: Redneck Rampage (Rednukem),
+level 1, debug build with music and sound: 53 to 60 pictures a second at
+320x200, 36 to 44 at 400x240, 24 to 35 at 640x384, 21 to 29 at 800x480;
+the level loads in 1.2 s; 7.5 MB of PSRAM free at the lowest (tanmatsu-rr f65d410, not published; on the badge).
