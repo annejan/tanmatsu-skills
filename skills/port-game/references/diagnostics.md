@@ -1167,3 +1167,21 @@ badge).
 A static `std::condition_variable` that a detached thread still waits on
 hangs the PC test build at exit: allocate it and never free it (the same
 port, `core/rct_pair.cpp`; PC only).
+
+**Time the parts of a frame from outside the engine.** `-Wl,--wrap=` on each
+part's entry function (CPU cores, line renderer, sound chips), a macro that
+subtracts the time of wrapped calls inside a wrapped call, and
+`esp_cpu_get_cycle_count()` as the clock: `esp_timer_get_time()` twice a call
+can cost more than the part. `--wrap` only catches calls between object
+files; a call inside the defining file stays direct (tanmatsu-picodrive a43fa50, not published: `TIMED` in
+`port/pd_core.c`, `wraps.txt`; not yet run on the badge).
+
+**Take the include paths of the PC build and of the component from one
+place.** PicoDrive's `unzip.c` includes `<zlib.h>`: the PC found it in
+`/usr/include`, the badge build did not (the core has its own in `zlib/`;
+same source, build only).
+
+**Render the text screens on the PC before the first badge slot.** A footer
+of 54 characters in a 50-column picture was found by compiling
+`main/menu.c` with ten lines of test code and looking at the PNG (the same
+port, a845fdb; PC only).

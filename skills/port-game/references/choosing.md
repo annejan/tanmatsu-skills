@@ -672,6 +672,26 @@ they are (tanmatsu-picodrive `SCOUT.md`, 692ce9e, not published; PC only).
   make`), not on the command line: `make CFLAGS=-g` replaces every
   `CFLAGS +=` of the Makefile.
 
+What the port itself taught (tanmatsu-picodrive a43fa50, not published; PC and build only, not yet run on the
+badge):
+
+- **A sound chip that is one global can move to the other core without a
+  change to upstream.** Compile the chip's file once more under other names
+  (`#define ym2612 fm1_ym2612`, then `#include` the `.c`), catch its calls
+  with `--wrap`, put a frame's register writes and render lengths on a list,
+  and let a worker play the list on the second chip one frame later. The
+  worker must also run the engine's own mixer, which filters and limits: a
+  plain add of the FM differed in 89 % of the samples, with the mixer 0
+  differed in 2,400 frames of three ROMs. Copy the worker's chip back before
+  a save state, and forward after a load (`port/pd_fm.c`, `pd_fm1.c`).
+- An upstream switch that the main build does not use can be broken:
+  `NO_32X` does not compile. Try it in the scout's trial build before the
+  size estimate counts on it.
+- No free homebrew for a system: write the test ROM. 83 lines of Python with
+  hand-assembled Z80 give colour bars and a tone for the Game Gear and the
+  Master System, and the picture can be checked by value
+  (`tools/testrom/make_testrom.py`).
+
 ## OpenTTD: which release, and what its scout taught
 
 Scouted on the PC only: go with cuts on OpenTTD 1.0.5 (2010), not on 16.0.

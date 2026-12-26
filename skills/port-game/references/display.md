@@ -723,6 +723,15 @@ for good after a switch, and now keeps one screen for every mode up to
   corners reach a wall at 0.32 m. Keep the eye 0.43 m off every surface
   (annejan/nurd-and-new-2026 `src/story.c`, `air[]`; played on the badge).
 
+### A whole multiple with the port kit as it is
+
+Offer the panel the picture with black lines around it, as many as make 480
+a whole multiple (240 lines for a factor of 2, 160 for 3): the kit then finds
+the factor itself. A pointer into the middle of a picture is fine for the PPA
+when every line start stays 64-byte aligned (320 RGB565 pixels are 640 bytes,
+ten cache lines). Ask the busy check with that same pointer (tanmatsu-picodrive a43fa50, not published:
+`main/main.c`, `show_game_pic()`; not yet run on the badge).
+
 ## Sharp text over a scaled picture
 
 **Draw text at panel resolution in its own layer.** At 400x240 the glyphs
