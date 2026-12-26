@@ -524,12 +524,18 @@ host).
   (callgrind), and triangles a frame (tanmatsu-dk2 `SCOUT.md`, 890989b, not
   published; PC only, the P4 figures are estimates).
 - Grim Fandango in ScummVM (`grim` engine, TinyGL software renderer): no-go
-  on the scout of 2026-12-26 (tanmatsu-grim SCOUT.md edf22fc, not published;
+  on the scout of 2026-12-26 (tanmatsu-grim SCOUT.md a4488b6, not published;
   PC only). Measured on the PC: 95.6 MB peak heap in the first office, of
   which 45.5 MB is 5.7 MB of 16-bit backgrounds stored four times by the
   TinyGL driver; 38.5 million instructions a frame in the casino and 49.3
-  million at the docks. Estimated for the badge: 20 to 25 MB after all cuts
-  against 21 to 22 MB free, and 2 to 5 fps there at 640x480. The code is not
+  million at the docks. Then the cuts were made (320x240, one 16-bit copy of
+  each background, a compact archive table) and the heap counted in a
+  32-bit build: 32.5 MB at most in the first office, 38.3 MB in the casino,
+  28.2 MB in the smallest set, against an estimated 21 to 22 MB free. The
+  estimate before it was 20 to 25 MB: a 32-bit build saved only 3.5 to 4 MB,
+  not the 40 % assumed. Build with `-m32` before you trust such a figure.
+  Speed at 320x240, estimated from instruction counts: 7.7 fps in the
+  casino and 6.6 at the docks on one core. The code is not
   the problem: 2,584,296 bytes linked at `-Os`, in a 4 MB plugin area. The
   Remastered data does run in the classic 640x480 path with 16 changed
   lines, without its full-screen cutscenes and menus.
