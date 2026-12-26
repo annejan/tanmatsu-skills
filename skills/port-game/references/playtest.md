@@ -157,6 +157,11 @@ How to read a line:
 - **Split it into what works and what does not.** The part that works rules
   out most causes. "Mouse look works" clears the USB host, the HID driver and
   the event queue in three words.
+- **Know which game a remark is about.** With several ports out, "F2 does
+  nothing" about Tyrian reached the Redneck Rampage session, whose changelog
+  and commit then named a fault that nobody had reported. Pass on the words
+  with the app's name, and ask when they do not fit what the tests show
+  (annejan/tanmatsu-rr NOTES.md, "F2 and F3 with the run key held").
 - **Order words point into the log.** "Showed, but then crashed" means: read
   the last lines before the cut, and the crash record of the next start.
 - **Quality words ask for a change or a measurement, not for a question.**
@@ -351,6 +356,11 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   mission run wrote `debug_skip_dialogs = 1` to the game's settings file,
   which the release build reads too, so the human would have played without
   the Mentat dialogs (annejan/tanmatsu-opendune f4a8248).
+- **Test a first start without touching the owner's folder.** A build option
+  names another player folder: `GAME_FOLDER=/openttd-test` gave a first start
+  with no folder while `/sd/openttd` held the owner's games. CI checks that
+  the release does not hold that name (annejan/tanmatsu-openttd 3cc71a3,
+  `Makefile`, `.github/workflows/build.yml`; run 9, on the badge).
 - **No hands does not mean no human.** Keep the claim for the whole series.
   When the human is away, all badge work stops (`shared-badge.md`, rule 3).
 - **Run the script with the sound on, at a set volume, when a person is
@@ -358,8 +368,7 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   short messages during a two-minute run of PicoDrive settled what the
   microphone and a black camera picture could not. Write down the build and
   what the check does not cover: keys, pad, menu and play by hand
-  (tanmatsu-picodrive fc83ca5, NOTES.md "A person's check", not published; on
-  the badge).
+  (annejan/tanmatsu-picodrive NOTES.md, "A person's check"; on the badge).
 - **A free camera in a set made for fixed shots needs a scan from everywhere
   the eye can be, in every direction it can turn, the zenith too.**
   PonyCamp's flight was checked with 42,000 random pictures (never inside

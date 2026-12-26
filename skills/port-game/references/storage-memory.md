@@ -373,8 +373,16 @@ of each, and shows a bar while a list is made (tanmatsu-rct 2f9e5e5,
   rename, and when that fails remove the old file and rename again. On
   reading, take the `.tmp` when the real file is missing: a save that
   stopped half way (annejan/nurd-and-new-2026 `src/arcade.c`,
-  `save_scores()`, `arcade_scores_file()`, v3.0.1; from the code, not
-  tried on the badge).
+  `save_scores()`, `arcade_scores_file()`, v3.0.1; from the code).
+  An engine that does not look at the result loses its settings without an
+  error: OpenTTD wrote `openttd.cfg.new` and the old `openttd.cfg` stayed.
+  No test saw it, because each test wrote its own settings file first. A
+  `--wrap=rename` (when it fails and the source exists, remove the target and
+  rename again) keeps a changed setting over a restart
+  (annejan/tanmatsu-openttd e69d9d7, `components/openttd/port/plugin/tanmatsu_os.cpp`,
+  `__wrap_rename()`; the fault in run 9, the fix in run 10, on the badge).
+  Test "change a setting, start again, is it kept" on the badge: on a PC the
+  rename works.
 
 | Port | Folder in the app | Settings and saved games |
 |---|---|---|
@@ -856,7 +864,7 @@ Rednukem reads every sound at each level, and a sound with `snd.ptr == NULL`
 is "invalid". With a small cache, load it in `S_PlaySound()` and
 `S_PlaySound3D()` instead, and set its lock to 199 after the load so that it
 can leave the cache again (NBlood af094bfa `source/rr/src/sounds.cpp`;
-tanmatsu-rr 1e1ad88, not published: `components/rednukem/patches.cmake`; not yet run on the
+annejan/tanmatsu-rr 1e1ad88: `components/rednukem/patches.cmake`; not yet run on the
 badge).
 
 ## Saves and second loads need memory too
@@ -892,7 +900,7 @@ and blocks under 128 bytes can go to internal RAM on the badge (tanmatsu-grim e9
 - An add-on that a DOS launcher starts may be only a set of file renames:
   `strings` on the launcher gives the pairs (six files for Redneck
   Rampage's Route 66). Do the swap in the file layer; do not ask the player
-  to rename files (tanmatsu-rr 3c36a86, not published: `swap_name()` in `port/rn_files.c`; PC only).
+  to rename files (annejan/tanmatsu-rr 3c36a86: `swap_name()` in `port/rn_files.c`; PC only).
 - Build's `Bcorrectfilename()` turns a backslash into a slash on Windows
   only, and scripts write `Route66\Start.map`. Every Build port that takes
   map names from a script needs the conversion (NBlood af094bfa
@@ -958,10 +966,11 @@ and blocks under 128 bytes can go to internal RAM on the badge (tanmatsu-grim e9
 - "Write `name.tmp`, remove the old file, rename" is not safe at the first
   save: a cut write leaves part of a `.tmp`, and a reader that falls back to
   it loads it. Write `name.new`, rename it to `.tmp` when it is closed, then
-  to the name: a `.tmp` is then always complete (tanmatsu-picodrive 78f2ae0, not published, `main/safefile.c`;
+  to the name: a `.tmp` is then always complete (annejan/tanmatsu-picodrive `main/safefile.c`;
   host test).
 - Copy a save state to PSRAM in the game's frame (31 ms for 141 KB) and let
-  another task write the file (500 ms) (tanmatsu-picodrive 78f2ae0, not published, `pd_core_state_to_memory()`;
+  another task write the file (500 ms) (annejan/tanmatsu-picodrive `pd_core_state_to_memory()`;
   on the badge).
 - One app for several systems needs the system in the save path: two ROMs
-  with one name shared a battery file (tanmatsu-picodrive 78f2ae0, not published; on the badge).
+  with one name shared a battery file (annejan/tanmatsu-picodrive
+  NOTES.md, the run of 12:38; on the badge).

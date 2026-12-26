@@ -220,6 +220,11 @@ entries:
   the P4.** A slow sine in a demo's music moved on the PC and stood still
   on the badge. Cast to `int64_t` first (tanmatsu-decay NOTES.md, 1d6c211,
   not published; on the badge).
+- **Two C++ files must not each define their own `struct Tex`.** The linker
+  keeps one copy of `std::map<unsigned, Tex>` for both, and the other file
+  then reads the wrong layout, with no warning. Put helper types in an
+  anonymous namespace (tanmatsu-strike `scout/glshim.cpp`, `scout/soft.cpp`,
+  1fd8e33, not published; PC only).
 - **`CLOCK_MONOTONIC_RAW` is defined and does not work.** picolibc defines
   it, and ESP-IDF's `clock_gettime()` returns `EINVAL` for it: an engine
   that prefers it when it exists has a clock that never moves. Patch the
@@ -248,7 +253,7 @@ build fact).
 
 ## Replacing a libc call in an old C++ engine
 
-All from tanmatsu-openttd a4ea5ca, not published.
+All from annejan/tanmatsu-openttd a4ea5ca.
 
 - **A macro in a forced header does not last**: `<cstdio>` has `#undef
   fopen`, and the engine may define its own. The build says nothing under
@@ -264,4 +269,4 @@ All from tanmatsu-openttd a4ea5ca, not published.
 - **Give a build variant its own build folder**: the change is then a link,
   not 240 compiles. A CMake `CACHE` variable keeps its old value when the
   default in the file changes; use a plain `set()` that depends on the
-  option (tanmatsu-openttd 90a1792, not published: `Makefile`; build only).
+  option (annejan/tanmatsu-openttd 90a1792: `Makefile`; build only).

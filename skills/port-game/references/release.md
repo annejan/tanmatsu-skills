@@ -260,6 +260,25 @@ no `set.bin`. Test that layout before the pull request
 (annejan/nurd-and-new-2026 `main/main.c`, 5eca211, version 2.1.0; on the
 badge).
 
+An engine with a list of search paths needs no change for the two folders.
+OpenTTD reads its free sets (58 files, 11.2 MB) from `/sd/apps/<slug>/`: the
+port's `getcwd()` and `chdir()` give the engine that folder as the program's
+own. Settings and saves go to `/sd/openttd`. The app makes that folder and
+writes the first settings from a string in the app, never over a file that is
+there. Leave the settings file out of a card zip too, or an update by zip
+replaces the player's (annejan/tanmatsu-openttd
+`components/openttd/port/app/ottd_first_run.c`,
+`port/plugin/tanmatsu_os.cpp`; run 9 with the files put there by badgelink,
+on the badge; an install by the launcher was not tested).
+
+**A free set has its own licence to follow.** Ship its licence file, name its
+source, and attach the source archive to your own release. OpenGFX and
+OpenMSX are GPL-2.0, and cdn.openttd.org has a `*-source.tar.xz` beside each
+binary zip. OpenSFX (CC BY-SA 3.0, some sounds under other licences) also
+wants the authors named and a note on a changed copy
+(annejan/tanmatsu-openttd `tools/make-release-card.sh`, which writes
+`SOURCES.txt` and `CHANGED.txt`).
+
 - Put `/gamedata` in `.gitignore` for a local copy (five of the six ports
   do). No port tracks a data file.
 - The store description says "Bring your own data - <files> in /<folder> on
@@ -564,5 +583,4 @@ got only its title (tanmatsu-amiga b4794e8).
 
 GOG's `game.gog` is a raw CD image. An engine that reads ISO images takes it
 as it is, and the player has nothing to unpack: X-Wing and TIE Fighter need
-only `game.gog` and `game.ins` (tanmatsu-xwing dd14785, `README.md`, not
-published; X-Wing on the badge, 17334e4, TIE Fighter on the PC only).
+only `game.gog` and `game.ins` (annejan/tanmatsu-xwing dd14785, `README.md`; X-Wing on the badge, 17334e4, TIE Fighter on the PC only).

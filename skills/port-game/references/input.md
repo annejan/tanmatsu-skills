@@ -104,6 +104,9 @@ the number aloud.
 6. **For buttons that the game reads once a frame, read the key's level.** `bsp_input_read_scancode()` returns whether a key is down now, from the coprocessor's keyboard state (badge-bsp 2.0.3 `targets/tanmatsu/badge_bsp_input.c:606-620`). It sees no repeats, but it misses a tap that starts and ends between two reads. The Game Boy emulators on the badge switched to it once a timed auto-release broke variable-height jumps (Irak4t0n/HowBoyMatsu `DEVLOG.md:329-358`; Irak4t0n/HowBoyAdvance `main/main.c:399-423`). Keep the events for menus and text.
 7. **The BSP's scancodes are PC set 1** (Esc 0x01, A 0x1E, a release is the code with 0x80 set, extended keys as 0xE0xx; `bsp/input.h`). A DOS engine that reads port 0x60 takes one-byte codes as they are. Give an extended key as two bytes: 0xE0, then the low byte. Nicolai-Electronics/tanmatsu-xtulator passes the codes to its emulated keyboard controller (`main/xtulator/main.c:141-146`). It stores the code in a `uint8_t` (`main/xtulator/modules/video/sdlconsole.c:44,162`), so the 0xE0 is lost and the grey arrows arrive as keypad arrows.
 
+8. **Let F2 save and F3 load, or say on the screen where they do not.** The human tries them, because the sibling ports have them: in Tyrian 0.1.0 "F2 doesn't seem to do anything just like F3". Since 0.1.1 they work between levels, and a level shows a hint (annejan/tanmatsu-tyrian 098c512; the report from the badge, the change on the PC only).
+9. **Test the function keys with the run key held.** In the Duke Nukem 3D family, F1 to F10 with Shift, Alt or the logo key are the taunts of a network game and skip save and load (`G_HandleLocalKeys()`). A script that presses one key at a time does not find it. Leave the taunts to network games (annejan/tanmatsu-rr `components/rednukem/patches.cmake`, 259048e; PC only, no player reported it).
+
 ## The BSP queue has 32 places and drops events
 
 **Start a task that empties the BSP queue at once into a larger queue of your
@@ -399,6 +402,20 @@ Descent:
   frames is not lost then. Wait at least one tick between samples
   (`symptoms/1-black-screen.md`).
 
+- **Menus that read keys only need the pad's buttons as keys there.**
+  Rednukem's do: direction pad and left stick as arrows, A Enter, B Esc, and
+  Start Esc everywhere. A button that went down as a key stays one until it
+  is let go, and the axes are zero while a menu is open
+  (annejan/tanmatsu-rr `components/rednukem/port/rn_layer.cpp`,
+  `pad_buttons()`, 259048e; PC only).
+- **A game with 40 keys**: the sticks, fire and the second button go to the
+  engine as its joystick. One table turns the other buttons into the game's
+  keys, with Back as a shift button. Take the engine's own dead zone away
+  when the port has one, or the soft start of the curve is lost. The rule
+  for the switch holds for the port's own settings page too: what is held
+  when it opens or closes does nothing until it is let go
+  (annejan/tanmatsu-xwing `components/game/port/sw_pad.c`,
+  `components/game/prepare.py`, a424bc0; PC only).
 - **An engine can read analog sticks and still not bind them by default.**
   Look at the default bindings in the source, and ask for a race with the
   pad in the first playtest that has one (annejan/tanmatsu-wipeout-rewrite
@@ -423,22 +440,26 @@ physical unplug after them crashed the app. No round had reported that.
 
 Say in the README which of these steps a human did.
 
-`badge_hid`'s `device_connected` goes false when any HID device is
-unplugged, also when a pad on the same hub stays. Use `gamepad_seen` to
-know that a pad is there (`badge_hid_host.c:743`; tanmatsu-darkforces NOTES.md, ce94b14, not published; from the
-code).
+**To ask if a pad is there, use `gamepad_seen` alone.** `device_connected`
+goes false when any HID device is unplugged; only the pad's own unplugging
+clears `gamepad_seen` (the kit's `badge_hid_host.c`,
+`HID_HOST_INTERFACE_EVENT_DISCONNECTED`). A test of both leaves the pad dead
+after a mouse beside it is pulled out. Tyrian and PicoDrive 0.1.0 had that
+test (annejan/tanmatsu-tyrian 2220cfb, case `mouse_leaves` in
+`host/test_pad.sh`; tanmatsu-picodrive 0cff976, `input_pad_present()`, not
+published yet; PC only).
 
 ## Gaps to look for in a scout
 
 - DOS space simulators may have no key for steering at all. The port must
-  make a stick out of held arrow keys (tanmatsu-xwing 90d645a, not published; read in the engine's key map).
+  make a stick out of held arrow keys (annejan/tanmatsu-xwing 90d645a; read in the engine's key map).
 - The kit's HID host keeps one gamepad's state: two USB pads cannot be two
-  players. Let the pad and the keys be the two (tanmatsu-picodrive 78f2ae0, not published; read in
-  `badge_hid_host.h`).
+  players. Let the pad and the keys be the two (annejan/tanmatsu-picodrive NOTES.md, "The port"; read
+  in the kit's `badge_hid_host.h`).
 - A port that replaces an engine's frame loop must copy its small calls too.
   OpenTIE's loop also draws the menu pointer and calls
   `TieInput_UpdateCursor()`; without them the menus had no pointer
-  (tanmatsu-xwing dd14785, `sw_game_tie.c`, not published; PC only).
+  (annejan/tanmatsu-xwing dd14785, `sw_game_tie.c`; PC only).
 - A quit event that comes again at each poll hangs a loop "while there are
   events". Leave the loop at the first one (tanmatsu-pinball 3b72009,
   `play()` in `components/pinball/port/pb_app.c`, not published; PC only).

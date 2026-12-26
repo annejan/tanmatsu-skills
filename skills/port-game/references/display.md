@@ -729,7 +729,7 @@ Offer the panel the picture with black lines around it, as many as make 480
 a whole multiple (240 lines for a factor of 2, 160 for 3): the kit then finds
 the factor itself. A pointer into the middle of a picture is fine for the PPA
 when every line start stays 64-byte aligned (320 RGB565 pixels are 640 bytes,
-ten cache lines). Ask the busy check with that same pointer (tanmatsu-picodrive a43fa50, not published:
+ten cache lines). Ask the busy check with that same pointer (annejan/tanmatsu-picodrive
 `main/main.c`, `show_game_pic()`; on the badge).
 
 ## Sharp text over a scaled picture
@@ -855,6 +855,14 @@ the badge, unless another source is named.
 - **Hardware JPEG decoder:** 4.0 ms for 800x480, 0.95 ms for 256x256; the
   size of the file hardly matters. Textures and whole backgrounds can stay
   JPEG on the card.
+- **Films in a codec that the badge cannot decode** go through that decoder
+  too. Grim Fandango Remastered has its films only as 1080p Theora: a script
+  makes Motion JPEG in an AVI from the player's own copy with ffmpeg
+  (baseline, 4:2:0, sizes a multiple of 16; 51 minutes at 320x240 and 15
+  pictures a second are 493 MB). Look at a picture first: these films are
+  4:3 inside a 16:9 frame, so the sides are cut off. Open the decoder before
+  the engine starts, while there is internal memory (tanmatsu-grim 761a07f,
+  `tools/films.sh`, `port/grim_port.c`, not published; PC only).
 - **Hardware JPEG encoder:** an 800x480 screenshot in 6 ms (30 to 146 KB).
   Write back and invalidate its output buffer before the call, or zeros from
   the cache wipe pieces of the file (ESP-IDF v6.0.2,

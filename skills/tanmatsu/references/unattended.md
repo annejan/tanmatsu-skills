@@ -501,8 +501,8 @@ screen with its icons and clock, and a game's picture, both readable at
 - A release build without a script has no time limit either. With nobody at
   the badge only `badge_recover` with that build's own ELF ends it; it sent
   OpenTTD's release to the launcher. The camera is then the only eye, and it
-  was black: check its picture before the slot, not in it (tanmatsu-openttd
-  6f3bfd5, NOTES.md run 8, not published; on the badge).
+  was black: check its picture before the slot, not in it (annejan/tanmatsu-openttd
+  6f3bfd5, NOTES.md run 8; on the badge).
 - A third build variant for the release's numbers: the release sdkconfig
   and defines plus only the trigger script (`RELEASE=1 RELEASE_TEST=1`),
   writing frame rates in windows of 5 s and the heap to a file on the card.

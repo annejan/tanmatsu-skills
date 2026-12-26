@@ -296,6 +296,17 @@ SNES emulator (tanmatsu-snes 803052a). What differs:
   frame; a stop after 8 rounds took it from 17,500 to 5,900 instructions a
   frame (tanmatsu-pinball 3b72009, `pb_loop_rounds` in
   `components/pinball/engine/pb_machine.c`, not published; PC only).
+  Two traps (6f16867, same file, not published; PC only). A test for "it
+  waits" must compare the flags with the registers: stopped between a test
+  and its jump, only the flags tell that the wait is over, and without them
+  Pinball Dreams lost whole frames with no other sign (`waiting()`). And a
+  program can take the number of its idle rounds for chance: a fixed even
+  number gave the same lowest bit in each frame, so vary it (`run_loop()`).
+- **A console ROM may not say 50 or 60 Hz.** A Master System demo made for
+  50 Hz loses step with its music at 60. When the player has not chosen,
+  read it from the file name: "(PAL)", "(Europe)", "50Hz"
+  (tanmatsu-picodrive 9c53804, `main/settings.c`,
+  `settings_region_for_file()`, not published yet; PC only).
 - **Save state on leave, load it on start.** A battery save changes only at
   the game's save points, and players expect to resume. Check the core's
   state loader for pointers saved in the file: snes9x's `S9xLoadState`
@@ -499,6 +510,10 @@ To count the heap of the engine alone in a 32-bit build, link it with
 Without a 32-bit callgrind on the host, a SIGPROF handler that calls
 `backtrace()` in the same hook gives a profile
 (tanmatsu-ultima7 44f9f4a, `scout/link-hook.sh`, `scout/hook/scout_hook.cc`, not published; PC only).
+In the port's own 32-bit build `backtrace()` crashed inside the signal: follow
+the frame pointers there (`-fno-omit-frame-pointer`), and block SIGPROF in the
+audio thread, or it is in the profile (0a1efe0, `tools/host/pc_sys.cc`, `pc_audio.cc`, not
+published; PC only).
 
 Switch fades off before you measure a load. A fade that draws as fast as it
 can looks like load cost: Exult's load fell from 5,700 to 480 million
@@ -685,24 +700,29 @@ YM2612 0.84 at 44.1 kHz, 68000 0.46, Z80 0.21), the same frame not drawn
 the SH2 interpreters. 906 KB of RV32 code for all four systems, 1.25 MB
 static. Its licence is its own: no sale, source with every modified
 binary, not GPL-compatible, so GPL sibling files cannot be copied in as
-they are (tanmatsu-picodrive `SCOUT.md`, 692ce9e, not published; PC only).
+they are (annejan/tanmatsu-picodrive `SCOUT.md`; PC only).
 
-- **Measured rate from host instructions to P4 time, emulator core in plain
-  C: 4.0 ms a million** (x86-64 instructions, 360 MHz, one core). A Mega
-  Drive game frame is 3.04 M and 12.2 ms, a Master System menu 1.04 M and
-  4.0 ms. The scout had guessed 5.6, and 10 as the pessimistic case. It is
-  integer code with the machine's RAM internal: float or 32-bit pixel work
-  in PSRAM can be slower. Say which rate a verdict used (tanmatsu-picodrive `docs/badge-runs/`, not published; on the
-  badge).
+- **From host instructions to P4 time, emulator core in plain C: a line with
+  an offset, ms = 2.75 + 3.30 x M.** M is the million x86-64 instructions a
+  frame of the main thread; the P4 at 360 MHz, the YM2612 on core 1. It is a
+  fit over 215 two-second windows of the demo Overdrive 2, correlation 0.98.
+  One ratio from a 3 M frame (4.1 ms a million) said 26 ms for a stretch of
+  6.3 M that took 22 to 24, and 17% late frames where 8% were measured. So
+  calibrate on a light and a heavy scene, and stay between them: a Master
+  System menu of 1.04 M took 4.0 ms, where the line says 6.2. It is integer
+  code with the machine's RAM internal: float or 32-bit pixel work in PSRAM
+  can be slower. Say which rate a verdict used (tanmatsu-picodrive NOTES.md,
+  "Overdrive 2 on the badge", 0cff976, not published yet;
+  annejan/tanmatsu-picodrive `docs/badge-runs/`; on the badge).
 - **A float-heavy engine is three times slower by the same count**: Grim
   Fandango's casino took 256 ms for 21.07 M PC instructions, 12.2 ms a
   million (debug build). Double maths in software and waits do not show in
-  an instruction count, and its data is in PSRAM. Use 4 only for integer
-  code with its data in internal RAM (tanmatsu-grim e994461, not published; on the badge).
+  an instruction count, and its data is in PSRAM. Use the line above only for
+  integer code with its data in internal RAM (tanmatsu-grim e994461, not published; on the badge).
 - **Between the two: plain C with float and 8-bit drawing.** OpenXW took
   about 7.6 ms for a million PC instructions (64-bit, `-O2`). It is
   approximate: the PC and the badge did not fly the same flight
-  (tanmatsu-xwing 17334e4, NOTES.md, not published; on the badge).
+  (annejan/tanmatsu-xwing 17334e4, NOTES.md; on the badge).
 - **Let one script measure both sides.** Exult's port has one call,
   `u7_cost()`, that gives milliseconds on the badge and millions of
   instructions on the PC. The same script on both then gives this engine's
@@ -734,13 +754,25 @@ they are (tanmatsu-picodrive `SCOUT.md`, 692ce9e, not published; PC only).
   and `-g` (`scout/rv32-objects.sh`: 122 of 123 files in 30 s).
 - **Test data**: free test suites (240p Test Suite) and scene demos from
   their authors' pages; test suites are still screens, so take a demo for
-  the heavy case and say that no commercial game was measured.
+  the heavy case and say that no commercial game was measured. For the Sega
+  8-bit machines smspower.org/Homebrew has what the makers upload; pouet.net
+  has the demos. Read each page: some entries are a demo of a game that is
+  sold.
+- **Check the picture with demos, by frame number, beside a second accurate
+  emulator**: a sheet with both pictures every 600 frames finds a part that
+  is black, early or missing. The reference can be wrong too. Genesis Plus GX
+  showed noise in two Mega Drive demos that PicoDrive and BlastEm draw right,
+  and the maker's own screenshot settled one; BlastEm builds as a libretro
+  core. Before you read the glue, run the ROM in the core's own unmodified
+  build: a film that ended 1.7 s early did so there too, so it is upstream's
+  68000 timing (tanmatsu-picodrive 9c53804, NOTES.md, "Demos and homebrew",
+  `tools/demos/`, not published yet; PC only).
 - Pass extra flags to an upstream Makefile in the environment (`CFLAGS=-g
   make`), not on the command line: `make CFLAGS=-g` replaces every
   `CFLAGS +=` of the Makefile.
 
-It runs on the badge (tanmatsu-picodrive `docs/badge-runs/`, not published; release build, test scripts,
-nobody there): Mega Drive in play 59.4 to 60.1 frames a second at 10.7 ms a
+It runs on the badge (annejan/tanmatsu-picodrive `docs/badge-runs/`; release
+build, test scripts, nobody there): Mega Drive in play 59.4 to 60.1 frames a second at 10.7 ms a
 frame of 16.7, the Overdrive demo 10.8 ms of 20 (17.2 in its heaviest 6 s),
 Master System 4.0, Game Gear 2.1. The YM2612 on core 1 saves 1.4 to 1.6 ms.
 17 AppFS pages.
@@ -752,11 +784,10 @@ in play; it and Comix Zone drew 59.8 of 59.9 frames a second, the others
 all. Golden Axe III runs as a 50 Hz machine: 9.8 ms of 20.0. Only Vectorman
 and Comix Zone reached play, the others were in a title, demo or first
 scene. The free test ROMs (9.0 to 10.8 ms) were a fair forecast, a little
-low (tanmatsu-picodrive fc83ca5, NOTES.md "Badge runs",
-`docs/badge-runs/2026-12-26-games-run*-record.txt`, not published; on the
-badge).
+low (annejan/tanmatsu-picodrive NOTES.md, "Badge runs",
+`docs/badge-runs/2026-12-26-games-run*-record.txt`; on the badge).
 
-What the port itself taught (tanmatsu-picodrive a43fa50, not published):
+What the port itself taught (annejan/tanmatsu-picodrive `components/picodrive/`):
 
 - **A sound chip that is one global can move to the other core without a
   change to upstream.** Compile the chip's file once more under other names
@@ -784,8 +815,9 @@ host instructions and a tick 0.07 to 4.0 M. Seven script AIs take 14 MB
 and have no memory limit there. Every window fits 800x480; 6 of 13 do not
 fit 400x240. It is GPL-2.0-only: GPL-3 sibling files and Apache-2.0 files
 cannot go in, the port kit (MIT) can, and ESP-IDF's Apache-2.0 makes a
-release a question for the human (tanmatsu-openttd `SCOUT.md`, a83e00f, not
-published; PC only).
+release a question for the human (annejan/tanmatsu-openttd `SCOUT.md`,
+a83e00f; PC only). The human released it with one plain sentence on that in
+the README.
 
 - **The middle releases can be the worst.** Limits are often raised in
   static tables first and moved to the heap years later: `.bss` is 0.5 MB
@@ -819,7 +851,7 @@ published; PC only).
   with sockets, a stub header of 85 lines lets the network files compile
   with the bare toolchain; without it the size came out 1.3 MB too low
   (`scout/rv32-stubs/`).
-- **What the port added** (tanmatsu-openttd a4ea5ca, not published): 1.0.5 needs a music set to start
+- **What the port added** (annejan/tanmatsu-openttd a4ea5ca): 1.0.5 needs a music set to start
   (`gm/no_music.obm` from its own `bin/gm` will do), and with two sound sets
   that miss no file it takes the first, which can be NoSound: name it with
   `-S OpenSFX`. `-d 1` writes desync dumps to the card; give debug levels by
@@ -832,8 +864,7 @@ published; PC only).
   (11.5 ms a tick), with seven the load takes 42 to 49 s and a tick 36 to
   82 ms, so such a run says nothing about drawing or pacing. For speed runs
   use the build without AIs, or a busy save without AI companies. Say which
-  build a number is from (tanmatsu-openttd 90a1792 and 6f3bfd5, not
-  published, runs 5, 6 and 8; on the badge).
+  build a number is from (annejan/tanmatsu-openttd 90a1792 and 6f3bfd5, runs 5, 6 and 8; on the badge).
 
 ## Scouting a DOS game through its rebuilt engine
 
@@ -845,7 +876,7 @@ Commander 1 have run on the badge since.
   gets 8-bit pixels and a palette. Read the source lists from the engine's
   own CMake files, leave out the GPU parts, and let one generated stub for
   each missing symbol report its first call: a run then proves what is not
-  needed (tanmatsu-xwing 90d645a, not published, `pc/gen.py`, `pc/stubs.sh`).
+  needed (annejan/tanmatsu-xwing 90d645a, `pc/gen.py`, `pc/stubs.sh`).
 - **Look for a disassembly as well as a licence file.** libRealSpace has no
   licence, and `doc/decomp/strike.asm` with 309 comment lines that cite the
   original program. An author's licence does not settle the second point
@@ -853,9 +884,9 @@ Commander 1 have run on the badge since.
 - **A host instruction counter hides `memset` and `memcpy`**: a kilobyte is
   a few vector instructions. Wrap both with loops of 32-bit stores before
   you count. In X-Wing it brought 2.5 MB of clearing a picture to light
-  (tanmatsu-xwing 90d645a, not published, `pc/hl_mem.c`).
+  (annejan/tanmatsu-xwing 90d645a, `pc/hl_mem.c`).
 - **Run every mission by script**, not one: 133 and 105 missions took
-  minutes, and the busiest cost 2.5 times the median (tanmatsu-xwing 90d645a, not published).
+  minutes, and the busiest cost 2.5 times the median (annejan/tanmatsu-xwing 90d645a).
 - **An engine that times itself gives its frame split for free**: wrap its
   performance-counter call with `-Wl,--wrap` and count instructions with
   `perf_event_open` there (tanmatsu-wc1 3f7fb99, not published, `scout/hook.c`).
@@ -872,7 +903,7 @@ Commander 1 have run on the badge since.
   assert for a vertex outside `glBegin`.
 - **Hundreds of MB for a small DOS game** are often fixed arrays in vectors
   of structures, or `.bss` of another edition (12.6 of 15.3 MB in OpenTIE).
-  massif on a `-m32` build and `nm --size-sort` name them (tanmatsu-strike a8527f0, not published; tanmatsu-xwing 90d645a, not published).
+  massif on a `-m32` build and `nm --size-sort` name them (tanmatsu-strike a8527f0, not published; annejan/tanmatsu-xwing 90d645a).
 - **A 32-bit PC build without 32-bit desktop libraries**: a static SDL2 with
   only the dummy drivers (tanmatsu-wc1 3f7fb99, not published, `scout/build-host.sh`).
 - **Count presents a second with the dummy video driver**: about 950 in a
@@ -889,7 +920,30 @@ Commander 1 have run on the badge since.
   published; PC only).
 - Two engines of one game family can read different data only: OpenTyrian
   plays Tyrian 2.1, OpenTyrian2000 plays Tyrian 2000. The first word of
-  `tyrian.snd` (29 or 31) tells them apart (tanmatsu-tyrian a549f3d, not published).
+  `tyrian.snd` (29 or 31) tells them apart (annejan/tanmatsu-tyrian a549f3d).
+- **Judge the edition that the shop sells, not the first release.** Pinball
+  Dreams of 1992 drives the sound card and the timer itself; the Deluxe
+  programs that GOG sells use the driver interface of Pinball Fantasies, so
+  the same app plays them (tanmatsu-pinball 6f16867, `SCOUT.md`, not
+  published; PC only).
+- **Do not judge an unfinished engine by its README: let a bot play it.** 67
+  dense lines that click the zones of the screens and fly with the engine's
+  own pilot code won the first mission of Strike Commander. With each result
+  set by the engine's test key, 36 missions in a row walked the campaign to
+  its end: report those apart from missions really won. Push real SDL mouse
+  events, because the engine's `pumpEvents()` sets its input again each
+  frame. Compile only the scout's files with `-fno-access-control`: they read
+  private members and the engine stays unchanged (tanmatsu-strike 1fd8e33,
+  `scout/bot.cpp`, `SCOUT.md`, not published; PC only).
+- **In a headless run without a frame limit, `SDL_GetTicks` and `SDL_Delay`
+  must share one false clock**, or fade loops hang. End the harness with
+  `_exit(0)`: a "double free" after four missions was the engine's
+  destructors after `main`, not play. Let AddressSanitizer name the place
+  before you report a crash (same source, `scout/scoutmain.cpp`).
+- **Read the `cycles=` line of GOG's own DOSBox settings before you plan on
+  an emulator.** Strike Commander has a fixed 25,000 a millisecond; DOSBox
+  Pure on the badge gives 1,300 to 2,850 in real-mode games (same source,
+  `SCOUT.md`, section 6).
 - **Look for an engine's "extracted" file in the original program.**
   OpenTitus wants a `music.bin` that was cut out of the game. Titus the Fox
   has it in `FOX.COM`, a small loader with an LZW stream of the same kind as

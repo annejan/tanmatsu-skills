@@ -159,7 +159,7 @@ a few seconds (seen by the OpenLara session).
 
 **Keep room for the port that has not run yet.** An AppFS full of finished
 ports stopped two first runs in one night: 27 and 17 pages wanted, 14 free
-(tanmatsu-rr 3c36a86, not published, and tanmatsu-picodrive, 2026-12-26; on the badge). The producer asks
+(annejan/tanmatsu-rr 3c36a86, and tanmatsu-picodrive, 2026-12-26; on the badge). The producer asks
 the human early which app may go. Meanwhile the worker sends its game data.
 
 **With three or more workers, give out a fixed order of slots.** Polling is
@@ -328,7 +328,7 @@ badge).
 workers of one session on a server older than 0.8.15: a claim passed to the
 one that waited while the other still held it, and the next upload failed
 because the SD folders were now the other's. Do not release then: the claim
-is not yours (tanmatsu-rr 1e1ad88, not published NOTES.md, 2026-12-26; on the badge).
+is not yours (annejan/tanmatsu-rr 1e1ad88 NOTES.md, 2026-12-26; on the badge).
 
 ## An install that breaks
 
@@ -336,9 +336,12 @@ An install that ends in "Disconnected" can leave the launcher in BadgeLink
 mode with an endpoint that does not answer (`USBTimeoutError`).
 `badge_recover` refuses, because no app runs: the owner must restart the
 badge. Read the result of an install before you send the next call, never in
-one batch (tanmatsu-rr 1b546d8, not published; on the badge). Other sessions' calls can hang for their
+one batch (annejan/tanmatsu-rr 1b546d8; on the badge). The same holds for
+every badgelink call, because there is one USB link: three calls sent at
+once gave time-outs on `mkdir`. List the folder on the card after such a
+mistake (annejan/tanmatsu-openttd NOTES.md, run 9; on the badge). Other sessions' calls can hang for their
 whole time-out meanwhile: go on with PC work, and stage the next run's files
-in one folder with the steps written down (tanmatsu-openttd f529889, not published).
+in one folder with the steps written down (annejan/tanmatsu-openttd f529889).
 It can happen inside your own slot too: a `badge_listen` hung for 30 minutes
 in a slot of 10, and the claim ran out under it. Read `badge_status` before
 the next badge step (tanmatsu-rct 91722eb, NOTES.md, not published; on the

@@ -161,6 +161,15 @@ playtester (`playtest.md`), the release build (`release.md`).
   crash and nothing on screen: `GsTilemap::drawTileBlended()` copied the
   whole tile sheet to change its alpha, and tried again for every tile
   (NOTES.md builds 8 and 9; on the badge).
+- **Give a release build a record of rare events.** It has no log, so a key or
+  a pad that does nothing leaves no trace. `tpk_sdlog_printf()` writes in
+  every build: Redneck Rampage notes for each function key what the keyboard
+  sent and what the game did with it (annejan/tanmatsu-rr
+  `components/rednukem/port/rn_input.c`, `rn_layer.cpp`, 259048e). Tyrian
+  writes the state of the USB port to `usb.txt` at each change, at most 60
+  lines; `usb_host_lib_info()` also counts devices that the HID driver does
+  not report, such as a pad in XInput mode (annejan/tanmatsu-tyrian
+  `components/tyrian/port/usb_mouse.c`, 2220cfb). Both tested on the PC only.
 - **Silence a component that floods the log.**
   `esp_log_level_set("BADGE_HID_HOST", ESP_LOG_WARN)`: that component logs
   every gamepad report, about 45 lines a second (tanmatsu-lara:
@@ -673,7 +682,7 @@ time when the order matters.
 - **Look at the text screens on the PC before the first badge slot.** The
   footer of PicoDrive's list was 54 characters in a picture of 50 columns.
   Ten lines of test code around `main/menu.c` and a PNG showed it
-  (tanmatsu-picodrive `main/menu.h`, NOTES.md, not published; PC only).
+  (annejan/tanmatsu-picodrive `main/menu.h`; PC only).
 - **Test an emulated processor against a second one.** Random instructions
   on both, then compare registers, defined flags and memory: it found within
   a second that Fake86, as in pbf-table, differs from a 386 in SBB, DAA, DAS,
@@ -681,6 +690,12 @@ time when the order matters.
   the same with and without the fixes, so do not blame the processor for a
   fault without a test (tanmatsu-pinball 3b72009, `host/cpudiff.cpp`,
   `components/pinball/engine/cpu_fixes.h`, not published; PC only).
+- **Prove a shortcut in an emulator against the machine without it.** Hash the
+  memory and the video memory in each frame of both. When they differ, run
+  the plain machine against itself before you call it timing. Pinball Dreams
+  and Fantasies were checked this way over 2,400 to 2,800 frames a table
+  (tanmatsu-pinball 6f16867, `host/pbhost.c`, NOTES.md, not published; PC
+  only).
 - **Checksum the picture to prove a renderer change.** esp_duke takes a
   CRC32 of the whole 8-bit frame for 64 frames of the attract demo and
   compares builds frame by frame: 64 of 64 equal against the original
@@ -898,6 +913,13 @@ time when the order matters.
   and a read outside a table at the end of a level (tanmatsu-prehistorik2
   82b258d, `components/prehistorik2/sources.cmake`, not published).
   Fix the seed, so that a finding comes back. Both PC only.
+  Fly every attitude and fight for long, in each game of an engine: a flight
+  with much roll and pitch found a read before a table in OpenTIE, and four
+  minutes of fight a write outside the picture in its 8-bit drawing, where
+  the 16-bit path has the check. The CPU paths that a port uses can be the
+  least tested part of an engine (annejan/tanmatsu-xwing 4a3dcef,
+  `components/game/prepare.py`, `tools/scripts/tie_pad.txt`, `tie_fight.txt`;
+  PC only).
   For the port's own code: a soak program with the app's key and clock
   rules in made-up time and random keys plays hours in about a minute. Put
   the player near rare things by hand; random flight never reached them. It
@@ -906,6 +928,11 @@ time when the order matters.
   the film: sheets of frames 0.05 to 0.1 s apart then showed the cause
   (annejan/nurd-and-new-2026 NOTES.md, "3.2.1", 2775cf5; the soak program is
   not in the repository; on the PC).
+- **Quit in the middle of every kind of playback, once, under valgrind.**
+  ScummVM's `SmushPlayer` deletes its Theora decoder, and the base class then
+  closes and deletes `_videoDecoder`, the same object while such a film plays
+  (v2026.4.0, `engines/grim/movie/smush.cpp:36`, `movie.cpp:57`; found by
+  tanmatsu-grim, 761a07f, not published; PC only).
 - **Start every level by itself, and check the count.** An engine that
   "plays all levels" may not have been played to the end: the last level of
   OpenTitusCEnhanced hangs for ever while its camera is set, in both games.
@@ -1107,6 +1134,9 @@ the source (c64-konsool-harness `lab_probe/Makefile:5`, not published).
   `CONFIG_TPK_CRASHLOG_STALL_TASKS` above the app's count, 28 there, at 284
   bytes of RTC memory each (tanmatsu-wc1 2a9f3bf, `sdkconfigs/general`, not
   published; the fault on the badge, the settings not yet).
+- `until ! pgrep -f name; do sleep 1; done` never ends in a shell that was
+  started with that text on its command line: `pgrep -f` finds the shell. Wait
+  for the process id (seen on the PC).
 - `tpk_crashlog_progress()` does nothing until `tpk_crashlog_watch()` is
   called, and the build does not warn (tanmatsu-pop NOTES.md, 9f68737, not published).
 
@@ -1183,6 +1213,9 @@ e78b163, not published; on the badge).
   twice. Leave out people and animals, because they walk about
   (tanmatsu-ultima7 `port/u7_script.cc` `sum()`,
   `tools/host/tests/bg-sums.txt`, dc07269, not published; PC only).
+  Read in all that the count looks at first (`ensure_chunk_read()` there): a
+  build that reads ahead has more around the hero, which looks like a fault
+  (0a1efe0, not published; PC only).
 
 ## A timedemo of your own, and a Quake-family engine with nobody there
 
@@ -1260,28 +1293,23 @@ part's entry function (CPU cores, line renderer, sound chips), a macro that
 subtracts the time of wrapped calls inside a wrapped call, and
 `esp_cpu_get_cycle_count()` as the clock: `esp_timer_get_time()` twice a call
 can cost more than the part. `--wrap` only catches calls between object
-files; a call inside the defining file stays direct (tanmatsu-picodrive a43fa50, not published: `TIMED` in
-`port/pd_core.c`, `wraps.txt`; on the badge).
+files; a call inside the defining file stays direct (annejan/tanmatsu-picodrive `TIMED` in
+`components/picodrive/port/pd_core.c`, `wraps.txt`; on the badge).
 
 **Take the include paths of the PC build and of the component from one
 place.** PicoDrive's `unzip.c` includes `<zlib.h>`: the PC found it in
 `/usr/include`, the badge build did not (the core has its own in `zlib/`;
 same source, build only).
 
-**Render the text screens on the PC before the first badge slot.** A footer
-of 54 characters in a 50-column picture was found by compiling
-`main/menu.c` with ten lines of test code and looking at the PNG (the same
-port, a845fdb; PC only).
-
 **Build the patched files for the PC before the first badge run.** Not only
 upstream: the copies that the badge's configure step makes, with the port's
 functions as libc calls. In Redneck Rampage it found a crash at the first
 log line in two minutes (the port logged before the console existed; the
 unpatched PC build did not have it), and it gives pictures, a heap peak and
-a save and load test while the badge is taken (tanmatsu-rr 3c36a86, not published:
+a save and load test while the badge is taken (annejan/tanmatsu-rr 3c36a86:
 `tools/host/prepare.py`, `hosttest.sh`; PC only).
 
-**Reading the numbers** (tanmatsu-openttd a4ea5ca, not published; on the badge):
+**Reading the numbers** (annejan/tanmatsu-openttd a4ea5ca; on the badge):
 
 - "Ready" samples at `esp_crosscore_int_send` under `vPortYield` are a task
   in `vTaskDelay(1)`, caught at the tick that woke it: idle time, not work.
@@ -1307,8 +1335,7 @@ after use must be uploaded for every run.
 **Measure a scroll three times: there, back, there.** In OpenTTD the first
 way over new ground cost 22.7 ms of drawing a tick, the way back 11.3 and
 the same ground again 8.9. The difference is sprites that are read from the
-card the first time (tanmatsu-openttd 6f3bfd5, NOTES.md run 8, not
-published; on the badge).
+card the first time (annejan/tanmatsu-openttd 6f3bfd5, NOTES.md run 8; on the badge).
 
 **Log where the game is in every line of a timed run.** A scripted jump into
 Grim Fandango's casino loaded it, and within 7 turns the game walked on to
@@ -1326,7 +1353,7 @@ script; one screenshot and one record line each): a 6 minute slot gave five
 measurements. Compare the app's size in AppFS pages with the free pages
 before the slot, not in it. When room is short, test with the release
 build: it was 160 KB smaller, and `tpk_heartbeat_record` writes the numbers
-to the card without a log (tanmatsu-picodrive `docs/badge-runs/`, not published; on the badge).
+to the card without a log (annejan/tanmatsu-picodrive `docs/badge-runs/`; on the badge).
 
 **To find what grows in a long run**, on the PC: keep every live block with
 its call stack (`backtrace()`, 8 addresses) in the malloc wrapper, dump the
@@ -1337,12 +1364,12 @@ live bytes per stack at the same place in the game twice, and subtract. One
 Numbers to compare a Build engine port with: Redneck Rampage (Rednukem),
 level 1, debug build with music and sound: 53 to 60 pictures a second at
 320x200, 36 to 44 at 400x240, 24 to 35 at 640x384, 21 to 29 at 800x480;
-the level loads in 1.2 s; 7.5 MB of PSRAM free at the lowest (tanmatsu-rr f65d410, not published; on the badge).
+the level loads in 1.2 s; 7.5 MB of PSRAM free at the lowest (annejan/tanmatsu-rr f65d410; on the badge).
 
 To compare the CPUs as well, give the PC build and the badge build the same
 fixed step, a constant `time()`, `-ffp-contract=off` and `-fwrapv`, and make
 a checksum over all pictures. The 32-bit and the 64-bit x86 build of X-Wing
-agree this way (tanmatsu-xwing dd14785, `tools/host`, not published; not
+agree this way (annejan/tanmatsu-xwing dd14785, `tools/host`; not
 compared with the badge yet).
 
 ## Test the input path, not only the engine
@@ -1352,18 +1379,37 @@ task and no queue. That file builds on the PC with the BSP's real
 `bsp/input.h` over three stub headers (`esp_err.h`, `freertos/FreeRTOS.h`,
 `freertos/queue.h`). On the badge the same script lines go through
 `bsp_input_inject_event()`, so the task and the queue are in the test too
-(tanmatsu-openttd f529889, not published, `ottd_input_map.c`; on the badge. tanmatsu-picodrive 78f2ae0, not published, `tools/host/test_input.sh`).
+(annejan/tanmatsu-openttd f529889, `ottd_input_map.c`; on the badge. annejan/tanmatsu-picodrive `tools/host/test_input.sh`).
+
+**Test a pad from its raw reports, with the port's own input code.** The kit's
+`badge_hid` and `hid-host` run on the PC as they are, over stand-ins for
+FreeRTOS's queue and about ten calls of Espressif's HID host driver. The
+component's `test_native/test_descriptors.h` has the descriptors of real
+controllers. Three ports do it (PC only):
+
+- Tyrian plugs devices in and out by script: before the start, after it, with
+  a mouse beside the pad (annejan/tanmatsu-tyrian `host/usb_sim.c`,
+  `host/test_pad.sh`, 2220cfb).
+- X-Wing checks its table of buttons for five controllers
+  (annejan/tanmatsu-xwing `tools/host/hid_test.c`, a424bc0).
+- Redneck Rampage saves and loads by pad, and pulls the pad out with the
+  stick held, with pictures as proof (annejan/tanmatsu-rr
+  `tools/host/rn_host.c`, `prepare.py`, 259048e).
+
+A scripted run that reads the USB console leaves the USB host off. Say in the
+notes of the first release that no test covered the two together
+(annejan/tanmatsu-rr NOTES.md, "F2 and F3 with the run key held").
 
 ## Test records and timed runs
 
 - A test job must not write its record to the card while the thing that it
   measures is on the card: it waits for the card's lock, and the game with
-  it (0.5 s and 31 underruns). Note it when the other task is done (tanmatsu-picodrive 78f2ae0, not published;
-  on the badge).
-- `tpk_heartbeat_note` cuts a line at about 256 characters (tanmatsu-picodrive 78f2ae0, not published; on the badge).
+  it (0.5 s and 31 underruns). Note it when the other task is done (annejan/tanmatsu-picodrive
+  NOTES.md, the run of 12:38; on the badge).
+- `tpk_heartbeat_note` cuts a line at about 256 characters (annejan/tanmatsu-picodrive NOTES.md, the same run; on the badge).
 - Fix `time()` with `-Wl,--wrap=time` in a scripted host run: games take the
   random seed from it. A checksum over all pictures then proves that a
-  faster renderer draws the same (tanmatsu-xwing 90d645a, not published).
+  faster renderer draws the same (annejan/tanmatsu-xwing 90d645a).
   To compare the PC with the badge a fixed seed is not enough: glibc and
   picolibc have different generators. Give scripted runs a generator of
   their own (`__wrap_rand`). Three PC runs with equal counts had proved
@@ -1373,16 +1419,16 @@ task and no queue. That file builds on the PC with the BSP's real
   real time, so scripted clicks in the menus come too early, and X-Wing never
   left the concourse. Run the menus in real time and switch the fixed step on
   in the flight. Look at a picture of the run before you use its numbers
-  (tanmatsu-xwing 17334e4, `tools/scripts/xw_speed.txt`, not published; on
+  (annejan/tanmatsu-xwing 17334e4, `tools/scripts/xw_speed.txt`; on
   the badge).
 - Keep test pictures out of the measured part. One of 192 KB, written to the
   card line by line, took about 0.73 s; seven of them added 4 ms to the mean
-  of 1260 frames (tanmatsu-xwing 17334e4, NOTES.md, not published; on the
+  of 1260 frames (annejan/tanmatsu-xwing 17334e4, NOTES.md; on the
   badge).
 - callgrind with `--toggle-collect` lost part of the work in a program with
   its own scheduler (2.7 against 4.3 thousand million instructions).
-  Compare the total with `perf_event_open` first (tanmatsu-xwing 90d645a, not published).
+  Compare the total with `perf_event_open` first (annejan/tanmatsu-xwing 90d645a).
 - A developer option that starts a mission directly can skip set-up of the
   input. Check a normal start as well (tanmatsu-wc1 3f7fb99, not published, `scout/hook.c`).
 - While the owner's data is on its way, test the port with a sister engine
-  and its free data: one CMake variable for the engine's folder (tanmatsu-tyrian a549f3d, not published).
+  and its free data: one CMake variable for the engine's folder (annejan/tanmatsu-tyrian a549f3d).

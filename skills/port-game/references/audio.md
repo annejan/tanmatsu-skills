@@ -505,8 +505,8 @@ An emulator's sound ring runs dry while a ROM loads (45 to 120 times) and
 during a save state (23 times in 380 ms), never in play. Write silence to
 the ring during a load, and save the state from a copy in a task of its own.
 With both, a state save during music gave 1 empty block in Vectorman and none
-in Comix Zone, and a load none (tanmatsu-picodrive fc83ca5, NOTES.md "Badge
-runs", not published; on the badge).
+in Comix Zone, and a load none (annejan/tanmatsu-picodrive NOTES.md, "Badge
+runs"; on the badge).
 
 ## Who keeps time: when the game and the codec disagree
 
@@ -579,7 +579,7 @@ track's offset as frames x 2352 bytes, and stream the raw 44.1 kHz PCM
 through a 75 KB PSRAM ring filled by a task on core 1 (`main/cd_cue.c`). No
 decoder, no conversion of the human's files.
 GOG's DOS games name the image `.gog` and the cue sheet `.inst`; a track
-starts at `((minute * 60 + second) * 75 + frame) * 2352` bytes (tanmatsu-rr 1e1ad88, not published:
+starts at `((minute * 60 + second) * 75 + frame) * 2352` bytes (annejan/tanmatsu-rr 1e1ad88:
 `tools/cdtracks.py`; PC only).
 
 **An engine that makes a fixed slice of sound per frame stutters after a
@@ -664,6 +664,14 @@ no gain. Then it did this:
 
 Use the same method for "it sounds wrong": render to a raw file both ways,
 compare the spectra, and write two WAV files that the human can play.
+
+For "the sound runs away from the film", compare the mixed output with the
+source track by cross-correlation at several times. A shift that grows is a
+decoder that drops samples: ScummVM's MS IMA ADPCM stream, fed one AVI chunk
+at a time, gave one sample too few for each block and was 84 ms early after
+170 s. With the port's own decoder the shift is the same from 10 to 180 s
+(tanmatsu-grim 761a07f, `scout/film.inc.cpp`, NOTES.md "Round 7 on the PC",
+not published; PC only).
 
 ## What to ask the human to listen for
 
@@ -790,14 +798,14 @@ a whole core.
 - An OPL2 driver on an OPL3 emulator: do not write register 0x105. In OPL3
   mode a voice is silent until its register 0xC0 has the left or right bit,
   and an OPL2 driver never sets them. The effects play on, so it is easy to
-  miss (tanmatsu-xwing 90d645a, not published, `pc/opl3_dbopl.cpp`).
+  miss (annejan/tanmatsu-xwing 90d645a, `pc/opl3_dbopl.cpp`).
 - `opl.c` has one `#define fltype double`. With `float` the level differs by
-  at most 0.11 dB; the samples drift in phase, so compare levels (tanmatsu-tyrian a549f3d, not published).
+  at most 0.11 dB; the samples drift in phase, so compare levels (annejan/tanmatsu-tyrian a549f3d).
   That define is not enough: a comparison with a plain constant
   (`amp > 0.00000001`) stays `double`. `-fsingle-precision-constant` for that
   one file took the mixer from 570 to at most 252 ms a second. Look for
-  `__muldf3` and the other `df` calls in the disassembly (tanmatsu-tyrian
-  ea7dae1, `components/tyrian/CMakeLists.txt`, not published; on the badge).
+  `__muldf3` and the other `df` calls in the disassembly (annejan/tanmatsu-tyrian
+  ea7dae1, `components/tyrian/CMakeLists.txt`; on the badge).
 - Four OPL emulators on Flashback's music, PC instructions for a second of
   the title at 44,100 Hz, the emulator alone: Nuked OPL3 340 million, emu8950
   1.2.5 (MIT) 99 million, ymfm (BSD-3-Clause) 71 million, DOSBox's `opl.c` in
@@ -811,18 +819,18 @@ a whole core.
   listened yet).
 - **MIDI for a GPL-2.0-only engine**: libADLMIDI's core is GPL-3.0-or-later
   and cannot go in. DBOPL (GPL-2.0-or-later), Freedoom's GENMIDI bank
-  (BSD-3-Clause) and a MIDI player of one's own (450 lines) can (tanmatsu-openttd f529889, not published,
+  (BSD-3-Clause) and a MIDI player of one's own (450 lines) can (annejan/tanmatsu-openttd f529889,
   `port/app/ottd_midi.c`; not heard on the badge yet).
 
 ## Sound that nobody hears
 
 - A tone is found where a level is not: the room was -58 dBFS with and
   without the badge's sound, but a 1 kHz tone, 1 s on and 1 s off, was the
-  strongest frequency in exactly the "on" seconds of `badge_listen` (tanmatsu-openttd f529889, not published,
+  strongest frequency in exactly the "on" seconds of `badge_listen` (annejan/tanmatsu-openttd f529889,
   `ottd_host_test_tone`; on the badge).
 - Log the loudest sample that goes to the codec. It splits "no sound" in two
   in one run: 17,000 to 32,768 there and silence at the microphone means
-  that the mixer is not the fault (tanmatsu-rr 1b546d8, not published, `rn_audio_take_peak`; on the badge).
+  that the mixer is not the fault (annejan/tanmatsu-rr 1b546d8, `rn_audio_take_peak`; on the badge).
 - Music can hide that speech and effects are silent. Check them by how long
   a line plays, not by "the mixer is busy". In Grim Fandango each one ended
   after 26 bytes: the remaster's WAV files have a LIST chunk before `data`,

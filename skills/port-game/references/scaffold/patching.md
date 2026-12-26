@@ -125,7 +125,7 @@ published).
 
 A patch step that puts a line in front of a copied source file breaks a file
 that starts with a byte order mark (`'\U0000feff' does not name a type`).
-Strip the mark in the copy (tanmatsu-rr 1e1ad88, not published: `nb_patch()` in
+Strip the mark in the copy (annejan/tanmatsu-rr 1e1ad88: `nb_patch()` in
 `components/rednukem/CMakeLists.txt`; build only).
 
 ## The LP core in a build
