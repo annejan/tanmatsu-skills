@@ -305,3 +305,10 @@ During a session's own claim the owner quit the app by hand; the session
 read the silent console as a hang and reset the badge. No harm that time
 (annejan/tanmatsu-descent2 NOTES.md, "Release 0.1.0", 2026-12-26; on the
 badge).
+
+**`USBError: [Errno 16] Resource busy` with the badge "badgelink" and
+"free": a browser holds the USB interface.** Chrome on the host had the
+badge open through WebUSB (`lsof /dev/bus/usb/<bus>/<dev>` shows it), and
+every install failed until the tab let go. It is the owner's browser: tell
+them, do not stop it (annejan/tanmatsu-hexen2 and tanmatsu-rct, 2026-12-26; on the
+badge).

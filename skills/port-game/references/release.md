@@ -363,6 +363,24 @@ Before the version is chosen and before the release is called done:
   (annejan/tanmatsu-fodder, release 0.1.0, 2026-12-26; on the badge), or a
   marker file written at the menu. Descent II 0.1.0 had only the microphone
   and the owner's word (annejan/tanmatsu-descent2 NOTES.md, "Release 0.1.0").
+  A third way, with no script at all: start the release build, wait, and
+  call `badge_recover` with the release ELF. The tool checks that the code
+  at `bsp_device_restart_to_launcher` in memory is that ELF's before it
+  moves the program counter: proof that this build was loaded, and the
+  launcher is back. Ask the broker first when a person may be at the
+  badge (annejan/tanmatsu-hexen2 NOTES.md, "Release 0.1.0", 2026-12-26; on the
+  badge).
+- **Keep frame dumps of a commercial game out of the repository from the
+  start.** Hexen II had them in `docs/` in one local commit; they were
+  filtered out of the history before the first push, which changed every
+  later commit id, and the notes had to follow (annejan/tanmatsu-hexen2, 2026-12-26).
+- **A publish step that the permission system refuses in a sub-session goes
+  to the owner.** `gh repo create --public` with `git push` was refused
+  there after the owner's "release plz" had been relayed. The session the
+  owner talks to does not run it in the sub-session's place: it gives the
+  owner the commands. So a sub-session prepares a hand-over: a folder with
+  the store entry, the release notes and the pull request text
+  (annejan/tanmatsu-hexen2, 2026-12-26).
 - **The binary to test before the pull request is the CI one.** A local
   release build and the CI build of the same commit were the same size and
   not byte-equal. Install the release asset, start it once, then open the

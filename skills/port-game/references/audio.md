@@ -704,6 +704,12 @@ from tanmatsu-descent2 (tanmatsu-hexen2 `components/hexen2/port/h2_midi.c`,
 `components/adlmidi`, c754cea, 32703f1, not published; on the badge, heard
 by microphone only).
 
+The game's own `default.cfg` in `pak0.pak` also sets `bgmvolume 0`: the
+test card had a `config.cfg` from the music test, so music played there,
+and a new player's card would have been silent. Read the game's default
+configuration before you call a feature on; the port now starts the volume
+at 1 on a card without `config.cfg` (annejan/tanmatsu-hexen2 bbfba3a; not run with an
+empty folder).
 uHexen2's default music type is "cd", saved in `config.cfg`: a MIDI driver
 alone plays nothing. The port sets "midi" once when it reads "cd"; "none"
 from the menu stays (`h2_tanmatsu.c`; on the badge).
