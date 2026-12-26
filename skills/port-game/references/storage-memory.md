@@ -262,6 +262,12 @@ seek refills an 8 KB stream buffer. Replay the `strace` log of a PC run
 through a simulated LRU block cache before you write one: 1 MB of cache
 brings the 164 MB down to 47 MB (tanmatsu-ultima7 44f9f4a, `scout/iocache.py`, not published; PC only).
 
+An engine with a stream factory takes such a cache without a change to any
+reader. Exult has `U7set_istream_factory()`: with 1 MB of 4 KB blocks and a
+read-ahead of 4 blocks the reads of a start fell to 31 MB (tanmatsu-ultima7
+f0b20f3, `components/exult/port/u7_files.cc`; the 31 MB from NOTES.md; not
+published; PC only).
+
 ## Start-up checks: do not read a whole archive to know what it is
 
 - **Use a table of known file sizes in place of a checksum over the file.**
@@ -297,6 +303,14 @@ A fingerprint of the game folders that decides "search for games again" must
 hold the app's own hash too: a new version has engines for folders that were
 there before (tanmatsu-scummvm-engines beadc4c, `main/main.c`,
 `game_folders_changed()`, not published; not run on the badge).
+
+**Test the first start with the whole game on the card**, not only with the
+files of one level. Engines make lists of all levels at the first start.
+OpenRCT2 read and deciphered each of 139 parks whole, up to 1.4 MB each: 61
+s, once. The list needs only the first kilobyte, so the port now reads 16 KB
+of each, and shows a bar while a list is made (tanmatsu-rct 2f9e5e5,
+`patch_engine.py`, SeaDecrypt.cpp, `rct_host_loading`, not published; the
+61 s on the badge, the fix not measured there yet).
 
 ## Paths, case, and where files live
 
@@ -852,6 +866,14 @@ From RollerCoaster Tycoon 2 (tanmatsu-rct 6b517b8, not published; on the badge):
   in 5.5 MB at the start, and fails with 9.7 MB free from inside a park: the
   old state is still there and the heap is in pieces. Test "open another
   game" before you promise a menu; restarting the engine is the other way.
+- **Open another level by a restart of the app when it does not fit beside
+  the running one.** `esp_restart()` keeps the launcher's choice of app in
+  RTC memory, so the same app comes back. Save, write the choice to a file,
+  stop the sound, restart. Remove or rename the file before the load, so
+  that a file that cannot load is tried once and makes no restart loop. For
+  a file that does not exist, do not restart: show the error. The new park
+  is on the panel 24 to 27 s after the restart (`RctSwitchPark()` and
+  `startPark()` in `port/plugin/rct_engine.cpp`, adb7be8).
 - A decoder that writes its first step to a worst-case buffer can often do
   both steps in one pass: an iterator over the run-length step removed a
   2.56 MB block (`RleBytes` in `patch_engine.py`).

@@ -260,6 +260,15 @@ and does not format; `bsp_storage_mount_advanced` takes both as arguments.
 Never mount either with `format_if_mount_failed = true`: `locfd` also holds
 the launcher's record of every installed app.
 
+**Threads.** `pthread_self()` asserts in a task that `pthread_create()` did
+not make, such as the task of `app_main` or one from `xTaskCreate()`, and so
+does `pthread_equal(pthread_self(), x)`. Use `xTaskGetCurrentTaskHandle()` to
+ask which thread runs. Pthread mutexes and condition variables work from any
+task. The stack of a pthread can come from PSRAM: set `stack_alloc_caps` in
+`esp_pthread_cfg_t` and call `esp_pthread_set_cfg()` in the task that creates
+the thread (ESP-IDF `components/pthread/pthread.c`; tanmatsu-grim 9ff1ad2,
+`port/grim_port.c`, not published; on the badge).
+
 **Bluetooth.** Bluetooth LE works, through the C6 (NimBLE on the P4 over
 ESP-Hosted); there is no Bluetooth Classic. For a HID device use
 badgeteam/ble-hid-host. It doubles an app (571K to 1213K) and takes 42K to

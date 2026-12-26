@@ -353,6 +353,13 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   the Mentat dialogs (annejan/tanmatsu-opendune f4a8248).
 - **No hands does not mean no human.** Keep the claim for the whole series.
   When the human is away, all badge work stops (`shared-badge.md`, rule 3).
+- **Run the script with the sound on, at a set volume, when a person is
+  near.** They can judge picture and sound in passing, without playing. Two
+  short messages during a two-minute run of PicoDrive settled what the
+  microphone and a black camera picture could not. Write down the build and
+  what the check does not cover: keys, pad, menu and play by hand
+  (tanmatsu-picodrive fc83ca5, NOTES.md "A person's check", not published; on
+  the badge).
 - **A free camera in a set made for fixed shots needs a scan from everywhere
   the eye can be, in every direction it can turn, the zenith too.**
   PonyCamp's flight was checked with 42,000 random pictures (never inside

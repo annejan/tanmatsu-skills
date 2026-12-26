@@ -478,6 +478,13 @@ has heard it):
 - **Count the files that can be open at once.** A copied `max_files` of 8
   gave "no free file descriptors" only with four rides in sight; now 20
   (`MAX_FILES` in `main/main.c`).
+- **Fill the files that play first, then do one slow step.** With one reader
+  task, an open or a seek on the card blocks it while the other rings run
+  empty: 1,265 empty blocks in 4.5 minutes of scrolling, with 21 files moved
+  to another place. The reader now opens or moves a file only when all
+  playing files are full (`streams_feed()` in `port/app/rct_mixer.c`,
+  ce5124d; the count is from the badge, the cause is not proven and the
+  change not measured yet).
 - **Keep the mixer in the app when the engine is a plugin**: the engine
   holds a number as its channel and calls a dozen C functions. The plugin
   grew by 32 bytes, the app by 49 KB.
@@ -487,8 +494,10 @@ has heard it):
 
 An emulator's sound ring runs dry while a ROM loads (45 to 120 times) and
 during a save state (23 times in 380 ms), never in play. Write silence to
-the ring during a load, and save the state from a copy in a task of its own
-(tanmatsu-picodrive `docs/badge-runs/`, not published: seen on the badge, the cure not built).
+the ring during a load, and save the state from a copy in a task of its own.
+With both, a state save during music gave 1 empty block in Vectorman and none
+in Comix Zone, and a load none (tanmatsu-picodrive fc83ca5, NOTES.md "Badge
+runs", not published; on the badge).
 
 ## Who keeps time: when the game and the codec disagree
 
@@ -768,6 +777,13 @@ a whole core.
   miss (tanmatsu-xwing 90d645a, not published, `pc/opl3_dbopl.cpp`).
 - `opl.c` has one `#define fltype double`. With `float` the level differs by
   at most 0.11 dB; the samples drift in phase, so compare levels (tanmatsu-tyrian a549f3d, not published).
+- A second of Flashback's title music took 28 million PC instructions with
+  `opl.c` in `float`, and about 340 million with Nuked OPL3, both at 44,100
+  Hz. Over 921 s the level of each second differed by 0.1 dB in the median.
+  An engine that has `#include "opl3.c"` takes another emulator without a
+  patch: a file of that name with Nuked's type and the three functions that
+  the engine calls (tanmatsu-flashback f6a9a15, `shim/opl3.c`, NOTES.md, not
+  published; PC only).
 - **MIDI for a GPL-2.0-only engine**: libADLMIDI's core is GPL-3.0-or-later
   and cannot go in. DBOPL (GPL-2.0-or-later), Freedoom's GENMIDI bank
   (BSD-3-Clause) and a MIDI player of one's own (450 lines) can (tanmatsu-openttd f529889, not published,

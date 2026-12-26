@@ -138,6 +138,8 @@ playtester (`playtest.md`), the release build (`release.md`).
   f4ace9c). tanmatsu-dosbox's heartbeat lost its end on the card this way:
   split a long heartbeat into two lines (tanmatsu-dosbox NOTES.md, build 2,
   not published; on the badge).
+  The cut takes the newline too, so the next log line joins the cut one
+  (tanmatsu-rct ce5124d, `port/app/rct_app.c`, not published; on the badge).
 - **Put the free PSRAM on every engine log line while a load runs out of
   memory.** A heartbeat every 2 s shows only that the load used it all.
   `heap_caps_get_free_size()` and `heap_caps_get_minimum_free_size()` read
@@ -295,6 +297,13 @@ was known two minutes after the playtester's report (fix: 2d835f8).
   8 to a line (same commit).
 - Seen once, not confirmed: the toolchain's ROM ELF did not match the chip.
   ROM addresses in a System Shock profile fitted only after subtracting 0x5e4.
+- **Read the profile's list "by caller (return address)" too.** It shows a
+  small function that is called for every pixel. In OpenRCT2 a fifth of the
+  samples returned to one line of `BlitPixel` from `PaletteMap::operator[]`,
+  which was defined in another file, and the plugin build has no LTO. Moved
+  into the header: 18.0 to 16.0 million PC instructions a picture
+  (tanmatsu-rct ce5124d, `patch_engine.py`, Drawing.h, not published; the
+  profile is from the badge, the gain not timed there yet).
 - **A profile shows code in the chip's ROM as "??".** `memset`, `memcpy` and
   the soft `double` routines run there. The return address names the
   caller. In Half-Life `memset` and `memcpy` were 4% of a level, 1% of it a
@@ -859,6 +868,15 @@ time when the order matters.
   It found an out-of-bounds read in upstream OpenRW in the first minutes of
   a new game: water heights, index 128 of 48 (tanmatsu-gta, engine
   `GameData::getWaterIndexAt`, 2026-12-16, not published; on the PC).
+  Add random keys and a virtual clock, and start in every level: this found
+  what normal play did not. In REminiscence (2005) it found two reads past
+  the end, one of them only after more than 100 runs; a run is half an hour
+  of game time and takes 4 to 8 s (tanmatsu-flashback f6a9a15,
+  `sources.cmake`, `video.cpp` and `collision.cpp`, not published). In
+  cyxx/blues it found a null animation pointer, which is a crash on the P4,
+  and a read outside a table at the end of a level (tanmatsu-prehistorik2
+  `components/prehistorik2/sources.cmake`, no commit yet, not published).
+  Fix the seed, so that a finding comes back. Both PC only.
   For the port's own code: a soak program with the app's key and clock
   rules in made-up time and random keys plays hours in about a minute. Put
   the player near rare things by hand; random flight never reached them. It
@@ -1107,6 +1125,23 @@ on the PC in seconds a try and then run unchanged on the badge, with kept
 pictures (PPM on the card) as proof (tanmatsu-fodder `port/of_script.cpp`,
 e78b163, not published; on the badge).
 
+- **Put the script between the engine and `SDL_PollEvent()`**
+  (`-DSDL_PollEvent=u7_poll_event`). It then also runs in conversations,
+  menus and films, where a hook in the main loop stands still. The scout's
+  clicks had missed Exult's conversations for that reason (tanmatsu-ultima7
+  f0b20f3, `port/u7_script.cc`, not published; PC only).
+- **A "shot" writes the last picture, not the next one.** A screen that is
+  drawn once gives no next picture: Flashback's help screen looked black.
+  Keep the last picture that was shown (tanmatsu-flashback f6a9a15,
+  `keep_shot()` in `host/host_platform.c` and `port/fb_tanmatsu.c`, not
+  published; PC only).
+- **To see whether a memory cut loses anything**, play one script in the
+  build with the cut and the build without it. Compare a number made from
+  the ground and the things around the hero at 16 places, each visited
+  twice. Leave out people and animals, because they walk about
+  (tanmatsu-ultima7 `port/u7_script.cc` `sum()`,
+  `tools/host/tests/bg-sums.txt`, not committed yet, not published; PC only).
+
 ## A timedemo of your own, and a Quake-family engine with nobody there
 
 - A game without demos in its data (Hexen II) still gets a timedemo: record
@@ -1163,6 +1198,11 @@ must move the view by a fixed step a picture (`engine scroll dx dy
 pictures`), not hold a key: a key scrolls by game ticks, so a slow picture
 scrolls further and costs more (tanmatsu-rct `port/plugin/rct_engine.cpp`,
 c070c5d, not published; on the badge).
+Keep the old path behind such a switch for one build. It also answers "is
+this slower than yesterday": the old drawing gave 7.5 to 8.8 pictures a
+second in the new build too, and yesterday's 10 to 13 came from another
+route (tanmatsu-rct db4610f, script commands `toolbars` and `rows`, NOTES.md
+run q1, not published; on the badge).
 
 Two shots of "the same view" taken seconds apart differ where the game
 animates: 14 pixels of a moving sign there. Look at the box of the
@@ -1221,6 +1261,18 @@ asked for input more often than it drew: 60 steps were gone in 17 ms, and
 all later numbers came from another path. Log the view's place before and
 after a block (same port; on the badge). A script file that the app removes
 after use must be uploaded for every run.
+
+**Measure a scroll three times: there, back, there.** In OpenTTD the first
+way over new ground cost 22.7 ms of drawing a tick, the way back 11.3 and
+the same ground again 8.9. The difference is sprites that are read from the
+card the first time (tanmatsu-openttd 6f3bfd5, NOTES.md run 8, not
+published; on the badge).
+
+**Log where the game is in every line of a timed run.** A scripted jump into
+Grim Fandango's casino loaded it, and within 7 turns the game walked on to
+another set by itself. Only the set's name in each line showed which set the
+numbers belong to (tanmatsu-grim c7dd665, `port/grim_test.cpp`, not
+published; on the badge).
 
 **The microphone needs daytime.** At 20, 35 and 45 % volume it could not
 tell the game, or a 1 kHz tone, from the room. Plan that proof for when

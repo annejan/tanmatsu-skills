@@ -339,3 +339,7 @@ badge. Read the result of an install before you send the next call, never in
 one batch (tanmatsu-rr 1b546d8, not published; on the badge). Other sessions' calls can hang for their
 whole time-out meanwhile: go on with PC work, and stage the next run's files
 in one folder with the steps written down (tanmatsu-openttd f529889, not published).
+It can happen inside your own slot too: a `badge_listen` hung for 30 minutes
+in a slot of 10, and the claim ran out under it. Read `badge_status` before
+the next badge step (tanmatsu-rct 91722eb, NOTES.md, not published; on the
+badge).

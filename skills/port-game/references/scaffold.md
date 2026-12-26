@@ -26,7 +26,7 @@ Read this file before `git init`. Open a part when its moment comes: `sdkconfig.
 
 1. **Pick the sibling and check what is published.** Use the table in the next section. When the sibling is a local checkout, run `git status --short` and `git log @{u}..HEAD --oneline` in it and say in your notes what you copied that is not pushed. A fresh clone does not have those changes.
 2. **Copy the scaffold in one command.** The file list is in the next section. Duke3D and Shadow Warrior each copied the scaffold in one command, which took 1 to 3 minutes. Then replace the shared pieces from the section "Best copy of each shared piece".
-3. **`git init`, then add the engine as a pinned submodule** at `components/<engine>/<upstream>/`. For a submodule that a sibling already has, `git submodule add --reference <sibling>/.git/modules/<path> <url> <path>` needs no download. The reference must be a folder that stays: a sibling port, never a scratch folder. The submodule keeps a link to it (`objects/info/alternates`), and when a scratch folder was cleaned, tanmatsu-homm2's fheroes2 submodule had `fatal: bad object HEAD`. After the add, run `git -C <path> repack -a -d` and delete that `alternates` file (seen in that checkout, 2026-12-24; repaired there by deleting the file and `git fetch --refetch --tags origin`).
+3. **`git init`, then add the engine as a pinned submodule** at `components/<engine>/<upstream>/`. For a submodule that a sibling already has, `git submodule add --reference <sibling>/.git/modules/<path> <url> <path>` needs no download. The reference must be a folder that stays: a sibling port, never a scratch folder. The submodule keeps a link to it (`objects/info/alternates`), and when a scratch folder was cleaned, tanmatsu-homm2's fheroes2 submodule had `fatal: bad object HEAD`. After the add, run `git -C <path> repack -a -d` and delete that `alternates` file (seen in that checkout, 2026-12-24; repaired there by deleting the file and `git fetch --refetch --tags origin`). `--reference` fails when the sibling's clone is shallow. Then clone with `--depth 1 -b <tag>` into the path, `git submodule add <url> <path>` on that folder, `git submodule absorbgitdirs`, and write `shallow = true` in `.gitmodules` (tanmatsu-ultima7 f0b20f3, not published).
 4. **Rename everything from the old port.** Slug and title in `Makefile`, the `<X>_RELEASE` macro (`Makefile`, top `CMakeLists.txt`, code), the component name in `main/CMakeLists.txt`, the archive and scheme names in `linker.lf`, `metadata/metadata.json`, task names, the data folder, `README.md`, `REUSE.toml`, the CI artefact names. Then `git grep -i <old name>`. Reason: the published System Shock port still starts a stall-watch task named `ra-watch`, a name from the Red Alert port (tanmatsu-shockolate: components/shockolate/port/crashlog.c). The slug is reverse DNS, `com.<owner>.<game>` in lower case, for example `com.annejan.shadowwarrior`. The same string is the AppFS id (`APP_SLUG` in the `Makefile`), the folder `/int/apps/<slug>` (`APP_DIR`) and the app's folder in the app repository. Keep it to 47 bytes: badgelink refuses a longer slug (badgelink/tools/badgelink.py, the check of the slug argument). The app repository validator does not check the slug.
    The copied port files carry the old macro too: tanmatsu-devilutionx found
    `SUPAPLEX_RELEASE` inside `crashlog.c` by hand. `git grep -n <OLD>_RELEASE`
@@ -175,6 +175,16 @@ What the stand-in must do that is easy to miss:
 - `Mix_LoadWAV_RW` may be given Creative Voice (VOC) data: Cannon Fodder's
   effects in `CF_ENG.DAT`. A reader for block types 1 and 9, 8 bit PCM, is
   60 lines (same file; on the badge).
+- Send `SDL_TEXTINPUT` as well as the key events. Without it all works until
+  the player must type a name: Exult takes letters for the hero's name and
+  for saved games only from that event. The BSP's keyboard events have the
+  character (tanmatsu-ultima7 f0b20f3, `port/sdl2_events.c`, `push_text()`,
+  not published; PC only).
+- An engine can wait for a key without any sleep, as Flashback's mission
+  screens do. On a PC with a virtual clock that never ends, and on the badge
+  it keeps a core busy. Count the looks at the input since the last sleep,
+  and sleep after many of them: 5 ms after 2000 there (tanmatsu-flashback
+  f6a9a15, `processEvents()` in `port/fb_stub.cpp`, not published; PC only).
 
 ## A second game of one engine tree
 

@@ -116,6 +116,10 @@ More, from others:
   `static_assert` in the general version that refuses number types
   (tanmatsu-unreal, engine `VM/ExpressionValue.h`, e8cb21c3, not published;
   on the badge).
+  A virtual method is a third case: one declared with `int` does not override
+  one declared with `int32_t`, so the class stays abstract. On a PC it
+  compiles (REminiscence's `file.cpp`; tanmatsu-flashback f6a9a15,
+  `sources.cmake`, not published; build only).
 - **`thread_local` in code that a static constructor reaches resets the
   P4 at start**: constructors run before FreeRTOS has tasks and their
   thread-local storage (annejan/tanmatsu-unreal, engine `UObject.h`,

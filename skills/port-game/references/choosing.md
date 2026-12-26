@@ -141,6 +141,12 @@ reverted).
    that a sibling port has.** JFShadowWarrior reaches SDL video and input
    through one file, `sdlayer2.c`; the port replaces that file and has no
    SDL shim at all.
+   Some engines keep the whole platform behind one class or struct, and
+   need no shim either: REminiscence (Flashback) has the class `SystemStub`
+   (tanmatsu-flashback f6a9a15, `port/fb_stub.cpp`), cyxx/blues (Prehistorik
+   2) one struct of functions in `sys.h` and one in `mixer.h`
+   (tanmatsu-prehistorik2 `port/pr_sys.c`, `port/pr_mixer.c`, no commit
+   yet). Neither port is published; PC only.
 4. **Replace the platform library, do not port it.** None of the six ports built SDL or
    OpenAL for the badge. Each wrote only the functions that its engine
    calls. For SDL 1.2 the headers come from sdl12-compat (Zlib) and only the
@@ -241,6 +247,8 @@ SNES emulator (tanmatsu-snes 803052a). What differs:
 - **Measure the core on the badge first.** At 360 MHz, Donkey Kong Country
   runs at full speed; a Mario Kart race takes 15.5 ms of emulation of a
   16.6 ms frame, Mode 7 about 18% of it and the SPC700 about 7%.
+  PicoDrive ran ten commercial Mega Drive games at full speed, 8.1 to 12.7
+  ms a drawn frame ("Scouting an emulator: PicoDrive, and the method").
 - **The emulator keeps time from the sound.** Measure the codec's real rate
   and leave room in the ring (`audio.md`, "Who keeps time"). Present with a
   mailbox and a stride (`display.md`).
@@ -392,7 +400,7 @@ OpenLara a commit and a release (tanmatsu-lara: b1bec55, then tag v0.1.1).
 | A game library whose licence does not go with the engine's | It can stay out of the app: an overlay on the SD card that the app loads. Whether that is enough for both licences is the human's call. | Half-Life's hlsdk server and client need only the C library, the maths library and the C++ runtime from the app; `valve.ovl` is 949,264 bytes on the card and 1,234,400 in PSRAM, after tanmatsu-scummvm's plugins (annejan/tanmatsu-halflife ed6ef94, `components/xash3d/overlay/`; on the badge, build 12). |
 | Files copied from a sibling port or from ESP-IDF | They keep their licence. Record it. | Duke3D lists `port/display.c` as MIT and `port/sdlog.c` as BSD-2-Clause inside a GPL app (README table, and the SPDX header of each file). Descent's patched copy of ESP-IDF's PPA driver is Apache-2.0 (tanmatsu-descent: LICENSES/Apache-2.0.txt). Apache-2.0 code such as this `esp_driver_ppa` copy cannot be combined with a GPL-2.0-only engine. Check the engine headers for "or later" first. At 320x200 a CPU palette loop avoids the copy: Duke3D reaches about 45 frames a second with one (tanmatsu-duke3d: components/duke3d/port/sdl12_video.c, `convert()`). |
 | An upstream under a licence the sibling files do not fit | Check the licence of each sibling file before you plan to copy it: many are GPL-3.0-or-later (tanmatsu-supaplex `port/`, tanmatsu-descent `crashlog.c`), some MIT (tanmatsu-duke3d `port/display.c`, tanmatsu-devilutionx `panel_refresh.c`). A GPL file cannot go into an app under another licence unless its author relicenses it: the port kit's `tpk_crashlog`, `tpk_profiler` and `tpk_audio_ring` went from GPL-3.0-or-later to MIT that way, after a check that their author was the only one and that no line came from an engine (annejan/tanmatsu-port-kit 2dd8dd4, 2026-12-20). Then check every bundled library of upstream too. | DevilutionX is under the Sustainable Use License, so tanmatsu-devilutionx could not take the GPL shims as they were; and DevilutionX 1.5.5 links the GPL-2 libmpq. |
-| An upstream with no licence at all | Read upstream's README on its licence before you offer the human the choice to publish, and tell the human what it says. No GPL code can be linked into a binary that is given away: check the licence of every sibling file. The port kit is free of GPL code from 2dd8dd4 on, so its crash record, profiler and sound ring can come along. To publish is the human's decision. | wipEout Rewrite: "There is none", the code "may or may not be based on" a source that leaked in 2022, and no commercial release. The port took tanmatsu-lara's crash record (BSD-2-Clause) and no profiler, because the kit's three were GPL-3.0-or-later then (kit 1c01064). The human chose to publish and wrote to the author (annejan/tanmatsu-wipeout-rewrite NOTES.md, "The human's answers", 2026-12-19). |
+| An upstream with no licence at all | Read upstream's README on its licence before you offer the human the choice to publish, and tell the human what it says. No GPL code can be linked into a binary that is given away: check the licence of every sibling file. The port kit is free of GPL code from 2dd8dd4 on, so its crash record, profiler and sound ring can come along. To publish is the human's decision. | wipEout Rewrite: "There is none", the code "may or may not be based on" a source that leaked in 2022, and no commercial release. The port took tanmatsu-lara's crash record (BSD-2-Clause) and no profiler, because the kit's three were GPL-3.0-or-later then (kit 1c01064). The human chose to publish and wrote to the author (annejan/tanmatsu-wipeout-rewrite NOTES.md, "The human's answers", 2026-12-19). REminiscence (Flashback) has no licence file, and its README and source files give no permission (tanmatsu-flashback f6a9a15, `SCOUT.md`, not published). |
 | Game data and names | No data in the repository or the app binary. Add a trademark line to the README. Freeware data that upstream distributes may come along in the app repository package. | All six READMEs. Supaplex's package brings the freeware data (tanmatsu-supaplex be569d4). |
 
 REUSE layout, SPDX headers and the app metadata belong to the release step
@@ -561,8 +569,11 @@ them with `innoextract --list-languages` and choose one with `--language`
   until it was written in pieces. **First badge test** (tanmatsu-grim e994461, not published):
   27.07 MB free for the engine and 19.15 used at most, so memory fits; the
   casino runs at 3.9 to 4.3 pictures a second in a debug build, where the
-  scout had estimated 8.5. Open: that speed, the docks, and a slow growth
-  over a long game.
+  scout had estimated 8.5. Build 8, with single-precision maths and fewer
+  heap calls, makes 5.4 to 6.6 turns a second at the docks and 12.3 in the
+  set `mo.set` on one thread (tanmatsu-grim 935a438, NOTES.md "Second badge
+  test", not published; on the badge). Open: the casino's speed since then,
+  and a slow growth over a long game.
 - **What went wrong in those two no-gos**: the first figures were guesses
   (a 32-bit build saved 3.5 to 4 MB, not the 40 % assumed), and the room was
   taken from another port's notes. Before a no-go on memory: measure in a
@@ -679,6 +690,11 @@ they are (tanmatsu-picodrive `SCOUT.md`, 692ce9e, not published; PC only).
   million (debug build). Double maths in software and waits do not show in
   an instruction count, and its data is in PSRAM. Use 4 only for integer
   code with its data in internal RAM (tanmatsu-grim e994461, not published; on the badge).
+- **Let one script measure both sides.** Exult's port has one call,
+  `u7_cost()`, that gives milliseconds on the badge and millions of
+  instructions on the PC. The same script on both then gives this engine's
+  own rate by a division (tanmatsu-ultima7 f0b20f3, `port/u7_sys.h`, not
+  published; PC only so far).
 - **Scout through libretro** when the emulator has such a build: a frontend
   of 250 lines calls `retro_run` per frame, sets core options, and writes a
   save state before the heavy window so that callgrind starts there with no
@@ -715,6 +731,17 @@ nobody there): Mega Drive in play 59.4 to 60.1 frames a second at 10.7 ms a
 frame of 16.7, the Overdrive demo 10.8 ms of 20 (17.2 in its heaviest 6 s),
 Master System 4.0, Game Gear 2.1. The YM2612 on core 1 saves 1.4 to 1.6 ms.
 17 AppFS pages.
+
+Ten commercial Mega Drive games then ran at full speed from a script
+(release build, C cores, YM2612 on core 1, sound at 32 kHz): 8.1 to 12.7 ms
+a drawn frame on average, against 16.6. The heaviest was Vectorman, 14.5 ms
+in play; it and Comix Zone drew 59.8 of 59.9 frames a second, the others
+all. Golden Axe III runs as a 50 Hz machine: 9.8 ms of 20.0. Only Vectorman
+and Comix Zone reached play, the others were in a title, demo or first
+scene. The free test ROMs (9.0 to 10.8 ms) were a fair forecast, a little
+low (tanmatsu-picodrive fc83ca5, NOTES.md "Badge runs",
+`docs/badge-runs/2026-12-26-games-run*-record.txt`, not published; on the
+badge).
 
 What the port itself taught (tanmatsu-picodrive a43fa50, not published):
 
@@ -789,9 +816,11 @@ published; PC only).
   Without them an AI dies with "the index 'GetMaxProduction' does not
   exist", which reads like a wrong version. A save made with AIs is a
   different load test in each build: without them the vehicles only run
-  (11.5 ms a tick), with seven the load takes 49 s and a tick 36 to 82 ms.
-  Say which build a number is from (tanmatsu-openttd 90a1792, not published, runs 5 and 6; on
-  the badge).
+  (11.5 ms a tick), with seven the load takes 42 to 49 s and a tick 36 to
+  82 ms, so such a run says nothing about drawing or pacing. For speed runs
+  use the build without AIs, or a busy save without AI companies. Say which
+  build a number is from (tanmatsu-openttd 90a1792 and 6f3bfd5, not
+  published, runs 5, 6 and 8; on the badge).
 
 ## Scouting a DOS game through its rebuilt engine
 
@@ -842,3 +871,16 @@ From scouts of four space and flight games; PC only, nothing ran on the badge.
 - Two engines of one game family can read different data only: OpenTyrian
   plays Tyrian 2.1, OpenTyrian2000 plays Tyrian 2000. The first word of
   `tyrian.snd` (29 or 31) tells them apart (tanmatsu-tyrian a549f3d, not published).
+- **Look for an engine's "extracted" file in the original program.**
+  OpenTitus wants a `music.bin` that was cut out of the game. Titus the Fox
+  has it in `FOX.COM`, a small loader with an LZW stream of the same kind as
+  the `.SQZ` files; `Moktar.exe` is not packed. The port reads the music
+  from the player's own program and asks for no extra file (tanmatsu-titus
+  `components/titus/port/tt_music.c`, no commit yet, not published; PC only).
+- **A fork of an open engine can hold game files.** gtalis/OpenTitus has
+  those of Moktar in its repository. List the tree on GitHub before you
+  clone or pin a fork (tanmatsu-titus NOTES.md, "The engine", no commit yet,
+  not published).
+- GOG's Flashback is the remaster, and the DOS files inside it work as they
+  are with REminiscence (tanmatsu-flashback f6a9a15, `SCOUT.md`, not
+  published; PC only).
