@@ -821,6 +821,22 @@ can leave the cache again (NBlood af094bfa `source/rr/src/sounds.cpp`;
 tanmatsu-rr 1e1ad88, not published: `components/rednukem/patches.cmake`; not yet run on the
 badge).
 
+## Saves and second loads need memory too
+
+From RollerCoaster Tycoon 2 (tanmatsu-rct 6b517b8, not published; on the badge):
+
+- **A cache must give its memory back for a save or a load.** Every autosave
+  failed in a busy park until the sprite cache was released during the save;
+  then a save took 3.1 s, with 1.65 MB free at the lowest. It must also take
+  a smaller block when the heap is in pieces, not end the game.
+- **A second load in one run is another test than the first.** A park loads
+  in 5.5 MB at the start, and fails with 9.7 MB free from inside a park: the
+  old state is still there and the heap is in pieces. Test "open another
+  game" before you promise a menu; restarting the engine is the other way.
+- A decoder that writes its first step to a worst-case buffer can often do
+  both steps in one pass: an iterator over the run-length step removed a
+  2.56 MB block (`RleBytes` in `patch_engine.py`).
+
 ## File names in DOS add-ons
 
 - An add-on that a DOS launcher starts may be only a set of file renames:

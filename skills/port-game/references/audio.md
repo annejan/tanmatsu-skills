@@ -463,6 +463,28 @@ badge).
   engine's pool (annejan/tanmatsu-halflife
   `components/xash3d/port/hl_codecs.c`, b23d49d; decoding on the PC only).
 
+### Several music files at once, beside a painter on the same core
+
+RollerCoaster Tycoon 2 plays up to six Vorbis files from the card with
+effects, while core 1 also paints (tanmatsu-rct 6b517b8, not published; on the badge, by the log: nobody
+has heard it):
+
+- **The reader task sits below the painters and rises only when a ring runs
+  short.** Above them, setting up one Vorbis decoder held a picture for
+  0.2 s. Below them, the music ran dry 6,983 times in 28 minutes. With
+  `vTaskPrioritySet()` from the codec's callback when a playing file has
+  less than a third of its ring: none after the first 12 s of a 3 minute run
+  (`fill` in `port/app/rct_audio.c`).
+- **Count the files that can be open at once.** A copied `max_files` of 8
+  gave "no free file descriptors" only with four rides in sight; now 20
+  (`MAX_FILES` in `main/main.c`).
+- **Keep the mixer in the app when the engine is a plugin**: the engine
+  holds a number as its channel and calls a dozen C functions. The plugin
+  grew by 32 bytes, the app by 49 KB.
+- stb_vorbis makes its tables with `sin` and `cos` in double, which is
+  software on the P4: `#define sin(x) sinf((float)(x))`, and `cos` the same,
+  before the implementation (its gain was not timed apart).
+
 ## Who keeps time: when the game and the codec disagree
 
 A PC game runs on its own timer and the codec pulls what the mixer makes,

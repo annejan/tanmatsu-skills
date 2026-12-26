@@ -1204,3 +1204,20 @@ a save and load test while the badge is taken (tanmatsu-rr 3c36a86, not publishe
   could not tell short beeps from the room. Frame dumps prove the picture;
   a loudest-sample figure in the heartbeat proves that the mixer makes
   sound, not that it is heard.
+
+**Soak in a busy scene, with the game's periodic work in it.** Ten minutes
+in an empty park passed. 28 minutes in a park with 250 guests found that
+every autosave failed, file handles ran out and the music ran dry, all
+without a crash. Search the log for the engine's own error lines too
+(tanmatsu-rct 6b517b8, not published; on the badge).
+
+**A scripted scroll takes one step for each drawn picture.** The engine
+asked for input more often than it drew: 60 steps were gone in 17 ms, and
+all later numbers came from another path. Log the view's place before and
+after a block (same port; on the badge). A script file that the app removes
+after use must be uploaded for every run.
+
+**The microphone needs daytime.** At 20, 35 and 45 % volume it could not
+tell the game, or a 1 kHz tone, from the room. Plan that proof for when
+nobody sleeps, and until then report the digital peak as only that (same
+port; on the badge).
