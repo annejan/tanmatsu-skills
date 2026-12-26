@@ -299,3 +299,9 @@ A waiting session can read (not write) the claim file
 `~/.local/state/tanmatsu-badge/claim.json`: a shell loop that logs each
 change of holder shows a claim that came and went between two polls of
 `badge_status` (tanmatsu-hexen2, 2026-12-25).
+
+**Ask the broker whether a person is at the badge before `badge_recover`.**
+During a session's own claim the owner quit the app by hand; the session
+read the silent console as a hang and reset the badge. No harm that time
+(annejan/tanmatsu-descent2 NOTES.md, "Release 0.1.0", 2026-12-26; on the
+badge).

@@ -74,7 +74,11 @@ bootloader and the launcher, and badgelink goes with them.
    in `scaffold.md`). The closest sibling is the port in the table
    above with the same kind of engine: the same SDL version, the same
    engine family, or an emulator. Take its scaffold, its engine glue and its
-   `NOTES.md`. Without the kit, take each shared piece from `scaffold.md`,
+   `NOTES.md`. After the copy, grep the port's own files for the sibling's
+   name and prefix, and look at the first screen once: RollerCoaster
+   Tycoon 2's start screen said "The Settlers II" through ten badge runs,
+   because every check read a log line or a frame of the game
+   (tanmatsu-rct 07d4c40, not published; seen by the owner). Without the kit, take each shared piece from `scaffold.md`,
    "Best copy of each shared piece": no one port holds the best copy of
    everything. Duke3D copied its whole platform layer in 1 to 3 minutes;
    the first ports wrote theirs in 5 to 7 minutes and then fixed it on the

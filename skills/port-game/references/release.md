@@ -182,6 +182,16 @@ entry win.
   BSL-1.0, LGPL-2.1-or-later, LicenseRef-BUILD`. With the flag,
   `reuse --include-submodules lint` passed with 936 / 936 files. CI needs the
   flag and a checkout with submodules.
+  The `fsfe/reuse-action` step with that flag fails a port whose `LICENSES/`
+  holds a text that only the linked ESP-IDF libraries use (Apache-2.0:
+  "unused licence"). Copy tanmatsu-syndicate's `tools/reuse-check.sh`
+  (reuse 6.3.0, the unused list filtered) as the CI step
+  (annejan/tanmatsu-fodder `.github/workflows/build.yml`, e2fc801 and
+  ae57843).
+  Check out submodules one level deep when the engine has submodules of
+  its own that you do not ship: `submodules: recursive` in CI and
+  `git clone --recursive` in a README pulled OpenFodder's data pack, which
+  has no licence (the same commits).
   The other way: a submodule that is REUSE-compliant by itself (its own
   `REUSE.toml` and `LICENSES/`) can be left out of the lint, and the port's
   `LICENSES/` then holds only the licences of its own files. `license_type`
@@ -347,6 +357,17 @@ Before the version is chosen and before the release is called done:
   one version twice first, to know which pixels differ by themselves
   (annejan/nurd-and-new-2026, versions 3.2.0 and 3.2.1; the session's report,
   2026-12-23).
+  A release build has no console and no trigger script, so plan how you
+  will see that it started: a script on the card with the one line `quit`
+  brings the launcher back and the card's record shows the start
+  (annejan/tanmatsu-fodder, release 0.1.0, 2026-12-26; on the badge), or a
+  marker file written at the menu. Descent II 0.1.0 had only the microphone
+  and the owner's word (annejan/tanmatsu-descent2 NOTES.md, "Release 0.1.0").
+- **The binary to test before the pull request is the CI one.** A local
+  release build and the CI build of the same commit were the same size and
+  not byte-equal. Install the release asset, start it once, then open the
+  pull request with that file (annejan/tanmatsu-fodder, tag v0.1.0,
+  2026-12-26; on the badge).
 - **Do not tag before every review agent has reported.** The Amiga
   emulator's 0.16.3 was tagged and merged in the store, and the last
   reviewer then found a picture one line too high in a demo that 0.16.2
