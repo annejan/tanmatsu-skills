@@ -61,7 +61,7 @@ import time
 import wave
 import zlib
 
-VERSION = "0.8.16"
+VERSION = "0.8.17"
 PROTOCOLS = ("2025-06-18", "2025-03-26", "2024-11-05")
 SCRIPTS = os.environ.get("TANMATSU_SCRIPTS") or os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "skills", "tanmatsu", "scripts")
