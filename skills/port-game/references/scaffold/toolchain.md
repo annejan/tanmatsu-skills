@@ -16,7 +16,7 @@ Set engine options per source file with `set_source_files_properties(... COMPILE
 | `-Ddouble=float` on the command line | `error: both 'long' and 'float' in declaration specifiers` (libc has `long double`) | The header above, not `-D` | same |
 | `sizeof(double)` written as the number 8 | Sounds on the right came out of the left speaker | Patch `+= 8` to `+= sizeof(double)`; grep the retyped sources for such numbers | tanmatsu-duke3d: CMakeLists.txt, patch of `multivoc.c` (fcb608c) |
 | `double` as `float` where the engine checks its own tables | Shadow Warrior's engine builds its sine table in double precision and checks the checksum | Do not use the trick there | tanmatsu-shadowwarrior: CMakeLists.txt, comment above `engine_opts` |
-| `char` is unsigned on RISC-V | The code was only ever run where `char` is signed (reason; no symptom recorded) | Use the `char` signedness that upstream's own build uses: `-fsigned-char` for x86-only code. Descent keeps upstream's `-funsigned-char`. | `-fsigned-char`: Red Alert, System Shock, Duke3D, Shadow Warrior. `-funsigned-char`: tanmatsu-descent: components/dxx/CMakeLists.txt |
+| `char` is unsigned on RISC-V | The code was only ever run where `char` is signed. Tux Racer's text stood 256 units off, with signs missing, and nothing in the log said so (`symptoms/5-picture.md`) | Build the PC version once with `-funsigned-char`: what then changes depends on it. Flashback gave the same pictures and sound to the bit (annejan/tanmatsu-flashback 24fd026, NOTES.md; PC only). Use the `char` signedness that upstream's own build uses: `-fsigned-char` for x86-only code. Descent keeps upstream's `-funsigned-char`. | `-fsigned-char`: Red Alert, System Shock, Duke3D, Shadow Warrior. `-funsigned-char`: tanmatsu-descent: components/dxx/CMakeLists.txt |
 | GCC 14 and later make implicit declarations and int/pointer mixes errors in C | Compile errors in code that desktop compilers still accept | `-fpermissive` for C sources only | tanmatsu-duke3d, tanmatsu-shockolate |
 | C23 no longer takes the code's own `true` and `false` or its old-style declarations | Reason in the build file | `-std=gnu17` | tanmatsu-duke3d, tanmatsu-shadowwarrior |
 | Variables are defined in headers | Reason in the build file | `-fcommon` | same |
@@ -118,8 +118,8 @@ More, from others:
   on the badge).
   A virtual method is a third case: one declared with `int` does not override
   one declared with `int32_t`, so the class stays abstract. On a PC it
-  compiles (REminiscence's `file.cpp`; tanmatsu-flashback f6a9a15,
-  `sources.cmake`, not published; build only).
+  compiles (REminiscence's `file.cpp`; annejan/tanmatsu-flashback f6a9a15,
+  `sources.cmake`; build only).
 - **`thread_local` in code that a static constructor reaches resets the
   P4 at start**: constructors run before FreeRTOS has tasks and their
   thread-local storage (annejan/tanmatsu-unreal, engine `UObject.h`,

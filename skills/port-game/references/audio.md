@@ -96,6 +96,10 @@ Check upstream's file names for `display.h`, `input.h` and the others too.
   volume at 100 and a gain of 2 with clamping in the mixer, because the
   game's default levels were set for PC speakers (tanmatsu-redalert:
   `minial.cpp`, `Mix()`, 12be5f5). The volume keys step by 5.
+  The scale is linear in decibels, so 60 is about 36 dB below 100 and hardly
+  heard: a microphone read -49 dBFS at 60 and -33 at 100, with the room in the
+  first figure (tanmatsu-tuxracer 562ca46, NOTES.md, not published; on the
+  badge). Keep the default at 100 and the steps small.
 - **Or start at the launcher's volume**, when the levels are your own and
   not a PC game's. The launcher keeps it in NVS, namespace `system`:
   `speaker.volume` and `hp.volume`, a `uint8_t` of 0 to 100. Read
@@ -364,8 +368,15 @@ carrier's 0x20 0x40 0x60 0x80 0xE0 (tanmatsu-themehospital
 in builds 2 and 3).
 
 ymfm's YMF262 at its own 49716 Hz took 62-63% of a P4 core in a benchmark
-and 78-79% of core 1 in the game. Its code in IRAM changed nothing: it is
-bound by instructions, not by cache misses. Run the chip on half the
+and 78-79% of core 1 in the game. "Its code in IRAM changed nothing", the
+notes say, but that test proves nothing: the linker fragment names
+`opl_registers_base<4>`, the YMF278B, and ymfm's YMF262 (7c14828) is
+`opl_registers_base<3>`. The linker does not warn about a name that matches
+nothing, and `nm` on the port's built ELF shows `clock()` in flash (0x4008c0ae). tanmatsu-OpenDUNE has
+the same list. After each fragment look for the functions at 0x4ff...
+with `nm`; a name can also end in `.isra.0` or `.part.0`. A right list is in
+tanmatsu-abuse b98888a, `components/opl/linker.lf` (not published; read in the
+built files, the gain is not measured on the badge). Run the chip on half the
 clock and correct the registers on the way in: double each frequency
 number and add 1 to each attack, decay and release rate (the OPL doubles
 a rate per step). That left 37-38% in the game. On the host A4 stays
@@ -798,7 +809,7 @@ a whole core.
 | Strike Commander, a second | Nuked OPL3 at 44,100 Hz 341 | not tried |
 
 - DBOPL goes behind ymfm's small class (`write`, `generate`, `reset`,
-  `sample_rate`) in 20 lines, with upstream unchanged (tanmatsu-wc1 3f7fb99, not published,
+  `sample_rate`) in 20 lines, with upstream unchanged (annejan/tanmatsu-wc1 3f7fb99,
   `scout/dbopl-shim/ymfm_opl.h`).
 - The DBOPL copy in tanmatsu-rr writes two values a sample from
   `GenerateBlock2` in OPL2 mode too, and needs `DBOPL::InitTables()` first.
@@ -822,13 +833,24 @@ a whole core.
   was 5.9 dB softer. Where no GPL or LGPL code may be in the app, take ymfm.
   An engine that has `#include "opl3.c"` takes another emulator without a
   patch: a file of that name with Nuked's type and the three functions that
-  the engine calls (tanmatsu-flashback 61ed968, `shim/opl3.c`,
-  `port/fb_opl.cpp`, NOTES.md, not published; PC only, and nobody has
-  listened yet).
+  the engine calls (annejan/tanmatsu-flashback 61ed968, `shim/opl3.c`,
+  `port/fb_opl.cpp`, NOTES.md; PC only). On the badge ymfm and the
+  music take 151 to 275 ms of core 1 a second, from flash; nobody has listened
+  yet (24fd026, NOTES.md, "Measurements on the badge").
 - **MIDI for a GPL-2.0-only engine**: libADLMIDI's core is GPL-3.0-or-later
   and cannot go in. DBOPL (GPL-2.0-or-later), Freedoom's GENMIDI bank
   (BSD-3-Clause) and a MIDI player of one's own (450 lines) can (annejan/tanmatsu-openttd f529889,
-  `port/app/ottd_midi.c`; not heard on the badge yet).
+  `port/app/ottd_midi.c`).
+- **A GENMIDI bank counts its notes an octave below MIDI.** A player that
+  makes the frequency from the MIDI note must add 12 to it, and to the fixed
+  notes of the drums, or all music is an octave low. Test it: render note 69 through all 128 programs and
+  take the pitch by Fourier. Before, 42 stood at 440 Hz and 59 at 220 Hz;
+  after, 92 at 440 Hz (annejan/tanmatsu-openttd 52f78f5, `ottd_midi.c`,
+  `voice_pitch()`, not published yet, so 0.1.0 plays an octave low;
+  tanmatsu-abuse 377b476, `load_bank()`, not published; PC only).
+- Many equal effects in one tick clip any mixer: 18 in Abuse. Play one voice,
+  as loud as the loudest of them (tanmatsu-abuse b98888a,
+  `sound_effect::play()`, not published; PC only).
 
 ## Sound that nobody hears
 

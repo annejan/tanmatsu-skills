@@ -67,6 +67,10 @@ The buffer of a big `fwrite` needs the 128 too: unpacking 32 MB to the card
 took 80.7 s (0.4 MB/s) with 512 KB writes from a 64-byte aligned PSRAM
 buffer, and 10.9 s (3 MB/s, inflate included) from a 128-byte aligned one
 (tanmatsu-dosbox `main/main.c`, `unpack_freedos()`, 9bac41d; on the badge).
+Where all reads go through one file layer, put a few buffers there. Descent 3
+asks for 12.4 million single bytes in a level load; four aligned buffers of
+16 KB in `cfile/cfile.cpp` make 16,000 to 27,000 card reads of it
+(tanmatsu-descent3 ff11507, not published; PC only).
 An engine that reads whole files into a buffer of its own needs no wrapper:
 take that buffer from `::aligned_alloc(128, ...)`, with the size rounded up
 to 128. GTA 3's longest stand-still while streaming went from 11.7 to 7.0 s.
@@ -317,6 +321,9 @@ of each, and shows a bar while a list is made (tanmatsu-rct 2f9e5e5,
 - **One folder for each game, and everything in it:** data, settings, saved
   games, and the debug log. The app makes the folder at first start, so the
   user has a place to copy to.
+- **`tmpfile()` has no folder on ESP-IDF.** Descent 3's work
+  file is a named file in the game's folder there (tanmatsu-descent3 ff11507,
+  `lib/packedblock.h`, not published; build only).
 - **ESP-IDF's VFS has no current folder.** `chdir` fails ("Function not
   implemented") and a relative path does not open. An engine that changes
   to its base folder and opens `./` needs its path functions wrapped
@@ -768,6 +775,12 @@ of GTA 3's 8180 textures are 8-bit, and the median one has no index above
 
 **An engine that turns 16-bit files into 32-bit pixels at load can keep them 16-bit behind an unchanged 32-bit colour type.** Change the storage type only in the loader and the blitters; a colour that the game passes around stays 32 bits. Julius mallocs about 52 MB of pixels where the badge has 28; with RGB565 storage, force-included into the files that touch stored pixels, 17 MB (the pictures 13.4 MB; annejan/tanmatsu-julius `components/julius/port/jl_pixel.h`, 739913e; build 1 ran on the badge with 6.5 MB free in the city).
 
+### Look for large frames on the stack
+
+Small log and path helpers with a 4 KB buffer each took 8 KB of stack in Jazz
+Jackrabbit 2. Find them in the disassembly: `lui t0` before `add sp,sp,t0`
+(tanmatsu-jazz2 cc462a2, NOTES.md, not published).
+
 ### Cutting an engine that holds everything
 
 Descent 3 went from 79 to 17.6 MB in level 1 with these, all on the PC
@@ -873,7 +886,7 @@ other session during the upload (see `shared-badge.md`).
   One of Wing Commander's 85 files was missing, although the copy had been
   compared on the laptop. A script that asks for names and sizes over the
   badge link is enough; the launcher has no CRC for files on the card
-  (tanmatsu-wc1 7b1786c, `tools/compare_tree.py`, not published; on the badge).
+  (annejan/tanmatsu-wc1 7b1786c, `tools/compare_tree.py`; on the badge).
 - **A big upload over the badge link needs longer time-outs.** 11.5 MB
   timed out at 63% with the default chunk time-out of 0.5 s;
   `--chunk-timeout 5 --xfer-timeout 30` finished it in under 6 minutes
@@ -892,6 +905,15 @@ loads nothing, but a set picture left out for that reason crashed the PC
 build later). Write the archives again with only those files, and run the
 PC build on the pack before the badge does: 41 MB in place of 1.3 GB
 (tanmatsu-grim `tools/testpack.py`, not published; PC only).
+
+### For a test, only the files that a run reads
+
+Record on the PC which files a run opens and pack only those: five files and
+1.6 MB in place of 38 MB, 25 s over badgelink (tanmatsu-jazz2 cc462a2,
+`SLOT.md`, not published; on the badge). For archives, record how far each file
+is read, cut it after that byte and fill what is not needed with zeroes:
+Descent 3's 194 to 203 MB became 65 MB, 18.2 MB packed (tanmatsu-descent3
+ff11507, `tools/cardfolder.py`, `tools/slot.sh`, not published; PC only).
 
 ## Sounds that are all read at level start (EDuke32 family)
 
@@ -998,6 +1020,9 @@ and blocks under 128 bytes can go to internal RAM on the badge (tanmatsu-grim e9
 
 ## Saves that survive a power cut, and do not stop the game
 
+- A game that saves only at its exit loses everything on a badge that is
+  switched off. Save after each race or level too, and make the folder first
+  (tanmatsu-tuxracer 562ca46, not published; PC only).
 - "Write `name.tmp`, remove the old file, rename" is not safe at the first
   save: a cut write leaves part of a `.tmp`, and a reader that falls back to
   it loads it. Write `name.new`, rename it to `.tmp` when it is closed, then

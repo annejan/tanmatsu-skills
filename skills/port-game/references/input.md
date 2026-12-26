@@ -455,6 +455,18 @@ wipEout 0.1.0. Their fix is public since 2026-12-26 (tanmatsu-dethrace
 f721fde, tanmatsu-lara 5c4c2d4, tanmatsu-sc2 70e2260, tanmatsu-wipeout-rewrite
 e46a5e6; PC only).
 
+With a real SDL3, push no SDL event from the USB host's task: SDL's locks need
+a pthread (`symptoms/3-crash-at-load.md`, "Failed to find current thread ID!").
+
+Tilt steering needs a zero that is taken at the start of a run, a key that sets
+it again, and to be off in scripted runs, because a badge on a stand is not
+level (tanmatsu-tuxracer b54ddff, not published; not tried by hand).
+Neverball's upstream has an interface for it (`share/tilt.h`).
+
+An old menu made for a mouse with hot letters needs no new menu: let the arrows
+move the pointer from button to button and make Enter a click
+(tanmatsu-tuxracer 562ca46, `tr_game.c`, `key_event()`, not published; PC only).
+
 ## Gaps to look for in a scout
 
 - DOS space simulators may have no key for steering at all. The port must

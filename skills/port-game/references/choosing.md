@@ -143,7 +143,7 @@ reverted).
    SDL shim at all.
    Some engines keep the whole platform behind one class or struct, and
    need no shim either: REminiscence (Flashback) has the class `SystemStub`
-   (tanmatsu-flashback f6a9a15, `port/fb_stub.cpp`), cyxx/blues (Prehistorik
+   (annejan/tanmatsu-flashback f6a9a15, `port/fb_stub.cpp`), cyxx/blues (Prehistorik
    2) one struct of functions in `sys.h` and one in `mixer.h`
    (tanmatsu-prehistorik2 82b258d, `port/pr_sys.c`, `port/pr_mixer.c`).
    Neither port is published; PC only.
@@ -418,8 +418,9 @@ OpenLara a commit and a release (tanmatsu-lara: b1bec55, then tag v0.1.1).
 | A game library whose licence does not go with the engine's | It can stay out of the app: an overlay on the SD card that the app loads. Whether that is enough for both licences is the human's call. | Half-Life's hlsdk server and client need only the C library, the maths library and the C++ runtime from the app; `valve.ovl` is 949,264 bytes on the card and 1,234,400 in PSRAM, after tanmatsu-scummvm's plugins (annejan/tanmatsu-halflife ed6ef94, `components/xash3d/overlay/`; on the badge, build 12). |
 | Files copied from a sibling port or from ESP-IDF | They keep their licence. Record it. | Duke3D lists `port/display.c` as MIT and `port/sdlog.c` as BSD-2-Clause inside a GPL app (README table, and the SPDX header of each file). Descent's patched copy of ESP-IDF's PPA driver is Apache-2.0 (tanmatsu-descent: LICENSES/Apache-2.0.txt). Apache-2.0 code such as this `esp_driver_ppa` copy cannot be combined with a GPL-2.0-only engine. Check the engine headers for "or later" first. At 320x200 a CPU palette loop avoids the copy: Duke3D reaches about 45 frames a second with one (tanmatsu-duke3d: components/duke3d/port/sdl12_video.c, `convert()`). |
 | An upstream under a licence the sibling files do not fit | Check the licence of each sibling file before you plan to copy it: many are GPL-3.0-or-later (tanmatsu-supaplex `port/`, tanmatsu-descent `crashlog.c`), some MIT (tanmatsu-duke3d `port/display.c`, tanmatsu-devilutionx `panel_refresh.c`). A GPL file cannot go into an app under another licence unless its author relicenses it: the port kit's `tpk_crashlog`, `tpk_profiler` and `tpk_audio_ring` went from GPL-3.0-or-later to MIT that way, after a check that their author was the only one and that no line came from an engine (annejan/tanmatsu-port-kit 2dd8dd4, 2026-12-20). Then check every bundled library of upstream too. | DevilutionX is under the Sustainable Use License, so tanmatsu-devilutionx could not take the GPL shims as they were; and DevilutionX 1.5.5 links the GPL-2 libmpq. |
-| An upstream with no licence at all | Read upstream's README on its licence before you offer the human the choice to publish, and tell the human what it says. No GPL code can be linked into a binary that is given away: check the licence of every sibling file. The port kit is free of GPL code from 2dd8dd4 on, so its crash record, profiler and sound ring can come along. To publish is the human's decision. | wipEout Rewrite: "There is none", the code "may or may not be based on" a source that leaked in 2022, and no commercial release. The port took tanmatsu-lara's crash record (BSD-2-Clause) and no profiler, because the kit's three were GPL-3.0-or-later then (kit 1c01064). The human chose to publish and wrote to the author (annejan/tanmatsu-wipeout-rewrite NOTES.md, "The human's answers", 2026-12-19). REminiscence (Flashback) has no licence file, and its README and source files give no permission (tanmatsu-flashback f6a9a15, `SCOUT.md`, not published). |
-| Game data and names | No data in the repository or the app binary. Add a trademark line to the README. Freeware data that upstream distributes may come along in the app repository package. | All six READMEs. Supaplex's package brings the freeware data (tanmatsu-supaplex be569d4). |
+| An upstream with no licence at all | Read upstream's README on its licence before you offer the human the choice to publish, and tell the human what it says. No GPL code can be linked into a binary that is given away: check the licence of every sibling file. The port kit is free of GPL code from 2dd8dd4 on, so its crash record, profiler and sound ring can come along. To publish is the human's decision. | wipEout Rewrite: "There is none", the code "may or may not be based on" a source that leaked in 2022, and no commercial release. The port took tanmatsu-lara's crash record (BSD-2-Clause) and no profiler, because the kit's three were GPL-3.0-or-later then (kit 1c01064). The human chose to publish and wrote to the author (annejan/tanmatsu-wipeout-rewrite NOTES.md, "The human's answers", 2026-12-19). REminiscence (Flashback) has no licence file, and its README and source files give no permission (annejan/tanmatsu-flashback f6a9a15, `SCOUT.md`). |
+| One file can decide the licence of the whole app | Look at every file that is linked, not at the README: `ninja -t deps` lists what a build really read. A platform file with another licence can be replaced. | Neverball's `share/ease.c` is GPL-3.0, so the app is too (tanmatsu-neverball 22c3991, `SCOUT.md`). Abuse's platform files were replaced, and the list proved it (tanmatsu-abuse b98888a, NOTES.md; both not published; PC only). |
+| Game data and names | No data in the repository or the app binary. Add a trademark line to the README. Freeware data that upstream distributes may come along in the app repository package. | All six READMEs. Supaplex's package brings the freeware data (tanmatsu-supaplex be569d4). When the authors' archive has no licence text, look for a distribution's package of the data alone, and name it as the source: Debian's `tuxracer-data` states the GPL in `debian/copyright` (tanmatsu-tuxracer 4e68458, `metadata/SOURCES.txt`, not published). |
 
 REUSE layout, SPDX headers and the app metadata belong to the release step
 and are not repeated here.
@@ -513,7 +514,9 @@ The same holds for speed. Descent 3's largest level costs 3.6 times the
 instructions of its first (19.0 against 5.2 million a frame, median), and the
 first scout had called the CPU side "not a problem" from level 1 alone. An
 effect needs a light and a heavy level too: Tux Racer's reflection on ice cost
-0.5 million instructions a frame on a snow course and 9.6 on an ice course
+0.5 million instructions a frame on a snow course and 9.6 on an ice course, as
+a second pass; done another way it cost a tenth (`symptoms/6-slow.md`). So a
+costly effect in a scout is a question about the method, not yet a cut
 (tanmatsu-descent3 1de3c16 and tanmatsu-tuxracer f44dc13, `SCOUT.md`, not
 published; PC only).
 
@@ -753,12 +756,17 @@ they are (annejan/tanmatsu-picodrive `SCOUT.md`; PC only).
   drawing took 4.3 to 5.0 ms a million and its simulation 53 to 77: the PC does
   a double `sqrt` in one instruction, the P4 in a software loop. Count the
   calls of `sqrt` and `sin` and the divisions in `double` on their own in a
-  scout (tanmatsu-wc1 f446006, NOTES.md, "Measured on the badge", not
-  published; on the badge, debug build).
+  scout (annejan/tanmatsu-wc1 f446006, NOTES.md, "Measured on the badge";
+  on the badge, debug build).
 - **Between the two: plain C with float and 8-bit drawing.** OpenXW took
   about 7.6 ms for a million PC instructions (64-bit, `-O2`). It is
   approximate: the PC and the badge did not fly the same flight
   (annejan/tanmatsu-xwing 17334e4, NOTES.md; on the badge).
+- **The rate differs between the parts of one frame.** Jazz Jackrabbit 2 on one
+  engine: tiles 5.3 ms a million, light 6.7, the building of the draw list
+  11.7, which is C++ over many small objects. A cache that is neutral in
+  instructions can lose: a table of 4 MB in PSRAM cost 1.6 ms a picture
+  (tanmatsu-jazz2 cc462a2, NOTES.md, not published; on the badge).
 - **Let one script measure both sides.** Exult's port has one call,
   `u7_cost()`, that gives milliseconds on the badge and millions of
   instructions on the PC. The same script on both then gives this engine's
@@ -922,12 +930,13 @@ Commander 1 have run on the badge since.
 - **A host instruction counter hides `memset` and `memcpy`**: a kilobyte is
   a few vector instructions. Wrap both with loops of 32-bit stores before
   you count. In X-Wing it brought 2.5 MB of clearing a picture to light
-  (annejan/tanmatsu-xwing 90d645a, `pc/hl_mem.c`).
+  (annejan/tanmatsu-xwing 90d645a, `pc/hl_mem.c`), in Abuse 4 to 17 % of the
+  count (tanmatsu-abuse b98888a, `host/words.c`, not published; PC only).
 - **Run every mission by script**, not one: 133 and 105 missions took
   minutes, and the busiest cost 2.5 times the median (annejan/tanmatsu-xwing 90d645a).
 - **An engine that times itself gives its frame split for free**: wrap its
   performance-counter call with `-Wl,--wrap` and count instructions with
-  `perf_event_open` there (tanmatsu-wc1 3f7fb99, not published, `scout/hook.c`).
+  `perf_event_open` there (annejan/tanmatsu-wc1 3f7fb99, `scout/hook.c`).
 - **Measure the sound thread on its own**: an accurate FM emulator can cost
   more than the game (audio.md, "Which OPL emulator").
 - **An OpenGL 1.x game can be scouted without a GPU**: define all `gl*`
@@ -939,6 +948,12 @@ Commander 1 have run on the badge since.
   uses took 33 M (tanmatsu-strike a8527f0, not published, `scout/soft.cpp`). ScummVM's TinyGL has no
   `tglVertex2d`/`tglVertex3d` and no `glCopyTexImage2D`, and stops on an
   assert for a vertex outside `glBegin`.
+- **Three cheap cuts for a level drawn by OpenGL.** Merge equal vertices, draw
+  in pieces of 32 triangles with a bounding sphere (113.6 to 99.6 million
+  instructions on Neverball's heaviest level), and look for macros that hide
+  `double` (`share/vec3.h`). Then count every level: its 191 took 10 to 100
+  million a frame, median 21.1, the first 15.0 (tanmatsu-neverball 22c3991,
+  `SCOUT.md`, `scout/softgl.c`, not published; PC only).
 - **With small triangles the set-up is a third of the frame.** Tux Racer's
   own rasteriser takes about 2,100 instructions for each triangle drawn, so
   fewer pixels help less than you expect: 400x240 has 50 % more of them than
@@ -952,12 +967,12 @@ Commander 1 have run on the badge since.
   of structures, or `.bss` of another edition (12.6 of 15.3 MB in OpenTIE).
   massif on a `-m32` build and `nm --size-sort` name them (tanmatsu-strike a8527f0, not published; annejan/tanmatsu-xwing 90d645a).
 - **A 32-bit PC build without 32-bit desktop libraries**: a static SDL2 with
-  only the dummy drivers (tanmatsu-wc1 3f7fb99, not published, `scout/build-host.sh`).
+  only the dummy drivers (annejan/tanmatsu-wc1 3f7fb99, `scout/build-host.sh`).
 - **Count presents a second with the dummy video driver**: about 950 in a
   menu means that the engine relies on the monitor's refresh, so the port's
-  present must block. Look for spinning key waits too (tanmatsu-wc1 3f7fb99, not published).
+  present must block. Look for spinning key waits too (annejan/tanmatsu-wc1 3f7fb99).
 - `make -n -B` lists all compiled sources; the log of a partial build does
-  not (tanmatsu-wc1 3f7fb99, not published).
+  not (annejan/tanmatsu-wc1 3f7fb99).
 - A GOG `.dat` beside a `.cue` or `.ins` can be a CD image with 2352-byte
   sectors: strip it to 2048-byte sectors and open it with 7z (tanmatsu-strike a8527f0, not published).
   `game.gog` of Pinball Fantasies Deluxe is one too, with the data at byte 24
@@ -968,6 +983,13 @@ Commander 1 have run on the badge since.
 - Two engines of one game family can read different data only: OpenTyrian
   plays Tyrian 2.1, OpenTyrian2000 plays Tyrian 2000. The first word of
   `tyrian.snd` (29 or 31) tells them apart (annejan/tanmatsu-tyrian a549f3d).
+- **The engine's clock sets the budget.** Abuse runs at 15 steps a second, so
+  a step may take 66.7 ms (`calc_speed()`; tanmatsu-abuse b98888a, `SCOUT.md`,
+  not published; PC only).
+- **A libretro core is a ready platform layer** where the engine has one, as
+  jazz2-native has: picture, keys and time in one file. `WITH_THREADS` off is
+  right there, but read each `#if` on it: some turn caches off
+  (tanmatsu-jazz2 cc462a2, NOTES.md, `SLOT.md`, not published).
 - **Judge the edition that the shop sells, not the first release.** Pinball
   Dreams of 1992 drives the sound card and the timer itself; the Deluxe
   programs that GOG sells use the driver interface of Pinball Fantasies, so
@@ -1012,5 +1034,4 @@ Commander 1 have run on the badge since.
   (tanmatsu-pinball 3b72009, `SCOUT.md`, not published; read in Encore
   cf54291).
 - GOG's Flashback is the remaster, and the DOS files inside it work as they
-  are with REminiscence (tanmatsu-flashback f6a9a15, `SCOUT.md`, not
-  published; PC only).
+  are with REminiscence (annejan/tanmatsu-flashback f6a9a15, `SCOUT.md`; PC only).

@@ -678,7 +678,7 @@ time when the order matters.
   against the wall clock, and end the run when a thread asks for 2000 waits
   in a second that are over before they start. The badge's fault in
   `symptoms/4-hangs.md` ("Loading..." stays) then ends the PC run with a
-  message (tanmatsu-wc1 2a9f3bf, `host/idf_cond.c`, not published; PC only).
+  message (annejan/tanmatsu-wc1 2a9f3bf, `host/idf_cond.c`; PC only).
 - **Look at the text screens on the PC before the first badge slot.** The
   footer of PicoDrive's list was 54 characters in a picture of 50 columns.
   Ten lines of test code around `main/menu.c` and a PNG showed it
@@ -912,11 +912,17 @@ time when the order matters.
   Add random keys and a virtual clock, and start in every level: this found
   what normal play did not. In REminiscence (2005) it found two reads past
   the end, one of them only after more than 100 runs; a run is half an hour
-  of game time and takes 4 to 8 s (tanmatsu-flashback f6a9a15,
-  `sources.cmake`, `video.cpp` and `collision.cpp`, not published). In
+  of game time and takes 4 to 8 s (annejan/tanmatsu-flashback f6a9a15,
+  `sources.cmake`, `video.cpp` and `collision.cpp`). In
   cyxx/blues it found a null animation pointer, which is a crash on the P4,
   and a read outside a table at the end of a level (tanmatsu-prehistorik2
   82b258d, `components/prehistorik2/sources.cmake`, not published).
+  A game that many have played is no exception. Tux Racer writes before its
+  ring of tracks (`track_marks.c`, index -1), and Abuse has a dangling
+  reference in its garbage collector; there all 22 levels take 75 s
+  (tanmatsu-tuxracer 562ca46, `tools/patch.py`; tanmatsu-abuse b98888a,
+  NOTES.md; not published). A line that a modern fork "cleaned up" is a
+  suspect: compare it with the original source.
   Fix the seed, so that a finding comes back. Both PC only.
   Fly every attitude and fight for long, in each game of an engine: a flight
   with much roll and pitch found a read before a table in OpenTIE, and four
@@ -957,7 +963,25 @@ time when the order matters.
   `--toggle-collect` on the tick and on the frame. In GTA 3 it showed that
   74% of a tick's misses came from loops over all map objects, which the
   PC's time profile hides (tanmatsu-gta NOTES.md, build 10, not published;
-  on the PC).
+  on the PC). In Tux Racer, with `--I1=16384,4,64` and `--LL=262144,8,128`,
+  it named the same waiting write as the badge's profile, in ten seconds for
+  60 pictures. Ignore what is in internal RAM on the badge
+  (tanmatsu-tuxracer c545a81, NOTES.md, not published; one comparison).
+- **A profile without `perf`.** Let a perf event send a signal every million
+  instructions, walk the frame pointers and name the addresses with
+  `addr2line` (tanmatsu-descent3 ff11507, `host/host_main.cpp`,
+  `tools/hostprofile.py`, not published; PC only).
+- **Fill the picture with noise before each frame.** Pixels that nobody draws
+  then show (tanmatsu-jazz2 cc462a2, `host/host.cpp`, `J2_DIRTY`, not
+  published; PC only).
+- **Make sure that two compared runs had the same start.** Give each run an
+  empty save folder, because a settings file of an earlier run changes the
+  scenes. Set the random seed before the level loads, not after. Look once at
+  the picture of every level: a name that does not exist can fall back to the
+  menu and pass every comparison. Test the step from a level to the menu too:
+  Jazz Jackrabbit 2 crashed there on a stale draw list, with every picture of a
+  level right (tanmatsu-jazz2 d9faf3f, NOTES.md, `j2_run.cpp`, not published;
+  PC only).
 - **Count renderer work at the badge's picture size.** At 1024x768
   Half-Life's wall cache seemed to overflow in every frame; at 400x240 it
   did not. SDL's `video.cfg` can override `-width` and `-height`
@@ -993,6 +1017,12 @@ time when the order matters.
   refused to write any file and that large pictures did not fit the zone,
   and it showed that 26 of the 30 maps load with 4 bots
   (annejan/tanmatsu-quake3 `host/badge`, 5fe2bd1; on the PC).
+  Descent 3 compares such a program with the 64-bit one by a hash of the
+  game's state: equal in 868 and 934 frames (tanmatsu-descent3 ff11507,
+  `host/`, not published; PC only).
+  Let CMake and the host's Makefile read one file of defines and wrapped
+  functions, so that both build the same program (tanmatsu-tuxracer 562ca46,
+  `components/tuxracer/game_flags.mk`, not published).
   Build 1 then played on the badge at the first try. The session's
   reasons: those sources had run for hours on the PC with the badge's
   limits (32 bits, 12 MB hunk, 3 MB zone, the same port files), the
@@ -1137,8 +1167,8 @@ the source (c64-konsool-harness `lab_probe/Makefile:5`, not published).
   `CONFIG_TPK_HEARTBEAT_TASK_CORE`, `_PRIORITY`). The stall record keeps 16
   tasks, and the game's own was not among them: set
   `CONFIG_TPK_CRASHLOG_STALL_TASKS` above the app's count, 28 there, at 284
-  bytes of RTC memory each (tanmatsu-wc1 2a9f3bf, `sdkconfigs/general`, not
-  published; the fault on the badge, the settings not yet).
+  bytes of RTC memory each (annejan/tanmatsu-wc1 2a9f3bf, `sdkconfigs/general`;
+  the fault on the badge, the settings not yet).
 - `until ! pgrep -f name; do sleep 1; done` never ends in a shell that was
   started with that text on its command line: `pgrep -f` finds the shell. Wait
   for the process id (seen on the PC).
@@ -1196,6 +1226,17 @@ on the PC in seconds a try and then run unchanged on the badge, with kept
 pictures (PPM on the card) as proof (tanmatsu-fodder `port/of_script.cpp`,
 e78b163, not published; on the badge).
 
+- **Let the script walk the menus too.** Key names, waits and pictures found
+  what a race test does not: buttons behind a box, and results lost because
+  the folder was not there yet. Run the badge's own list of scripts on the PC
+  under AddressSanitizer first: a script that started a race without the menus
+  left their state empty, and the end of the next race read a null pointer
+  (tanmatsu-tuxracer 562ca46, `tr_game.c`, `key_script_frame()`,
+  `next_run()`, not published; the null pointer on the badge).
+- **A measuring script must not write the player's settings**: it changes them
+  for its runs (same source, `tr_game_may_save()`).
+- To reach a death, the next level or the end, change a copy of the game's own
+  script (tanmatsu-abuse b98888a, not published; PC only).
 - **Put the script between the engine and `SDL_PollEvent()`**
   (`-DSDL_PollEvent=u7_poll_event`). It then also runs in conversations,
   menus and films, where a hook in the main loop stands still. The scout's
@@ -1203,9 +1244,8 @@ e78b163, not published; on the badge).
   f0b20f3, `port/u7_script.cc`, not published; PC only).
 - **A "shot" writes the last picture, not the next one.** A screen that is
   drawn once gives no next picture: Flashback's help screen looked black.
-  Keep the last picture that was shown (tanmatsu-flashback f6a9a15,
-  `keep_shot()` in `host/host_platform.c` and `port/fb_tanmatsu.c`, not
-  published; PC only).
+  Keep the last picture that was shown (annejan/tanmatsu-flashback f6a9a15,
+  `keep_shot()` in `host/host_platform.c` and `port/fb_tanmatsu.c`; PC only).
 - **Look at what a key does in the game before you measure with it.** "LEFT
   held" walked Grim Fandango's hero into a wall, and the degrees a second
   from it meant nothing. Log place and direction at each frame, and read the
@@ -1410,7 +1450,10 @@ task and no queue. That file builds on the PC with the BSP's real
 `badge_hid` and `hid-host` run on the PC as they are, over stand-ins for
 FreeRTOS's queue and about ten calls of Espressif's HID host driver. The
 component's `test_native/test_descriptors.h` has the descriptors of real
-controllers. Three ports do it (PC only):
+controllers. Several ports do it (PC only). A menu that draws only on a change
+gives a script no picture, so a pad test there proves nothing: start a level
+and compare the scrolled picture (tanmatsu-abuse b98888a, `host/test_pad.sh`,
+not published). Examples:
 
 - Tyrian plugs devices in and out by script: before the start, after it, with
   a mouse beside the pad (annejan/tanmatsu-tyrian `host/usb_sim.c`,
@@ -1438,8 +1481,8 @@ notes of the first release that no test covered the two together
   To compare the PC with the badge a fixed seed is not enough: glibc and
   picolibc have different generators. Give scripted runs a generator of
   their own (`__wrap_rand`). Three PC runs with equal counts had proved
-  nothing: they had started in the same second (tanmatsu-wc1 2a9f3bf,
-  `components/wc1/port/wc_game.c`, not published; PC only).
+  nothing: they had started in the same second (annejan/tanmatsu-wc1 2a9f3bf,
+  `components/wc1/port/wc_game.c`; PC only).
 - A fixed step can make the badge run faster than real time. Speech plays in
   real time, so scripted clicks in the menus come too early, and X-Wing never
   left the concourse. Run the menus in real time and switch the fixed step on
@@ -1454,6 +1497,6 @@ notes of the first release that no test covered the two together
   its own scheduler (2.7 against 4.3 thousand million instructions).
   Compare the total with `perf_event_open` first (annejan/tanmatsu-xwing 90d645a).
 - A developer option that starts a mission directly can skip set-up of the
-  input. Check a normal start as well (tanmatsu-wc1 3f7fb99, not published, `scout/hook.c`).
+  input. Check a normal start as well (annejan/tanmatsu-wc1 3f7fb99, `scout/hook.c`).
 - While the owner's data is on its way, test the port with a sister engine
   and its free data: one CMake variable for the engine's folder (annejan/tanmatsu-tyrian a549f3d).

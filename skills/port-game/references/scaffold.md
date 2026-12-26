@@ -190,8 +190,7 @@ What the stand-in must do that is easy to miss:
   one matches: `--data=...`, copied from a sibling, was read as REminiscence's
   `--datapath`, with the wrong folder and no folder for saves. The PC tests
   did not see it, because the PC program made its own options
-  (tanmatsu-flashback 38facb6, `fb_arguments()` in `port/fb_files.c`, not
-  published; PC only).
+  (annejan/tanmatsu-flashback 38facb6, `fb_arguments()` in `port/fb_files.c`; PC only).
 
 ## A second game of one engine tree
 

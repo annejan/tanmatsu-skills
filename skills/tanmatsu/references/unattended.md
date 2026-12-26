@@ -273,8 +273,12 @@ screen with its icons and clock, and a game's picture, both readable at
   `software_reset`. Nothing is written to the flash. From server 0.8.5
   that is `badge_recover` with `rom_reset: true`: it needs no ELF, and it
   returns where both cores were, which is the first clue to the hang (by
-  hand on the badge, 2026-12-15; the server's own call ran against a fake
-  OpenOCD only). The same gets a badge out of a boot loop.
+  hand on the badge, 2026-12-15). The same gets a badge out of a boot loop.
+  After a panic that halted the chip (OpenJazz, 2026-12-26) the server's
+  `rom_reset` alone did not bring the launcher back, twice. `rom_reset` and
+  then `p4jtag.sh -c init -c "reset run" -c shutdown` did, twice (on the
+  badge). Start the console reader together with the app and write to a file:
+  a reader that came 10 s later missed the panic.
 - **An old build runs.** Two ways. A copy of the app in `/sd/apps/<slug>/`
   can replace your `appfs_install` at the next start from the launcher's
   menu (`port-game`, `references/playtest.md`, "Unattended runs"): upload

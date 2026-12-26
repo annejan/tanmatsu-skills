@@ -535,7 +535,7 @@ got only its title (tanmatsu-amiga b4794e8).
    Then clone the repository into an empty folder and run the README's first
    `make` target there. `include port-kit/port-kit.mk` stopped
    `make submodules`, the target that gets that file; `-include` lets it run
-   (tanmatsu-wc1 f446006, `Makefile`, not published; PC only).
+   (annejan/tanmatsu-wc1 f446006, `Makefile`; PC only).
 7. `make build RELEASE=1` links for `tanmatsu`, under 0x200000 bytes (or
    the port's own `ota_0`).
 8. The release build goes to the launcher after a panic: the wrapper in
