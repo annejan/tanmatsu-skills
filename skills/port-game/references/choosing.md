@@ -638,11 +638,13 @@ static. Its licence is its own: no sale, source with every modified
 binary, not GPL-compatible, so GPL sibling files cannot be copied in as
 they are (tanmatsu-picodrive `SCOUT.md`, 692ce9e, not published; PC only).
 
-- **No measured rate from host instructions to P4 time exists for an
-  emulator core**, and the skill's sources differ by a factor of 3.6 (100
-  to 360 M instructions a second). A verdict moves with that choice: say
-  which rate you used, and calibrate first with a core that already runs on
-  the badge (the SNES core costs 1.81 M a frame drawn on the PC).
+- **Measured rate from host instructions to P4 time, emulator core in plain
+  C: 4.0 ms a million** (x86-64 instructions, 360 MHz, one core). A Mega
+  Drive game frame is 3.04 M and 12.2 ms, a Master System menu 1.04 M and
+  4.0 ms. The scout had guessed 5.6, and 10 as the pessimistic case. It is
+  integer code with the machine's RAM internal: float or 32-bit pixel work
+  in PSRAM can be slower. Say which rate a verdict used (tanmatsu-picodrive `docs/badge-runs/`, not published; on the
+  badge).
 - **Scout through libretro** when the emulator has such a build: a frontend
   of 250 lines calls `retro_run` per frame, sets core options, and writes a
   save state before the heavy window so that callgrind starts there with no
@@ -674,8 +676,13 @@ they are (tanmatsu-picodrive `SCOUT.md`, 692ce9e, not published; PC only).
   make`), not on the command line: `make CFLAGS=-g` replaces every
   `CFLAGS +=` of the Makefile.
 
-What the port itself taught (tanmatsu-picodrive a43fa50, not published; PC and build only, not yet run on the
-badge):
+It runs on the badge (tanmatsu-picodrive `docs/badge-runs/`, not published; release build, test scripts,
+nobody there): Mega Drive in play 59.4 to 60.1 frames a second at 10.7 ms a
+frame of 16.7, the Overdrive demo 10.8 ms of 20 (17.2 in its heaviest 6 s),
+Master System 4.0, Game Gear 2.1. The YM2612 on core 1 saves 1.4 to 1.6 ms.
+17 AppFS pages.
+
+What the port itself taught (tanmatsu-picodrive a43fa50, not published):
 
 - **A sound chip that is one global can move to the other core without a
   change to upstream.** Compile the chip's file once more under other names

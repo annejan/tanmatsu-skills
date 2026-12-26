@@ -730,7 +730,7 @@ a whole multiple (240 lines for a factor of 2, 160 for 3): the kit then finds
 the factor itself. A pointer into the middle of a picture is fine for the PPA
 when every line start stays 64-byte aligned (320 RGB565 pixels are 640 bytes,
 ten cache lines). Ask the busy check with that same pointer (tanmatsu-picodrive a43fa50, not published:
-`main/main.c`, `show_game_pic()`; not yet run on the badge).
+`main/main.c`, `show_game_pic()`; on the badge).
 
 ## Sharp text over a scaled picture
 

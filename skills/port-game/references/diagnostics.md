@@ -1174,7 +1174,7 @@ subtracts the time of wrapped calls inside a wrapped call, and
 `esp_cpu_get_cycle_count()` as the clock: `esp_timer_get_time()` twice a call
 can cost more than the part. `--wrap` only catches calls between object
 files; a call inside the defining file stays direct (tanmatsu-picodrive a43fa50, not published: `TIMED` in
-`port/pd_core.c`, `wraps.txt`; not yet run on the badge).
+`port/pd_core.c`, `wraps.txt`; on the badge).
 
 **Take the include paths of the PC build and of the component from one
 place.** PicoDrive's `unzip.c` includes `<zlib.h>`: the PC found it in
@@ -1221,3 +1221,10 @@ after use must be uploaded for every run.
 tell the game, or a 1 kHz tone, from the room. Plan that proof for when
 nobody sleeps, and until then report the digital peak as only that (same
 port; on the badge).
+
+**Put several test jobs in one trigger file** (ROM, seconds, options, pad
+script; one screenshot and one record line each): a 6 minute slot gave five
+measurements. Compare the app's size in AppFS pages with the free pages
+before the slot, not in it. When room is short, test with the release
+build: it was 160 KB smaller, and `tpk_heartbeat_record` writes the numbers
+to the card without a log (tanmatsu-picodrive `docs/badge-runs/`, not published; on the badge).

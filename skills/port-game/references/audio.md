@@ -485,6 +485,11 @@ has heard it):
   software on the P4: `#define sin(x) sinf((float)(x))`, and `cos` the same,
   before the implementation (its gain was not timed apart).
 
+An emulator's sound ring runs dry while a ROM loads (45 to 120 times) and
+during a save state (23 times in 380 ms), never in play. Write silence to
+the ring during a load, and save the state from a copy in a task of its own
+(tanmatsu-picodrive `docs/badge-runs/`, not published: seen on the badge, the cure not built).
+
 ## Who keeps time: when the game and the codec disagree
 
 A PC game runs on its own timer and the codec pulls what the mixer makes,
