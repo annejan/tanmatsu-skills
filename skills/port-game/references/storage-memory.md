@@ -821,6 +821,17 @@ can leave the cache again (NBlood af094bfa `source/rr/src/sounds.cpp`;
 tanmatsu-rr 1e1ad88, not published: `components/rednukem/patches.cmake`; not yet run on the
 badge).
 
+## File names in DOS add-ons
+
+- An add-on that a DOS launcher starts may be only a set of file renames:
+  `strings` on the launcher gives the pairs (six files for Redneck
+  Rampage's Route 66). Do the swap in the file layer; do not ask the player
+  to rename files (tanmatsu-rr 3c36a86, not published: `swap_name()` in `port/rn_files.c`; PC only).
+- Build's `Bcorrectfilename()` turns a backslash into a slash on Windows
+  only, and scripts write `Route66\Start.map`. Every Build port that takes
+  map names from a script needs the conversion (NBlood af094bfa
+  `source/build/src/compat.cpp:196`; PC only).
+
 ## Symptom, cause, fix
 
 | Symptom | Cause | Fix |

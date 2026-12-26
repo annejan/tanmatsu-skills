@@ -241,3 +241,19 @@ ESP-IDF toolchain. uHexen2 needs `PLATFORM_UNIX=1` by hand, and
 compile-time assert in `common/net_sys.h:89` fails without it)
 (tanmatsu-hexen2 `components/hexen2/CMakeLists.txt`, 9670860, not published; a
 build fact).
+
+## Replacing a libc call in an old C++ engine
+
+All from tanmatsu-openttd a4ea5ca, not published.
+
+- **A macro in a forced header does not last**: `<cstdio>` has `#undef
+  fopen`, and the engine may define its own. The build says nothing under
+  `-w`; `nm` on the object still shows `U fopen`. Use the linker's
+  `--wrap=fopen` (`components/openttd/plugin/link_plugin.py`; on the badge).
+- `-Dfprintf=...` on the command line breaks `<cstdio>` (`using
+  ::fprintf`). Force a second header for that one file, which includes
+  `<cstdio>` first (`port/plugin/ottd_debug_prefix.h`; build only).
+- **CMake removes a repeated `-include`** from `target_compile_options`
+  ("cannot specify -o with -c and multiple files"). Write each as
+  `"SHELL:-include path"`. A source file's `COMPILE_OPTIONS` does not take
+  `SHELL:`; use its `COMPILE_FLAGS` string (build only).

@@ -736,3 +736,8 @@ published; PC only).
   with sockets, a stub header of 85 lines lets the network files compile
   with the bare toolchain; without it the size came out 1.3 MB too low
   (`scout/rv32-stubs/`).
+- **What the port added** (tanmatsu-openttd a4ea5ca, not published): 1.0.5 needs a music set to start
+  (`gm/no_music.obm` from its own `bin/gm` will do), and with two sound sets
+  that miss no file it takes the first, which can be NoSound: name it with
+  `-S OpenSFX`. `-d 1` writes desync dumps to the card; give debug levels by
+  name (PC only).

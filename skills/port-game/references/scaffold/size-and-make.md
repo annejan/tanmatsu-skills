@@ -77,3 +77,12 @@ all of ESP-IDF take 58 KB. `CONFIG_LOG_DEFAULT_LEVEL_NONE`, with
 `esp_log_level_set("*", ESP_LOG_INFO)` at the start, keeps the own log in a
 build only 17 KB larger than the release (tanmatsu-third-core `sdkconfigs/test`,
 `main/CMakeLists.txt`, 9fddeb2, not published; on the badge).
+
+## After a cut, look at what stayed
+
+- `nm --size-sort` on the static data: with the other games' flags at
+  `(0)`, one call without a flag (`RT_FreeSoundSlotId`) still kept 0.6 MB
+  of Duke Nukem 64 tables (tanmatsu-rr 3c36a86, not published: `patches.cmake`; build only).
+- The hot area's reserve is part of the app: 288 KB for 155 KB of functions
+  was two AppFS pages for nothing. Set it from the linked size after each
+  change of the list (same port: `RN_HOT_KB`; build only).

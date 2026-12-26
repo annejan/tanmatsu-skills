@@ -157,6 +157,17 @@ a few seconds (seen by the OpenLara session).
 7. **Report the AppFS numbers at every hand-back**, so the next session knows if its upload fits.
 8. **Before an unattended series, read `appfs_list`.** On a shared badge AppFS fills up between runs. When your build no longer fits, ask a peer to lend its room (it removes its own app), and give the room back after the series (tanmatsu-dethrace, release 0.2.0, 2026-12-12; on the badge).
 
+**Keep room for the port that has not run yet.** An AppFS full of finished
+ports stopped two first runs in one night: 27 and 17 pages wanted, 14 free
+(tanmatsu-rr 3c36a86, not published, and tanmatsu-picodrive, 2026-12-26; on the badge). The producer asks
+the human early which app may go. Meanwhile the worker sends its game data.
+
+**With three or more workers, give out a fixed order of slots.** Polling is
+a race: one worker lost four turns that way, and the port that had not run
+yet got none. Each worker messages the next one when it releases. A worker
+that uploads in parts also frees and claims again within seconds, so "free"
+must last some seconds before it counts.
+
 ## Model messages
 
 Real messages, some cut short. Only port and file names are replaced, a clock

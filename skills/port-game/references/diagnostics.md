@@ -1185,3 +1185,22 @@ same source, build only).
 of 54 characters in a 50-column picture was found by compiling
 `main/menu.c` with ten lines of test code and looking at the PNG (the same
 port, a845fdb; PC only).
+
+**Build the patched files for the PC before the first badge run.** Not only
+upstream: the copies that the badge's configure step makes, with the port's
+functions as libc calls. In Redneck Rampage it found a crash at the first
+log line in two minutes (the port logged before the console existed; the
+unpatched PC build did not have it), and it gives pictures, a heap peak and
+a save and load test while the badge is taken (tanmatsu-rr 3c36a86, not published:
+`tools/host/prepare.py`, `hosttest.sh`; PC only).
+
+**Reading the numbers** (tanmatsu-openttd a4ea5ca, not published; on the badge):
+
+- "Ready" samples at `esp_crosscore_int_send` under `vPortYield` are a task
+  in `vTaskDelay(1)`, caught at the tick that woke it: idle time, not work.
+- A figure "since the last stats line" includes a screenshot taken in
+  between (2.5 s for 800x480 to the card). Log the stats before the dump.
+- With nobody there, `badge_look` is black at night and `badge_listen`
+  could not tell short beeps from the room. Frame dumps prove the picture;
+  a loudest-sample figure in the heartbeat proves that the mixer makes
+  sound, not that it is heard.
