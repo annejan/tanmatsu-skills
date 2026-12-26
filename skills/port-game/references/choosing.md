@@ -523,22 +523,24 @@ host).
   in an hour: peak RSS with a level loaded, instructions a frame
   (callgrind), and triangles a frame (tanmatsu-dk2 `SCOUT.md`, 890989b, not
   published; PC only, the P4 figures are estimates).
-- Grim Fandango in ScummVM (`grim` engine, TinyGL software renderer): no-go
-  on the scout of 2026-12-26 (tanmatsu-grim SCOUT.md a4488b6, not published;
-  PC only). Measured on the PC: 95.6 MB peak heap in the first office, of
-  which 45.5 MB is 5.7 MB of 16-bit backgrounds stored four times by the
-  TinyGL driver; 38.5 million instructions a frame in the casino and 49.3
-  million at the docks. Then the cuts were made (320x240, one 16-bit copy of
-  each background, a compact archive table) and the heap counted in a
-  32-bit build: 32.5 MB at most in the first office, 38.3 MB in the casino,
-  28.2 MB in the smallest set, against an estimated 21 to 22 MB free. The
-  estimate before it was 20 to 25 MB: a 32-bit build saved only 3.5 to 4 MB,
-  not the 40 % assumed. Build with `-m32` before you trust such a figure.
-  Speed at 320x240, estimated from instruction counts: 7.7 fps in the
-  casino and 6.6 at the docks on one core. The code is not
-  the problem: 2,584,296 bytes linked at `-Os`, in a 4 MB plugin area. The
-  Remastered data does run in the classic 640x480 path with 16 changed
-  lines, without its full-screen cutscenes and menus.
+- Grim Fandango in ScummVM (`grim` engine, TinyGL software renderer) was a
+  no-go twice before it was a go on memory (tanmatsu-grim SCOUT.md 430d48e,
+  not published; PC only, nothing has run on the badge). Peak heap in a
+  32-bit build at 320x240, over 19 sets and 10 later scenes: 39.25 MB with
+  the first cuts, 29.19 after six more, 24.21 with packed draw calls, 22.65
+  with the subtitle text left on the card. The limit is 25.2 MB, from one old
+  badge reading. What gave most: packed draw calls 5.0 MB, no raw file cache
+  up to 4.7, the renderer flushed at a set change up to 2.3, packed keyframes
+  1.9, subtitles 1.6. The uncut peak counts too: a save took 4.4 MB more
+  until it was written in pieces. Open: speed (estimated 6.5 fps at the docks
+  and 8.5 in the casino on one core) and a slow growth over a long game.
+- **What went wrong in those two no-gos**: the first figures were guesses
+  (a 32-bit build saved 3.5 to 4 MB, not the 40 % assumed), and the room was
+  taken from another port's notes. Before a no-go on memory: measure in a
+  `-m32` build, take the badge's free PSRAM from the port that would host
+  the engine, and list the largest blocks by name. The ones that nobody has
+  tried to cut are the answer. The Remastered data runs in the classic
+  640x480 path with 16 changed lines, without its cutscenes and menus.
 - A GPU-era engine can fail on memory alone. Descent 3
   (DescentDevelopers/Descent3, OpenGL 3.2 only) was scouted on the PC with
   the game's files: 3.4 million instructions a frame on the CPU side, 937
