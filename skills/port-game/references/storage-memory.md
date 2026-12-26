@@ -312,9 +312,32 @@ there before (tanmatsu-scummvm-engines beadc4c, `main/main.c`,
 files of one level. Engines make lists of all levels at the first start.
 OpenRCT2 read and deciphered each of 139 parks whole, up to 1.4 MB each: 61
 s, once. The list needs only the first kilobyte, so the port now reads 16 KB
-of each, and shows a bar while a list is made (tanmatsu-rct 2f9e5e5,
-`patch_engine.py`, SeaDecrypt.cpp, `rct_host_loading`, not published; the
-61 s on the badge, the fix not measured there yet).
+of each: 12.5 s. It shows a bar while a list is made (tanmatsu-rct 2f9e5e5,
+`patch_engine.py`, SeaDecrypt.cpp, `rct_host_loading`, not published; on the
+badge).
+
+Three more things that OpenRCT2's list of its own 2,144 objects taught
+(tanmatsu-rct, not published):
+
+- **Open a level that was never opened before after each change of the data.**
+  The card had the game's files in full and the engine's `object` folder still
+  cut down for one park. The list showed 139 parks and only two could open
+  (77e2fcb, NOTES.md, "The long badge slot"; on the badge).
+- **An index job can do more in the game than in the engine's PC tool.** With
+  graphics on, upstream loads every object's sprites while it makes the list:
+  17 minutes and 200 MB written on the badge, then out of memory. The PC tool
+  sets "no graphics" and takes 0.3 s. Run such a job on the PC with graphics
+  on before the first start with all data. No field of the list came from a
+  sprite, so the port no longer reads them (e502cf4, `gRctIndexing` in
+  `patch_engine.py`; the fault on the badge, the fix PC only).
+- **An index of files that do not change can be made on the PC and shipped.**
+  When its check holds paths, make it at the badge's paths and with the same
+  scan rules, and let the tool refuse a list with other paths: an engine that
+  calls `realpath()` sees through a link, so bind the folder there
+  (`bwrap --ro-bind`) or copy the data to `/sd/...`. The badge took such a list
+  as up to date (`tools/make-openrct2-data.py`, f960662; the list on the
+  badge, the tool PC only). How to ship it: `release.md`, "README and game
+  data".
 
 ## Paths, case, and where files live
 
@@ -927,6 +950,21 @@ can leave the cache again (NBlood af094bfa `source/rr/src/sounds.cpp`;
 annejan/tanmatsu-rr 1e1ad88: `components/rednukem/patches.cmake`; not yet run on the
 badge).
 
+## Many small files: keep them in memory
+
+- **Read only:** after the start, a background task reads them whole into
+  PSRAM, and `open()` answers from there; a file that is not there yet comes
+  from the card as before. In Abuse 223 files, 11.6 MB, took 13 to 14.5 s
+  beside the game, and the longest frame in play went from 967 to 22 ms (89 at
+  a level load). In the engine only the names of four calls change
+  (annejan/tanmatsu-abuse cd658d3, `components/abuse/port/ab_files.cpp`,
+  NOTES.md, "Second badge slot"; on the badge).
+- **Written too:** an engine that keeps its running game as some 200 files wants
+  them in memory, and one file on the card. Exult then opens about 13 files for
+  a save and a load in place of 460 (tanmatsu-ultima7 99d12c4,
+  `components/exult/port/u7_files.cc`, not published; PC only, the 15 s for a
+  save before it on the badge).
+
 ## Saves and second loads need memory too
 
 From RollerCoaster Tycoon 2 (tanmatsu-rct 6b517b8, not published; on the badge):
@@ -1006,7 +1044,7 @@ and blocks under 128 bytes can go to internal RAM on the badge (tanmatsu-grim e9
 | Streamed music stops for the rest of a level after one failed read. | FatFs keeps a read error in the open file: every later read fails too. | Close the file and open it again at the same place. Tested on the host with every 9th read failing. | tanmatsu-blood `tools/host/music/run.sh`, 515a2b1, not published; PC only |
 | The second battle, level or load fails for memory; the first one worked. | After a first load PSRAM is in pieces: a decoder that needs one large block finds it once. | Decode in small pieces (row by row here), or keep the block. Test a second load on the badge in every release. | tanmatsu-kingdoms c08effb and NOTES.md runs 5 to 10, not published; on the badge |
 | The first test on the badge waits for a long data copy. | Data that the test does not use goes to the card too. | Cut the archives down to the files that the test opens, and keep only the headers of sounds: 35 MB in place of about 150. | tanmatsu-jediknight `tools/host/trim_gob.py`, ae330f5, not published; on the badge |
-| Hundreds of small game files over badgelink take long: 283 files went at 17 to 20 KB/s, in 7 minutes. | Each file opens its own connection. | Ask again when an answer is lost: one timeout of a `stat` stopped the tool. One connection for a whole folder, and skip the files that are there with the same size, so that a second run goes on after a break. | tanmatsu-syndicate `tools/upload_tree.py`, c3fcee3; the rate and the timeout: tanmatsu-abuse 31983e7, `tools/upload_tree.py`, on the badge; both not published |
+| Hundreds of small game files over badgelink take long: 283 files went at 17 to 20 KB/s, in 7 minutes. | Each file opens its own connection. | Ask again when an answer is lost: one timeout of a `stat` stopped the tool. One connection for a whole folder, and skip the files that are there with the same size, so that a second run goes on after a break. | tanmatsu-syndicate `tools/upload_tree.py`, c3fcee3, not published; the rate and the timeout: annejan/tanmatsu-abuse 31983e7, `tools/upload_tree.py`, on the badge |
 | (LP core) Does the LP core's memory fit beside the crash records? | `CONFIG_ULP_COPROC_RESERVE_MEM=24576` links next to `tpk_crashlog`'s records, which are RTC no-init data in the same LP RAM. | It does: a crash record survived with the LP core running. Read the section list of the ELF after a change of either. | tanmatsu-third-core NOTES.md, 2589f35, not published; on the badge |
 | A C++ engine cannot copy or compare files on the card: `copy_file()` always fails with EEXIST. | ESP-IDF's FAT driver leaves `st_ino` and `st_dev` at 0, so Boost's (and `std::filesystem`'s) `equivalent()` is true for any two files. | Give files an identity in a shim header (`fat_identity.h`). An `LD_PRELOAD` library that makes the PC answer as FAT does (case, inode numbers, rename, refused names) shows this without a badge: run it before the first badge run. | tanmatsu-settlers2 `host/test/fat_fs.c`, 8c0f093, not published; ESP-IDF `vfs_fat.c:712`; badge build 1 |
 | Saving large data is slow: 2.6 MB in 8.2 s. | `fwrite()` of large data is as slow as an unaligned `write()`: 0.3 MB/s. | Write whole aligned blocks with `write()`, as for reading. | tanmatsu-settlers2 NOTES.md, build 3, not published; on the badge |
@@ -1031,6 +1069,14 @@ and blocks under 128 bytes can go to internal RAM on the badge (tanmatsu-grim e9
   it loads it. Write `name.new`, rename it to `.tmp` when it is closed, then
   to the name: a `.tmp` is then always complete (annejan/tanmatsu-picodrive `main/safefile.c`;
   host test).
+- **FatFs's rename is not one step.** `f_rename()` writes the new name, removes
+  the old one and then syncs (`ff.c`). A power cut in between can leave two
+  names for one chain of clusters, and to remove one frees the other's. Without
+  a rename: write `NAME.new` with a checksum at its end, sync, write `NAME`,
+  remove `NAME.new`. At the next start write a whole `NAME.new` to `NAME`
+  again, and remove a cut-off one (tanmatsu-ultima7 99d12c4,
+  `components/exult/port/u7_files.cc`, not published; PC only). How to test it:
+  `diagnostics.md`, "Cut the power on the PC".
 - Copy a save state to PSRAM in the game's frame (31 ms for 141 KB) and let
   another task write the file (500 ms) (annejan/tanmatsu-picodrive `pd_core_state_to_memory()`;
   on the badge).

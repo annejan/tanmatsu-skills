@@ -375,7 +375,7 @@ notes say, but that test proves nothing: the linker fragment names
 nothing, and `nm` on the port's built ELF shows `clock()` in flash (0x4008c0ae). tanmatsu-OpenDUNE has
 the same list. After each fragment look for the functions at 0x4ff...
 with `nm`; a name can also end in `.isra.0` or `.part.0`. A right list is in
-tanmatsu-abuse b98888a, `components/opl/linker.lf` (not published; read in the
+annejan/tanmatsu-abuse b98888a, `components/opl/linker.lf` (read in the
 built files, the gain is not measured on the badge). Run the chip on half the
 clock and correct the registers on the way in: double each frequency
 number and add 1 to each attack, decay and release rate (the OPL doubles
@@ -497,10 +497,13 @@ has heard it):
 - **Fill the files that play first, then do one slow step.** With one reader
   task, an open or a seek on the card blocks it while the other rings run
   empty: 1,265 empty blocks in 4.5 minutes of scrolling, with 21 files moved
-  to another place. The reader now opens or moves a file only when all
-  playing files are full (`streams_feed()` in `port/app/rct_mixer.c`,
-  ce5124d; the count is from the badge, the cause is not proven and the
-  change not measured yet).
+  to another place. To open or move a file only when all playing files are
+  full was not enough: one opening took 0.9 to 2.9 s, some seventy small reads
+  all over the file, and a ring holds 0.74 s, so 76 blocks stayed empty after
+  a park came up. A second task of the same low priority that opens, moves and
+  loads effects brought that to 0, over 24 minutes of park time too. A WAV
+  file opened in 37 ms (`rct_mix_feed_slow` in `port/app/rct_mixer.c`,
+  09f90f9; NOTES.md, runs m1 and n1).
 - **Read the sound log for requests, not only for what plays.** "56 files
   asked for in 2 s, 52 refused" was a loop in the engine, not a lack of
   places. OpenRCT2 starts a ride's music 10,000 bytes early, and near the
@@ -508,8 +511,8 @@ has heard it):
   that place back until the file was open, so the engine took the tune for
   finished and chose another at every update. A stream that is not open yet
   must report a position that the engine can live with (tanmatsu-rct b487ac4,
-  `components/openrct2/patch_engine.py`, RideAudio.cpp, not published; the
-  count is from the badge, the fix has not run there).
+  `components/openrct2/patch_engine.py`, RideAudio.cpp, not published; on the
+  badge 6 files asked for in a whole run after the fix, none refused).
 - **Keep the mixer in the app when the engine is a plugin**: the engine
   holds a number as its channel and calls a dozen C functions. The plugin
   grew by 32 bytes, the app by 49 KB.
@@ -847,7 +850,7 @@ a whole core.
   through all 128 programs and take the pitch by Fourier. Before, 42 stood at 440 Hz and 59 at 220 Hz;
   after, 92 at 440 Hz (annejan/tanmatsu-openttd 52f78f5, `ottd_midi.c`,
   `voice_pitch()`: 0.1.0 plays an octave low, 0.1.1 has the fix;
-  tanmatsu-abuse 377b476, `load_bank()`, not published; PC only).
+  annejan/tanmatsu-abuse 377b476, `load_bank()`; PC only).
   On the badge play one held note, not a song: the long spectrum of a song did
   not tell the two players apart even on the PC. Note 69 on the recorder
   (General MIDI 74) was at 440.0 Hz in a recording of 0.1.1. An octave low it
@@ -855,8 +858,8 @@ a whole core.
   a 440 still tells (annejan/tanmatsu-openttd 5fa8a4f, NOTES.md, run 11; the
   low case on the PC only).
 - Many equal effects in one tick clip any mixer: 18 in Abuse. Play one voice,
-  as loud as the loudest of them (tanmatsu-abuse b98888a,
-  `sound_effect::play()`, not published; PC only).
+  as loud as the loudest of them (annejan/tanmatsu-abuse b98888a,
+  `sound_effect::play()`; PC only).
 
 ## Sound that nobody hears
 

@@ -230,6 +230,10 @@ screen with its icons and clock, and a game's picture, both readable at
   on the badge, 2026-12-16). A task of the test must not return
   (`vTaskDelete(NULL)`) and must not call the engine: `port-game`,
   `references/playtest.md`, "Unattended runs".
+- **A silent console after a run is not always a hang.** The launcher may be
+  running: `badge_recover` then says "another app or another BSP runs" and
+  writes nothing, and `badgelink_mode` works (tanmatsu-rct 77e2fcb, NOTES.md,
+  lessons, not published; twice on the badge, 2026-12-26).
 - **A hang.** There is no badgelink while the app runs, and nothing leaves
   for it: `console_read` returns without the line. A crash handler that
   ends in the launcher covers crashes (`port-game`,

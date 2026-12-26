@@ -416,7 +416,10 @@ another build (`tools/testrun.py:9`).
   card, and the badge restarted in the middle of it. Half-Life calls
   `tpk_crashlog_progress()` from its wrapped `open` and `stat`
   (annejan/tanmatsu-halflife `components/xash3d/port/hl_cwd.c`, 4f9210b;
-  build 3, on the badge).
+  build 3, on the badge). A long job without a picture must report too: OpenRCT2's
+  list of objects took 17 minutes, and the detector ended the app after 240 s
+  at every start (tanmatsu-rct 63c5224, `rct_host_loading` in
+  `port/app/rct_app.c`, not published; on the badge).
 - **Tick sampling profiler: measure before you explain.** The Red Alert
   session told the human that about 11 s of the start-up was computation.
   About 12 hours later the profiler showed that, in the 17 s before the intro,
@@ -920,8 +923,8 @@ time when the order matters.
   A game that many have played is no exception. Tux Racer writes before its
   ring of tracks (`track_marks.c`, index -1), and Abuse has a dangling
   reference in its garbage collector; there all 22 levels take 75 s
-  (tanmatsu-tuxracer 01cff1b, `tools/patch.py`; tanmatsu-abuse b98888a,
-  NOTES.md; not published). A line that a modern fork "cleaned up" is a
+  (tanmatsu-tuxracer 01cff1b, `tools/patch.py`, not published; annejan/tanmatsu-abuse b98888a,
+  NOTES.md). A line that a modern fork "cleaned up" is a
   suspect: compare it with the original source.
   Fix the seed, so that a finding comes back. Both PC only.
   Fly every attitude and fight for long, in each game of an engine: a flight
@@ -1208,12 +1211,38 @@ instruction; the badge measured 29.3%, so about 1.6 cycles each
 (tanmatsu-third-core `desktop/lpsim.c`, `tools/lpsim.sh`, 2589f35, not published;
 on the badge).
 
+## Cut the power on the PC
+
+Count the writes and removals on the card's folder, stop the program at step N,
+start it again and look if the old or the new game is there, whole; do this for
+each N. Exult passes it for a first save, a save over an older one and the
+emergency save. It does not test a write that the card did in part, or a
+damaged FAT (tanmatsu-ultima7 99d12c4, `tools/host/cut_test.py`, not published;
+PC only).
+
+## Two memory faults named by numbers
+
+- **The size of a failed allocation names its owner.** 13,631,488 is 13 * 2^20:
+  one buffer that doubles. The free memory in the log gave its rate, 4.5 KB an
+  object, and that pointed at a list that waits for a flush which nobody calls
+  during the job. Give such a buffer a limit of its own (tanmatsu-rct e502cf4,
+  `kListPendingMost` in `rct_store.cpp`, NOTES.md, not published; the numbers
+  from the badge, the rest PC only).
+- **"The breakpoint never hit" proves nothing before gdb printed "Breakpoint 1
+  at".** A batch gdb that sets `break __libc_malloc` before `run` on a dynamic
+  program answers that it is not defined, and goes on. Read the first lines
+  (tanmatsu-rct c4cc1b1, NOTES.md, not published; PC only).
+
 ## A host scout of an SDL 1.2 game without a debugger
 
 Under Xvfb: `SDL_VIDEODRIVER=x11` (without it sdl12-compat could not set a
 video mode), keys with xdotool, pictures with ImageMagick
 `import -window root`. Such a game may ignore SIGTERM: `kill -9` by pid, or
-old copies keep writing the same log. Heap and frames where
+old copies keep writing the same log. SDL makes a quit event of SIGTERM, and a
+hung loop never reads it. `timeout -k` around a test script does not help: it
+ends with the script, and the game runs on. Put the limit on the game itself,
+in the script (tanmatsu-ultima7 8b328d7, `tools/host/run.py`, not published; PC
+only). Heap and frames where
 `ptrace_scope 1` refuses a gdb attach: an `LD_PRELOAD` library that counts
 `SDL_Flip`, prints `mallinfo2()` on SIGUSR1 and a backtrace for each
 allocation over 200 KB (tanmatsu-descent2 `tools/host-probe.c`, e387649,
@@ -1241,12 +1270,15 @@ e78b163, not published; on the badge).
   on the badge).
 - **Start each walk through the menus from the same saves.** A saved game adds
   a menu entry and moves every later step. Clean the saves between runs, or
-  count from the last button (tanmatsu-abuse 31983e7, NOTES.md, not
-  published; on the badge).
+  count from the last button (annejan/tanmatsu-abuse 31983e7, NOTES.md;
+  on the badge).
+- **A test that walks must check that the player moved.** Two of Exult's passed
+  while the opening scene held the player still (tanmatsu-ultima7 8b328d7,
+  `moved` in `u7_script.cc`, not published; PC only).
 - **A measuring script must not write the player's settings**: it changes them
   for its runs (same source, `tr_game_may_save()`).
 - To reach a death, the next level or the end, change a copy of the game's own
-  script (tanmatsu-abuse b98888a, not published; PC only).
+  script (annejan/tanmatsu-abuse b98888a; PC only).
 - **Put the script between the engine and `SDL_PollEvent()`**
   (`-DSDL_PollEvent=u7_poll_event`). It then also runs in conversations,
   menus and films, where a hook in the main loop stands still. The scout's
@@ -1462,8 +1494,7 @@ FreeRTOS's queue and about ten calls of Espressif's HID host driver. The
 component's `test_native/test_descriptors.h` has the descriptors of real
 controllers. Several ports do it (PC only). A menu that draws only on a change
 gives a script no picture, so a pad test there proves nothing: start a level
-and compare the scrolled picture (tanmatsu-abuse b98888a, `host/test_pad.sh`,
-not published). Examples:
+and compare the scrolled picture (annejan/tanmatsu-abuse b98888a, `host/test_pad.sh`). Examples:
 
 - Tyrian plugs devices in and out by script: before the start, after it, with
   a mouse beside the pad (annejan/tanmatsu-tyrian `host/usb_sim.c`,

@@ -427,7 +427,7 @@ OpenLara a commit and a release (tanmatsu-lara: b1bec55, then tag v0.1.1).
 | Files copied from a sibling port or from ESP-IDF | They keep their licence. Record it. | Duke3D lists `port/display.c` as MIT and `port/sdlog.c` as BSD-2-Clause inside a GPL app (README table, and the SPDX header of each file). Descent's patched copy of ESP-IDF's PPA driver is Apache-2.0 (tanmatsu-descent: LICENSES/Apache-2.0.txt). Apache-2.0 code such as this `esp_driver_ppa` copy cannot be combined with a GPL-2.0-only engine. Check the engine headers for "or later" first. At 320x200 a CPU palette loop avoids the copy: Duke3D reaches about 45 frames a second with one (tanmatsu-duke3d: components/duke3d/port/sdl12_video.c, `convert()`). |
 | An upstream under a licence the sibling files do not fit | Check the licence of each sibling file before you plan to copy it: many are GPL-3.0-or-later (tanmatsu-supaplex `port/`, tanmatsu-descent `crashlog.c`), some MIT (tanmatsu-duke3d `port/display.c`, tanmatsu-devilutionx `panel_refresh.c`). A GPL file cannot go into an app under another licence unless its author relicenses it: the port kit's `tpk_crashlog`, `tpk_profiler` and `tpk_audio_ring` went from GPL-3.0-or-later to MIT that way, after a check that their author was the only one and that no line came from an engine (annejan/tanmatsu-port-kit 2dd8dd4, 2026-12-20). Then check every bundled library of upstream too. | DevilutionX is under the Sustainable Use License, so tanmatsu-devilutionx could not take the GPL shims as they were; and DevilutionX 1.5.5 links the GPL-2 libmpq. |
 | An upstream with no licence at all | Read upstream's README on its licence before you offer the human the choice to publish, and tell the human what it says. No GPL code can be linked into a binary that is given away: check the licence of every sibling file. The port kit is free of GPL code from 2dd8dd4 on, so its crash record, profiler and sound ring can come along. To publish is the human's decision. | wipEout Rewrite: "There is none", the code "may or may not be based on" a source that leaked in 2022, and no commercial release. The port took tanmatsu-lara's crash record (BSD-2-Clause) and no profiler, because the kit's three were GPL-3.0-or-later then (kit 1c01064). The human chose to publish and wrote to the author (annejan/tanmatsu-wipeout-rewrite NOTES.md, "The human's answers", 2026-12-19). REminiscence (Flashback) has no licence file, and its README and source files give no permission (annejan/tanmatsu-flashback f6a9a15, `SCOUT.md`). |
-| One file can decide the licence of the whole app | Look at every file that is linked, not at the README: `ninja -t deps` lists what a build really read. A platform file with another licence can be replaced. | Neverball's `share/ease.c` is GPL-3.0, so the app is too (tanmatsu-neverball 22c3991, `SCOUT.md`). Abuse's platform files were replaced, and the list proved it (tanmatsu-abuse b98888a, NOTES.md; both not published; PC only). |
+| One file can decide the licence of the whole app | Look at every file that is linked, not at the README: `ninja -t deps` lists what a build really read. A platform file with another licence can be replaced. | Neverball's `share/ease.c` is GPL-3.0, so the app is too (tanmatsu-neverball 22c3991, `SCOUT.md`, not published). Abuse's platform files were replaced, and the list proved it (annejan/tanmatsu-abuse b98888a, NOTES.md; PC only). |
 | Game data and names | No data in the repository or the app binary. Add a trademark line to the README. Freeware data that upstream distributes may come along in the app repository package. | All six READMEs. Supaplex's package brings the freeware data (tanmatsu-supaplex be569d4). When the authors' archive has no licence text, look for a distribution's package of the data alone, and name it as the source: Debian's `tuxracer-data` states the GPL in `debian/copyright` (tanmatsu-tuxracer 2fd2745, `metadata/SOURCES.txt`, not published). |
 
 REUSE layout, SPDX headers and the app metadata belong to the release step
@@ -936,11 +936,14 @@ Commander 1 have run on the badge since.
   licence, and `doc/decomp/strike.asm` with 309 comment lines that cite the
   original program. An author's licence does not settle the second point
   (tanmatsu-strike a8527f0, not published).
+- **An instruction count takes waiting in a loop for work.** Many of Exult's
+  "long ticks" on the PC were that. Log the time beside the count
+  (tanmatsu-ultima7 8b328d7, `u7_script.cc`, not published; PC only).
 - **A host instruction counter hides `memset` and `memcpy`**: a kilobyte is
   a few vector instructions. Wrap both with loops of 32-bit stores before
   you count. In X-Wing it brought 2.5 MB of clearing a picture to light
   (annejan/tanmatsu-xwing 90d645a, `pc/hl_mem.c`), in Abuse 4 to 17 % of the
-  count (tanmatsu-abuse b98888a, `host/words.c`, not published; PC only).
+  count (annejan/tanmatsu-abuse b98888a, `host/words.c`; PC only).
 - **Run every mission by script**, not one: 133 and 105 missions took
   minutes, and the busiest cost 2.5 times the median (annejan/tanmatsu-xwing 90d645a).
 - **An engine that times itself gives its frame split for free**: wrap its
@@ -949,7 +952,7 @@ Commander 1 have run on the badge since.
 - **Measure the sound thread on its own**: an accurate FM emulator can cost
   more than the game (audio.md, "Which OPL emulator"). Abuse's OPL3 with
   effects took 390 to 490 ms a second on the badge, where the PC count gave at
-  most 380 (tanmatsu-abuse 31983e7, NOTES.md, not published).
+  most 380 (annejan/tanmatsu-abuse 31983e7, NOTES.md).
 - **An OpenGL 1.x game can be scouted without a GPU**: define all `gl*`
   functions in one file that forwards to Mesa, to nothing, or to a software
   renderer. "Nothing" gives the cost without drawing and a true heap figure
@@ -994,8 +997,7 @@ Commander 1 have run on the badge since.
   plays Tyrian 2.1, OpenTyrian2000 plays Tyrian 2000. The first word of
   `tyrian.snd` (29 or 31) tells them apart (annejan/tanmatsu-tyrian a549f3d).
 - **The engine's clock sets the budget.** Abuse runs at 15 steps a second, so
-  a step may take 66.7 ms (`calc_speed()`; tanmatsu-abuse b98888a, `SCOUT.md`,
-  not published; PC only).
+  a step may take 66.7 ms (`calc_speed()`; annejan/tanmatsu-abuse b98888a, `SCOUT.md`; PC only).
 - **A libretro core is a ready platform layer** where the engine has one, as
   jazz2-native has: picture, keys and time in one file. `WITH_THREADS` off is
   right there, but read each `#if` on it: some turn caches off

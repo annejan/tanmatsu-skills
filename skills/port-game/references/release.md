@@ -145,6 +145,11 @@ a commit hash), the build time, the ELF hash and the image checksum.
 `metadata.json` is not compiled in: a fix to it after the tag does not change
 the binary. The commands are in the checklist.
 
+**Try a new CI job in the runner's image before the repository exists**:
+`docker run` with `mirror.gcr.io/library/ubuntu:24.04` and the checkout mounted.
+It found that a made index held the container's own paths (tanmatsu-rct
+c4cc1b1, NOTES.md, not published; not run on GitHub yet).
+
 ## REUSE
 
 Run the REUSE check after every new file, not only before the release:
@@ -259,6 +264,16 @@ folder first: the store puts the assets there. Nurd & New reads
 no `set.bin`. Test that layout before the pull request
 (annejan/nurd-and-new-2026 `main/main.c`, 5eca211, version 2.1.0; on the
 badge).
+
+**Thousands of free files go as one archive.** OpenRCT2's own data, 2,175 files,
+is one `.tgz` of 3.5 MB in `assets`. The app unpacks it at the first start and
+decides by a `version.txt`, the last file in the archive: a cut unpacking is
+done again, and a new version unpacks anew. It leaves the archive where the
+launcher put it, because the launcher looks after its assets. Unpacking 2,144
+files took 277 s on the badge, so show a bar. Give the archive no times and zero
+the padding, and the same input gives the same bytes (tanmatsu-rct f960662,
+`tools/make-openrct2-data.py`, `prepare_files` in `rct_app.c`, not published;
+the asset itself has not run on the badge).
 
 An engine with a list of search paths needs no change for the two folders.
 OpenTTD reads its free sets (58 files, 11.2 MB) from `/sd/apps/<slug>/`: the
