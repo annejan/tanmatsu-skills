@@ -533,6 +533,9 @@ release straight from its cue/bin image: parse the `.cue`, take each
 track's offset as frames x 2352 bytes, and stream the raw 44.1 kHz PCM
 through a 75 KB PSRAM ring filled by a task on core 1 (`main/cd_cue.c`). No
 decoder, no conversion of the human's files.
+GOG's DOS games name the image `.gog` and the cue sheet `.inst`; a track
+starts at `((minute * 60 + second) * 75 + frame) * 2352` bytes (tanmatsu-rr 1e1ad88, not published:
+`tools/cdtracks.py`; PC only).
 
 **An engine that makes a fixed slice of sound per frame stutters after a
 slow frame, however deep the buffer.** A SCUMM engine mixing exactly 1/60 s

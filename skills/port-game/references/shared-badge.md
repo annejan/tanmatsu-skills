@@ -312,3 +312,9 @@ badge open through WebUSB (`lsof /dev/bus/usb/<bus>/<dev>` shows it), and
 every install failed until the tab let go. It is the owner's browser: tell
 them, do not stop it (annejan/tanmatsu-hexen2 and tanmatsu-rct, 2026-12-26; on the
 badge).
+
+**After a refused upload, read `badge_status` before anything else.** Two
+workers of one session on a server older than 0.8.15: a claim passed to the
+one that waited while the other still held it, and the next upload failed
+because the SD folders were now the other's. Do not release then: the claim
+is not yours (tanmatsu-rr 1e1ad88, not published NOTES.md, 2026-12-26; on the badge).

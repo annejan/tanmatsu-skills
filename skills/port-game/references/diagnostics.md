@@ -1150,3 +1150,20 @@ badge went to the launcher and the next start found no record; only the
 console had the line. Read the console of a run that ended early, also
 when the next start reports nothing (tanmatsu-rct run 7, 2026-12-25; on the
 badge; open for `tpk_crashlog`).
+
+**Measure a change with a switch in one run, not with two builds.** Script
+commands (`engine threads 1|2`, `convert 1|2`) around the same scripted
+scroll gave before and after on the same park, seconds apart. The scroll
+must move the view by a fixed step a picture (`engine scroll dx dy
+pictures`), not hold a key: a key scrolls by game ticks, so a slow picture
+scrolls further and costs more (tanmatsu-rct `port/plugin/rct_engine.cpp`,
+c070c5d, not published; on the badge).
+
+Two shots of "the same view" taken seconds apart differ where the game
+animates: 14 pixels of a moving sign there. Look at the box of the
+differing pixels before you call it a fault (the same port, 438fa6e; on the
+badge).
+
+A static `std::condition_variable` that a detached thread still waits on
+hangs the PC test build at exit: allocate it and never free it (the same
+port, `core/rct_pair.cpp`; PC only).

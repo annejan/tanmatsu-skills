@@ -812,6 +812,15 @@ other session during the upload (see `shared-badge.md`).
   (tanmatsu-supaplex: tools/bundle.py, be569d4). The metadata is in the
   base `tanmatsu` skill.
 
+## Sounds that are all read at level start (EDuke32 family)
+
+Rednukem reads every sound at each level, and a sound with `snd.ptr == NULL`
+is "invalid". With a small cache, load it in `S_PlaySound()` and
+`S_PlaySound3D()` instead, and set its lock to 199 after the load so that it
+can leave the cache again (NBlood af094bfa `source/rr/src/sounds.cpp`;
+tanmatsu-rr 1e1ad88, not published: `components/rednukem/patches.cmake`; not yet run on the
+badge).
+
 ## Symptom, cause, fix
 
 | Symptom | Cause | Fix |

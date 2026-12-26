@@ -123,6 +123,11 @@ early expansion pass (`if(NOT CMAKE_BUILD_EARLY_EXPANSION)`)
 (tanmatsu-syndicate `components/freesynd/CMakeLists.txt`, c3fcee3, not
 published).
 
+A patch step that puts a line in front of a copied source file breaks a file
+that starts with a byte order mark (`'\U0000feff' does not name a type`).
+Strip the mark in the copy (tanmatsu-rr 1e1ad88, not published: `nb_patch()` in
+`components/rednukem/CMakeLists.txt`; build only).
+
 ## The LP core in a build
 
 An LP core program (`ulp_lp_core`) needs `ulp` and also `esp_driver_uart`
