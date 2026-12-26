@@ -485,6 +485,15 @@ has heard it):
   playing files are full (`streams_feed()` in `port/app/rct_mixer.c`,
   ce5124d; the count is from the badge, the cause is not proven and the
   change not measured yet).
+- **Read the sound log for requests, not only for what plays.** "56 files
+  asked for in 2 s, 52 refused" was a loop in the engine, not a lack of
+  places. OpenRCT2 starts a ride's music 10,000 bytes early, and near the
+  file's start that `size_t` wraps to a place past its end. The port gave
+  that place back until the file was open, so the engine took the tune for
+  finished and chose another at every update. A stream that is not open yet
+  must report a position that the engine can live with (tanmatsu-rct b487ac4,
+  `components/openrct2/patch_engine.py`, RideAudio.cpp, not published; the
+  count is from the badge, the fix has not run there).
 - **Keep the mixer in the app when the engine is a plugin**: the engine
   holds a number as its channel and calls a dozen C functions. The plugin
   grew by 32 bytes, the app by 49 KB.
@@ -730,6 +739,13 @@ offset: the level alone misleads (3 dB over an older baseline was the room).
   do not correlate: a 0.7% pitch difference is enough. Compare left and
   right apart: a narrower stereo width looked like a 43 times louder
   channel (tanmatsu-fodder `host/amf2raw.cpp`, 86c1146, not published; PC only).
+- Against a player with the same pitch the waveforms do correlate. Compare
+  the song position at each tick, and the samples with interpolation off in
+  both: Pinball Fantasies' new player then had 0.9995 or more against its
+  model. That found a rule too: a note without a sample number must start a
+  sample again that has played out (tanmatsu-pinball 3b72009,
+  `components/pinball/engine/pb_music.c`, `SCOUT.md`, not published; PC only).
+
 ## MIDI music on an emulated OPL3 (libADLMIDI)
 
 Hexen II's 16 MIDI songs play through libADLMIDI (DOSBox OPL3 core, one
@@ -777,6 +793,11 @@ a whole core.
   miss (tanmatsu-xwing 90d645a, not published, `pc/opl3_dbopl.cpp`).
 - `opl.c` has one `#define fltype double`. With `float` the level differs by
   at most 0.11 dB; the samples drift in phase, so compare levels (tanmatsu-tyrian a549f3d, not published).
+  That define is not enough: a comparison with a plain constant
+  (`amp > 0.00000001`) stays `double`. `-fsingle-precision-constant` for that
+  one file took the mixer from 570 to at most 252 ms a second. Look for
+  `__muldf3` and the other `df` calls in the disassembly (tanmatsu-tyrian
+  ea7dae1, `components/tyrian/CMakeLists.txt`, not published; on the badge).
 - Four OPL emulators on Flashback's music, PC instructions for a second of
   the title at 44,100 Hz, the emulator alone: Nuked OPL3 340 million, emu8950
   1.2.5 (MIT) 99 million, ymfm (BSD-3-Clause) 71 million, DOSBox's `opl.c` in
@@ -802,3 +823,9 @@ a whole core.
 - Log the loudest sample that goes to the codec. It splits "no sound" in two
   in one run: 17,000 to 32,768 there and silence at the microphone means
   that the mixer is not the fault (tanmatsu-rr 1b546d8, not published, `rn_audio_take_peak`; on the badge).
+- Music can hide that speech and effects are silent. Check them by how long
+  a line plays, not by "the mixer is busy". In Grim Fandango each one ended
+  after 26 bytes: the remaster's WAV files have a LIST chunk before `data`,
+  and the engine read its length. On the badge the owner heard music only;
+  the fix, a walk over the chunks, is tested on the PC (tanmatsu-grim
+  4107779, `scout/apply-cuts11.py`, not published).

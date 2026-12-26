@@ -16,8 +16,8 @@ schema are in the base `tanmatsu` skill and are not repeated here.
 |---|---|---|
 | 1. Black screen, or nothing starts | `symptoms/1-black-screen.md` | 14 |
 | 2. Boot loop, or the badge is unreachable after a crash | `symptoms/2-boot-loop.md` | 9 |
-| 3. Starts, then crashes at the first load, intro or level | `symptoms/3-crash-at-load.md` | 18 |
-| 4. Hangs or stalls for seconds | `symptoms/4-hangs.md` | 21 |
+| 3. Starts, then crashes at the first load, intro or level | `symptoms/3-crash-at-load.md` | 25 |
+| 4. Hangs or stalls for seconds | `symptoms/4-hangs.md` | 23 |
 | 5. Wrong colours, garbled or missing picture | `symptoms/5-picture.md` | 26 |
 | 6. Slow | `symptoms/6-slow.md` | 54 |
 | 7. No sound, wrong sound, crackle | `symptoms/7-sound.md` | 16 |

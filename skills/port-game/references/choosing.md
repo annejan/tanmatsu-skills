@@ -145,8 +145,8 @@ reverted).
    need no shim either: REminiscence (Flashback) has the class `SystemStub`
    (tanmatsu-flashback f6a9a15, `port/fb_stub.cpp`), cyxx/blues (Prehistorik
    2) one struct of functions in `sys.h` and one in `mixer.h`
-   (tanmatsu-prehistorik2 `port/pr_sys.c`, `port/pr_mixer.c`, no commit
-   yet). Neither port is published; PC only.
+   (tanmatsu-prehistorik2 82b258d, `port/pr_sys.c`, `port/pr_mixer.c`).
+   Neither port is published; PC only.
 4. **Replace the platform library, do not port it.** None of the six ports built SDL or
    OpenAL for the badge. Each wrote only the functions that its engine
    calls. For SDL 1.2 the headers come from sdl12-compat (Zlib) and only the
@@ -290,6 +290,12 @@ SNES emulator (tanmatsu-snes 803052a). What differs:
   MALLOC_CAP_8BIT` on the task that loads the game, before every load and
   restart (tanmatsu-dosbox `components/dosbox/port/dbp_tanmatsu.cpp`,
   `set_emulation_thread_config()`, 0591ef3).
+- **A DOS program that waits by polling can take most of the emulated
+  instructions.** Count them by address first, then end the time slice at
+  the polling call. Pinball Fantasies asks its sound driver some 250 times a
+  frame; a stop after 8 rounds took it from 17,500 to 5,900 instructions a
+  frame (tanmatsu-pinball 3b72009, `pb_loop_rounds` in
+  `components/pinball/engine/pb_machine.c`, not published; PC only).
 - **Save state on leave, load it on start.** A battery save changes only at
   the game's save points, and players expect to resume. Check the core's
   state loader for pointers saved in the file: snes9x's `S9xLoadState`
@@ -497,6 +503,9 @@ Without a 32-bit callgrind on the host, a SIGPROF handler that calls
 Switch fades off before you measure a load. A fade that draws as fast as it
 can looks like load cost: Exult's load fell from 5,700 to 480 million
 instructions with `disable_fades` (tanmatsu-ultima7 44f9f4a, `NOTES.md`, not published; PC only).
+Skip the films too. With the intro in it a start was 43,900 million
+instructions, without it 954 million: a film and a fade draw as often as the
+PC can (tanmatsu-ultima7 af6bda4, `tools/host/run.py`, not published; PC only).
 
 A GOG installer can hold several languages under the same file names. List
 them with `innoextract --list-languages` and choose one with `--language`
@@ -690,6 +699,10 @@ they are (tanmatsu-picodrive `SCOUT.md`, 692ce9e, not published; PC only).
   million (debug build). Double maths in software and waits do not show in
   an instruction count, and its data is in PSRAM. Use 4 only for integer
   code with its data in internal RAM (tanmatsu-grim e994461, not published; on the badge).
+- **Between the two: plain C with float and 8-bit drawing.** OpenXW took
+  about 7.6 ms for a million PC instructions (64-bit, `-O2`). It is
+  approximate: the PC and the badge did not fly the same flight
+  (tanmatsu-xwing 17334e4, NOTES.md, not published; on the badge).
 - **Let one script measure both sides.** Exult's port has one call,
   `u7_cost()`, that gives milliseconds on the badge and millions of
   instructions on the PC. The same script on both then gives this engine's
@@ -824,7 +837,8 @@ published; PC only).
 
 ## Scouting a DOS game through its rebuilt engine
 
-From scouts of four space and flight games; PC only, nothing ran on the badge.
+From scouts of four space and flight games, all on the PC. X-Wing and Wing
+Commander 1 have run on the badge since.
 
 - **"Needs a modern GPU" can hold for the remaster only.** Look for the last
   call of the classic mode: in OpenXW and OpenTIE it is one function that
@@ -868,6 +882,11 @@ From scouts of four space and flight games; PC only, nothing ran on the badge.
   not (tanmatsu-wc1 3f7fb99, not published).
 - A GOG `.dat` beside a `.cue` or `.ins` can be a CD image with 2352-byte
   sectors: strip it to 2048-byte sectors and open it with 7z (tanmatsu-strike a8527f0, not published).
+  `game.gog` of Pinball Fantasies Deluxe is one too, with the data at byte 24
+  of a sector. Its folders give their real length, not whole sectors: a
+  reader of one's own must round up, or it loses the last sector
+  (tanmatsu-pinball 3b72009, `components/pinball/port/pb_files.c`, not
+  published; PC only).
 - Two engines of one game family can read different data only: OpenTyrian
   plays Tyrian 2.1, OpenTyrian2000 plays Tyrian 2000. The first word of
   `tyrian.snd` (29 or 31) tells them apart (tanmatsu-tyrian a549f3d, not published).
@@ -875,12 +894,22 @@ From scouts of four space and flight games; PC only, nothing ran on the badge.
   OpenTitus wants a `music.bin` that was cut out of the game. Titus the Fox
   has it in `FOX.COM`, a small loader with an LZW stream of the same kind as
   the `.SQZ` files; `Moktar.exe` is not packed. The port reads the music
-  from the player's own program and asks for no extra file (tanmatsu-titus
-  `components/titus/port/tt_music.c`, no commit yet, not published; PC only).
-- **A fork of an open engine can hold game files.** gtalis/OpenTitus has
-  those of Moktar in its repository. List the tree on GitHub before you
-  clone or pin a fork (tanmatsu-titus NOTES.md, "The engine", no commit yet,
-  not published).
+  from the player's own program and asks for no extra file. GOG's
+  `Moktar.exe` has no AdLib table for the sound effects: the port takes the
+  one in `FOX.COM`, when that game is there too (tanmatsu-titus 200798e,
+  `components/titus/port/tt_music.c`, not published; PC only).
+- **The repository of an open engine or a fork can hold game files.**
+  gtalis/OpenTitus has those of Moktar, pinball-fantasies-native the DOS
+  demo, and pbf-table source text and pictures of Pinball Fantasies. List
+  the tree on GitHub before you clone or pin it. From pbf-table the port
+  copied two files and made no submodule (tanmatsu-titus 200798e, NOTES.md,
+  "The engine"; tanmatsu-pinball 3b72009, `SCOUT.md`, NOTES.md; both not
+  published).
+- **An engine can refuse the shop's files.** Pinball Fantasies: Encore checks
+  the hashes of the 1994 floppy files and turns the GOG release down. Compare
+  its hash list with the files that a player can buy before you choose
+  (tanmatsu-pinball 3b72009, `SCOUT.md`, not published; read in Encore
+  cf54291).
 - GOG's Flashback is the remaster, and the DOS files inside it work as they
   are with REminiscence (tanmatsu-flashback f6a9a15, `SCOUT.md`, not
   published; PC only).

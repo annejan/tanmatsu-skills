@@ -95,3 +95,11 @@ build only 17 KB larger than the release (tanmatsu-third-core `sdkconfigs/test`,
   first configure. A changed default, such as a new list of engines, is
   ignored in an old build folder without a message: give the value on the
   command line (tanmatsu-scummvm-engines beadc4c, not published).
+- **Ask what the app holds for one plugin only.** Follow the symbols of the
+  app's library from the app's entry point, and then from each plugin's
+  undefined symbols; take the sizes from the map. In ScummVM it was about
+  215 KB, 3 AppFS pages. One film decoder (Indeo 3, mostly tables) was 82 KB:
+  compile such a file in the plugin that needs it, and the app no longer
+  links it (tanmatsu-scummvm-engines 280d094,
+  `components/scummvm/CMakeLists.txt`, `indeo3_plugins`; the 215 KB from its
+  NOTES.md; not published; build only).

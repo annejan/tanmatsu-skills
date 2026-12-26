@@ -428,7 +428,7 @@ unplugged, also when a pad on the same hub stays. Use `gamepad_seen` to
 know that a pad is there (`badge_hid_host.c:743`; tanmatsu-darkforces NOTES.md, ce94b14, not published; from the
 code).
 
-## Two gaps to look for in a scout
+## Gaps to look for in a scout
 
 - DOS space simulators may have no key for steering at all. The port must
   make a stick out of held arrow keys (tanmatsu-xwing 90d645a, not published; read in the engine's key map).
@@ -439,3 +439,6 @@ code).
   OpenTIE's loop also draws the menu pointer and calls
   `TieInput_UpdateCursor()`; without them the menus had no pointer
   (tanmatsu-xwing dd14785, `sw_game_tie.c`, not published; PC only).
+- A quit event that comes again at each poll hangs a loop "while there are
+  events". Leave the loop at the first one (tanmatsu-pinball 3b72009,
+  `play()` in `components/pinball/port/pb_app.c`, not published; PC only).

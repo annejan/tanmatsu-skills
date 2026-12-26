@@ -872,6 +872,13 @@ hands the 8 bit pixels and a 256-entry RGB565 table to the platform layer
 gave 50.0, with the main thread at 27% (tanmatsu-fodder `port/of_surface.cpp`,
 5749750, not published; on the badge).
 
+## The VGA's 240-line mode counts 480 lines
+
+For a port that reads the VGA's registers: bit 7 of CRTC register 9 doubles
+each line, so 480 counted lines are a picture of 240. Divide the split line
+by the same number (tanmatsu-pinball 3b72009, `pb_vga_layout()` in
+`components/pinball/engine/pb_vga.c`, not published; PC only).
+
 ## A low frame rate with idle cores is a wait
 
 A wait for the panel in the present call can slow the whole game when the

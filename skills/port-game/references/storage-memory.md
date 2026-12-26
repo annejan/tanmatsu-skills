@@ -826,6 +826,11 @@ other session during the upload (see `shared-badge.md`).
   times, and once the app started before every plugin was there: the
   missing engines were silently absent (tanmatsu-scummvm session). After an upload over the badge link:
   check the file sizes on the card.
+- Compare the folder on the badge with the source after a card session too.
+  One of Wing Commander's 85 files was missing, although the copy had been
+  compared on the laptop. A script that asks for names and sizes over the
+  badge link is enough; the launcher has no CRC for files on the card
+  (tanmatsu-wc1 7b1786c, `tools/compare_tree.py`, not published; on the badge).
 - **A big upload over the badge link needs longer time-outs.** 11.5 MB
   timed out at 63% with the default chunk time-out of 0.5 s;
   `--chunk-timeout 5 --xfer-timeout 30` finished it in under 6 minutes

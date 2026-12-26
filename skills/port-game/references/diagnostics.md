@@ -664,6 +664,23 @@ time when the order matters.
   (tanmatsu-shockolate: `components/shockolate/port/fastguard.h`,
   `fast_texture_in_canvas()`, d8efe4b). Host tests for a mapper must place
   the texture inside the canvas too.
+- **Give the PC build ESP-IDF's rules where they differ.** Condition
+  variables: `--wrap` the three calls, ignore the clock attribute, measure
+  against the wall clock, and end the run when a thread asks for 2000 waits
+  in a second that are over before they start. The badge's fault in
+  `symptoms/4-hangs.md` ("Loading..." stays) then ends the PC run with a
+  message (tanmatsu-wc1 2a9f3bf, `host/idf_cond.c`, not published; PC only).
+- **Look at the text screens on the PC before the first badge slot.** The
+  footer of PicoDrive's list was 54 characters in a picture of 50 columns.
+  Ten lines of test code around `main/menu.c` and a PNG showed it
+  (tanmatsu-picodrive `main/menu.h`, NOTES.md, not published; PC only).
+- **Test an emulated processor against a second one.** Random instructions
+  on both, then compare registers, defined flags and memory: it found within
+  a second that Fake86, as in pbf-table, differs from a 386 in SBB, DAA, DAS,
+  IDIV, IMUL's flags and shifts. In 40 minutes of play the final state was
+  the same with and without the fixes, so do not blame the processor for a
+  fault without a test (tanmatsu-pinball 3b72009, `host/cpudiff.cpp`,
+  `components/pinball/engine/cpu_fixes.h`, not published; PC only).
 - **Checksum the picture to prove a renderer change.** esp_duke takes a
   CRC32 of the whole 8-bit frame for 64 frames of the attract demo and
   compares builds frame by frame: 64 of 64 equal against the original
@@ -684,6 +701,10 @@ time when the order matters.
   and `make build` depends on it (annejan/tanmatsu-portals-grace bae9623;
   `Makefile:51`). For a port: run the engine's demo playback on the host at
   the frame rate the badge log shows.
+  To ask "does this depend on the frame rate", force the frame time on the
+  PC. Grim Fandango at 33, 80, 180 and 250 ms turned 350 degrees and walked
+  0.400 units a second each time (tanmatsu-grim 4107779, `scout/rate.py`, not
+  published; PC only).
 - **A host model is only useful once it copies the badge.** Z-fighting was
   "seen on the badge and never on the PC" until the host renderer used the
   badge's 16-bit depth and draw order, and the host's timing model had to
@@ -875,7 +896,7 @@ time when the order matters.
   `sources.cmake`, `video.cpp` and `collision.cpp`, not published). In
   cyxx/blues it found a null animation pointer, which is a crash on the P4,
   and a read outside a table at the end of a level (tanmatsu-prehistorik2
-  `components/prehistorik2/sources.cmake`, no commit yet, not published).
+  82b258d, `components/prehistorik2/sources.cmake`, not published).
   Fix the seed, so that a finding comes back. Both PC only.
   For the port's own code: a soak program with the app's key and clock
   rules in made-up time and random keys plays hours in about a minute. Put
@@ -885,6 +906,13 @@ time when the order matters.
   the film: sheets of frames 0.05 to 0.1 s apart then showed the cause
   (annejan/nurd-and-new-2026 NOTES.md, "3.2.1", 2775cf5; the soak program is
   not in the repository; on the PC).
+- **Start every level by itself, and check the count.** An engine that
+  "plays all levels" may not have been played to the end: the last level of
+  OpenTitusCEnhanced hangs for ever while its camera is set, in both games.
+  A tour with skip keys that stops one level short does not see it; random
+  keys in each level did (tanmatsu-titus 200798e,
+  `components/titus/sources.cmake`, the change to `scroll.c`, not published;
+  PC only).
 - **A reference emulator runs with no screen.** Xvfb, `xdotool` for keys
   and `magick import -window root` for pictures drive fs-uae;
   `parecord --monitor-stream=<its sink input>` records its sound. The
@@ -1071,6 +1099,14 @@ the source (c64-konsool-harness `lab_probe/Makefile:5`, not published).
   tick: the task wakes at that same tick. Read the sleep loop before you
   call it a spin (tanmatsu-darkforces NOTES.md, run 6,
   `frameLimiter_end()`, 529a315, not published; on the badge).
+- The kit's log and heartbeat tasks run on core 1 at priority 3 and 2. A
+  busy task there silences the log just when it is needed. Put both on core
+  0 above the game (`CONFIG_TPK_SDLOG_TASK_CORE`, `_PRIORITY`,
+  `CONFIG_TPK_HEARTBEAT_TASK_CORE`, `_PRIORITY`). The stall record keeps 16
+  tasks, and the game's own was not among them: set
+  `CONFIG_TPK_CRASHLOG_STALL_TASKS` above the app's count, 28 there, at 284
+  bytes of RTC memory each (tanmatsu-wc1 2a9f3bf, `sdkconfigs/general`, not
+  published; the fault on the badge, the settings not yet).
 - `tpk_crashlog_progress()` does nothing until `tpk_crashlog_watch()` is
   called, and the build does not warn (tanmatsu-pop NOTES.md, 9f68737, not published).
 
@@ -1135,12 +1171,18 @@ e78b163, not published; on the badge).
   Keep the last picture that was shown (tanmatsu-flashback f6a9a15,
   `keep_shot()` in `host/host_platform.c` and `port/fb_tanmatsu.c`, not
   published; PC only).
+- **Look at what a key does in the game before you measure with it.** "LEFT
+  held" walked Grim Fandango's hero into a wall, and the degrees a second
+  from it meant nothing. Log place and direction at each frame, and read the
+  raw series before the sum (tanmatsu-grim 3f6fd05, NOTES.md, "Round 6 on the
+  PC", not published; the wrong number on the badge, its cause found on the
+  PC).
 - **To see whether a memory cut loses anything**, play one script in the
   build with the cut and the build without it. Compare a number made from
   the ground and the things around the hero at 16 places, each visited
   twice. Leave out people and animals, because they walk about
   (tanmatsu-ultima7 `port/u7_script.cc` `sum()`,
-  `tools/host/tests/bg-sums.txt`, not committed yet, not published; PC only).
+  `tools/host/tests/bg-sums.txt`, dc07269, not published; PC only).
 
 ## A timedemo of your own, and a Quake-family engine with nobody there
 
@@ -1322,6 +1364,21 @@ task and no queue. That file builds on the PC with the BSP's real
 - Fix `time()` with `-Wl,--wrap=time` in a scripted host run: games take the
   random seed from it. A checksum over all pictures then proves that a
   faster renderer draws the same (tanmatsu-xwing 90d645a, not published).
+  To compare the PC with the badge a fixed seed is not enough: glibc and
+  picolibc have different generators. Give scripted runs a generator of
+  their own (`__wrap_rand`). Three PC runs with equal counts had proved
+  nothing: they had started in the same second (tanmatsu-wc1 2a9f3bf,
+  `components/wc1/port/wc_game.c`, not published; PC only).
+- A fixed step can make the badge run faster than real time. Speech plays in
+  real time, so scripted clicks in the menus come too early, and X-Wing never
+  left the concourse. Run the menus in real time and switch the fixed step on
+  in the flight. Look at a picture of the run before you use its numbers
+  (tanmatsu-xwing 17334e4, `tools/scripts/xw_speed.txt`, not published; on
+  the badge).
+- Keep test pictures out of the measured part. One of 192 KB, written to the
+  card line by line, took about 0.73 s; seven of them added 4 ms to the mean
+  of 1260 frames (tanmatsu-xwing 17334e4, NOTES.md, not published; on the
+  badge).
 - callgrind with `--toggle-collect` lost part of the work in a program with
   its own scheduler (2.7 against 4.3 thousand million instructions).
   Compare the total with `perf_event_open` first (tanmatsu-xwing 90d645a, not published).

@@ -540,6 +540,12 @@ got only its title (tanmatsu-amiga b4794e8).
 - The licence list names the linked libraries too (ESP-IDF Apache-2.0,
   a sensor driver BSD-3-Clause), not only what is in the repository
   (tanmatsu-darkforces LICENSE section 5, 14dddba).
+  Make it from the linker map of the release build, each archive with its
+  licence. For an engine without a licence this must be done before the first
+  release: no GPL code by others may be in the map. Before the port's own GPL
+  files get another licence, compare them with the engines they grew up next
+  to. A copy with changed names does not show in such a search
+  (tanmatsu-prehistorik2 82b258d, NOTES.md, "Licences", not published).
 - The launcher reads the size and revision of the card copy when its app
   list opens. Replace the app (`appfs_install` with `update_card_copy`)
   while that list is open, and it shows "[Mismatch]" until the list is
@@ -548,11 +554,15 @@ got only its title (tanmatsu-amiga b4794e8).
   c632b64; tanmatsu-launcher `main/menu/apps.c:78-92,420`, 98acfb4; seen
   on the badge, the cause likely, not proven).
 
-- reuse ignores files named `LICENSE`, so a licence text that only a
-  `metadata/LICENSE` annotation uses counts as unused and the lint fails.
-  Another name (`metadata/TERMS.txt`) passes (tanmatsu-picodrive 78f2ae0, not published).
+- reuse ignores files named `LICENSE`. A licence that only `LICENSE` and
+  `metadata/LICENSE` carry, such as an emulator core's own, then counts as
+  unused when its text is also in `LICENSES/`, and the lint fails. Keep that
+  text in the two `LICENSE` files alone (tanmatsu-picodrive `LICENSE`,
+  `REUSE.toml`; `reuse lint` passes). When a file of the port is under it, it
+  is in use and belongs in `LICENSES/` (tanmatsu-snes `port/snes_state.c`,
+  `LicenseRef-Snes9x`).
 
 GOG's `game.gog` is a raw CD image. An engine that reads ISO images takes it
 as it is, and the player has nothing to unpack: X-Wing and TIE Fighter need
 only `game.gog` and `game.ins` (tanmatsu-xwing dd14785, `README.md`, not
-published; PC only).
+published; X-Wing on the badge, 17334e4, TIE Fighter on the PC only).

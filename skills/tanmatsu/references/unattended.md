@@ -544,3 +544,14 @@ screen with its icons and clock, and a game's picture, both readable at
   the pilot files had the same md5 after three runs).
 - An app that shows an error and waits for a key hangs a timed run. With
   the test trigger set, restart to the launcher instead (tanmatsu-grim e994461, not published; on the badge: `badge_recover` was needed).
+- A scripted jump at a fixed time can land inside the game's own start: on
+  the badge the loading takes longer, 8 s were not enough, and Grim
+  Fandango's start script put the hero back in the office. Wait for a state
+  (the first set, the player's figure in it), not for seconds (tanmatsu-grim
+  d887ef9, `port/grim_test.cpp`, not published; the fault on the badge, the
+  wait not yet).
+- One script file can test many games: a section for each game, and an index
+  on the card that moves on before a game starts. A crash then costs one
+  game, not the run (tanmatsu-scummvm-engines dbce3e5,
+  `components/scummvm/port/autorun.cpp`, not published; not run on the badge
+  yet).

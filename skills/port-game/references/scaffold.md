@@ -185,6 +185,13 @@ What the stand-in must do that is easy to miss:
   it keeps a core busy. Count the looks at the input since the last sleep,
   and sleep after many of them: 5 ms after 2000 there (tanmatsu-flashback
   f6a9a15, `processEvents()` in `port/fb_stub.cpp`, not published; PC only).
+- Make the engine's command line in one function that the PC build and the
+  badge build both call. `getopt_long()` takes a shortened option when only
+  one matches: `--data=...`, copied from a sibling, was read as REminiscence's
+  `--datapath`, with the wrong folder and no folder for saves. The PC tests
+  did not see it, because the PC program made its own options
+  (tanmatsu-flashback 38facb6, `fb_arguments()` in `port/fb_files.c`, not
+  published; PC only).
 
 ## A second game of one engine tree
 
