@@ -451,7 +451,7 @@ for it in a copied pad file: Tyrian and PicoDrive 0.1.0 had it
 (annejan/tanmatsu-tyrian 2220cfb, case `mouse_leaves` in `host/test_pad.sh`;
 annejan/tanmatsu-picodrive 0cff976, `input_pad_present()`; PC only), and so
 have the released Carmageddon 0.3.0, OpenLara 0.3.1, Star Control II 0.1.0 and
-wipEout 0.1.0. Their fix is committed, not published yet (tanmatsu-dethrace
+wipEout 0.1.0. Their fix is public since 2026-12-26 (tanmatsu-dethrace
 f721fde, tanmatsu-lara 5c4c2d4, tanmatsu-sc2 70e2260, tanmatsu-wipeout-rewrite
 e46a5e6; PC only).
 
