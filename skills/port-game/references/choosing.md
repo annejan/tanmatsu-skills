@@ -741,3 +741,11 @@ published; PC only).
   that miss no file it takes the first, which can be NoSound: name it with
   `-S OpenSFX`. `-d 1` writes desync dumps to the card; give debug levels by
   name (PC only).
+- **OpenTTD 1.0.5's computer players** need `ai/compat_0.7.nut` and
+  `compat_1.0.nut` from the game's own `bin/ai` beside the AI files.
+  Without them an AI dies with "the index 'GetMaxProduction' does not
+  exist", which reads like a wrong version. A save made with AIs is a
+  different load test in each build: without them the vehicles only run
+  (11.5 ms a tick), with seven the load takes 49 s and a tick 36 to 82 ms.
+  Say which build a number is from (tanmatsu-openttd 90a1792, not published, runs 5 and 6; on
+  the badge).

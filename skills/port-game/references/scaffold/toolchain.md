@@ -257,3 +257,7 @@ All from tanmatsu-openttd a4ea5ca, not published.
   ("cannot specify -o with -c and multiple files"). Write each as
   `"SHELL:-include path"`. A source file's `COMPILE_OPTIONS` does not take
   `SHELL:`; use its `COMPILE_FLAGS` string (build only).
+- **Give a build variant its own build folder**: the change is then a link,
+  not 240 compiles. A CMake `CACHE` variable keeps its old value when the
+  default in the file changes; use a plain `set()` that depends on the
+  option (tanmatsu-openttd 90a1792, not published: `Makefile`; build only).
