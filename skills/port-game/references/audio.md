@@ -98,7 +98,7 @@ Check upstream's file names for `display.h`, `input.h` and the others too.
   `minial.cpp`, `Mix()`, 12be5f5). The volume keys step by 5.
   The scale is linear in decibels, so 60 is about 36 dB below 100 and hardly
   heard: a microphone read -49 dBFS at 60 and -33 at 100, with the room in the
-  first figure (tanmatsu-tuxracer 562ca46, NOTES.md, not published; on the
+  first figure (tanmatsu-tuxracer 01cff1b, NOTES.md, not published; on the
   badge). Keep the default at 100 and the steps small.
 - **Or start at the launcher's volume**, when the levels are your own and
   not a PC game's. The launcher keeps it in NVS, namespace `system`:
@@ -756,7 +756,7 @@ offset: the level alone misleads (3 dB over an older baseline was the room).
   (tanmatsu-fodder `port/of_amf.cpp`, 86c1146, not published; on the badge).
 - libxmp (MIT) plays Impulse Tracker files: a tune of 18 channels cost 19.5 M
   PC instructions a second at 22,050 Hz, 27.0 M at 32,000 Hz
-  (tanmatsu-tuxracer f44dc13, `scout/xmpcost.c`, `SCOUT.md`, not published; PC only).
+  (tanmatsu-tuxracer eb77ec4, `scout/xmpcost.c`, `SCOUT.md`, not published; PC only).
 - The engine's Paula mixer for the Amiga music (from ScummVM) costs 112 to
   181 ms a second at 44100 Hz, four to six times the AMF player (same
   build's log; on the badge).
@@ -770,8 +770,8 @@ offset: the level alone misleads (3 dB over an older baseline was the room).
   the song position at each tick, and the samples with interpolation off in
   both: Pinball Fantasies' new player then had 0.9995 or more against its
   model. That found a rule too: a note without a sample number must start a
-  sample again that has played out (tanmatsu-pinball 3b72009,
-  `components/pinball/engine/pb_music.c`, `SCOUT.md`, not published; PC only).
+  sample again that has played out (annejan/tanmatsu-pinball 3b72009,
+  `components/pinball/engine/pb_music.c`, `SCOUT.md`; PC only).
 
 ## MIDI music on an emulated OPL3 (libADLMIDI)
 
@@ -843,11 +843,17 @@ a whole core.
   `port/app/ottd_midi.c`).
 - **A GENMIDI bank counts its notes an octave below MIDI.** A player that
   makes the frequency from the MIDI note must add 12 to it, and to the fixed
-  notes of the drums, or all music is an octave low. Test it: render note 69 through all 128 programs and
-  take the pitch by Fourier. Before, 42 stood at 440 Hz and 59 at 220 Hz;
+  notes of the drums, or all music is an octave low. Test it: render note 69
+  through all 128 programs and take the pitch by Fourier. Before, 42 stood at 440 Hz and 59 at 220 Hz;
   after, 92 at 440 Hz (annejan/tanmatsu-openttd 52f78f5, `ottd_midi.c`,
-  `voice_pitch()`, not published yet, so 0.1.0 plays an octave low;
+  `voice_pitch()`: 0.1.0 plays an octave low, 0.1.1 has the fix;
   tanmatsu-abuse 377b476, `load_bank()`, not published; PC only).
+  On the badge play one held note, not a song: the long spectrum of a song did
+  not tell the two players apart even on the PC. Note 69 on the recorder
+  (General MIDI 74) was at 440.0 Hz in a recording of 0.1.1. An octave low it
+  is 220 Hz with 660 Hz; where a small speaker drops the 220, the 660 without
+  a 440 still tells (annejan/tanmatsu-openttd 5fa8a4f, NOTES.md, run 11; the
+  low case on the PC only).
 - Many equal effects in one tick clip any mixer: 18 in Abuse. Play one voice,
   as loud as the loudest of them (tanmatsu-abuse b98888a,
   `sound_effect::play()`, not published; PC only).
@@ -858,6 +864,12 @@ a whole core.
   without the badge's sound, but a 1 kHz tone, 1 s on and 1 s off, was the
   strongest frequency in exactly the "on" seconds of `badge_listen` (annejan/tanmatsu-openttd f529889,
   `ottd_host_test_tone`; on the badge).
+- "The microphone hears nothing" can be right. The badge's speaker gives
+  little below 500 Hz, and the start of Prehistorik 2's first level is almost
+  all below it: at the level of the room, while the effects read -23 to -26
+  dBFS. Compare with the PC's sound file at the same second, split at 500 Hz,
+  before you look for a fault (annejan/tanmatsu-prehistorik2 ae839d2,
+  NOTES.md, "Measured on the badge"; on the badge).
 - Log the loudest sample that goes to the codec. It splits "no sound" in two
   in one run: 17,000 to 32,768 there and silence at the microphone means
   that the mixer is not the fault (annejan/tanmatsu-rr 1b546d8, `rn_audio_take_peak`; on the badge).

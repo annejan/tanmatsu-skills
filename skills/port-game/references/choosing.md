@@ -145,7 +145,7 @@ reverted).
    need no shim either: REminiscence (Flashback) has the class `SystemStub`
    (annejan/tanmatsu-flashback f6a9a15, `port/fb_stub.cpp`), cyxx/blues (Prehistorik
    2) one struct of functions in `sys.h` and one in `mixer.h`
-   (tanmatsu-prehistorik2 82b258d, `port/pr_sys.c`, `port/pr_mixer.c`).
+   (annejan/tanmatsu-prehistorik2 82b258d, `port/pr_sys.c`, `port/pr_mixer.c`).
    Neither port is published; PC only.
 4. **Replace the platform library, do not port it.** None of the six ports built SDL or
    OpenAL for the badge. Each wrote only the functions that its engine
@@ -290,13 +290,21 @@ SNES emulator (tanmatsu-snes 803052a). What differs:
   MALLOC_CAP_8BIT` on the task that loads the game, before every load and
   restart (tanmatsu-dosbox `components/dosbox/port/dbp_tanmatsu.cpp`,
   `set_emulation_thread_config()`, 0591ef3).
+- **Count an emulated program's instructions by address first.** One loop of 25
+  instructions, which draws 20 letters, was two thirds of Pinball Dreams. In C
+  behind an interrupt it took a frame from 13 to 7 ms and the pictures from 17
+  to 37 a second to 60 to 70 (annejan/tanmatsu-pinball 5b42897,
+  `draw_letter()` in `components/pinball/engine/pb_machine.c`; on the badge).
+- **An emulated 8086 instruction costs 470 to 550 ns** in Fake86 with code and
+  data in PSRAM. The estimate from host instructions, 250 to 360 ns, was too
+  low (annejan/tanmatsu-pinball 72118c0, NOTES.md; on the badge).
 - **A DOS program that waits by polling can take most of the emulated
   instructions.** Count them by address first, then end the time slice at
   the polling call. Pinball Fantasies asks its sound driver some 250 times a
   frame; a stop after 8 rounds took it from 17,500 to 5,900 instructions a
-  frame (tanmatsu-pinball 3b72009, `pb_loop_rounds` in
-  `components/pinball/engine/pb_machine.c`, not published; PC only).
-  Two traps (6f16867, same file, not published; PC only). A test for "it
+  frame (annejan/tanmatsu-pinball 3b72009, `pb_loop_rounds` in
+  `components/pinball/engine/pb_machine.c`; PC only).
+  Two traps (6f16867, same file; PC only). A test for "it
   waits" must compare the flags with the registers: stopped between a test
   and its jump, only the flags tell that the wait is over, and without them
   Pinball Dreams lost whole frames with no other sign (`waiting()`). And a
@@ -420,7 +428,7 @@ OpenLara a commit and a release (tanmatsu-lara: b1bec55, then tag v0.1.1).
 | An upstream under a licence the sibling files do not fit | Check the licence of each sibling file before you plan to copy it: many are GPL-3.0-or-later (tanmatsu-supaplex `port/`, tanmatsu-descent `crashlog.c`), some MIT (tanmatsu-duke3d `port/display.c`, tanmatsu-devilutionx `panel_refresh.c`). A GPL file cannot go into an app under another licence unless its author relicenses it: the port kit's `tpk_crashlog`, `tpk_profiler` and `tpk_audio_ring` went from GPL-3.0-or-later to MIT that way, after a check that their author was the only one and that no line came from an engine (annejan/tanmatsu-port-kit 2dd8dd4, 2026-12-20). Then check every bundled library of upstream too. | DevilutionX is under the Sustainable Use License, so tanmatsu-devilutionx could not take the GPL shims as they were; and DevilutionX 1.5.5 links the GPL-2 libmpq. |
 | An upstream with no licence at all | Read upstream's README on its licence before you offer the human the choice to publish, and tell the human what it says. No GPL code can be linked into a binary that is given away: check the licence of every sibling file. The port kit is free of GPL code from 2dd8dd4 on, so its crash record, profiler and sound ring can come along. To publish is the human's decision. | wipEout Rewrite: "There is none", the code "may or may not be based on" a source that leaked in 2022, and no commercial release. The port took tanmatsu-lara's crash record (BSD-2-Clause) and no profiler, because the kit's three were GPL-3.0-or-later then (kit 1c01064). The human chose to publish and wrote to the author (annejan/tanmatsu-wipeout-rewrite NOTES.md, "The human's answers", 2026-12-19). REminiscence (Flashback) has no licence file, and its README and source files give no permission (annejan/tanmatsu-flashback f6a9a15, `SCOUT.md`). |
 | One file can decide the licence of the whole app | Look at every file that is linked, not at the README: `ninja -t deps` lists what a build really read. A platform file with another licence can be replaced. | Neverball's `share/ease.c` is GPL-3.0, so the app is too (tanmatsu-neverball 22c3991, `SCOUT.md`). Abuse's platform files were replaced, and the list proved it (tanmatsu-abuse b98888a, NOTES.md; both not published; PC only). |
-| Game data and names | No data in the repository or the app binary. Add a trademark line to the README. Freeware data that upstream distributes may come along in the app repository package. | All six READMEs. Supaplex's package brings the freeware data (tanmatsu-supaplex be569d4). When the authors' archive has no licence text, look for a distribution's package of the data alone, and name it as the source: Debian's `tuxracer-data` states the GPL in `debian/copyright` (tanmatsu-tuxracer 4e68458, `metadata/SOURCES.txt`, not published). |
+| Game data and names | No data in the repository or the app binary. Add a trademark line to the README. Freeware data that upstream distributes may come along in the app repository package. | All six READMEs. Supaplex's package brings the freeware data (tanmatsu-supaplex be569d4). When the authors' archive has no licence text, look for a distribution's package of the data alone, and name it as the source: Debian's `tuxracer-data` states the GPL in `debian/copyright` (tanmatsu-tuxracer 2fd2745, `metadata/SOURCES.txt`, not published). |
 
 REUSE layout, SPDX headers and the app metadata belong to the release step
 and are not repeated here.
@@ -459,7 +467,7 @@ Count only the allocations whose near callers are in the game binary
 
    A game can ignore `$HOME` and write in your real home folder: Tux Racer
    asks `getpwuid()`. Look for that call and replace it before the first run
-   (`game_config.c`; tanmatsu-tuxracer f44dc13, `scout/harness.c`, not
+   (`game_config.c`; tanmatsu-tuxracer eb77ec4, `scout/harness.c`, not
    published; PC only).
 
    An engine without SDL that has null or stub drivers: link those drivers
@@ -517,7 +525,7 @@ effect needs a light and a heavy level too: Tux Racer's reflection on ice cost
 0.5 million instructions a frame on a snow course and 9.6 on an ice course, as
 a second pass; done another way it cost a tenth (`symptoms/6-slow.md`). So a
 costly effect in a scout is a question about the method, not yet a cut
-(tanmatsu-descent3 1de3c16 and tanmatsu-tuxracer f44dc13, `SCOUT.md`, not
+(tanmatsu-descent3 1de3c16 and tanmatsu-tuxracer eb77ec4, `SCOUT.md`, not
 published; PC only).
 
 RSS can say too little as well: it leaves out pages that were never touched,
@@ -770,8 +778,9 @@ they are (annejan/tanmatsu-picodrive `SCOUT.md`; PC only).
 - **Let one script measure both sides.** Exult's port has one call,
   `u7_cost()`, that gives milliseconds on the badge and millions of
   instructions on the PC. The same script on both then gives this engine's
-  own rate by a division (tanmatsu-ultima7 f0b20f3, `port/u7_sys.h`, not
-  published; PC only so far).
+  own rate by a division: 6 ms a million in drawing, and 23 in reading a part
+  of the map, card included (tanmatsu-ultima7 27f8de9, NOTES.md, not
+  published; on the badge).
 - **Scout through libretro** when the emulator has such a build: a frontend
   of 250 lines calls `retro_run` per frame, sets core options, and writes a
   save state before the heavy window so that callgrind starts there with no
@@ -938,7 +947,9 @@ Commander 1 have run on the badge since.
   performance-counter call with `-Wl,--wrap` and count instructions with
   `perf_event_open` there (annejan/tanmatsu-wc1 3f7fb99, `scout/hook.c`).
 - **Measure the sound thread on its own**: an accurate FM emulator can cost
-  more than the game (audio.md, "Which OPL emulator").
+  more than the game (audio.md, "Which OPL emulator"). Abuse's OPL3 with
+  effects took 390 to 490 ms a second on the badge, where the PC count gave at
+  most 380 (tanmatsu-abuse 31983e7, NOTES.md, not published).
 - **An OpenGL 1.x game can be scouted without a GPU**: define all `gl*`
   functions in one file that forwards to Mesa, to nothing, or to a software
   renderer. "Nothing" gives the cost without drawing and a true heap figure
@@ -957,7 +968,7 @@ Commander 1 have run on the badge since.
 - **With small triangles the set-up is a third of the frame.** Tux Racer's
   own rasteriser takes about 2,100 instructions for each triangle drawn, so
   fewer pixels help less than you expect: 400x240 has 50 % more of them than
-  320x200 and costs 27 % more (tanmatsu-tuxracer f44dc13, `SCOUT.md`,
+  320x200 and costs 27 % more (tanmatsu-tuxracer eb77ec4, `SCOUT.md`,
   `scout/softgl.c`, not published; PC only).
 - **A game that needs Tcl does not need the library.** List the API functions
   and the script commands that it uses. For Tux Racer about 200 dense lines of C
@@ -978,8 +989,7 @@ Commander 1 have run on the badge since.
   `game.gog` of Pinball Fantasies Deluxe is one too, with the data at byte 24
   of a sector. Its folders give their real length, not whole sectors: a
   reader of one's own must round up, or it loses the last sector
-  (tanmatsu-pinball 3b72009, `components/pinball/port/pb_files.c`, not
-  published; PC only).
+  (annejan/tanmatsu-pinball 3b72009, `components/pinball/port/pb_files.c`; PC only).
 - Two engines of one game family can read different data only: OpenTyrian
   plays Tyrian 2.1, OpenTyrian2000 plays Tyrian 2000. The first word of
   `tyrian.snd` (29 or 31) tells them apart (annejan/tanmatsu-tyrian a549f3d).
@@ -993,8 +1003,7 @@ Commander 1 have run on the badge since.
 - **Judge the edition that the shop sells, not the first release.** Pinball
   Dreams of 1992 drives the sound card and the timer itself; the Deluxe
   programs that GOG sells use the driver interface of Pinball Fantasies, so
-  the same app plays them (tanmatsu-pinball 6f16867, `SCOUT.md`, not
-  published; PC only).
+  the same app plays them (annejan/tanmatsu-pinball 6f16867, `SCOUT.md`; PC only).
 - **Do not judge an unfinished engine by its README: let a bot play it.** 67
   dense lines that click the zones of the screens and fly with the engine's
   own pilot code won the first mission of Strike Commander. With each result
@@ -1019,19 +1028,18 @@ Commander 1 have run on the badge since.
   the `.SQZ` files; `Moktar.exe` is not packed. The port reads the music
   from the player's own program and asks for no extra file. GOG's
   `Moktar.exe` has no AdLib table for the sound effects: the port takes the
-  one in `FOX.COM`, when that game is there too (tanmatsu-titus 200798e,
-  `components/titus/port/tt_music.c`, not published; PC only).
+  one in `FOX.COM`, when that game is there too (annejan/tanmatsu-titus 200798e,
+  `components/titus/port/tt_music.c`; PC only).
 - **The repository of an open engine or a fork can hold game files.**
   gtalis/OpenTitus has those of Moktar, pinball-fantasies-native the DOS
   demo, and pbf-table source text and pictures of Pinball Fantasies. List
   the tree on GitHub before you clone or pin it. From pbf-table the port
-  copied two files and made no submodule (tanmatsu-titus 200798e, NOTES.md,
-  "The engine"; tanmatsu-pinball 3b72009, `SCOUT.md`, NOTES.md; both not
-  published).
+  copied two files and made no submodule (annejan/tanmatsu-titus 200798e, NOTES.md,
+  "The engine"; annejan/tanmatsu-pinball 3b72009, `SCOUT.md`, NOTES.md).
 - **An engine can refuse the shop's files.** Pinball Fantasies: Encore checks
   the hashes of the 1994 floppy files and turns the GOG release down. Compare
   its hash list with the files that a player can buy before you choose
-  (tanmatsu-pinball 3b72009, `SCOUT.md`, not published; read in Encore
+  (annejan/tanmatsu-pinball 3b72009, `SCOUT.md`; read in Encore
   cf54291).
 - GOG's Flashback is the remaster, and the DOS files inside it work as they
   are with REminiscence (annejan/tanmatsu-flashback f6a9a15, `SCOUT.md`; PC only).

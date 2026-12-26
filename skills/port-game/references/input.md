@@ -460,12 +460,12 @@ a pthread (`symptoms/3-crash-at-load.md`, "Failed to find current thread ID!").
 
 Tilt steering needs a zero that is taken at the start of a run, a key that sets
 it again, and to be off in scripted runs, because a badge on a stand is not
-level (tanmatsu-tuxracer b54ddff, not published; not tried by hand).
+level (tanmatsu-tuxracer 24d96aa, not published; not tried by hand).
 Neverball's upstream has an interface for it (`share/tilt.h`).
 
 An old menu made for a mouse with hot letters needs no new menu: let the arrows
 move the pointer from button to button and make Enter a click
-(tanmatsu-tuxracer 562ca46, `tr_game.c`, `key_event()`, not published; PC only).
+(tanmatsu-tuxracer 01cff1b, `tr_game.c`, `key_event()`, not published; PC only).
 
 ## Gaps to look for in a scout
 
@@ -479,5 +479,5 @@ move the pointer from button to button and make Enter a click
   `TieInput_UpdateCursor()`; without them the menus had no pointer
   (annejan/tanmatsu-xwing dd14785, `sw_game_tie.c`; PC only).
 - A quit event that comes again at each poll hangs a loop "while there are
-  events". Leave the loop at the first one (tanmatsu-pinball 3b72009,
-  `play()` in `components/pinball/port/pb_app.c`, not published; PC only).
+  events". Leave the loop at the first one (annejan/tanmatsu-pinball 3b72009,
+  `play()` in `components/pinball/port/pb_app.c`; PC only).

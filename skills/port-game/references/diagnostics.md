@@ -693,13 +693,13 @@ time when the order matters.
   a second that Fake86, as in pbf-table, differs from a 386 in SBB, DAA, DAS,
   IDIV, IMUL's flags and shifts. In 40 minutes of play the final state was
   the same with and without the fixes, so do not blame the processor for a
-  fault without a test (tanmatsu-pinball 3b72009, `host/cpudiff.cpp`,
-  `components/pinball/engine/cpu_fixes.h`, not published; PC only).
+  fault without a test (annejan/tanmatsu-pinball 3b72009, `host/cpudiff.cpp`,
+  `components/pinball/engine/cpu_fixes.h`; PC only).
 - **Prove a shortcut in an emulator against the machine without it.** Hash the
   memory and the video memory in each frame of both. When they differ, run
   the plain machine against itself before you call it timing. Pinball Dreams
   and Fantasies were checked this way over 2,400 to 2,800 frames a table
-  (tanmatsu-pinball 6f16867, `host/pbhost.c`, NOTES.md, not published; PC
+  (annejan/tanmatsu-pinball 6f16867, `host/pbhost.c`, NOTES.md; PC
   only).
 - **Checksum the picture to prove a renderer change.** esp_duke takes a
   CRC32 of the whole 8-bit frame for 64 frames of the attract demo and
@@ -916,11 +916,11 @@ time when the order matters.
   `sources.cmake`, `video.cpp` and `collision.cpp`). In
   cyxx/blues it found a null animation pointer, which is a crash on the P4,
   and a read outside a table at the end of a level (tanmatsu-prehistorik2
-  82b258d, `components/prehistorik2/sources.cmake`, not published).
+  82b258d, `components/prehistorik2/sources.cmake`).
   A game that many have played is no exception. Tux Racer writes before its
   ring of tracks (`track_marks.c`, index -1), and Abuse has a dangling
   reference in its garbage collector; there all 22 levels take 75 s
-  (tanmatsu-tuxracer 562ca46, `tools/patch.py`; tanmatsu-abuse b98888a,
+  (tanmatsu-tuxracer 01cff1b, `tools/patch.py`; tanmatsu-abuse b98888a,
   NOTES.md; not published). A line that a modern fork "cleaned up" is a
   suspect: compare it with the original source.
   Fix the seed, so that a finding comes back. Both PC only.
@@ -948,9 +948,9 @@ time when the order matters.
   "plays all levels" may not have been played to the end: the last level of
   OpenTitusCEnhanced hangs for ever while its camera is set, in both games.
   A tour with skip keys that stops one level short does not see it; random
-  keys in each level did (tanmatsu-titus 200798e,
-  `components/titus/sources.cmake`, the change to `scroll.c`, not published;
-  PC only).
+  keys in each level did (annejan/tanmatsu-titus 200798e,
+  `components/titus/sources.cmake`, the change to `scroll.c`; found on the PC,
+  the repaired levels run on the badge, 43a5c0a).
 - **A reference emulator runs with no screen.** Xvfb, `xdotool` for keys
   and `magick import -window root` for pictures drive fs-uae;
   `parecord --monitor-stream=<its sink input>` records its sound. The
@@ -965,8 +965,9 @@ time when the order matters.
   PC's time profile hides (tanmatsu-gta NOTES.md, build 10, not published;
   on the PC). In Tux Racer, with `--I1=16384,4,64` and `--LL=262144,8,128`,
   it named the same waiting write as the badge's profile, in ten seconds for
-  60 pictures. Ignore what is in internal RAM on the badge
-  (tanmatsu-tuxracer c545a81, NOTES.md, not published; one comparison).
+  60 pictures. Ignore what is in internal RAM on the badge. The plain counts
+  agreed too: 18 % less for core 0 on the PC, 20 % less time on the badge
+  (tanmatsu-tuxracer 1cb7632, NOTES.md, not published; one course).
 - **A profile without `perf`.** Let a perf event send a signal every million
   instructions, walk the frame pointers and name the addresses with
   `addr2line` (tanmatsu-descent3 ff11507, `host/host_main.cpp`,
@@ -1021,7 +1022,7 @@ time when the order matters.
   game's state: equal in 868 and 934 frames (tanmatsu-descent3 ff11507,
   `host/`, not published; PC only).
   Let CMake and the host's Makefile read one file of defines and wrapped
-  functions, so that both build the same program (tanmatsu-tuxracer 562ca46,
+  functions, so that both build the same program (tanmatsu-tuxracer 01cff1b,
   `components/tuxracer/game_flags.mk`, not published).
   Build 1 then played on the badge at the first try. The session's
   reasons: those sources had run for hours on the PC with the badge's
@@ -1231,8 +1232,17 @@ e78b163, not published; on the badge).
   the folder was not there yet. Run the badge's own list of scripts on the PC
   under AddressSanitizer first: a script that started a race without the menus
   left their state empty, and the end of the next race read a null pointer
-  (tanmatsu-tuxracer 562ca46, `tr_game.c`, `key_script_frame()`,
+  (tanmatsu-tuxracer 01cff1b, `tr_game.c`, `key_script_frame()`,
   `next_run()`, not published; the null pointer on the badge).
+- **A script made on a fast PC plays another game on the badge.** An enemy
+  hits, a life goes, and the next key lands in the wrong screen. Go to a level
+  that must be tested in a script of its own, from the menu, with no play
+  before it (annejan/tanmatsu-titus 43a5c0a, `tools/autotest/titus-last.txt`;
+  on the badge).
+- **Start each walk through the menus from the same saves.** A saved game adds
+  a menu entry and moves every later step. Clean the saves between runs, or
+  count from the last button (tanmatsu-abuse 31983e7, NOTES.md, not
+  published; on the badge).
 - **A measuring script must not write the player's settings**: it changes them
   for its runs (same source, `tr_game_may_save()`).
 - To reach a death, the next level or the end, change a copy of the game's own

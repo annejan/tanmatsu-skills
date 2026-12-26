@@ -884,8 +884,8 @@ gave 50.0, with the main thread at 27% (tanmatsu-fodder `port/of_surface.cpp`,
 
 For a port that reads the VGA's registers: bit 7 of CRTC register 9 doubles
 each line, so 480 counted lines are a picture of 240. Divide the split line
-by the same number (tanmatsu-pinball 3b72009, `pb_vga_layout()` in
-`components/pinball/engine/pb_vga.c`, not published; PC only).
+by the same number (annejan/tanmatsu-pinball 3b72009, `pb_vga_layout()` in
+`components/pinball/engine/pb_vga.c`; PC only).
 
 ## A low frame rate with idle cores is a wait
 

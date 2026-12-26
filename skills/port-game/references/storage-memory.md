@@ -509,7 +509,10 @@ also hands whole sectors of a read or write straight to the driver in the
 caller's buffer, so a stdio buffer in SPM can fail the same way
 (synthminer F-148, an inference).
 
-Where a small block goes depends on `CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL`:
+Where a small block goes depends on `CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL`
+(`heap_caps_malloc_extmem_enable(limit)` sets the same limit at run time, with
+no full build; tanmatsu-ultima7 27f8de9, `u7_tanmatsu.cpp`, not published; on
+the badge):
 a block of that size or less stays internal (`heap/heap_caps.c:117`).
 FatFs's per-file buffer for the SD card is one 512-byte sector
 (`fatfs/src/ff.c:3888`, sector size from `diskio_sdmmc.c:102-103`). Shadow
@@ -1003,7 +1006,7 @@ and blocks under 128 bytes can go to internal RAM on the badge (tanmatsu-grim e9
 | Streamed music stops for the rest of a level after one failed read. | FatFs keeps a read error in the open file: every later read fails too. | Close the file and open it again at the same place. Tested on the host with every 9th read failing. | tanmatsu-blood `tools/host/music/run.sh`, 515a2b1, not published; PC only |
 | The second battle, level or load fails for memory; the first one worked. | After a first load PSRAM is in pieces: a decoder that needs one large block finds it once. | Decode in small pieces (row by row here), or keep the block. Test a second load on the badge in every release. | tanmatsu-kingdoms c08effb and NOTES.md runs 5 to 10, not published; on the badge |
 | The first test on the badge waits for a long data copy. | Data that the test does not use goes to the card too. | Cut the archives down to the files that the test opens, and keep only the headers of sounds: 35 MB in place of about 150. | tanmatsu-jediknight `tools/host/trim_gob.py`, ae330f5, not published; on the badge |
-| Hundreds of small game files over badgelink take long. | Each file opens its own connection. | One connection for a whole folder, and skip the files that are there with the same size, so that a second run goes on after a break. | tanmatsu-syndicate `tools/upload_tree.py`, c3fcee3, not published |
+| Hundreds of small game files over badgelink take long: 283 files went at 17 to 20 KB/s, in 7 minutes. | Each file opens its own connection. | Ask again when an answer is lost: one timeout of a `stat` stopped the tool. One connection for a whole folder, and skip the files that are there with the same size, so that a second run goes on after a break. | tanmatsu-syndicate `tools/upload_tree.py`, c3fcee3; the rate and the timeout: tanmatsu-abuse 31983e7, `tools/upload_tree.py`, on the badge; both not published |
 | (LP core) Does the LP core's memory fit beside the crash records? | `CONFIG_ULP_COPROC_RESERVE_MEM=24576` links next to `tpk_crashlog`'s records, which are RTC no-init data in the same LP RAM. | It does: a crash record survived with the LP core running. Read the section list of the ELF after a change of either. | tanmatsu-third-core NOTES.md, 2589f35, not published; on the badge |
 | A C++ engine cannot copy or compare files on the card: `copy_file()` always fails with EEXIST. | ESP-IDF's FAT driver leaves `st_ino` and `st_dev` at 0, so Boost's (and `std::filesystem`'s) `equivalent()` is true for any two files. | Give files an identity in a shim header (`fat_identity.h`). An `LD_PRELOAD` library that makes the PC answer as FAT does (case, inode numbers, rename, refused names) shows this without a badge: run it before the first badge run. | tanmatsu-settlers2 `host/test/fat_fs.c`, 8c0f093, not published; ESP-IDF `vfs_fat.c:712`; badge build 1 |
 | Saving large data is slow: 2.6 MB in 8.2 s. | `fwrite()` of large data is as slow as an unaligned `write()`: 0.3 MB/s. | Write whole aligned blocks with `write()`, as for reading. | tanmatsu-settlers2 NOTES.md, build 3, not published; on the badge |
@@ -1022,7 +1025,7 @@ and blocks under 128 bytes can go to internal RAM on the badge (tanmatsu-grim e9
 
 - A game that saves only at its exit loses everything on a badge that is
   switched off. Save after each race or level too, and make the folder first
-  (tanmatsu-tuxracer 562ca46, not published; PC only).
+  (tanmatsu-tuxracer 01cff1b, not published; PC only).
 - "Write `name.tmp`, remove the old file, rename" is not safe at the first
   save: a cut write leaves part of a `.tmp`, and a reader that falls back to
   it loads it. Write `name.new`, rename it to `.tmp` when it is closed, then

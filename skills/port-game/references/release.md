@@ -568,7 +568,7 @@ got only its title (tanmatsu-amiga b4794e8).
   release: no GPL code by others may be in the map. Before the port's own GPL
   files get another licence, compare them with the engines they grew up next
   to. A copy with changed names does not show in such a search
-  (tanmatsu-prehistorik2 82b258d, NOTES.md, "Licences", not published).
+  (annejan/tanmatsu-prehistorik2 82b258d, NOTES.md, "Licences").
 - The launcher reads the size and revision of the card copy when its app
   list opens. Replace the app (`appfs_install` with `update_card_copy`)
   while that list is open, and it shows "[Mismatch]" until the list is
