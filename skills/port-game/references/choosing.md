@@ -201,6 +201,12 @@ reverted).
      `cache_hal_invalidate_addr()` and took no lock
      (`port/tanmatsu_plugins.cpp:258-259`, 9a9d0e3). Use
      `esp_cache_msync()`: "A JIT on the P4", below.
+   - The app fills up before the plugins do. Each engine's detection, and
+     the core code it is the first to use, goes into the app: 225 KB for four
+     engines (3,006,032 to 3,230,784 of 3,276,800 bytes). A whole family can
+     fit one plugin: `ultima` is 2.4 MB in a debug build, 1.8 MB in the size
+     build. Link it whole before you plan a split (tanmatsu-scummvm-engines, 2026-12-26; not run
+     on the badge).
    - `plugin_externs.py:32` counted a weak undefined symbol (`w` or `v`
      in `nm`) as defined. The app then does not keep it, and it is 0 in
      the plugin with no error. Count `U`, `w` and `v` as undefined

@@ -74,6 +74,14 @@ The fragment is the same file in all six, Supaplex included.
   (the size line of the ESP-IDF build).
 - OpenLara has an older form with no fragment. Copy one of the other five.
 
+**Give the release build a start check of its own.** A test script stays out
+of a release build, so the published binary would start unproven. Redneck
+Rampage reads `startcheck.txt` (a number of seconds) from its game folder,
+removes it, skips every question, and after that time writes
+`startcheck-done.txt` with the version, the pictures shown and the free
+memory, then leaves (tanmatsu-rr `main/main.c`, `start_check_read()`; on the
+badge, 2026-12-26).
+
 **Run the release build on the badge before the tag.** Duke3D did not. Every
 install before its tag was the debug build. The release binary was tagged,
 attached to the GitHub release and put in the pull request first, then

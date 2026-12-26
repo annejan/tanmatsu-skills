@@ -637,6 +637,11 @@ time when the order matters.
   two upstream faults before any badge time was spent: one build option did
   not compile, and the software renderer did not link. It also gives the
   source list and the generated configuration headers.
+- **Give the host build the badge's configure flags too, in 32 bits.** An
+  engine can compile without an optional library and still need it: without
+  FreeType, ScummVM's `ultima8` gets `nullptr` for its TrueType fonts, and
+  Crusader stops in `TextWidget::InitGump` (tanmatsu-scummvm-engines
+  `engines/ultima/ultima8/gfx/fonts/font_manager.cpp`; seen on the PC).
 - **Prove a speed-up on the host against the engine's own code.** System
   Shock: 198 million `fix_div` cases and 30 million `g3_vec_mag` cases, 0
   differences, before the code went to the badge. The playtester then does not

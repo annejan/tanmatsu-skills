@@ -186,6 +186,12 @@ still runs (OpenFodder, `Source/Fodder.cpp`): on a PC build that is
 `-Wl,--wrap=exit` goes straight to the launcher and never runs the
 destructors (tanmatsu-fodder `port/of_tanmatsu.cpp` `__wrap_exit`, three
 exits; on the badge).
+**A library that upstream switches on for all engines, wanted by one plugin**
+(`USE_LUA`, `USE_FREETYPE2` in ScummVM): configure with it on, take the
+switch out of `config.mk` or `config.h`, and compile it into that plugin
+only (tanmatsu-scummvm-engines `components/scummvm/CMakeLists.txt`: `scummvm_lua`,
+`freetype_plugins`; built, not run on the badge).
+
 ## A fault found in a port made from a sibling is a fault to look for in the sibling
 
 Descent II was made from the released Descent port, and its three faults
