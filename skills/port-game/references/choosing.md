@@ -766,3 +766,53 @@ published; PC only).
   (11.5 ms a tick), with seven the load takes 49 s and a tick 36 to 82 ms.
   Say which build a number is from (tanmatsu-openttd 90a1792, not published, runs 5 and 6; on
   the badge).
+
+## Scouting a DOS game through its rebuilt engine
+
+From scouts of four space and flight games; PC only, nothing ran on the badge.
+
+- **"Needs a modern GPU" can hold for the remaster only.** Look for the last
+  call of the classic mode: in OpenXW and OpenTIE it is one function that
+  gets 8-bit pixels and a palette. Read the source lists from the engine's
+  own CMake files, leave out the GPU parts, and let one generated stub for
+  each missing symbol report its first call: a run then proves what is not
+  needed (tanmatsu-xwing 90d645a, not published, `pc/gen.py`, `pc/stubs.sh`).
+- **Look for a disassembly as well as a licence file.** libRealSpace has no
+  licence, and `doc/decomp/strike.asm` with 309 comment lines that cite the
+  original program. An author's licence does not settle the second point
+  (tanmatsu-strike a8527f0, not published).
+- **A host instruction counter hides `memset` and `memcpy`**: a kilobyte is
+  a few vector instructions. Wrap both with loops of 32-bit stores before
+  you count. In X-Wing it brought 2.5 MB of clearing a picture to light
+  (tanmatsu-xwing 90d645a, not published, `pc/hl_mem.c`).
+- **Run every mission by script**, not one: 133 and 105 missions took
+  minutes, and the busiest cost 2.5 times the median (tanmatsu-xwing 90d645a, not published).
+- **An engine that times itself gives its frame split for free**: wrap its
+  performance-counter call with `-Wl,--wrap` and count instructions with
+  `perf_event_open` there (tanmatsu-wc1 3f7fb99, not published, `scout/hook.c`).
+- **Measure the sound thread on its own**: an accurate FM emulator can cost
+  more than the game (audio.md, "Which OPL emulator").
+- **An OpenGL 1.x game can be scouted without a GPU**: define all `gl*`
+  functions in one file that forwards to Mesa, to nothing, or to a software
+  renderer. "Nothing" gives the cost without drawing and a true heap figure
+  (tanmatsu-strike a8527f0, not published, `scout/glshim.cpp`).
+- **TinyGL is not the limit**: for one scene at 320x240 it took 129 M
+  instructions a frame, a small rasteriser with only the modes that the game
+  uses took 33 M (tanmatsu-strike a8527f0, not published, `scout/soft.cpp`). ScummVM's TinyGL has no
+  `tglVertex2d`/`tglVertex3d` and no `glCopyTexImage2D`, and stops on an
+  assert for a vertex outside `glBegin`.
+- **Hundreds of MB for a small DOS game** are often fixed arrays in vectors
+  of structures, or `.bss` of another edition (12.6 of 15.3 MB in OpenTIE).
+  massif on a `-m32` build and `nm --size-sort` name them (tanmatsu-strike a8527f0, not published; tanmatsu-xwing 90d645a, not published).
+- **A 32-bit PC build without 32-bit desktop libraries**: a static SDL2 with
+  only the dummy drivers (tanmatsu-wc1 3f7fb99, not published, `scout/build-host.sh`).
+- **Count presents a second with the dummy video driver**: about 950 in a
+  menu means that the engine relies on the monitor's refresh, so the port's
+  present must block. Look for spinning key waits too (tanmatsu-wc1 3f7fb99, not published).
+- `make -n -B` lists all compiled sources; the log of a partial build does
+  not (tanmatsu-wc1 3f7fb99, not published).
+- A GOG `.dat` beside a `.cue` or `.ins` can be a CD image with 2352-byte
+  sectors: strip it to 2048-byte sectors and open it with 7z (tanmatsu-strike a8527f0, not published).
+- Two engines of one game family can read different data only: OpenTyrian
+  plays Tyrian 2.1, OpenTyrian2000 plays Tyrian 2000. The first word of
+  `tyrian.snd` (29 or 31) tells them apart (tanmatsu-tyrian a549f3d, not published).

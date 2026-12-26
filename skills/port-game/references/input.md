@@ -427,3 +427,11 @@ Say in the README which of these steps a human did.
 unplugged, also when a pad on the same hub stays. Use `gamepad_seen` to
 know that a pad is there (`badge_hid_host.c:743`; tanmatsu-darkforces NOTES.md, ce94b14, not published; from the
 code).
+
+## Two gaps to look for in a scout
+
+- DOS space simulators may have no key for steering at all. The port must
+  make a stick out of held arrow keys (tanmatsu-xwing 90d645a, not published; read in the engine's key map).
+- The kit's HID host keeps one gamepad's state: two USB pads cannot be two
+  players. Let the pad and the keys be the two (tanmatsu-picodrive 78f2ae0, not published; read in
+  `badge_hid_host.h`).

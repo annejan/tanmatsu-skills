@@ -539,3 +539,7 @@ got only its title (tanmatsu-amiga b4794e8).
   `metadata.json` and `LICENSE` too (annejan/tanmatsu-darkforces NOTES.md,
   c632b64; tanmatsu-launcher `main/menu/apps.c:78-92,420`, 98acfb4; seen
   on the badge, the cause likely, not proven).
+
+- reuse ignores files named `LICENSE`, so a licence text that only a
+  `metadata/LICENSE` annotation uses counts as unused and the lint fails.
+  Another name (`metadata/TERMS.txt`) passes (tanmatsu-picodrive 78f2ae0, not published).

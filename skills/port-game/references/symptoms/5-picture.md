@@ -49,3 +49,7 @@ default where the variable is defined too, and test with an empty data
 folder. tanmatsu-descent has only the config patch (tanmatsu-descent2
 `components/dxx/CMakeLists.txt`, 91934e3, not published; the fallback seen
 on the badge, the fix not run on an empty folder).
+
+**The ground near the camera vanishes in a rasteriser of your own.** One clip
+test with `min(z + w, w - e)` mixes two planes between the two ends of an
+edge. Clip each plane apart (tanmatsu-strike a8527f0, not published, `scout/soft.cpp`; PC only).

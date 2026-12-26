@@ -743,3 +743,42 @@ empty folder).
 uHexen2's default music type is "cd", saved in `config.cfg`: a MIDI driver
 alone plays nothing. The port sets "midi" once when it reads "cd"; "none"
 from the menu stays (`h2_tanmatsu.c`; on the badge).
+
+## Which OPL emulator
+
+Millions of PC instructions; PC only. At 4.0 ms a million, 250 M a second is
+a whole core.
+
+| Game | Accurate emulator | DOSBox's DBOPL at 22050 Hz |
+|---|---|---|
+| Wing Commander 1, a second of sound | ymfm 226 to 332 (median of two missions' range) | 37 and 58 |
+| X-Wing, 33 ms, all sound | nuked-opl3-fast 5.66 | 0.61 |
+| TIE Fighter (OPL3), 33 ms, all sound | 10.0 | 1.67 |
+| Strike Commander, a second | Nuked OPL3 at 44,100 Hz 341 | not tried |
+
+- DBOPL goes behind ymfm's small class (`write`, `generate`, `reset`,
+  `sample_rate`) in 20 lines, with upstream unchanged (tanmatsu-wc1 3f7fb99, not published,
+  `scout/dbopl-shim/ymfm_opl.h`).
+- The DBOPL copy in tanmatsu-rr writes two values a sample from
+  `GenerateBlock2` in OPL2 mode too, and needs `DBOPL::InitTables()` first.
+  A mono-sized buffer overwrites the chip (same source).
+- An OPL2 driver on an OPL3 emulator: do not write register 0x105. In OPL3
+  mode a voice is silent until its register 0xC0 has the left or right bit,
+  and an OPL2 driver never sets them. The effects play on, so it is easy to
+  miss (tanmatsu-xwing 90d645a, not published, `pc/opl3_dbopl.cpp`).
+- `opl.c` has one `#define fltype double`. With `float` the level differs by
+  at most 0.11 dB; the samples drift in phase, so compare levels (tanmatsu-tyrian a549f3d, not published).
+- **MIDI for a GPL-2.0-only engine**: libADLMIDI's core is GPL-3.0-or-later
+  and cannot go in. DBOPL (GPL-2.0-or-later), Freedoom's GENMIDI bank
+  (BSD-3-Clause) and a MIDI player of one's own (450 lines) can (tanmatsu-openttd f529889, not published,
+  `port/app/ottd_midi.c`; not heard on the badge yet).
+
+## Sound that nobody hears
+
+- A tone is found where a level is not: the room was -58 dBFS with and
+  without the badge's sound, but a 1 kHz tone, 1 s on and 1 s off, was the
+  strongest frequency in exactly the "on" seconds of `badge_listen` (tanmatsu-openttd f529889, not published,
+  `ottd_host_test_tone`; on the badge).
+- Log the loudest sample that goes to the codec. It splits "no sound" in two
+  in one run: 17,000 to 32,768 there and silence at the microphone means
+  that the mixer is not the fault (tanmatsu-rr 1b546d8, not published, `rn_audio_take_peak`; on the badge).

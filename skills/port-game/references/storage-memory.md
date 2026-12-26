@@ -913,3 +913,16 @@ and blocks under 128 bytes can go to internal RAM on the badge (tanmatsu-grim e9
 | A switch file on the card cannot be taken away. | The MCP tools have no file delete over badgelink. | Let the file's first character be the switch, not its existence; overwrite an index that must be made again with a few bytes. | tanmatsu-rct `rct_engine.cpp`, run 4, 2459b9e, not published; on the badge |
 | A level or park takes minutes to load (141 s). | Thousands of small reads and `stat` calls that cost nothing on the PC: on the badge's FAT a `stat` or an open in a folder of 260 files is tens of ms. Also a cache file made new at every start (18 MB written, 90 s), and an index checked by size and date of every file. | Count the PC build's system calls a file (`strace -f -y -e trace=read,lseek,openat,newfstatat`) before any profile. Keep the cache between starts with a list file written only after the cache is flushed; check an index by count and names from the directory read. 141.6 s became 19.8 s. | tanmatsu-rct `rct_store.cpp` `OpenKept`, `patch_engine.py` (FileScanner.cpp), 1d9bc19, not published; on the badge |
 | `Stack protection fault` or out of memory at the first save, in a game that loads and plays. | Saving is its own memory test: OpenRCT2 0.3.5.1 takes a 16 MB buffer for every chunk it writes, 6 MB more in the encoder, and has a 256 KB array on the stack. | Test a save early. Find large frames in the disassembly first (`objdump -d`, an `add sp,sp,t0` after a `lui t0`). Write chunks in pieces of 32 KB: save 2.5 s, load 5.2 s, 4.7 MB needed beside the park. | tanmatsu-rct 7b897ed, runs 7 and 9, not published; on the badge |
+
+## Saves that survive a power cut, and do not stop the game
+
+- "Write `name.tmp`, remove the old file, rename" is not safe at the first
+  save: a cut write leaves part of a `.tmp`, and a reader that falls back to
+  it loads it. Write `name.new`, rename it to `.tmp` when it is closed, then
+  to the name: a `.tmp` is then always complete (tanmatsu-picodrive 78f2ae0, not published, `main/safefile.c`;
+  host test).
+- Copy a save state to PSRAM in the game's frame (31 ms for 141 KB) and let
+  another task write the file (500 ms) (tanmatsu-picodrive 78f2ae0, not published, `pd_core_state_to_memory()`;
+  on the badge).
+- One app for several systems needs the system in the save path: two ROMs
+  with one name shared a battery file (tanmatsu-picodrive 78f2ae0, not published; on the badge).

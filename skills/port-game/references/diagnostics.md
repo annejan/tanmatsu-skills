@@ -1239,3 +1239,30 @@ Numbers to compare a Build engine port with: Redneck Rampage (Rednukem),
 level 1, debug build with music and sound: 53 to 60 pictures a second at
 320x200, 36 to 44 at 400x240, 24 to 35 at 640x384, 21 to 29 at 800x480;
 the level loads in 1.2 s; 7.5 MB of PSRAM free at the lowest (tanmatsu-rr f65d410, not published; on the badge).
+
+## Test the input path, not only the engine
+
+Put the mapping from the badge's events to the engine's in functions with no
+task and no queue. That file builds on the PC with the BSP's real
+`bsp/input.h` over three stub headers (`esp_err.h`, `freertos/FreeRTOS.h`,
+`freertos/queue.h`). On the badge the same script lines go through
+`bsp_input_inject_event()`, so the task and the queue are in the test too
+(tanmatsu-openttd f529889, not published, `ottd_input_map.c`; on the badge. tanmatsu-picodrive 78f2ae0, not published, `tools/host/test_input.sh`).
+
+## Test records and timed runs
+
+- A test job must not write its record to the card while the thing that it
+  measures is on the card: it waits for the card's lock, and the game with
+  it (0.5 s and 31 underruns). Note it when the other task is done (tanmatsu-picodrive 78f2ae0, not published;
+  on the badge).
+- `tpk_heartbeat_note` cuts a line at about 256 characters (tanmatsu-picodrive 78f2ae0, not published; on the badge).
+- Fix `time()` with `-Wl,--wrap=time` in a scripted host run: games take the
+  random seed from it. A checksum over all pictures then proves that a
+  faster renderer draws the same (tanmatsu-xwing 90d645a, not published).
+- callgrind with `--toggle-collect` lost part of the work in a program with
+  its own scheduler (2.7 against 4.3 thousand million instructions).
+  Compare the total with `perf_event_open` first (tanmatsu-xwing 90d645a, not published).
+- A developer option that starts a mission directly can skip set-up of the
+  input. Check a normal start as well (tanmatsu-wc1 3f7fb99, not published, `scout/hook.c`).
+- While the owner's data is on its way, test the port with a sister engine
+  and its free data: one CMake variable for the engine's folder (tanmatsu-tyrian a549f3d, not published).

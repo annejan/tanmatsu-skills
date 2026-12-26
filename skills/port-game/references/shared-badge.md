@@ -329,3 +329,13 @@ workers of one session on a server older than 0.8.15: a claim passed to the
 one that waited while the other still held it, and the next upload failed
 because the SD folders were now the other's. Do not release then: the claim
 is not yours (tanmatsu-rr 1e1ad88, not published NOTES.md, 2026-12-26; on the badge).
+
+## An install that breaks
+
+An install that ends in "Disconnected" can leave the launcher in BadgeLink
+mode with an endpoint that does not answer (`USBTimeoutError`).
+`badge_recover` refuses, because no app runs: the owner must restart the
+badge. Read the result of an install before you send the next call, never in
+one batch (tanmatsu-rr 1b546d8, not published; on the badge). Other sessions' calls can hang for their
+whole time-out meanwhile: go on with PC work, and stage the next run's files
+in one folder with the steps written down (tanmatsu-openttd f529889, not published).
