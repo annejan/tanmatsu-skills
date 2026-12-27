@@ -316,6 +316,17 @@ SNES emulator (tanmatsu-snes 803052a). What differs:
   (annejan/tanmatsu-picodrive 9c53804, `main/settings.c`,
   `settings_region_for_file()`; two "(PAL)" files ran at 50 Hz that way on the
   badge, 10be2a7, NOTES.md, "The set on the badge").
+- **Keep checks for rare hardware out of the CPU loop.** Two ways from the C64
+  emulator (PC only). Tape pulses are known ahead, so the timer chip's own skip
+  stops at the next one and takes it on its exact cycle; without a tape nothing
+  is armed (badgeteam/tanmatsu-c64 `main/src/CIA.cpp`, `main/src/Datasette.cpp`,
+  2d887fa). Cartridge banks go in the page table: a bank switch only rewrites the
+  pointers of its pages, and I/O and unconnected pages stay null and take the
+  slow way (`main/src/CPUC64.cpp`, `remapMemory()`, bfb74e3).
+- **Give a second processor its own clock.** A 1541 drive runs at 1 MHz and a
+  PAL C64 at 985,248 Hz: 19,950 cycles a frame for the drive, not 19,656. With one
+  cycle for one, a fast loader's blocks came 1 % later than in VICE and long loads
+  ended frames late (badgeteam/tanmatsu-c64 `emulateDriveCycles()`, e01c3c8; PC only).
 - **Save state on leave, load it on start.** A battery save changes only at
   the game's save points, and players expect to resume. Check the core's
   state loader for pointers saved in the file: snes9x's `S9xLoadState`
@@ -763,7 +774,7 @@ they are (annejan/tanmatsu-picodrive `SCOUT.md`; PC only).
   million as built from upstream and about 7 with its busy files in single
   precision, while the PC's count fell by only 4 %: such a gain does not show
   there (d041801, `tools/badgerate.py`, not published; on the badge, without a
-  renderer).
+  renderer). With later shortcuts it was 6.5 (c124ebc).
 - **Fewer instructions on the PC are not that much more speed.** Grim Fandango
   lost 16 and 22 % of them, and the docks then ran 15 and 10 % more turns a
   second on one core: waits, the copy to the panel and sound do not shrink
@@ -981,6 +992,15 @@ Commander 1 have run on the badge since.
   uses took 33 M (tanmatsu-strike a8527f0, not published, `scout/soft.cpp`). ScummVM's TinyGL has no
   `tglVertex2d`/`tglVertex3d` and no `glCopyTexImage2D`, and stops on an
   assert for a vertex outside `glBegin`.
+- **Measure the price of drawing before you write the renderer.** Descent 3's
+  null renderer keeps the polygons of each frame and draws the same list in several
+  ways, each timed: 400 lines, and the PC's pictures show that it is honest. At
+  400x240, with bands in internal RAM, 32-bit depth and textures in PSRAM, a
+  tested pixel costs 81 to 86 ns flat, 180 to 194 textured with perspective every
+  16 pixels, and 270 to 305 with coloured light; 20 % more while the engine runs
+  on the other core. A frame tests 2 to 2.8 screens of pixels
+  (tanmatsu-descent3 c124ebc, `port/plugin/d3_draw.cpp`, `tools/badgedraw.py`,
+  not published; on the badge).
 - **Three cheap cuts for a level drawn by OpenGL.** Merge equal vertices, draw
   in pieces of 32 triangles with a bounding sphere (113.6 to 99.6 million
   instructions on Neverball's heaviest level), and look for macros that hide

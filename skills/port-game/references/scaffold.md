@@ -46,6 +46,9 @@ Read this file before `git init`. Open a part when its moment comes: `sdkconfig.
    For the first build of a new engine, let ninja go on past errors and list
    each one once: `ninja -C build/tanmatsu -k 0 2>&1 | grep 'error:' | sort -u`.
    tanmatsu-devilutionx's first link took two rounds this way.
+   A build that went to the background still runs after a hand-back: look with
+   `ps -C ninja` before you start another in the same folder. Two ran in one
+   for 5 minutes (tanmatsu-rct session, 2026-12-27).
 9. **Build the release variant too**: `make build DEVICE=tanmatsu RELEASE=1`. Both must link before anything goes to the badge.
 10. **Read the size line.** `application.bin binary size 0x... bytes. Smallest app partition is 0x200000 bytes.` Write down the bytes free.
 11. **Check the placement in `build/tanmatsu/application.map`.** `.ext_ram.bss` must have the engine's megabytes. The audio block must be at an internal address. In a Duke3D debug build: `.ext_ram.bss` at 0x48000000, about 3 MB (0x2f87d8); the 2 KB `block` of `audio.c` at an internal address 0x4ff2xxxx, not 0x48xxxxxx. The exact address changes from build to build.

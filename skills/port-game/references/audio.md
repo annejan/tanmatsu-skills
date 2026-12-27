@@ -443,9 +443,15 @@ badge).
   sprite, sound, row of tiles), with a time limit, and log the longest time
   without it. Measure that on the badge: Jazz Jackrabbit 2 had no gap on the PC
   with a slow card, but on the badge one level load went 424 ms without an
-  update and the way from the menu into a level 1,230 ms, with a buffer of 280.
-  So this alone did not solve it (tanmatsu-jazz2 cea8875, e82de38, NOTES.md,
-  not published).
+  update and the episode list 1,230 ms, with a buffer of 280 (tanmatsu-jazz2
+  cea8875, e82de38, NOTES.md, not published).
+  Often the long step is one library call, not the card: count the instructions
+  between two updates, and let the log name the place (`__FILE__:__LINE__`) of the
+  longest, not only its length. The 1,230 ms were first blamed on the level.
+  Here libxmp's inflate and an MD5 sum of the module were most of it. `--wrap` cuts such
+  calls in pieces without a change to the library: the longest step went from 55
+  to 5.8 million instructions (49734ae, `components/libxmp/keep_sound.c`, not
+  published; PC only, not run on the badge yet).
 - **Give stb_vorbis one fixed arena.** Shadow Warrior uses 256 KB in PSRAM,
   kept from track to track. The game's 22050 Hz stereo tracks needed 148 KB
   (tanmatsu-shadowwarrior: `sw_cd.c`, `ARENA_SIZE`).

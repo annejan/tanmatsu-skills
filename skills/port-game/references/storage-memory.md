@@ -901,7 +901,12 @@ other session during the upload (see `shared-badge.md`).
   cache: `dd iflag=direct if=<file> | sha256sum` (tanmatsu-scummvm session).
   A copy that `sync` finished can still differ: 1 of 8578 files (3.5 GB by
   `rsync`) read back wrong, and a second copy fixed it (tanmatsu-scummvm
-  session, 2026-12-09).
+  session, 2026-12-09). So compare by checksum after you unmount the card and
+  mount it again, never by size only: ten files on the owner's card had the
+  right size and wrong bits, mostly one flipped bit in each wrong byte. A flaky
+  USB reader or port is the likely cause, not proven. Before any repair, mount
+  the card read-only and read a full copy of it twice (measured on the owner's
+  laptop, 2026-12-27).
 - Plugins and other files the app needs to start also go by card reader.
   ScummVM's uploads of 18 plugin files over the badge link timed out at
   times, and once the app started before every plugin was there: the
@@ -992,6 +997,14 @@ From RollerCoaster Tycoon 2 (tanmatsu-rct 6b517b8, not published; on the badge):
   a file that does not exist, do not restart: show the error. The new park
   is on the panel 24 to 27 s after the restart (`RctSwitchPark()` and
   `startPark()` in `port/plugin/rct_engine.cpp`, adb7be8).
+- **Give the stores of paged data what a level leaves over**, at its first
+  frame, and shrink them before a level or a saved game is loaded, which is the
+  peak. Rank the stores by time saved for each MB: in Descent 3 models and sounds
+  came first, not textures. The tour of level 8 then read 23 MB in place of
+  58 (PC count), and its card time went from 14.9 to 5.5 ms a frame on the badge.
+  Count buffers that come later: the drawing test took free memory below the 4 MB
+  that was meant to stay (tanmatsu-descent3 ea6960b, c124ebc,
+  `d3_share_memory()`, not published).
 - A decoder that writes its first step to a worst-case buffer can often do
   both steps in one pass: an iterator over the run-length step removed a
   2.56 MB block (`RleBytes` in `patch_engine.py`).

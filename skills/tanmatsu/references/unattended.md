@@ -109,8 +109,12 @@ With the `tanmatsu` MCP server:
    comes. Pick an `until` that an echo of the arguments cannot match:
    "timed" also matched "-timedemo" in the log line of the arguments;
    "timed [0-9]" did not (tanmatsu-doom session). Add the crash to it,
-   `AUTORUN done|Guru|abort\(\)`: a plain `abort()` prints no `Guru`, and the
-   reader then waits for a dead app until its time is up. This replaces polling `badgelink fs stat`, which cannot answer
+   by the line that ends the panic's report: `AUTORUN done|Rebooting|CPU halted`.
+   Without it the reader waits for a dead app until its time is up. A plain
+   `abort()` prints no `Guru`, and a reader that stops at `Guru` loses the
+   registers that come after it, so nobody can name the crash (session's notes,
+   2026-12-27; on the badge; the lines are in ESP-IDF v6.0.2
+   `components/esp_system/panic.c`). This replaces polling `badgelink fs stat`, which cannot answer
    before the launcher is back: 35 s against 118 s for the same 30 s run.
 7. The launcher comes back in debug mode. `badgelink_mode` sends
    `BADGELINK` and waits for the USB id to change, up to five times.
@@ -177,6 +181,12 @@ that, with no claim:
   proof: r = 0.39 there, under 0.18 at every other lag
   (annejan/tanmatsu-first-light NOTES.md, 08:30, 4f57bbc; on the
   badge). It proves that the sound plays, not how it sounds.
+- For a test beside a sleeping person make volume 0 real silence: zeros to the
+  codec and the amplifier off, read from a file before the sound starts, and a log
+  line that says so. The port kit's `tpk_audio_start` switches the amplifier on at
+  any volume (tanmatsu-rct 9c7e062, `components/openrct2/port/app/rct_audio.c`, not
+  published; the log line on the badge, nobody listened). Such a run cannot find a
+  fault in the sound itself.
 - To know that a recording is the app and not the room, see port-game
   `references/audio.md`, "Is a recording the game or the room?".
 - `badge_listen` records the microphone for 1 to 30 s and returns, for
@@ -293,7 +303,14 @@ screen with its icons and clock, and a game's picture, both readable at
   `rom_reset` alone did not bring the launcher back, twice. `rom_reset` and
   then `p4jtag.sh -c init -c "reset run" -c shutdown` did, twice (on the
   badge). Start the console reader together with the app and write to a file:
-  a reader that came 10 s later missed the panic.
+  a reader that came 10 s later missed the panic. The tty exists before its
+  access rights do: on `PermissionError` wait 1.5 s and try again.
+  Better, let a test build find its own way back: `CONFIG_ESP_SYSTEM_PANIC_PRINT_REBOOT`
+  and a panic wrapper that clears the start selection (port-game,
+  `references/diagnostics.md`, "The crash record").
+- **An install or a run was queued behind a run that crashed.** The queued call
+  hangs on a dead badge and keeps the slot. Do one step, read the log, look at the
+  state of the badge, then do the next (session's notes, 2026-12-27).
 - **The test script is not on the card.** A `badgelink fs mkdir` timed out, the
   upload after it failed, and the app sat in its menu until `badge_recover`.
   Look at the uploaded file's size (`fs_stat`) before the start
@@ -552,7 +569,9 @@ screen with its icons and clock, and a game's picture, both readable at
   jumped nor fired, and nobody noticed (session's notes, 2026-12-27, not
   published; on the badge).
 - Write each test picture to the card when it is taken. A crash loses all that
-  wait for the end of the run.
+  wait for the end of the run. In a run that measures speed take one, at the
+  end: the write lowers the drawn pictures a second for about a second
+  (badgeteam/tanmatsu-c64 NOTES.md, 288b67e; on the badge).
 - `console_read` with `until` is not a clock: it returned 28 s after the
   line it waited for, and once dropped lines in the middle. Time a phase by
   the app's own script and the host's `date`, and read the marks from the
@@ -578,7 +597,9 @@ screen with its icons and clock, and a game's picture, both readable at
   Fandango's start script put the hero back in the office. Wait for a state
   (the first set, the player's figure in it), not for seconds (annejan/tanmatsu-grim
   30c6d2d, `components/scummvm/port/grim_test.cpp`; the fault on the badge, the
-  wait not yet).
+  wait not yet). A key that comes too early can also crash the test itself: OpenJazz's
+  never reached the level and then used a player that did not exist (session's notes, 2026-12-27; on
+  the badge, the cause read from the log's order, not from registers).
 - One script file can test many games: a section for each game, and an index
   on the card that moves on before a game starts. A crash then costs one
   game, not the run (tanmatsu-scummvm-engines dbce3e5,

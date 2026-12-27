@@ -361,6 +361,12 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   with no folder while `/sd/openttd` held the owner's games. CI checks that
   the release does not hold that name (annejan/tanmatsu-openttd 3cc71a3,
   `Makefile`, `.github/workflows/build.yml`; run 9, on the badge).
+  Badgelink cannot rename or delete, so without a card reader let a debug build
+  do it: a file `fresh.txt` gives the folders and caches that the app made
+  another name (`*.wasN`), and `restore.txt` brings them back. Build the way back
+  before you use the first (tanmatsu-rct 4d501f7, `test_fresh_card()` and
+  `test_restore_card()` in `port/app/rct_app.c`, not published; the first ran on the
+  badge, the second not yet).
 - **Start once from the files that the README names, and nothing else.** A test
   pack had put ScummVM's `grim-patch.lab` on the card. The engine needs it and
   it is not part of the game, so a release would have failed at the owner's

@@ -419,7 +419,12 @@ another build (`tools/testrun.py:9`).
   build 3, on the badge). A long job without a picture must report too: OpenRCT2's
   list of objects took 17 minutes, and the detector ended the app after 240 s
   at every start (tanmatsu-rct 63c5224, `rct_host_loading` in
-  `port/app/rct_app.c`, not published; on the badge).
+  `port/app/rct_app.c`, not published; on the badge). The next such job was a
+  park's first load, which copies its sprites to a cache: 200 s with one edition,
+  and ended at 240 s with the other. Find them all by timing each phase of a
+  first start on the badge with an empty cache, not with the cache of earlier
+  tests (abdd28c, NOTES.md, "The slot of a new player's card"; the fault on the
+  badge, the fix not yet).
 - **Tick sampling profiler: measure before you explain.** The Red Alert
   session told the human that about 11 s of the start-up was computation.
   About 12 hours later the profiler showed that, in the 17 s before the intro,
@@ -464,7 +469,11 @@ another build (`tools/testrun.py:9`).
   `addr2line -f` names the innermost inlined function, so sort by line, or
   sum by whole function with the symbols from `nm`, app and plugin in one
   table (tanmatsu-descent3 d041801, `tools/badgeprofile.py`, not published; on
-  the badge).
+  the badge). Do not name addresses in the ROM from the toolchain's ROM ELF: the
+  badge's ROM can be another revision. Take the absolute symbols of
+  `application.elf`, and the caller from the return address and the stack words of
+  the sample. Descent 3's ROM time looked like soft double, and more than half
+  was `memset()` (ea6960b, `tools/romcallers.py`; on the badge).
   And it can show an old place of a task: 10% of the samples of Unreal's
   drawing thread sat in `xTaskNotifyGive`, while a tick hook that counted
   `xTaskGetCurrentTaskHandle()` gave the display task 1%. Time each kind
@@ -520,6 +529,12 @@ a release build whose log is off: compile it out there
 
 ## Frame time
 
+- **For an emulator, log the sample rate that its sound chip really made.** It
+  shows the emulated speed when the drawn pictures do not. A C64 demo made
+  18,176 Hz of 22,050 before the speed work and 22,015 after; its gritty sound was
+  emulation speed, not the SID. Log it each second beside the drawn and the
+  emulated pictures (badgeteam/tanmatsu-c64 `main/autorun.cpp`, 6bae9b3, NOTES.md; on
+  the badge).
 - **Log the frame split every 5 s.** Example from Descent, on one line:
   "24.6 fps at 800x480: 40.7 ms a frame, 28.3 game, 8.6 colour conversion, 3.8
   waiting for the panel". Add up the time in the conversion and in the present
@@ -616,6 +631,11 @@ a release build whose log is off: compile it out there
   fired at the same frame on every Galaga run and shipped as a known defect
   in a release note; the game was fine, its boot just moves no traced
   signal for about 500 frames (same file, `:5854-5897`).
+- **"Bad file" in a log can be memory running out.** OpenRCT2 logged "Bad image
+  table" from a `catch (const std::exception&)` around the allocation of 2 MB.
+  Read what the `try` covers, and load the same file on the PC, before you call it
+  bad (tanmatsu-rct abdd28c, NOTES.md, `ImageTable::Read`, not published; on the
+  badge).
 - **Measure again after every change, and date each published number.**
   esp_duke withdrew "about 58 fps at 320x200". A later change that forced
   a full redraw each frame had brought it to about 30, and that resolution
@@ -752,6 +772,10 @@ time when the order matters.
     unstable sort makes two right engines differ too: build the old one once
     with a stable sort as the reference (tanmatsu-jazz2 e82de38, NOTES.md, not
     published; PC only).
+  - Judge pictures of float code in a 64-bit build. A 32-bit x86 build uses x87
+    floats, which change with the inlining: 11 to 13 of the 86 differed with the
+    old code too. Turn the vector paths off (`-U__SSE2__`), or the loops that the
+    badge runs are never tested (5080283, same file; PC only).
   - Lua 3.1 hashes tables by address, so another heap layout is another run of
     the game. For Grim Fandango the harness moves the break to a fixed address
     before the first allocation, runs under `setarch -R`, and gives binary,
@@ -812,6 +836,17 @@ time when the order matters.
   on the bad line: 116 lines of an Edge of Disgrace frame differed, 0 after
   the fix (badgeteam/tanmatsu-c64 `main/src/VIC.cpp`, 950e9ed; PR #18, not
   merged; host build).
+- **VICE can judge a C64 test ROM in one command.** With `-debugcart
+  -limitcycles N` its exit code is the value that the test wrote to `$d7ff`, or 1
+  when the cycles ran out. The vice-mcp build of `x64sc` under Xvfb also writes a
+  real `-exitscreenshot`; the plain one gave an almost black picture there
+  (badgeteam/tanmatsu-c64 NOTES.md, `CLAUDE.md`, "VICE as an oracle", 288b67e; PC only).
+- **A jam that moves with load timing can be the program's own.** Change the
+  drive's speed in the reference emulator before you hunt it in yours. Colors by
+  Lethargy jams on the badge because its frame interrupt can overwrite the
+  registers it saved. VICE plays it at 300 turns a minute and failed the same
+  way at 299 in one run of two (badgeteam/tanmatsu-c64 `CLAUDE.md`, "Colors by
+  Lethargy", 288b67e).
 - **Stub the badge for a front end of your own.** Frotz's text front end ran
   on the host with stubs of the BSP, pax and FreeRTOS headers: key events
   come from a script file through `xQueueReceive`, and the cell grid is
@@ -1125,7 +1160,9 @@ time when the order matters.
   hash d237d8cd on the PC, 7ae84c3d on the badge (the session names newlib
   and RV32's fused multiply-add; the cause was not checked here). So to
   prove that a change leaves the world as it was, take the hash on the
-  badge before and after, not only on the PC. Work cut into steps must
+  badge before and after, not only on the PC. Descent 3 is the same: its state
+  differed from the PC's in the first frame, and two badge runs were equal in all
+  934 (tanmatsu-descent3 c124ebc, NOTES.md, not published; on the badge). Work cut into steps must
   keep the order of the dice (annejan/badger-repl `src/history.c`,
   `history_fill()`, 4ffca9a; on the badge).
 - **A desktop model only proves what it shares with the badge.** On the
@@ -1360,6 +1397,11 @@ e78b163, not published; on the badge).
   - A script read fields that nobody had set, so the state changed with every
     change of the heap's layout. Zero the heap in both builds, and give such an
     engine zeroed memory on the badge too.
+  - Prove a shortcut a second way: a build that does the full work beside it and
+    counts the differences (ea6960b, `host/build.sh check`; PC only).
+  - A change from double to single precision is meant to differ. Compare it with
+    chaos, not with zero: run the old build again with every robot moved by
+    0.0001 units and see how far that grows (`tools/floatcheck.sh`; PC only).
 - **A script that plays blind can press a destructive key in a menu.** A
   fight's keys reached X-Wing's menus, where Backspace opens Delete Pilot: the
   pilot of the script existed already, and the clicks had gone elsewhere. Check
@@ -1367,6 +1409,13 @@ e78b163, not published; on the badge).
   save an early picture, and test on the PC with the files that the card holds
   (annejan/tanmatsu-xwing 9d266b3, `components/game/port/sw_script.c`; NOTES.md,
   "On the badge, second slot"; on the badge).
+- **Start every level or set once and press every key in it.** This sweep found
+  five faults that stop Grim Fandango and that the scripted runs before it had
+  not met: two in the reader of the set files, game files lost to the port's own
+  language filter, a draw-call buffer too small for two sets, and a save
+  before the game has a set. Start the game fresh for each of the 129 sets,
+  because a jump from set to set leaves state behind (annejan/tanmatsu-grim
+  a7547cd, after the inventory key's crash of ba7ae5b; PC only).
 
 ## A timedemo of your own, and a Quake-family engine with nobody there
 
