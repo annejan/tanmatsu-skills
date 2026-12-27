@@ -265,6 +265,12 @@ no `set.bin`. Test that layout before the pull request
 (annejan/nurd-and-new-2026 `main/main.c`, 5eca211, version 2.1.0; on the
 badge).
 
+**When an engine's own data may not be in the app, look in its Android package.**
+An `.apk` is a zip that any player can open. Exult's three files hold pieces of
+the games too; the README sends the player to `assets/data` in Exult's own
+1.12.1 package (annejan/tanmatsu-ultima7 ba9ab46, `README.md`; compared with the
+files made from the source, on the PC).
+
 **Thousands of free files go as one archive.** OpenRCT2's own data, 2,175 files,
 is one `.tgz` of 3.5 MB in `assets`. The app unpacks it at the first start and
 decides by a `version.txt`, the last file in the archive: a cut unpacking is

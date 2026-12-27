@@ -158,6 +158,12 @@ that, with no claim:
   show; 20 and 60 were too dark (the tanmatsu-c64 session, 2026-12-12,
   a laptop's built-in camera). The tool puts the camera back on automatic
   after the picture.
+- **The panel's own picture over JTAG, in the dark and in a release build.** Take
+  the address of the BSP's `mipi_dpi_panel` from the app's ELF, halt, read
+  `cur_fb_index` and `fbs[]` of its `esp_lcd_dpi_panel_t` (offsets from GDB),
+  `dump_image` 768,000 bytes of that buffer (about 10 s), resume: the app goes
+  on. Turn the picture 90 degrees (annejan/tanmatsu-ultima7 ba9ab46, NOTES.md,
+  "Third badge slot"; on the badge).
 - To prove the speaker with nobody there when the level says nothing (a
   room's hum at 100 Hz was louder than the badge at volume 60): take
   `badge_listen`'s WAV, compare the energy from 450 to 3000 Hz with a
@@ -283,6 +289,10 @@ screen with its icons and clock, and a game's picture, both readable at
   then `p4jtag.sh -c init -c "reset run" -c shutdown` did, twice (on the
   badge). Start the console reader together with the app and write to a file:
   a reader that came 10 s later missed the panic.
+- **The test script is not on the card.** A `badgelink fs mkdir` timed out, the
+  upload after it failed, and the app sat in its menu until `badge_recover`.
+  Look at the uploaded file's size (`fs_stat`) before the start
+  (annejan/tanmatsu-ultima7 ba9ab46, NOTES.md; on the badge).
 - **An old build runs.** Two ways. A copy of the app in `/sd/apps/<slug>/`
   can replace your `appfs_install` at the next start from the launcher's
   menu (`port-game`, `references/playtest.md`, "Unattended runs"): upload

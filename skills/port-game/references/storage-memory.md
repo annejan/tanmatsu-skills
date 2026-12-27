@@ -264,13 +264,12 @@ badge).
 Exult asks for 164 MB of reads at one start, for 18 MB of game data: each
 seek refills an 8 KB stream buffer. Replay the `strace` log of a PC run
 through a simulated LRU block cache before you write one: 1 MB of cache
-brings the 164 MB down to 47 MB (tanmatsu-ultima7 44f9f4a, `scout/iocache.py`, not published; PC only).
+brings the 164 MB down to 47 MB (annejan/tanmatsu-ultima7 44f9f4a, `scout/iocache.py`; PC only).
 
 An engine with a stream factory takes such a cache without a change to any
 reader. Exult has `U7set_istream_factory()`: with 1 MB of 4 KB blocks and a
-read-ahead of 4 blocks the reads of a start fell to 31 MB (tanmatsu-ultima7
-f0b20f3, `components/exult/port/u7_files.cc`; the 31 MB from NOTES.md; not
-published; PC only).
+read-ahead of 4 blocks the reads of a start fell to 31 MB (annejan/tanmatsu-ultima7
+f0b20f3, `components/exult/port/u7_files.cc`; the 31 MB from NOTES.md; PC only).
 
 ## Start-up checks: do not read a whole archive to know what it is
 
@@ -534,7 +533,7 @@ caller's buffer, so a stdio buffer in SPM can fail the same way
 
 Where a small block goes depends on `CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL`
 (`heap_caps_malloc_extmem_enable(limit)` sets the same limit at run time, with
-no full build; tanmatsu-ultima7 27f8de9, `u7_tanmatsu.cpp`, not published; on
+no full build; annejan/tanmatsu-ultima7 27f8de9, `u7_tanmatsu.cpp`; on
 the badge):
 a block of that size or less stays internal (`heap/heap_caps.c:117`).
 FatFs's per-file buffer for the SD card is one 512-byte sector
@@ -961,9 +960,13 @@ badge).
   NOTES.md, "Second badge slot"; on the badge).
 - **Written too:** an engine that keeps its running game as some 200 files wants
   them in memory, and one file on the card. Exult then opens about 13 files for
-  a save and a load in place of 460 (tanmatsu-ultima7 99d12c4,
-  `components/exult/port/u7_files.cc`, not published; PC only, the 15 s for a
-  save before it on the badge).
+  a save and a load in place of 460: a save took 1.3 s, not 15, and a load 1.6
+  s, not 31 (annejan/tanmatsu-ultima7 99d12c4,
+  `components/exult/port/u7_files.cc`; b5c0903, NOTES.md; on the badge).
+- **Both make the start longer when they read beside it**, because there is one
+  card. 2 MB more cost Exult's start 3 s, and took the lowest free PSRAM from
+  8.0 to 6.3 MB (annejan/tanmatsu-ultima7 ba9ab46, NOTES.md, "Third badge
+  slot"; on the badge).
 
 ## Saves and second loads need memory too
 
@@ -1055,7 +1058,7 @@ and blocks under 128 bytes can go to internal RAM on the badge (tanmatsu-grim e9
 | PSRAM runs out at "New game" (`bad_alloc`), with only megabytes of files open. | The engine gives each open file a buffer of the whole file's size (DXX-Rebirth `PHYSFSX_openReadBuffered()`, halving only when malloc fails): a 4.9 MB .pig and a 5.2 MB sound file. | `-Wl,--wrap=PHYSFS_setBuffer` with a 64 KB cap: 3.4 MB free in the menu became 9.3 MB. tanmatsu-descent has the same buffers. | tanmatsu-descent2 `components/dxx/port/dxx_tanmatsu.cpp`, 91934e3, not published; on the badge |
 | One allocation of megabytes fails while a small file loads. | Code written for a PC allocates the largest size and lets the operating system leave the pages out (OpenRCT2's chunk reader: 16 MB for every chunk), and a `std::vector` that grows by `emplace_back()` holds the old and the new block at each doubling. | Count the decoded size first; reserve the count. Massif on the PC shows it as the peak. | tanmatsu-rct `patch_engine.py` (SawyerChunkReader, S6Importer), run 2, 2459b9e, not published; on the badge |
 | A load fails on memory though the game in play fits. | The heap peak of the load holds things the load does not need: the sprite cache, the loading picture, a vector at twice its size. | Look at the peak of a load, not only at the heap in play; make caches at first use and give them back while a level loads. PC peak 25.2 to 20.0 MB; on the badge from "fails" to 4.2 MB lowest free. | tanmatsu-rct `rct_store_rest()`, 65c39b9, not published; on the badge |
-| A switch file on the card cannot be taken away. | The MCP tools have no file delete over badgelink. | Let the file's first character be the switch, not its existence; overwrite an index that must be made again with a few bytes. | tanmatsu-rct `rct_engine.cpp`, run 4, 2459b9e, not published; on the badge |
+| A switch file on the card cannot be taken away. | The MCP tools have no file delete over badgelink. (`badgelink.sh fs delete` has one, at half a second a file: 151 took 79 s; annejan/tanmatsu-ultima7 b5c0903, NOTES.md; on the badge.) | Let the file's first character be the switch, not its existence; overwrite an index that must be made again with a few bytes. | tanmatsu-rct `rct_engine.cpp`, run 4, 2459b9e, not published; on the badge |
 | A level or park takes minutes to load (141 s). | Thousands of small reads and `stat` calls that cost nothing on the PC: on the badge's FAT a `stat` or an open in a folder of 260 files is tens of ms. Also a cache file made new at every start (18 MB written, 90 s), and an index checked by size and date of every file. | Count the PC build's system calls a file (`strace -f -y -e trace=read,lseek,openat,newfstatat`) before any profile. Keep the cache between starts with a list file written only after the cache is flushed; check an index by count and names from the directory read. 141.6 s became 19.8 s. | tanmatsu-rct `rct_store.cpp` `OpenKept`, `patch_engine.py` (FileScanner.cpp), 1d9bc19, not published; on the badge |
 | `Stack protection fault` or out of memory at the first save, in a game that loads and plays. | Saving is its own memory test: OpenRCT2 0.3.5.1 takes a 16 MB buffer for every chunk it writes, 6 MB more in the encoder, and has a 256 KB array on the stack. | Test a save early. Find large frames in the disassembly first (`objdump -d`, an `add sp,sp,t0` after a `lui t0`). Write chunks in pieces of 32 KB: save 2.5 s, load 5.2 s, 4.7 MB needed beside the park. | tanmatsu-rct 7b897ed, runs 7 and 9, not published; on the badge |
 
@@ -1074,8 +1077,9 @@ and blocks under 128 bytes can go to internal RAM on the badge (tanmatsu-grim e9
   names for one chain of clusters, and to remove one frees the other's. Without
   a rename: write `NAME.new` with a checksum at its end, sync, write `NAME`,
   remove `NAME.new`. At the next start write a whole `NAME.new` to `NAME`
-  again, and remove a cut-off one (tanmatsu-ultima7 99d12c4,
-  `components/exult/port/u7_files.cc`, not published; PC only). How to test it:
+  again, and remove a cut-off one (annejan/tanmatsu-ultima7 99d12c4,
+  `components/exult/port/u7_files.cc`; it saves on the badge, the cuts were
+  tested on the PC only). How to test it:
   `diagnostics.md`, "Cut the power on the PC".
 - Copy a save state to PSRAM in the game's frame (31 ms for 141 KB) and let
   another task write the file (500 ms) (annejan/tanmatsu-picodrive `pd_core_state_to_memory()`;

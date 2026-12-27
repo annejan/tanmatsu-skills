@@ -1211,13 +1211,23 @@ instruction; the badge measured 29.3%, so about 1.6 cycles each
 (tanmatsu-third-core `desktop/lpsim.c`, `tools/lpsim.sh`, 2589f35, not published;
 on the badge).
 
+## A stand-in on the PC must keep the real part's contract
+
+Jazz Jackrabbit 2 lost one of its four picture buffers at each level load. The
+PC's stand-in gave out buffers and never asked for them back, so 43 levels
+passed there and the badge hung at the fourth (tanmatsu-jazz2 2ef35f3, NOTES.md,
+not published; on the badge). The same goes for paths: let the PC build ask for
+files as the card's FAT does, with one case for all names, or a fault in that
+code waits for the badge (annejan/tanmatsu-ultima7 45f7c25, `U7_ONE_CASE`,
+`tools/host/build.py`; PC only).
+
 ## Cut the power on the PC
 
 Count the writes and removals on the card's folder, stop the program at step N,
 start it again and look if the old or the new game is there, whole; do this for
 each N. Exult passes it for a first save, a save over an older one and the
 emergency save. It does not test a write that the card did in part, or a
-damaged FAT (tanmatsu-ultima7 99d12c4, `tools/host/cut_test.py`, not published;
+damaged FAT (annejan/tanmatsu-ultima7 99d12c4, `tools/host/cut_test.py`;
 PC only).
 
 ## Two memory faults named by numbers
@@ -1241,7 +1251,7 @@ video mode), keys with xdotool, pictures with ImageMagick
 old copies keep writing the same log. SDL makes a quit event of SIGTERM, and a
 hung loop never reads it. `timeout -k` around a test script does not help: it
 ends with the script, and the game runs on. Put the limit on the game itself,
-in the script (tanmatsu-ultima7 8b328d7, `tools/host/run.py`, not published; PC
+in the script (annejan/tanmatsu-ultima7 8b328d7, `tools/host/run.py`; PC
 only). Heap and frames where
 `ptrace_scope 1` refuses a gdb attach: an `LD_PRELOAD` library that counts
 `SDL_Flip`, prints `mallinfo2()` on SIGUSR1 and a backtrace for each
@@ -1273,17 +1283,27 @@ e78b163, not published; on the badge).
   count from the last button (annejan/tanmatsu-abuse 31983e7, NOTES.md;
   on the badge).
 - **A test that walks must check that the player moved.** Two of Exult's passed
-  while the opening scene held the player still (tanmatsu-ultima7 8b328d7,
-  `moved` in `u7_script.cc`, not published; PC only).
+  while the opening scene held the player still (annejan/tanmatsu-ultima7 8b328d7,
+  `moved` in `u7_script.cc`; PC only).
 - **A measuring script must not write the player's settings**: it changes them
-  for its runs (same source, `tr_game_may_save()`).
+  for its runs (tanmatsu-tuxracer 01cff1b, `tr_game_may_save()`, not
+  published). It must not run with them either: the player's settings played a
+  film of 2.5 minutes and a scene that holds the hero. Bring the test's own and
+  put the player's back (annejan/tanmatsu-ultima7 b5c0903, NOTES.md; on the
+  badge).
+- **An error screen that waits for a key stops a test with nobody there.** Give
+  it a time after which it goes to the launcher: 20 s in Exult's debug build,
+  120 s in the release. It should also say what was saved and how to load it. An
+  engine's error code can be 0, so do not take 0 for a normal end
+  (annejan/tanmatsu-ultima7 45f7c25, `patches/9a-error.patch`, `main/main.c`;
+  the 20 s on the badge, ba9ab46).
 - To reach a death, the next level or the end, change a copy of the game's own
   script (annejan/tanmatsu-abuse b98888a; PC only).
 - **Put the script between the engine and `SDL_PollEvent()`**
   (`-DSDL_PollEvent=u7_poll_event`). It then also runs in conversations,
   menus and films, where a hook in the main loop stands still. The scout's
-  clicks had missed Exult's conversations for that reason (tanmatsu-ultima7
-  f0b20f3, `port/u7_script.cc`, not published; PC only).
+  clicks had missed Exult's conversations for that reason (annejan/tanmatsu-ultima7
+  f0b20f3, `port/u7_script.cc`; PC only).
 - **A "shot" writes the last picture, not the next one.** A screen that is
   drawn once gives no next picture: Flashback's help screen looked black.
   Keep the last picture that was shown (annejan/tanmatsu-flashback f6a9a15,
@@ -1298,11 +1318,12 @@ e78b163, not published; on the badge).
   build with the cut and the build without it. Compare a number made from
   the ground and the things around the hero at 16 places, each visited
   twice. Leave out people and animals, because they walk about
-  (tanmatsu-ultima7 `port/u7_script.cc` `sum()`,
-  `tools/host/tests/bg-sums.txt`, dc07269, not published; PC only).
+  (annejan/tanmatsu-ultima7 `port/u7_script.cc` `sum()`,
+  `tools/host/tests/bg-sums.txt`, dc07269; the badge gave
+  the same 33 sums as the PC, b5c0903).
   Read in all that the count looks at first (`ensure_chunk_read()` there): a
   build that reads ahead has more around the hero, which looks like a fault
-  (0a1efe0, not published; PC only).
+  (0a1efe0; PC only).
   Descent 3's check hashes all objects and all polygons in each frame of a
   tour with fixed time steps, and keeps a picture at some views. Four things
   got past it or spoilt it (tanmatsu-descent3 1de3c16, `tools/cmprun.py`,

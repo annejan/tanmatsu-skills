@@ -517,7 +517,7 @@ host).
 Measure a whole tour, not only the start and one town. Exult (Ultima VII)
 held 14.7 MB in Britain; a scripted teleport tour of 81 places took it to
 27.5 MB and named the block that grows, the terrain tables. A patch for them
-gave 21.3 MB (tanmatsu-ultima7 44f9f4a, `SCOUT.md`, not published; PC only).
+gave 21.3 MB (annejan/tanmatsu-ultima7 44f9f4a, `SCOUT.md`; PC only).
 The same holds for speed. Descent 3's largest level costs 3.6 times the
 instructions of its first (19.0 against 5.2 million a frame, median), and the
 first scout had called the CPU side "not a problem" from level 1 alone. An
@@ -542,18 +542,17 @@ sorted by caller (tanmatsu-descent3 1de3c16, `renderer/scout_heap.cpp` in
 `patches/`, `tools/build32.sh`, not published; PC only).
 Without a 32-bit callgrind on the host, a SIGPROF handler that calls
 `backtrace()` in the same hook gives a profile
-(tanmatsu-ultima7 44f9f4a, `scout/link-hook.sh`, `scout/hook/scout_hook.cc`, not published; PC only).
+(annejan/tanmatsu-ultima7 44f9f4a, `scout/link-hook.sh`, `scout/hook/scout_hook.cc`; PC only).
 In the port's own 32-bit build `backtrace()` crashed inside the signal: follow
 the frame pointers there (`-fno-omit-frame-pointer`), and block SIGPROF in the
-audio thread, or it is in the profile (0a1efe0, `tools/host/pc_sys.cc`, `pc_audio.cc`, not
-published; PC only).
+audio thread, or it is in the profile (0a1efe0, `tools/host/pc_sys.cc`, `pc_audio.cc`; PC only).
 
 Switch fades off before you measure a load. A fade that draws as fast as it
 can looks like load cost: Exult's load fell from 5,700 to 480 million
-instructions with `disable_fades` (tanmatsu-ultima7 44f9f4a, `NOTES.md`, not published; PC only).
+instructions with `disable_fades` (annejan/tanmatsu-ultima7 44f9f4a, `NOTES.md`; PC only).
 Skip the films too. With the intro in it a start was 43,900 million
 instructions, without it 954 million: a film and a fade draw as often as the
-PC can (tanmatsu-ultima7 af6bda4, `tools/host/run.py`, not published; PC only).
+PC can (annejan/tanmatsu-ultima7 af6bda4, `tools/host/run.py`; PC only).
 
 A GOG installer can hold several languages under the same file names. List
 them with `innoextract --list-languages` and choose one with `--language`
@@ -775,12 +774,18 @@ they are (annejan/tanmatsu-picodrive `SCOUT.md`; PC only).
   11.7, which is C++ over many small objects. A cache that is neutral in
   instructions can lose: a table of 4 MB in PSRAM cost 1.6 ms a picture
   (tanmatsu-jazz2 cc462a2, NOTES.md, not published; on the badge).
+- **Two cores that both work from PSRAM slow each other down.** Do not add up
+  parts that were measured one after the other and halve them. For Jazz
+  Jackrabbit 2 that gave 36 to 40 pictures a second and the badge 27.3.
+  Drawing on core 1 beside the game gave 4 % more than drawing after it: the
+  build list went from 15.5 to 19.9 ms and the drawing from 25 to 37 ms over
+  both cores. That PSRAM is the cause is likely, not proven (tanmatsu-jazz2
+  2ef35f3, NOTES.md, "The badge, slot 2", not published; on the badge).
 - **Let one script measure both sides.** Exult's port has one call,
   `u7_cost()`, that gives milliseconds on the badge and millions of
   instructions on the PC. The same script on both then gives this engine's
   own rate by a division: 6 ms a million in drawing, and 23 in reading a part
-  of the map, card included (tanmatsu-ultima7 27f8de9, NOTES.md, not
-  published; on the badge).
+  of the map, card included (annejan/tanmatsu-ultima7 27f8de9, NOTES.md; on the badge).
 - **Scout through libretro** when the emulator has such a build: a frontend
   of 250 lines calls `retro_run` per frame, sets core options, and writes a
   save state before the heavy window so that callgrind starts there with no
@@ -938,7 +943,7 @@ Commander 1 have run on the badge since.
   (tanmatsu-strike a8527f0, not published).
 - **An instruction count takes waiting in a loop for work.** Many of Exult's
   "long ticks" on the PC were that. Log the time beside the count
-  (tanmatsu-ultima7 8b328d7, `u7_script.cc`, not published; PC only).
+  (annejan/tanmatsu-ultima7 8b328d7, `u7_script.cc`; PC only).
 - **A host instruction counter hides `memset` and `memcpy`**: a kilobyte is
   a few vector instructions. Wrap both with loops of 32-bit stores before
   you count. In X-Wing it brought 2.5 MB of clearing a picture to light
