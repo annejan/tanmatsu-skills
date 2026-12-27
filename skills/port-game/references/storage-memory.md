@@ -806,6 +806,17 @@ of GTA 3's 8180 textures are 8-bit, and the median one has no index above
 
 **An engine that turns 16-bit files into 32-bit pixels at load can keep them 16-bit behind an unchanged 32-bit colour type.** Change the storage type only in the loader and the blitters; a colour that the game passes around stays 32 bits. Julius mallocs about 52 MB of pixels where the badge has 28; with RGB565 storage, force-included into the files that touch stored pixels, 17 MB (the pictures 13.4 MB; annejan/tanmatsu-julius `components/julius/port/jl_pixel.h`, 739913e; build 1 ran on the badge with 6.5 MB free in the city).
 
+### A vector that grows needs both sizes at once
+
+The old block and the new one are there together, and the new one is in one
+piece. RollerCoaster Tycoon 2's list of sprites asked for 1.6 MB with 1.9 MB
+free in pieces, and the park did not load. For a table that only grows and is
+read by index, use pieces of a fixed size that never move: the load then got
+past that point (tanmatsu-rct 2a7b18a, `ImageListElements`, not published; on
+the badge; the park still did not fit as a whole). Find such requests on the PC
+with gdb: `break malloc if $rdi >= 700000`, then `bt`. The sizes differ with
+the pointer width, the places do not.
+
 ### Look for large frames on the stack
 
 Small log and path helpers with a 4 KB buffer each took 8 KB of stack in Jazz
@@ -961,6 +972,10 @@ copy. Grim Fandango's README called `commentary.lab` not needed; the engine
 stops at its start without it. The test pack held the file, so every test
 passed, and the owner's card, filled by the README, showed only "stopped with
 an error" (annejan/tanmatsu-grim e2980c6). On the badge.
+Let a script make that folder from the README's own list, with an empty user
+folder: in tanmatsu-rct it also found a wrong file count and a folder that the
+README did not name (2a7b18a, `tools/host/readme-files-test.sh`, not published;
+PC only).
 
 ## Sounds that are all read at level start (EDuke32 family)
 
