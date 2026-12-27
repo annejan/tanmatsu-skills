@@ -266,8 +266,8 @@ does `pthread_equal(pthread_self(), x)`. Use `xTaskGetCurrentTaskHandle()` to
 ask which thread runs. Pthread mutexes and condition variables work from any
 task. The stack of a pthread can come from PSRAM: set `stack_alloc_caps` in
 `esp_pthread_cfg_t` and call `esp_pthread_set_cfg()` in the task that creates
-the thread (ESP-IDF `components/pthread/pthread.c`; tanmatsu-grim 9ff1ad2,
-`port/grim_port.c`, not published; on the badge).
+the thread (ESP-IDF `components/pthread/pthread.c`; annejan/tanmatsu-grim e01821f,
+`components/scummvm/port/grim_port.c`; on the badge).
 
 **Bluetooth.** Bluetooth LE works, through the C6 (NimBLE on the P4 over
 ESP-Hosted); there is no Bluetooth Classic. For a HID device use

@@ -614,22 +614,23 @@ them with `innoextract --list-languages` and choose one with `--language`
   (callgrind), and triangles a frame (tanmatsu-dk2 `SCOUT.md`, 890989b, not
   published; PC only, the P4 figures are estimates).
 - Grim Fandango in ScummVM (`grim` engine, TinyGL software renderer) was a
-  no-go twice before it was a go on memory (tanmatsu-grim SCOUT.md 430d48e,
-  not published; the peaks are from the PC). Peak heap in a
+  no-go twice before it was a go on memory (annejan/tanmatsu-grim SCOUT.md 07cfa35;
+  the peaks are from the PC). Peak heap in a
   32-bit build at 320x240, over 19 sets and 10 later scenes: 39.25 MB with
   the first cuts, 29.19 after six more, 24.21 with packed draw calls, 22.65
   with the subtitle text left on the card. The limit is 25.2 MB, from one old
   badge reading. What gave most: packed draw calls 5.0 MB, no raw file cache
   up to 4.7, the renderer flushed at a set change up to 2.3, packed keyframes
   1.9, subtitles 1.6. The uncut peak counts too: a save took 4.4 MB more
-  until it was written in pieces. **First badge test** (tanmatsu-grim e994461, not published):
+  until it was written in pieces. **First badge test** (annejan/tanmatsu-grim d7ae643):
   27.07 MB free for the engine and 19.15 used at most, so memory fits; the
   casino runs at 3.9 to 4.3 pictures a second in a debug build, where the
   scout had estimated 8.5. Build 8, with single-precision maths and fewer
   heap calls, makes 5.4 to 6.6 turns a second at the docks and 12.3 in the
-  set `mo.set` on one thread (tanmatsu-grim 935a438, NOTES.md "Second badge
-  test", not published; on the badge). Open: the casino's speed since then,
-  and a slow growth over a long game.
+  set `mo.set` on one thread (annejan/tanmatsu-grim ba8028d, NOTES.md "Second badge
+  test"; on the badge). Build 14 on one thread: docks 7.4 standing and 8.5
+  walking, casino 8.7 and 10.5 (b394506, "Fifth badge test"; one run). Open: a
+  slow growth over a long game.
 - **What went wrong in those two no-gos**: the first figures were guesses
   (a 32-bit build saved 3.5 to 4 MB, not the 40 % assumed), and the room was
   taken from another port's notes. Before a no-go on memory: measure in a
@@ -754,11 +755,21 @@ they are (annejan/tanmatsu-picodrive `SCOUT.md`; PC only).
   Fandango's casino took 256 ms for 21.07 M PC instructions, 12.2 ms a
   million (debug build). Double maths in software and waits do not show in
   an instruction count, and its data is in PSRAM. Use the line above only for
-  integer code with its data in internal RAM (tanmatsu-grim e994461, not published; on the badge).
+  integer code with its data in internal RAM (annejan/tanmatsu-grim d7ae643; on the badge).
   After the `sqrt` and heap fixes the same engine works out at 5.5 to 6.8 ms a
   million at the docks: a division by the Descent 3 scout, with counts from
   the PC and turns a second from the badge (tanmatsu-descent3 1de3c16,
-  `SCOUT.md`, "Speed", not published).
+  `SCOUT.md`, "Speed", not published). Descent 3 itself took 10 to 12 ms a
+  million as built from upstream and about 7 with its busy files in single
+  precision, while the PC's count fell by only 4 %: such a gain does not show
+  there (d041801, `tools/badgerate.py`, not published; on the badge, without a
+  renderer).
+- **Fewer instructions on the PC are not that much more speed.** Grim Fandango
+  lost 16 and 22 % of them, and the docks then ran 15 and 10 % more turns a
+  second on one core: waits, the copy to the panel and sound do not shrink
+  (annejan/tanmatsu-grim b394506, NOTES.md, "Fifth badge test"; on the badge,
+  one run). Take the PC's figure as an upper bound, unless memory waits fall
+  too, as in Tux Racer (`diagnostics.md`, "Count cache misses on the PC").
 - **One rate hides the maths library, even inside one game.** Wing Commander's
   drawing took 4.3 to 5.0 ms a million and its simulation 53 to 77: the PC does
   a double `sqrt` in one instruction, the P4 in a software loop. Count the
@@ -780,7 +791,10 @@ they are (annejan/tanmatsu-picodrive `SCOUT.md`; PC only).
   Drawing on core 1 beside the game gave 4 % more than drawing after it: the
   build list went from 15.5 to 19.9 ms and the drawing from 25 to 37 ms over
   both cores. That PSRAM is the cause is likely, not proven (tanmatsu-jazz2
-  2ef35f3, NOTES.md, "The badge, slot 2", not published; on the badge).
+  2ef35f3, NOTES.md, "The badge, slot 2", not published; on the badge). A later
+  build, with a draw list of half the instructions and the engine's code in
+  PSRAM, made 43.2 there; drawing beside the game still gave only 5 % (e82de38,
+  "The badge, slot 4"; the two changes were not measured apart).
 - **Let one script measure both sides.** Exult's port has one call,
   `u7_cost()`, that gives milliseconds on the badge and millions of
   instructions on the PC. The same script on both then gives this engine's

@@ -108,7 +108,9 @@ With the `tanmatsu` MCP server:
    `Guru Meditation`, `abort`, `Backtrace`). It returns when the line
    comes. Pick an `until` that an echo of the arguments cannot match:
    "timed" also matched "-timedemo" in the log line of the arguments;
-   "timed [0-9]" did not (tanmatsu-doom session). This replaces polling `badgelink fs stat`, which cannot answer
+   "timed [0-9]" did not (tanmatsu-doom session). Add the crash to it,
+   `AUTORUN done|Guru|abort\(\)`: a plain `abort()` prints no `Guru`, and the
+   reader then waits for a dead app until its time is up. This replaces polling `badgelink fs stat`, which cannot answer
    before the launcher is back: 35 s against 118 s for the same 30 s run.
 7. The launcher comes back in debug mode. `badgelink_mode` sends
    `BADGELINK` and waits for the USB id to change, up to five times.
@@ -163,7 +165,10 @@ that, with no claim:
   `cur_fb_index` and `fbs[]` of its `esp_lcd_dpi_panel_t` (offsets from GDB),
   `dump_image` 768,000 bytes of that buffer (about 10 s), resume: the app goes
   on. Turn the picture 90 degrees (annejan/tanmatsu-ultima7 ba9ab46, NOTES.md,
-  "Third badge slot"; on the badge).
+  "Third badge slot"; on the badge). A black picture is no proof of a fault:
+  17 s after its start Grim Fandango was between two films. Dump again some
+  tens of seconds later (annejan/tanmatsu-grim b394506, NOTES.md, "Fifth badge
+  test"; on the badge).
 - To prove the speaker with nobody there when the level says nothing (a
   room's hum at 100 Hz was louder than the badge at volume 60): take
   `badge_listen`'s WAV, compare the energy from 450 to 3000 Hz with a
@@ -542,6 +547,12 @@ screen with its icons and clock, and a game's picture, both readable at
   the samples that go into the mix, in the log, is a second proof for three
   lines of code (tanmatsu-hexen2 NOTES.md builds 4 and 5, `tools/m3.cfg`, 32703f1,
   not published; on the badge).
+- A key script must ask the game for its keys, or read the settings on the
+  card. A config from earlier had other keys, so a test of OpenJazz neither
+  jumped nor fired, and nobody noticed (session's notes, 2026-12-27, not
+  published; on the badge).
+- Write each test picture to the card when it is taken. A crash loses all that
+  wait for the end of the run.
 - `console_read` with `until` is not a clock: it returned 28 s after the
   line it waited for, and once dropped lines in the middle. Time a phase by
   the app's own script and the host's `date`, and read the marks from the
@@ -561,12 +572,12 @@ screen with its icons and clock, and a game's picture, both readable at
   what changed (tanmatsu-descent 5a8fcb3, not published; on the badge:
   the pilot files had the same md5 after three runs).
 - An app that shows an error and waits for a key hangs a timed run. With
-  the test trigger set, restart to the launcher instead (tanmatsu-grim e994461, not published; on the badge: `badge_recover` was needed).
+  the test trigger set, restart to the launcher instead (annejan/tanmatsu-grim d7ae643; on the badge: `badge_recover` was needed).
 - A scripted jump at a fixed time can land inside the game's own start: on
   the badge the loading takes longer, 8 s were not enough, and Grim
   Fandango's start script put the hero back in the office. Wait for a state
-  (the first set, the player's figure in it), not for seconds (tanmatsu-grim
-  d887ef9, `port/grim_test.cpp`, not published; the fault on the badge, the
+  (the first set, the player's figure in it), not for seconds (annejan/tanmatsu-grim
+  30c6d2d, `components/scummvm/port/grim_test.cpp`; the fault on the badge, the
   wait not yet).
 - One script file can test many games: a section for each game, and an index
   on the card that moves on before a game starts. A crash then costs one

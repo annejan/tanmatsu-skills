@@ -861,8 +861,8 @@ the badge, unless another source is named.
   (baseline, 4:2:0, sizes a multiple of 16; 51 minutes at 320x240 and 15
   pictures a second are 493 MB). Look at a picture first: these films are
   4:3 inside a 16:9 frame, so the sides are cut off. Open the decoder before
-  the engine starts, while there is internal memory (tanmatsu-grim 761a07f,
-  `tools/films.sh`, `port/grim_port.c`, not published; PC only).
+  the engine starts, while there is internal memory (annejan/tanmatsu-grim 40e5a07,
+  `tools/films.sh`, `components/scummvm/port/grim_port.c`; PC only).
 - **Hardware JPEG encoder:** an 800x480 screenshot in 6 ms (30 to 146 KB).
   Write back and invalidate its output buffer before the call, or zeros from
   the cache wipe pieces of the file (ESP-IDF v6.0.2,

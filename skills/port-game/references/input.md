@@ -349,6 +349,11 @@ while it is connected, so a slot can be a player number
 (`BLE_HID_MAX_CONNECTED`, v0.2.0, 874c5b1; on the badge, a Stadia pad over
 Bluetooth beside a USB mouse and a USB pad, not yet in a game).
 
+**A pad that presses keys must ask the engine which key an action has now.** With
+the default keys, jump and fire on the pad stop working once the player sets
+other keys in the game's menu (openjazzfortanmatsu c709f65, `main/usb.cpp`, not
+published; PC only).
+
 ### Button numbering
 
 A HID pad gives button numbers, not names. Three numberings cover the pads

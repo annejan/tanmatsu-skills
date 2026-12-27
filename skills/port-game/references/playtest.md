@@ -364,8 +364,8 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
 - **Start once from the files that the README names, and nothing else.** A test
   pack had put ScummVM's `grim-patch.lab` on the card. The engine needs it and
   it is not part of the game, so a release would have failed at the owner's
-  first start; the release build now brings it (tanmatsu-grim d3b42a3,
-  NOTES.md, round 8, not published; PC only).
+  first start; the release build now brings it (annejan/tanmatsu-grim a34bd44,
+  NOTES.md, round 8; PC only).
 - **No hands does not mean no human.** Keep the claim for the whole series.
   When the human is away, all badge work stops (`shared-badge.md`, rule 3).
 - **Run the script with the sound on, at a set volume, when a person is

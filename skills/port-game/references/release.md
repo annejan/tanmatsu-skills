@@ -88,7 +88,11 @@ attached to the GitHub release and put in the pull request first, then
 installed 19 minutes later and not started. System Shock did it in the right
 order: `make install RELEASE=1`, a playtest, then the tag.
 
-A release build writes no log, so the test is the playtester's eyes. Ask one
+A release build writes no log. Let it leave one small file on the card at its
+first pictures and at each new scene: version, scene, pictures shown, free
+memory. Grim Fandango's proved with nobody there that the release pair drew
+(annejan/tanmatsu-grim fc42e0c, `components/scummvm/port/grim_port.c` `grim_port_last()`; b394506,
+NOTES.md; on the badge). The rest of the test is the playtester's eyes. Ask one
 closed question: "Does the build that is on the badge right now play
 normally?" `lsusb | grep 16d0:0f9a` is safe. It shows the device only while
 the launcher is in BadgeLink mode, which the user turns on. An absent device
@@ -131,6 +135,9 @@ to `main`, on a `v*` tag and on pull requests (tanmatsu-shadowwarrior).
   builds and releases an existing tag. A run that failed on something
   outside the repository can then be done again, and the tag need not move
   (annejan/tanmatsu-doom 4c1d5fe).
+- **After the first push, look for a run, not for a green mark.** A workflow
+  that listens to `main` does nothing in a repository whose branch is `master`,
+  and nothing fails (annejan/tanmatsu-grim bf4bb90, `.github/workflows/build.yml`).
 - **Check that Actions is on before you push the tag.** On a new public
   repository (not a fork) it was off, while the account's other
   repositories ran CI, and the tag made no run:
@@ -242,6 +249,11 @@ All six READMEs have these sections, in this order:
 
 Write "tested" only for what the playtester confirmed. Duke3D's README names
 one tested edition and says of the others "they are not tested yet".
+
+When the app reads converted files, check their version before you tell players
+to copy them from the engine's own release, and let the app check it and say
+so. The cache of Jazz2 Resurrection 3.9.0 has version 41 and the port's engine
+needs 57 (tanmatsu-jazz2 6d6d460, `main/main.c`, NOTES.md, not published).
 
 **Game data is never shipped.** Not in the repository, not in a GitHub
 release, not in the app repository entry (no `assets`). A free engine does

@@ -461,7 +461,10 @@ another build (`tools/testrun.py:9`).
   core, give it that core (`tpk_profiler_start(task, core)`); it found 4%
   of GTA 3's drawing core in ROM `memset` (a depth clear) and 2% in
   `std::min({a, b, c})`, which goes through a stack array on RISC-V.
-  `addr2line -f` names the innermost inlined function, so sort by line.
+  `addr2line -f` names the innermost inlined function, so sort by line, or
+  sum by whole function with the symbols from `nm`, app and plugin in one
+  table (tanmatsu-descent3 d041801, `tools/badgeprofile.py`, not published; on
+  the badge).
   And it can show an old place of a task: 10% of the samples of Unreal's
   drawing thread sat in `xTaskNotifyGive`, while a tick hook that counted
   `xTaskGetCurrentTaskHandle()` gave the display task 1%. Time each kind
@@ -726,8 +729,7 @@ time when the order matters.
   the frame rate the badge log shows.
   To ask "does this depend on the frame rate", force the frame time on the
   PC. Grim Fandango at 33, 80, 180 and 250 ms turned 350 degrees and walked
-  0.400 units a second each time (tanmatsu-grim 4107779, `scout/rate.py`, not
-  published; PC only).
+  0.400 units a second each time (annejan/tanmatsu-grim 3331975, `scout/rate.py`; PC only).
 - **A host model is only useful once it copies the badge.** Z-fighting was
   "seen on the badge and never on the PC" until the host renderer used the
   badge's 16-bit depth and draw order, and the host's timing model had to
@@ -745,6 +747,21 @@ time when the order matters.
   with the same options, and compare the chains (`docs/bench.md`,
   `components/dethrace/port/dr_bench.c`; `speed` branch, 883407b). The
   same race ran on the badge about 20 times in one unattended night.
+  - Compare all levels, not those that you tuned. In Jazz Jackrabbit 2, 20
+    pictures of 8 levels were equal and 1 of 86 over all 43 was not. An
+    unstable sort makes two right engines differ too: build the old one once
+    with a stable sort as the reference (tanmatsu-jazz2 e82de38, NOTES.md, not
+    published; PC only).
+  - Lua 3.1 hashes tables by address, so another heap layout is another run of
+    the game. For Grim Fandango the harness moves the break to a fixed address
+    before the first allocation, runs under `setarch -R`, and gives binary,
+    script and log fixed path names (annejan/tanmatsu-grim fc42e0c,
+    `scout/hook.cpp` `fixedBreak()`, `scout/sp.sh`; PC only).
+  - When the player ends elsewhere in the new build, write position, score and
+    clock at each step in both builds, with the same keys at the same steps,
+    and `cmp`. Then vary the picture times by a seed. OpenJazz's two builds
+    were equal byte for byte; the step at which a timed key fell decided the
+    place (local test harness, not published; PC only).
 - **After a merge, build and run every check mode, not only the game.** A
   check tool that patches a source by text (it finds an anchor and inserts
   code) breaks when another branch moves that code (tanmatsu-dethrace
@@ -946,7 +963,7 @@ time when the order matters.
   ScummVM's `SmushPlayer` deletes its Theora decoder, and the base class then
   closes and deletes `_videoDecoder`, the same object while such a film plays
   (v2026.4.0, `engines/grim/movie/smush.cpp:36`, `movie.cpp:57`; found by
-  tanmatsu-grim, 761a07f, not published; PC only).
+  annejan/tanmatsu-grim, 40e5a07; PC only).
 - **Start every level by itself, and check the count.** An engine that
   "plays all levels" may not have been played to the end: the last level of
   OpenTitusCEnhanced hangs for ever while its camera is set, in both games.
@@ -971,6 +988,12 @@ time when the order matters.
   60 pictures. Ignore what is in internal RAM on the badge. The plain counts
   agreed too: 18 % less for core 0 on the PC, 20 % less time on the badge
   (tanmatsu-tuxracer 1cb7632, NOTES.md, not published; one course).
+  Read the misses of the code too: Jazz Jackrabbit 2's engine of 1.8 MB misses
+  about 2,300 lines of code a picture, and from flash that is more waiting
+  (about 8 ms) than all its data in PSRAM (about 5 ms) (tanmatsu-jazz2
+  e82de38, NOTES.md, not published; estimated from the PC's count of 64-bit
+  code). The cure is in `scaffold/toolchain.md`, "Hot code runs faster from
+  PSRAM than from flash".
 - **A profile without `perf`.** Let a perf event send a signal every million
   instructions, walk the frame pointers and name the addresses with
   `addr2line` (tanmatsu-descent3 ff11507, `host/host_main.cpp`,
@@ -1311,8 +1334,8 @@ e78b163, not published; on the badge).
 - **Look at what a key does in the game before you measure with it.** "LEFT
   held" walked Grim Fandango's hero into a wall, and the degrees a second
   from it meant nothing. Log place and direction at each frame, and read the
-  raw series before the sum (tanmatsu-grim 3f6fd05, NOTES.md, "Round 6 on the
-  PC", not published; the wrong number on the badge, its cause found on the
+  raw series before the sum (annejan/tanmatsu-grim fd87067, NOTES.md, "Round 6 on the
+  PC"; the wrong number on the badge, its cause found on the
   PC).
 - **To see whether a memory cut loses anything**, play one script in the
   build with the cut and the build without it. Compare a number made from
@@ -1468,8 +1491,10 @@ card the first time (annejan/tanmatsu-openttd 6f3bfd5, NOTES.md run 8; on the ba
 **Log where the game is in every line of a timed run.** A scripted jump into
 Grim Fandango's casino loaded it, and within 7 turns the game walked on to
 another set by itself. Only the set's name in each line showed which set the
-numbers belong to (tanmatsu-grim c7dd665, `port/grim_test.cpp`, not
-published; on the badge).
+numbers belong to (annejan/tanmatsu-grim f23b516, `components/scummvm/port/grim_test.cpp`; on the
+badge). Check the game's mode as well: with the whole intro on the card, the
+casino phases of a later run measured a film (9fa84eb, "Fourth badge test"; on
+the badge).
 
 **The microphone needs daytime.** At 20, 35 and 45 % volume it could not
 tell the game, or a 1 kHz tone, from the room. Plan that proof for when
@@ -1486,8 +1511,8 @@ to the card without a log (annejan/tanmatsu-picodrive `docs/badge-runs/`; on the
 **To find what grows in a long run**, on the PC: keep every live block with
 its call stack (`backtrace()`, 8 addresses) in the malloc wrapper, dump the
 live bytes per stack at the same place in the game twice, and subtract. One
-73 s run named three causes that a peak figure had not shown (tanmatsu-grim
-`scout/hook.cpp`, `scout/heapdiff.py`, 5fd7f15, not published; PC only).
+73 s run named three causes that a peak figure had not shown (annejan/tanmatsu-grim
+`scout/hook.cpp`, `scout/heapdiff.py`, ee7cca7; PC only).
 
 Numbers to compare a Build engine port with: Redneck Rampage (Rednukem),
 level 1, debug build with music and sound: 53 to 60 pictures a second at

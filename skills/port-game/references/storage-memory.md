@@ -929,7 +929,7 @@ the PC, and every file it only asks for by name (a check that a file exists
 loads nothing, but a set picture left out for that reason crashed the PC
 build later). Write the archives again with only those files, and run the
 PC build on the pack before the badge does: 41 MB in place of 1.3 GB
-(tanmatsu-grim `tools/testpack.py`, not published; PC only).
+(annejan/tanmatsu-grim `tools/testpack.py`; PC only).
 
 ### For a test, only the files that a run reads
 
@@ -938,7 +938,11 @@ Record on the PC which files a run opens and pack only those: five files and
 `SLOT.md`, not published; on the badge). For archives, record how far each file
 is read, cut it after that byte and fill what is not needed with zeroes:
 Descent 3's 194 to 203 MB became 65 MB, 18.2 MB packed (tanmatsu-descent3
-ff11507, `tools/cardfolder.py`, `tools/slot.sh`, not published; PC only).
+ff11507, `tools/cardfolder.py`, `tools/slot.sh`, not published; PC only). Compare the
+warnings of a run on the cut folder with those of a run on the whole data, not
+only the errors: two of its sound streams had lost their last bytes, where the
+header is, and the game tried to open them again in 78 of 429 frames, 110 ms
+each time (d041801, NOTES.md; on the badge).
 
 ## Sounds that are all read at level start (EDuke32 family)
 
@@ -994,7 +998,7 @@ From RollerCoaster Tycoon 2 (tanmatsu-rct 6b517b8, not published; on the badge):
 
 A 32-bit PC heap figure is an upper bound: the badge used 19.15 MB where
 the PC counted 22.24 for the same scene. glibc's smallest chunk is 16 bytes,
-and blocks under 128 bytes can go to internal RAM on the badge (tanmatsu-grim e994461, not published; on the badge).
+and blocks under 128 bytes can go to internal RAM on the badge (annejan/tanmatsu-grim d7ae643; on the badge).
 
 ## File names in DOS add-ons
 

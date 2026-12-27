@@ -438,6 +438,14 @@ badge).
   whole file into PSRAM. The audio task decodes a small piece for each
   block (`drmp3_init_memory()`, `stb_vorbis_open_memory()`). Build dr_mp3
   with `DR_MP3_NO_STDIO`.
+- **An engine that feeds its music from the game's thread goes silent at each
+  load.** Call its own sound update from the places that a load passes (each
+  sprite, sound, row of tiles), with a time limit, and log the longest time
+  without it. Measure that on the badge: Jazz Jackrabbit 2 had no gap on the PC
+  with a slow card, but on the badge one level load went 424 ms without an
+  update and the way from the menu into a level 1,230 ms, with a buffer of 280.
+  So this alone did not solve it (tanmatsu-jazz2 cea8875, e82de38, NOTES.md,
+  not published).
 - **Give stb_vorbis one fixed arena.** Shadow Warrior uses 256 KB in PSRAM,
   kept from track to track. The game's 22050 Hz stereo tracks needed 148 KB
   (tanmatsu-shadowwarrior: `sw_cd.c`, `ARENA_SIZE`).
@@ -689,7 +697,7 @@ source track by cross-correlation at several times. A shift that grows is a
 decoder that drops samples: ScummVM's MS IMA ADPCM stream, fed one AVI chunk
 at a time, gave one sample too few for each block and was 84 ms early after
 170 s. With the port's own decoder the shift is the same from 10 to 180 s
-(tanmatsu-grim 761a07f, `scout/film.inc.cpp`, NOTES.md "Round 7 on the PC",
+(annejan/tanmatsu-grim 40e5a07, `scout/film.inc.cpp`, NOTES.md "Round 7 on the PC",
 not published; PC only).
 
 ## What to ask the human to listen for
@@ -880,5 +888,5 @@ a whole core.
   a line plays, not by "the mixer is busy". In Grim Fandango each one ended
   after 26 bytes: the remaster's WAV files have a LIST chunk before `data`,
   and the engine read its length. On the badge the owner heard music only;
-  the fix, a walk over the chunks, is tested on the PC (tanmatsu-grim
-  4107779, `scout/apply-cuts11.py`, not published).
+  the fix, a walk over the chunks, is tested on the PC (annejan/tanmatsu-grim
+  3331975, `scout/apply-cuts11.py`).

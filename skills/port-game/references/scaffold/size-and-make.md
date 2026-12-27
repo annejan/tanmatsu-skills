@@ -90,7 +90,7 @@ build only 17 KB larger than the release (tanmatsu-third-core `sdkconfigs/test`,
 - TinyGL's triangle rasteriser is 1.86 MB of RV32 code at `-O2`: every
   option is a template argument. In the app it made a 4.47 MB binary, over
   the 3200K limit; in a PSRAM plugin the app is 2.25 MB and the plugin
-  3.24 MB (tanmatsu-grim c85ded4, not published:
+  3.24 MB (annejan/tanmatsu-grim 02f91b1:
   `components/scummvm/CMakeLists.txt`; build only).
 - CMake keeps the default of an `option()` or a `set(... CACHE)` from the
   first configure. A changed default, such as a new list of engines, is
