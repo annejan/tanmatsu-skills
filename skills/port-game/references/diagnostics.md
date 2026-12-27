@@ -1227,7 +1227,25 @@ given three wrong explanations (`symptoms/4-hangs.md`; badgeteam/tanmatsu-c64
 (`-Dprivate=public -Dprotected=public`) reads that state without a change to
 the source (c64-konsool-harness `lab_probe/Makefile:5`, not published).
 
+**A fault that goes away under JTAG can be a watchdog.** OpenOCD switches the
+watchdogs off when it halts the chip. Read the registers of the running chip
+over the system bus, with no halt: `riscv set_mem_access sysbus`, `init`,
+`mdw 0x50116000` (LP_WDT; bit 31 of config0 is "on"; annejan/tanmatsu-supertux
+NOTES.md, 591fd82; on the badge).
+
+**A dump of the panel does not need the ELF of the same build.** The address of
+the BSP's `mipi_dpi_panel` from an older build of the app is often still right.
+Check the value there first: a pointer to internal RAM, with two PSRAM
+addresses at +60 and +64 (annejan/tanmatsu-grim NOTES.md, c77d869; on the
+badge).
+
 ## Measuring traps, and the port kit's
+
+- A count of the game's pictures stands still in a film and when nothing moves:
+  "0 pictures in 5 s" at rest was no stall. Measure while the figure walks
+  (annejan/tanmatsu-grim NOTES.md, c77d869). A mean over 5 s also counts a
+  loading time and the engine's own `SDL_Delay()` as work: drop that window and
+  take the waits out (annejan/tanmatsu-supertux NOTES.md, 591fd82).
 
 - `tpk_profiler` before port kit 7a3b66c sampled once a tick: with
   `CONFIG_FREERTOS_HZ=1000` the file holds 6 s, not a minute,
@@ -1647,6 +1665,16 @@ notes of the first release that no test covered the two together
 (annejan/tanmatsu-rr NOTES.md, "F2 and F3 with the run key held").
 
 ## Test records and timed runs
+
+- **A script and a person at the keys do not mix.** The owner took a scripted
+  run of Grim Fandango for bad controls, and their keys spoiled the next
+  measurement. Say when to keep off the keys and when it is their turn; do not
+  count a run in which other keys came in. The script must not play in the
+  owner's save slot (annejan/tanmatsu-grim c77d869; annejan/tanmatsu-supertux
+  `tools/autotest/panel.txt`).
+- **Say what a test picture shows before it counts as a pass.** A black picture
+  with a box was called "the hallway" for a day; it was the game's own message
+  box, too large for the panel (annejan/tanmatsu-grim NOTES.md, c77d869).
 
 - A test job must not write its record to the card while the thing that it
   measures is on the card: it waits for the card's lock, and the game with

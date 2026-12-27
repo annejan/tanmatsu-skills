@@ -213,6 +213,12 @@ reverted).
      (tanmatsu-dosbox `components/t386/plugin/plugin_externs.py`, a28cf5f,
      `t386` branch). In ScummVM the only symbol this added was
      `__cxa_pure_virtual`.
+   - A plugin of another build is refused with "Could not find suitable
+     engine plugin", which tells a player nothing. Show the file that does
+     not belong and what to copy (annejan/tanmatsu-grim
+     `port/tanmatsu_plugins.cpp`, 0604e74). The app holds its compile time,
+     so a tag's build is another build than the branch's: take app and
+     plugin from the same run, for the store too.
    - Not a fault, a limit: the app fills up before the plugins do. Each
      engine's detection, and the core code it is the first to use, goes into
      the app: 225 KB for four engines (3,006,032 to 3,230,784 of 3,276,800
@@ -440,6 +446,7 @@ OpenLara a commit and a release (tanmatsu-lara: b1bec55, then tag v0.1.1).
 | An upstream with no licence at all | Read upstream's README on its licence before you offer the human the choice to publish, and tell the human what it says. No GPL code can be linked into a binary that is given away: check the licence of every sibling file. The port kit is free of GPL code from 2dd8dd4 on, so its crash record, profiler and sound ring can come along. To publish is the human's decision. | wipEout Rewrite: "There is none", the code "may or may not be based on" a source that leaked in 2022, and no commercial release. The port took tanmatsu-lara's crash record (BSD-2-Clause) and no profiler, because the kit's three were GPL-3.0-or-later then (kit 1c01064). The human chose to publish and wrote to the author (annejan/tanmatsu-wipeout-rewrite NOTES.md, "The human's answers", 2026-12-19). REminiscence (Flashback) has no licence file, and its README and source files give no permission (annejan/tanmatsu-flashback f6a9a15, `SCOUT.md`). |
 | One file can decide the licence of the whole app | Look at every file that is linked, not at the README: `ninja -t deps` lists what a build really read. A platform file with another licence can be replaced. | Neverball's `share/ease.c` is GPL-3.0, so the app is too (tanmatsu-neverball 22c3991, `SCOUT.md`, not published). Abuse's platform files were replaced, and the list proved it (annejan/tanmatsu-abuse b98888a, NOTES.md; PC only). SuperTux is GPL-2.0-or-later, but the header of its `lispreader.cpp` says LGPL (tanmatsu-supertux 27d572d, `REUSE.toml`, not published). |
 | Game data and names | No data in the repository or the app binary. Add a trademark line to the README. Freeware data that upstream distributes may come along in the app repository package. | All six READMEs. Supaplex's package brings the freeware data (tanmatsu-supaplex be569d4). When the authors' archive has no licence text, look for a distribution's package of the data alone, and name it as the source: Debian's `tuxracer-data` states the GPL in `debian/copyright` (tanmatsu-tuxracer 2fd2745, `metadata/SOURCES.txt`, not published). Read the licence inside the data package too, not only what the source release says of the data. For Glest the two differ: the source release 3.2.2 puts the data under CC BY-SA 3.0, but `docs/license.txt` in the data package 3.2.1 says "All rights reserved" and allows free redistribution with the notices kept, without a word on changed data. The question is open; show the human both texts before converted data is published (tanmatsu-glest ffd9712, `LICENSE`, not published). |
+| "The whole game is GPL" | No proof for its sounds and music. Read the texts in the modules (instrument names) and the tags of the WAV files, find the commit that brought each file by its git hash, and read the project's later AUTHORS: SuperTux 0.1.3 had a tune with samples from a commercial CD and 18 sounds with no terms, and the team had replaced them itself later (annejan/tanmatsu-supertux `data/README.md`). |
 
 REUSE layout, SPDX headers and the app metadata belong to the release step
 and are not repeated here.

@@ -330,7 +330,9 @@ letters from it. Take the letter table and the drawing code from
 annejan/tanmatsu-openttd fee6bef,
 `components/openttd/port/app/ottd_font.h` (CC0-1.0) and `ottd_screen.c`
 (GPL-2.0-or-later). It writes straight into the panel's buffer; its header
-puts pax-gfx at 95 KB for the same job.
+puts pax-gfx at 95 KB for the same job. A line holds 47 letters; a longer one
+loses its end with no warning, so read every screen from the panel once
+(annejan/tanmatsu-grim 0604e74; on the badge).
 
 ## What the PPA costs
 
@@ -869,6 +871,14 @@ not need a rewrite to a frame buffer. Put the calls of a frame in a list
 and draw the list in bands that fit the cache, on both cores: the picture
 is the same (tanmatsu-kingdoms bb17e8a and bff9e36, not published; on the
 badge).
+
+**Turn the sprites, not the picture.** SuperTux made 60 pictures of 800x480 a
+second and the panel got 30: the PPA's pass over each finished picture took
+longer than one refresh. Its renderer now turns each sprite when it loads and
+draws in the panel's order into three panel buffers: 60 on the badge. Only the
+functions that take places had to change; checksums of all pictures before and
+after prove it (annejan/tanmatsu-supertux `components/supertux/port/sx_draw.c`,
+55d9208).
 
 ## The P4's other picture hardware, measured
 
