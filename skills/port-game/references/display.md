@@ -321,6 +321,15 @@ flashed during the load (Octo-o-o-o/m5stack_tab5_jinyong:
 `docs/HANDHELD_PORT_PLAYBOOK.md:429-434`). Paint loading and error screens
 into both buffers, as `layout()` already does for the letterbox.
 
+**Loading, menu and error screens: use unscii-16, doubled to 16x32, not
+pax-gfx's Sky Mono.** The owner of these ports compared both and chose it;
+Sky Mono (9 pixels high, scaled to 16 or 24) and 8x8 fonts look blocky. It is
+in the public domain. Take the letter table and the drawing code from
+annejan/tanmatsu-openttd fee6bef,
+`components/openttd/port/app/ottd_font.h` (CC0-1.0) and `ottd_screen.c`
+(GPL-2.0-or-later). It writes straight into the panel's buffer; its header
+puts pax-gfx at 95 KB for the same job.
+
 ## What the PPA costs
 
 | Measured (the author's figures) | Source |
