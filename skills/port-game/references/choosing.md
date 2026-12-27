@@ -400,6 +400,13 @@ decision").
   the one the change was for (annejan/tanmatsu-amiga, 0.16.3, e7470d6; NOTES.md,
   2026-12-23; on the badge).
 
+### An estimate from PC instructions is a floor
+
+For Glest the renderer's x86 instructions, priced with the figures of two
+sibling ports, gave 17 pictures a second and 12 at worst. The badge drew 39 and
+30. Use such a figure for go or no-go, not as a forecast (annejan/tanmatsu-glest NOTES.md, 4fef48b; on the
+badge).
+
 ## Prior art: other people's ports on the P4
 
 Before you pick, look for someone who already put the engine on an ESP32-P4.
@@ -450,6 +457,15 @@ OpenLara a commit and a release (tanmatsu-lara: b1bec55, then tag v0.1.1).
 
 REUSE layout, SPDX headers and the app metadata belong to the release step
 and are not repeated here.
+
+**Two packages of one game, two licences for the data.** Fetch the later
+version's installer too (unpack it, do not run it) and compare dates and bytes.
+Look whether a fork ships the same bytes, under which of the two licences, and
+in which section Debian has each. For Glest the older notice says nothing
+about changed copies; the source release two months later names the
+data and puts it under CC BY-SA 3.0. The owner decides, with both texts in
+front of them. Put the licence, the older notice and the list of changes into
+the data file itself: it travels without the repository (annejan/tanmatsu-glest NOTES.md, 4fef48b).
 
 ## Build natively first
 

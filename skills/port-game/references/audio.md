@@ -764,6 +764,12 @@ offset: the level alone misleads (3 dB over an older baseline was the room).
 - Volume: at 60 the microphone heard nothing or was at the edge; 85 and 100
   worked.
 
+**In a room with voices the level says nothing.** Read the mixer's output block
+and the volume over JTAG three times: does it change, is it loud? Then match the
+recording with the game's own tune between 450 and 4000 Hz. At volume 60 the
+laptop's microphone did not hear the speaker, at 90 it did (annejan/tanmatsu-glest NOTES.md, 4fef48b; on the
+badge).
+
 ## Module music: what it costs, and a check without ears
 
 - Cannon Fodder 2's DOS music is DSMI "AMF" version 14 (`AMF\x0e`),

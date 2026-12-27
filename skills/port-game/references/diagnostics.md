@@ -1641,6 +1641,27 @@ a checksum over all pictures. The 32-bit and the 64-bit x86 build of X-Wing
 agree this way (annejan/tanmatsu-xwing dd14785, `tools/host`; not
 compared with the badge yet).
 
+### A script for a scene that comes late
+
+- Give the script a command that runs the world without drawing. Glest's night
+  battle, eight minutes in, came after 11 seconds (`skip`, in
+  `components/glest/replace/app.cpp`); the whole run took 95 s.
+- A profiler that keeps the last 60 s shows how the game ended, not its slowest
+  minute. Write a script that ends in that minute (`tools/autotest/night.txt`).
+- A battle of two computer players can end before the script: after 9 of 11
+  minutes, and the last pictures were black. Test for the game's end, and look
+  at the triangle count before a stretch counts.
+- Read the settings file on the card before you put a test's setting back. The
+  player had changed the volume since.
+- One frame buffer read over JTAG can lack its overlay, because it is the one
+  being made. Dump both.
+
+(annejan/tanmatsu-glest NOTES.md, 4fef48b; on the badge)
+
+The kit's `tools/profile_report.py` (c2030ba) hands every address to
+`addr2line` on the command line. A profile of 6,000 samples with stacks fails
+with "Argument list too long"; give the addresses on standard input.
+
 ## Test the input path, not only the engine
 
 Put the mapping from the badge's events to the engine's in functions with no
