@@ -319,6 +319,12 @@ was known two minutes after the playtester's report (fix: 2d835f8).
   32 KB send buffer cleared for each packet (annejan/tanmatsu-halflife
   NOTES.md, builds 66 and 72; on the badge).
 
+**An error screen must not point to a log that is not there.** A release build
+often writes none. Show the engine's own error text on the screen, and write
+it to a small file in every build, release too: with "the log is on the card"
+alone, the cause of Grim Fandango's stop needed a run with the console open
+(annejan/tanmatsu-grim e2980c6, `error.txt`).
+
 ## The exit path
 
 An exit can stop half-way and leave no record. In two SNES builds the
@@ -556,7 +562,9 @@ a release build whose log is off: compile it out there
 
 - **Count frames shown, not only frames made.** An emulator overlay shows
   "GAME 60 DISPLAYED 52" (adafruit/Adafruit_Retro_Metro
-  `extras/DEVNOTES.md:1313-1323`). A port with a refresh-driven flip
+  `extras/DEVNOTES.md:1313-1323`). SuperTux made 60 on the badge and
+  showed about 30: only the display's own count told (tanmatsu-supertux
+  58dd49e, NOTES.md, not published). A port with a refresh-driven flip
   (`display.md`) needs both numbers; with the fixed flip wait they are the
   same.
 - **A logical frame rate hides skipped frames.** retro-go-tab5's headline

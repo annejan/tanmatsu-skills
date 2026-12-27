@@ -338,6 +338,12 @@ Three more things that OpenRCT2's list of its own 2,144 objects taught
   badge, the tool PC only). How to ship it: `release.md`, "README and game
   data".
 
+**The same holds for menus.** Old code may load a whole map to show its
+title. SuperTux's menu of bonus levels stood still for about 4 s on the badge,
+where a PC shows it at once; it now reads only the title (tanmatsu-supertux
+94e29c5, not published). Open every menu once on the badge and look at the
+time.
+
 ## Paths, case, and where files live
 
 - **One folder for each game, and everything in it:** data, settings, saved
@@ -948,6 +954,13 @@ warnings of a run on the cut folder with those of a run on the whole data, not
 only the errors: two of its sound streams had lost their last bytes, where the
 header is, and the game tried to open them again in 78 of 429 frames, 110 ms
 each time (d041801, NOTES.md; on the badge).
+
+**A reduced data set hides a file that the README forgets.** Before a release,
+start the app once with exactly the files that the README tells a player to
+copy. Grim Fandango's README called `commentary.lab` not needed; the engine
+stops at its start without it. The test pack held the file, so every test
+passed, and the owner's card, filled by the README, showed only "stopped with
+an error" (annejan/tanmatsu-grim e2980c6). On the badge.
 
 ## Sounds that are all read at level start (EDuke32 family)
 
