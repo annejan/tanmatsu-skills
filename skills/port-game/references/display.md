@@ -815,6 +815,24 @@ finished film: at most 22.9 ms a picture, the film's worst second 27.4 ms
 (annejan/tanmatsu-first-light `src/land.c` and NOTES.md, runs of 03:24, 03:40 and
 06:50; 4f57bbc; on the badge).
 
+## Strips straight into the panel's framebuffers, without the PPA
+
+A renderer of your own can turn the picture itself. Unbroken draws 800x480 in
+strips of 16 columns in internal RAM, on both cores, and writes each finished
+strip turned into one of the panel's three buffers: picture (x, y) is word
+`x * 480 + 479 - y`, as the PPA gives with 270 degrees. With 7 bits of cover and 7
+of colour as the index of one table, a pixel is one lookup, and all 750 cells of
+16x32 take 7.6 ms. Cells that are empty now and were empty before are left alone. There
+is no PPA pass and no picture beside the panel's buffers in PSRAM
+(tanmatsu-unbroken 93b41ee, `src/line.c`, `colours()`, not published; on the badge, in a
+silent test build; the panel's buffer read back is the PC's picture).
+
+**Draw a picture for the refresh on which it will be seen, and hold it until
+then.** Choose 1, 2 or 3 refreshes a picture for each scene. In Unbroken 4 of 5,877
+pictures were late, at 60 and mostly 30 a second (`main/panel.c`, `film_pace()` in
+`src/film.c`, same build; not compared with drawing as fast as possible). It suits
+a film, not a game: holding a picture adds delay after a key.
+
 ## Log the frame split from the first build
 
 **Every 5 s, log fps, picture size and three times: game, conversion,

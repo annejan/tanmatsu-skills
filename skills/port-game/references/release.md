@@ -55,7 +55,10 @@ The fragment is the same file in all six, Supaplex included.
 - **Keep asserts on, silent.** Some code does real work inside `assert()`.
   Red Alert's first release build stopped on `'nvs_key' may be used
   uninitialized` in the wifi-manager component (tanmatsu-redalert:
-  `sdkconfigs/release`, the comment at the top; 1d1ff4c).
+  `sdkconfigs/release`, the comment at the top; 1d1ff4c). SuperTux 0.1.3 reads a
+  tile's number inside one, so its engine files build with `-UNDEBUG`
+  (tanmatsu-supertux 27d572d, `components/supertux/sources.cmake`, not published; PC
+  only).
 - **Build `RELEASE=1` before every push that adds debug-only code.** CI
   builds the release; the badge tests usually run the debug build. A
   `static const char TAG[]` used only inside `#ifndef SCUMMVM_RELEASE`

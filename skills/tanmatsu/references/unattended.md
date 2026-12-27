@@ -186,7 +186,9 @@ that, with no claim:
   line that says so. The port kit's `tpk_audio_start` switches the amplifier on at
   any volume (tanmatsu-rct 9c7e062, `components/openrct2/port/app/rct_audio.c`, not
   published; the log line on the badge, nobody listened). Such a run cannot find a
-  fault in the sound itself.
+  fault in the sound itself. Keep writing the zeros at the full rate: then the
+  codec's place still is the clock of a film or a game, as with sound
+  (tanmatsu-unbroken 93b41ee, `sound_task()` in `main/main.c`, not published; on the badge).
 - To know that a recording is the app and not the room, see port-game
   `references/audio.md`, "Is a recording the game or the room?".
 - `badge_listen` records the microphone for 1 to 30 s and returns, for
@@ -323,7 +325,9 @@ screen with its icons and clock, and a game's picture, both readable at
   `build/<device>-release`: one session installed the stale debug build
   from `build/tanmatsu` and lost two series. `appfs_install` prints the
   file's path and age; log a build stamp too and check it in every fetched
-  log.
+  log. An install after a failed build does the same, and its numbers look like a
+  change that did not help: delete the `.bin` before each build (tanmatsu-unbroken
+  session, 2026-12-27; on the badge).
 - **No trigger file.** The app renames it at the start, so upload it again
   before every run. A run without it sits in the menu.
 - **The log of the wrong run.** A crash starts the app again, and the
@@ -572,6 +576,12 @@ screen with its icons and clock, and a game's picture, both readable at
   wait for the end of the run. In a run that measures speed take one, at the
   end: the write lowers the drawn pictures a second for about a second
   (badgeteam/tanmatsu-c64 NOTES.md, 288b67e; on the badge).
+- Without a card, test pictures can go to `/int`. An app has to mount it itself
+  (`bsp_storage_mount(BSP_STORAGE_TYPE_INTERNAL, "/int")`, or
+  `esp_vfs_fat_spiflash_mount_rw_wl()` on `locfd`) and must never let it format:
+  the launcher's app records are there. Three pictures of 800x480, packed as runs,
+  took 0.7 MB, and nine filled the partition. Delete the last run's files at the start
+  (tanmatsu-unbroken 93b41ee, `main/main.c`, NOTES.md, not published; on the badge).
 - `console_read` with `until` is not a clock: it returned 28 s after the
   line it waited for, and once dropped lines in the middle. Time a phase by
   the app's own script and the host's `date`, and read the marks from the

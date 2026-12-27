@@ -780,7 +780,9 @@ time when the order matters.
     the game. For Grim Fandango the harness moves the break to a fixed address
     before the first allocation, runs under `setarch -R`, and gives binary,
     script and log fixed path names (annejan/tanmatsu-grim fc42e0c,
-    `scout/hook.cpp` `fixedBreak()`, `scout/sp.sh`; PC only).
+    `scout/hook.cpp` `fixedBreak()`, `scout/sp.sh`; PC only). The size of the
+    caller's environment changed the pictures too: start the program with
+    `env -i` (tanmatsu-grim, branch `nicer` 737d8b6, not published).
   - When the player ends elsewhere in the new build, write position, score and
     clock at each step in both builds, with the same keys at the same steps,
     and `cmp`. Then vary the picture times by a seed. OpenJazz's two builds
@@ -1130,6 +1132,11 @@ time when the order matters.
   sound, and wait until the script engine is ready before each step.** Two
   runs of the same program differ when the sound and Python race
   (annejan/badger-repl `src/play.c`, `film`; on the PC).
+- **Look for jumps in a film by numbers, not only on contact sheets.** Take the
+  difference of each two pictures of the PC's video and compare it with the median
+  of its neighbours. In Unbroken that found four faults that the sheets did not
+  show: a trigger that slipped, a camera that raced, a fade in 32 steps, and points
+  that jumped at the start of a morph (tanmatsu-unbroken session, 2026-12-27; PC only).
 - **A picture that is skipped must change the state as a drawn one does**
   (counters, clocks, dice). If not, a film that skips is another film, and
   a test from the middle shows other pictures. Find it on the PC: start
@@ -1409,6 +1416,15 @@ e78b163, not published; on the badge).
   save an early picture, and test on the PC with the files that the card holds
   (annejan/tanmatsu-xwing 9d266b3, `components/game/port/sw_script.c`; NOTES.md,
   "On the badge, second slot"; on the badge).
+- **Count each wait of a script from when the line before it was done**, not from
+  the start: a level that loads slowly breaks fixed times. Let a cheat of the
+  script (kill, go to a column) act only while the engine is in a level: the
+  pointer to the last level can be one to a dead stack frame (tanmatsu-supertux 27d572d,
+  `port/sx_script.c`, `sx_test()` in `port/sx_engine.cpp`, not published; PC only).
+- **A copy of an engine's settings can change them.** The constructor of
+  SuperTux's `PlayerKeymap` resets the global key table, so each copy of that type
+  put the default keys back. Copy the plain values (same port,
+  `port/sx_engine.cpp`; PC only).
 - **Start every level or set once and press every key in it.** This sweep found
   five faults that stop Grim Fandango and that the scripted runs before it had
   not met: two in the reader of the set files, game files lost to the port's own

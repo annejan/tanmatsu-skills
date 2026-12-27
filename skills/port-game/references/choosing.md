@@ -438,7 +438,7 @@ OpenLara a commit and a release (tanmatsu-lara: b1bec55, then tag v0.1.1).
 | Files copied from a sibling port or from ESP-IDF | They keep their licence. Record it. | Duke3D lists `port/display.c` as MIT and `port/sdlog.c` as BSD-2-Clause inside a GPL app (README table, and the SPDX header of each file). Descent's patched copy of ESP-IDF's PPA driver is Apache-2.0 (tanmatsu-descent: LICENSES/Apache-2.0.txt). Apache-2.0 code such as this `esp_driver_ppa` copy cannot be combined with a GPL-2.0-only engine. Check the engine headers for "or later" first. At 320x200 a CPU palette loop avoids the copy: Duke3D reaches about 45 frames a second with one (tanmatsu-duke3d: components/duke3d/port/sdl12_video.c, `convert()`). |
 | An upstream under a licence the sibling files do not fit | Check the licence of each sibling file before you plan to copy it: many are GPL-3.0-or-later (tanmatsu-supaplex `port/`, tanmatsu-descent `crashlog.c`), some MIT (tanmatsu-duke3d `port/display.c`, tanmatsu-devilutionx `panel_refresh.c`). A GPL file cannot go into an app under another licence unless its author relicenses it: the port kit's `tpk_crashlog`, `tpk_profiler` and `tpk_audio_ring` went from GPL-3.0-or-later to MIT that way, after a check that their author was the only one and that no line came from an engine (annejan/tanmatsu-port-kit 2dd8dd4, 2026-12-20). Then check every bundled library of upstream too. | DevilutionX is under the Sustainable Use License, so tanmatsu-devilutionx could not take the GPL shims as they were; and DevilutionX 1.5.5 links the GPL-2 libmpq. |
 | An upstream with no licence at all | Read upstream's README on its licence before you offer the human the choice to publish, and tell the human what it says. No GPL code can be linked into a binary that is given away: check the licence of every sibling file. The port kit is free of GPL code from 2dd8dd4 on, so its crash record, profiler and sound ring can come along. To publish is the human's decision. | wipEout Rewrite: "There is none", the code "may or may not be based on" a source that leaked in 2022, and no commercial release. The port took tanmatsu-lara's crash record (BSD-2-Clause) and no profiler, because the kit's three were GPL-3.0-or-later then (kit 1c01064). The human chose to publish and wrote to the author (annejan/tanmatsu-wipeout-rewrite NOTES.md, "The human's answers", 2026-12-19). REminiscence (Flashback) has no licence file, and its README and source files give no permission (annejan/tanmatsu-flashback f6a9a15, `SCOUT.md`). |
-| One file can decide the licence of the whole app | Look at every file that is linked, not at the README: `ninja -t deps` lists what a build really read. A platform file with another licence can be replaced. | Neverball's `share/ease.c` is GPL-3.0, so the app is too (tanmatsu-neverball 22c3991, `SCOUT.md`, not published). Abuse's platform files were replaced, and the list proved it (annejan/tanmatsu-abuse b98888a, NOTES.md; PC only). |
+| One file can decide the licence of the whole app | Look at every file that is linked, not at the README: `ninja -t deps` lists what a build really read. A platform file with another licence can be replaced. | Neverball's `share/ease.c` is GPL-3.0, so the app is too (tanmatsu-neverball 22c3991, `SCOUT.md`, not published). Abuse's platform files were replaced, and the list proved it (annejan/tanmatsu-abuse b98888a, NOTES.md; PC only). SuperTux is GPL-2.0-or-later, but the header of its `lispreader.cpp` says LGPL (tanmatsu-supertux 27d572d, `REUSE.toml`, not published). |
 | Game data and names | No data in the repository or the app binary. Add a trademark line to the README. Freeware data that upstream distributes may come along in the app repository package. | All six READMEs. Supaplex's package brings the freeware data (tanmatsu-supaplex be569d4). When the authors' archive has no licence text, look for a distribution's package of the data alone, and name it as the source: Debian's `tuxracer-data` states the GPL in `debian/copyright` (tanmatsu-tuxracer 2fd2745, `metadata/SOURCES.txt`, not published). |
 
 REUSE layout, SPDX headers and the app metadata belong to the release step
@@ -721,6 +721,14 @@ Frontiers loads with 7.9 MB of PSRAM free and draws 31.5 pictures a second;
 the load takes 141 s and nobody has played it (tanmatsu-rct `SCOUT.md`,
 NOTES.md run 5, 2459b9e, not published; on the badge).
 
+SuperTux is the same case with drawing: 0.1.3 of 2005 still draws with SDL 1.2
+blits. In a scout those took 6 to 14 million PC instructions a picture at
+640x480; a renderer of the port's own (RGB565 sprites as spans, a display list,
+strips on both cores) takes 1.05 to 3.67 at 800x480. The engine takes its width
+from the screen nearly everywhere, so the picture is 1:1 with 25 tiles across
+in place of 20. Peak heap 9.1 MB in a 32-bit build (tanmatsu-supertux 27d572d, NOTES.md, not
+published; PC only, no badge run yet).
+
 - Before a sprite cache is designed, log which sprites one drawn view
   touches: one line in the engine's "get sprite" function that writes index
   and size, views across the map, the sum of the unique bytes. RCT2: 78 KB
@@ -973,7 +981,11 @@ Commander 1 have run on the badge since.
   a few vector instructions. Wrap both with loops of 32-bit stores before
   you count. In X-Wing it brought 2.5 MB of clearing a picture to light
   (annejan/tanmatsu-xwing 90d645a, `pc/hl_mem.c`), in Abuse 4 to 17 % of the
-  count (annejan/tanmatsu-abuse b98888a, `host/words.c`; PC only).
+  count (annejan/tanmatsu-abuse b98888a, `host/words.c`; PC only). callgrind can
+  err the other way: it counts a `rep stosb` for each byte, and a clear of 768 KB
+  looked like 25 % of SuperTux's work. Ask first whether the clear is needed: there
+  a full background covered it (tanmatsu-supertux 27d572d, `port/sx_draw.c`, `covers()`,
+  not published; PC only).
 - **Run every mission by script**, not one: 133 and 105 missions took
   minutes, and the busiest cost 2.5 times the median (annejan/tanmatsu-xwing 90d645a).
 - **An engine that times itself gives its frame split for free**: wrap its
