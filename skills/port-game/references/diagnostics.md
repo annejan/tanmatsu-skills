@@ -342,6 +342,12 @@ not known. What it does:
 4. A log line and `sdlog_flush()` after each step, so the log shows where
    an exit stopped.
 
+**Do not let a C++ game's `atexit()` handlers run.** Descent 3's free all objects
+while their scripts are still attached, and one script then read in front of a
+table. On the badge let `exit()` go straight to the launcher, and save before it
+(tanmatsu-descent3 5be7e6b, NOTES.md, `patches/0044-*`, `__wrap_exit()` in `d3_app.c`,
+not published; the fault on the PC only).
+
 ## Build stamp
 
 Log something at the start that changes at every link. `__DATE__ " " __TIME__`
@@ -723,6 +729,22 @@ time when the order matters.
   ran off the panel. A throwaway build with an empty data folder, which wrote
   the pax buffer to a file, showed it (annejan/tanmatsu-xwing 7c138b9,
   `main/main.c`, `wrap()`; on the badge).
+- **Run each new game or level set under the sanitizers before a person gets
+  it.** The view of a whole table read 64 words past the video memory with Epic
+  Pinball's tables. The pictures looked right, and the self test had no such case
+  (tanmatsu-pinball 68bcd5f, `pb_view_table()`, not published; PC only).
+- **Keep the last release as a host build, and play it against the new one with
+  the same keys.** Equal pictures, sound and end state clear all the old games:
+  twelve pinball tables, 45 s each, after a second engine's worth of changes
+  (tanmatsu-pinball 710f361, NOTES.md, not published; PC only).
+- **To prove that a second variant leaves the first alone**, build the first again
+  and compare the files with `cmp -l`. Apart from build time and hashes each
+  changed word must have a reason: 80 words in Descent 3's plugin, all from one
+  function that had moved (tanmatsu-descent3 c31b69c, NOTES.md, "The play build",
+  not published; PC only).
+- **A test folder with silent samples proves nothing about sound.** Compare the
+  sound's hash with the real samples (tanmatsu-descent3 5be7e6b,
+  `tools/cardfolder.py --silent`, NOTES.md, not published; PC only).
 - **Test an emulated processor against a second one.** Random instructions
   on both, then compare registers, defined flags and memory: it found within
   a second that Fake86, as in pbf-table, differs from a 386 in SBB, DAA, DAS,
@@ -1700,7 +1722,9 @@ queues, tasks and the BSP play a list of keys and leans through Tux Racer's
 `tr_input.c`. That tests the wiring which a test of the maths leaves out: a
 setting after a restart, messages, the raised keyboard task
 (annejan/tanmatsu-tuxracer 30ce318, `tools/host/badge_fake.c`; f653759,
-`test_keep.sh`; PC only).
+`test_keep.sh`; PC only). Descent 3 does the same, and logs the ship's speed and
+turn, so that a script shows what every key does in the game (tanmatsu-descent3
+c31b69c, `host/play_shim.cpp`, `host/ship.py`, `host/keys/`, not published; PC only).
 
 **Test a pad from its raw reports, with the port's own input code.** The kit's
 `badge_hid` and `hid-host` run on the PC as they are, over stand-ins for
@@ -1757,7 +1781,11 @@ notes of the first release that no test covered the two together
 - Keep test pictures out of the measured part. One of 192 KB, written to the
   card line by line, took about 0.73 s; seven of them added 4 ms to the mean
   of 1260 frames (annejan/tanmatsu-xwing 17334e4, NOTES.md; on the
-  badge).
+  badge). It holds up music that streams from the card too: in Little Big Adventure
+  the longest sound block was 1.2 to 1.6 s in the stretches with a picture and about
+  10 ms in the others. Judge sound only in stretches without one
+  (tanmatsu-scummvm NOTES.md, 2026-12-28, not published; on the badge, no run
+  without pictures was made to compare).
 - callgrind with `--toggle-collect` lost part of the work in a program with
   its own scheduler (2.7 against 4.3 thousand million instructions).
   Compare the total with `perf_event_open` first (annejan/tanmatsu-xwing 90d645a).

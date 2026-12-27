@@ -748,6 +748,13 @@ when every line start stays 64-byte aligned (320 RGB565 pixels are 640 bytes,
 ten cache lines). Ask the busy check with that same pointer (annejan/tanmatsu-picodrive
 `main/main.c`, `show_game_pic()`; on the badge).
 
+## Look for a wide mode before you plan 640x480
+
+An engine that can show more of the scene fills the panel 1:1, with no scaler and
+no black bars, and may cost little. Little Big Adventure 2's community port has
+such a mode: 800x480 costs 0 to 10% more than 640x480 (tanmatsu-lba2 18026af,
+`SCOUT.md`, not published; an estimate from a simulator on the PC).
+
 ## Sharp text over a scaled picture
 
 **Draw text at panel resolution in its own layer.** At 400x240 the glyphs

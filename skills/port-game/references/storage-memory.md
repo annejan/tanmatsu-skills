@@ -344,6 +344,11 @@ where a PC shows it at once; it now reads only the title (annejan/tanmatsu-super
 94e29c5). Open every menu once on the badge and look at the
 time.
 
+**Count the opens for each file, also of a write.** Little Big Adventure 2 opens
+its settings file 913 times to write it once, one open for each key. That is about
+16 s at 18 ms an open, an estimate. Write such a file once, from memory
+(tanmatsu-lba2 18026af, `tools/hook.c`, `SCOUT.md`, not published; PC only).
+
 ## Paths, case, and where files live
 
 - **One folder for each game, and everything in it:** data, settings, saved
@@ -940,7 +945,9 @@ other session during the upload (see `shared-badge.md`).
   right size and wrong bits, mostly one flipped bit in each wrong byte. A flaky
   USB reader or port is the likely cause, not proven. Before any repair, mount
   the card read-only and read a full copy of it twice (measured on the owner's
-  laptop, 2026-12-27).
+  laptop, 2026-12-27). Make the list of checksums in plain `sha256sum` format, with
+  paths from the card's root: `sha256sum -c` then reads the card back after the new
+  mount.
 - Plugins and other files the app needs to start also go by card reader.
   ScummVM's uploads of 18 plugin files over the badge link timed out at
   times, and once the app started before every plugin was there: the

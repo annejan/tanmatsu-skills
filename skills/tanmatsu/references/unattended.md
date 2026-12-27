@@ -593,7 +593,12 @@ screen with its icons and clock, and a game's picture, both readable at
   widget number to a screen place) in place of fixed coordinates: the first
   guessed place lay under another window (tanmatsu-rct
   `components/openrct2/port/app/rct_script.c`, d352d8f, not published; on
-  the badge).
+  the badge). In a menu that also follows the pointer, put the pointer in a corner
+  first. On the PC it lay over ScummVM's list and chose the line to save; on the
+  badge it lay elsewhere, Enter chose "Return" and nothing was saved. Look at the pictures before you say
+  that saving works (tanmatsu-scummvm b516c36,
+  `tools/testruns/lba-save.txt`, not published; the fault on the badge, the new script on the PC
+  only).
 - Testing an installed game whose folder holds the owner's own files: copy
   the settings and pilot files aside with `fs_download` first, keep the
   script's trigger, results and pictures in another folder (`make build

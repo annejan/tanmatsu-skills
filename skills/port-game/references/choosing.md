@@ -117,11 +117,11 @@ reverted).
 | A loader that reads a whole file and then copies it | Two copies of a big file do not fit. | Shockolate's intro movie is 14.4 MB; upstream loads it and copies it, 29 MB at once. The port reads it straight into the player's buffer (tanmatsu-shockolate: components/shockolate/port/movie_tanmatsu.c, `__wrap_AfilePrepareRes()`, 89cff77). |
 | A cache or buffer sized from the data | It takes the PSRAM that the game needs. | Red Alert kept every sprite frame uncompressed: 12 MB plus 2 MB for each theater. A new game ran out of memory (tanmatsu-redalert: components/vanillaconquer/port/vc_tanmatsu.cpp, `__wrap__Z27Check_Use_Compressed_Shapesv()`, 41e2718). Duke3D's cache would be 20 MB for the Atomic Edition; the port caps it at 12 MB (`DUKE_CACHE_SIZE`). |
 | Large static tables with start values | `.bss` can go to PSRAM with a linker fragment. Data with start values cannot, and lands in internal RAM. | Shadow Warrior has 176,875 bytes (about 173 KiB) of such tables and needed a compiler launcher to move them (tanmatsu-shadowwarrior: components/shadowwarrior/tools/data_image_cc.py, 11e5f4c). Red Alert's native build showed data 32984 and bss 766504 bytes: no problem there. |
-| Hot loops in `double` | Software floating point. | Duke3D's mixer and reverb: a prefix header makes `double` a `float` for the audio files only. |
+| Hot loops in `double` | Software floating point. | Duke3D's mixer and reverb: a prefix header makes `double` a `float` for the audio files only. In Little Big Adventure 2's 3D code `float` cut a turn to a third or a fifth in a RISC-V simulator, and in 6 of 8 scenes no pixel changed (tanmatsu-lba2 18026af, `tools/float.patch`, `SCOUT.md`, not published; PC only). |
 | A modern rewrite with raised limits | Static arrays far past the original's RAM: read `.bss` first. | KeeperFX 1.4.0 (86038e0): 77 MB of static arrays (12,288 things of 2,244 bytes, 170x170 maps, a 16 MB polygon pool) and 98 MB of heap in level 1, where Dungeon Keeper needed 16 MB (tanmatsu-keeperfx NOTES.md, not published). OpenRCT2 (9de72181): 158 MB of heap with the smallest scenario, of which one 73.6 MB state block (65,535 entities of 512 bytes, a `std::vector` for each of 1001 x 1001 tiles, 1,000 rides of 16 KB) and 46 MB of sprites held whole; 7.5 MB as RV32 `-Os` before any library. Its CPU cost would fit (0.5 to 2.5 M host instructions a tick, 18 to 49 M for a full 800x480 redraw) (tanmatsu-rct `SCOUT.md`, ed100e2, not published; PC only). That is `develop`: the release `v0.3.5.1` loads a park on the badge, see "An old release of a modern rewrite" at the end of this file. |
 | The engine cannot save, or restores only a part | Saving must be written. Nobody may have missed it. | OpenRW's `SaveGame::writeGame()` was a stub, and its reader of the PC format restores a part only. The port saves where the game's own script asks for it (the door of the hideout): then the state to keep is small, about 58 KB, and the script puts the player back (tanmatsu-gta, engine `rwengine/src/engine/SaveState.cpp`, c29d2f98, not published; build 56, on the badge). |
 | A build system with a configure step | The configure result must be written by hand for the cross build. | DXX-Rebirth (SCons). Solved by a native build first. |
-| The data that the engine reads is not the edition in the shops | The human has to find the right one. | Shockolate needs the DOS CD data; the floppy version does not work (README). Shadow Warrior: the `SW.GRP` in the root of the Redux release is changed and is not the original (README). |
+| The data that the engine reads is not the edition in the shops | The human has to find the right one. | Shockolate needs the DOS CD data; the floppy version does not work (README). Shadow Warrior: the `SW.GRP` in the root of the Redux release is changed and is not the original (README). A re-release can hold the game more than once: Steam's Little Big Adventure has the files of 1994 in `DotEmu/original`, with the MIDI music that the port plays, beside new ones with MP3 (tanmatsu-scummvm b516c36, README, not published; the 1994 files on the badge). |
 
 ## Engine decision
 
@@ -442,7 +442,25 @@ that was timed on the badge before: 10.7% error (rms), 44% at worst. It put
 the old way at 56 ms a picture and the new one at 31 to 32. It also prices a
 cheaper look before anyone builds it: no lightmaps saved nothing, no faces under
 16 pixels 1 ms, 320x192 in place of 400x240 9 ms (tanmatsu-descent3 2010815,
-`tools/rv/`, NOTES.md, not published; the new renderer has not run on the badge).
+`tools/rv/`, NOTES.md, not published). On the badge the new one, alone on its core,
+then took 30.6 ms in one level, for other pictures of the same flight (c31b69c, "Badge
+results, 23:47").
+
+A whole engine runs in it too, when it has a null platform: 80 lines of system
+calls (`tools/rvsys.c`). Little Big Adventure 2 gave instructions, cache misses,
+unaligned accesses and stack in all 223 scenes before any port code. It showed
+that software `double` was two thirds to four fifths of a turn, which an x86
+count does not show (tanmatsu-lba2 18026af, `SCOUT.md`, not published; PC only).
+
+**Write down the bar before the measurement, with the action for each outcome.**
+For Descent 3: 20 pictures a second is worth playing, under 15 is a stop, between
+them one more round on core 0. Level 8 made 18.4, and the next step was already
+decided (tanmatsu-descent3 c31b69c, NOTES.md, not published; on the badge).
+
+**A build that measures is not one that plays. List what it leaves out when you
+make it.** Descent 3's lacked the scripts of all but two levels, the menus at
+640x480, lines and small views, and had cut game files (same NOTES.md, "The play
+build"; PC only).
 
 ## Prior art: other people's ports on the P4
 
@@ -552,6 +570,10 @@ Count only the allocations whose near callers are in the game binary
    `SDL_VIDEODRIVER=x11` there (`import -window root` takes screenshots;
    with SDL's OpenGL renderer they are black) (tanmatsu-keeperfx and
    tanmatsu-fallout NOTES.md).
+   An engine that sizes its caches from the machine's memory shows a false
+   heap: Little Big Adventure 2 took 23.7 MB on the PC and 13.4 when it was told
+   that it has 32 MB. Wrap `sysinfo()` (tanmatsu-lba2 18026af, `tools/hook.c`,
+   not published; PC only).
 
 What Descent's native build and smoke test showed by +8, before any cross
 build:
@@ -878,6 +900,12 @@ they are (annejan/tanmatsu-picodrive `SCOUT.md`; PC only).
   build, with a draw list of half the instructions and the engine's code in
   PSRAM, made 43.2 there; drawing beside the game still gave only 5 % (e82de38,
   "The badge, slot 4"; the two changes were not measured apart).
+  Descent 3 made the same 239 pictures both ways, with the panel on: beside the
+  engine the drawing took 1.46 times as long, and the engine 1.14 times. The estimate
+  had 1.2 and 1.04, so a level came to 54.2 ms and not 44.9. Let the test build do
+  one scene in turns, 50 pictures with one core and 50 with both, and take the
+  factors from that (tanmatsu-descent3 c31b69c, NOTES.md, `tools/twocores5.py`, not
+  published; on the badge).
 - **Let one script measure both sides.** Exult's port has one call,
   `u7_cost()`, that gives milliseconds on the badge and millions of
   instructions on the PC. The same script on both then gives this engine's
@@ -1073,7 +1101,7 @@ Commander 1 have run on the badge since.
   400x240, with bands in internal RAM, 32-bit depth and textures in PSRAM, a
   tested pixel costs 81 to 86 ns flat, 180 to 194 textured with perspective every
   16 pixels, and 270 to 305 with coloured light; 20 % more while the engine runs
-  on the other core. A frame tests 2 to 2.8 screens of pixels
+  on the other core, and 46 % in a later build with the panel on. A frame tests 2 to 2.8 screens of pixels
   (tanmatsu-descent3 c124ebc, `port/plugin/d3_draw.cpp`, `tools/badgedraw.py`,
   not published; on the badge).
 - **Three cheap cuts for a level drawn by OpenGL.** Merge equal vertices, draw

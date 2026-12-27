@@ -205,6 +205,13 @@ shim that stores what was pushed, and the fill function reads from it.
   reports 22050 Hz mono from `Mix_QuerySpec()` makes the engine adopt it,
   with no patch (tanmatsu-keen `components/commandergenius/port/sdl2_mixer.c:7-19`,
   `widen()`, 9364174; NOTES.md build 3; on the badge).
+- **To move a mixer to the other core without a race, split it.** The game's
+  thread moves every sound on, as before, and notes the pieces (pointer, start,
+  length, volumes); the other core only adds them up. Copy the pieces of streams,
+  and finish before samples are freed. What the game asks ("is it still playing")
+  then depends on no timing: Descent 3's state and sound were equal by hash
+  (tanmatsu-descent3 5be7e6b, `patches/0045-*`, `d3_mix.cpp`, not published; PC only.
+  It also ran on the badge, where the sound went to no speaker).
 - **Never let a "sound finished" callback run game code on the audio
   task.** The engine calls it from inside the mixer. In Tomb Raider it
   would start the next music track: a whole-file SD read under the mixer
