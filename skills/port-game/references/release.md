@@ -57,7 +57,7 @@ The fragment is the same file in all six, Supaplex included.
   uninitialized` in the wifi-manager component (tanmatsu-redalert:
   `sdkconfigs/release`, the comment at the top; 1d1ff4c). SuperTux 0.1.3 reads a
   tile's number inside one, so its engine files build with `-UNDEBUG`
-  (tanmatsu-supertux 27d572d, `components/supertux/sources.cmake`, not published; PC
+  (annejan/tanmatsu-supertux 27d572d, `components/supertux/sources.cmake`; PC
   only).
 - **Build `RELEASE=1` before every push that adds debug-only code.** CI
   builds the release; the badge tests usually run the debug build. A
@@ -256,7 +256,7 @@ one tested edition and says of the others "they are not tested yet".
 When the app reads converted files, check their version before you tell players
 to copy them from the engine's own release, and let the app check it and say
 so. The cache of Jazz2 Resurrection 3.9.0 has version 41 and the port's engine
-needs 57 (tanmatsu-jazz2 6d6d460, `main/main.c`, NOTES.md, not published).
+needs 57 (annejan/tanmatsu-jazz2 6d6d460, `main/main.c`, NOTES.md).
 
 **Game data is never shipped.** Not in the repository, not in a GitHub
 release, not in the app repository entry (no `assets`). A free engine does
@@ -572,12 +572,22 @@ got only its title (tanmatsu-amiga b4794e8).
    `make` target there. `include port-kit/port-kit.mk` stopped
    `make submodules`, the target that gets that file; `-include` lets it run
    (annejan/tanmatsu-wc1 f446006, `Makefile`; PC only).
+   **Build and run the PC tests in such a copy too, before the first push.**
+   The first CI build of Tux Racer stopped at `sdkconfig.h: No such file or
+   directory`: `sdkconfig*` in `.gitignore` also hid the tests' own
+   `tools/host/stub/sdkconfig.h`, which was there on the PC
+   (annejan/tanmatsu-tuxracer dfd1f61). `git checkout-index -a --prefix=<empty
+   folder>/` writes what git holds, before a commit too, but leaves the
+   submodules empty: copy them in, or use `git clone --recurse-submodules`.
+   `git ls-files -o -i --exclude-standard` lists what `.gitignore` hides.
 7. `make build RELEASE=1` links for `tanmatsu`, under 0x200000 bytes (or
    the port's own `ota_0`).
 8. The release build goes to the launcher after a panic: the wrapper in
    every build, or the reset-reason check.
 9. Install the local release build. The playtester says it plays.
-10. Push `main`. Wait for a green run of `reuse` and `build`.
+10. Push `main`, without a tag. Wait for a green run of `reuse` and `build`: the
+    first run of a new repository can fail on what only your PC had, and
+    without a tag that costs no release (Tux Racer, step 6).
 11. `git tag -a v<version> -m "..."` and push the tag. `gh run list --limit 3`,
     then `gh run watch <id> --exit-status` on the tag's run.
 12. `gh release view v<version> --json assets` shows the binary. Replace the

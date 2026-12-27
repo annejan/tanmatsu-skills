@@ -98,7 +98,7 @@ Check upstream's file names for `display.h`, `input.h` and the others too.
   `minial.cpp`, `Mix()`, 12be5f5). The volume keys step by 5.
   The scale is linear in decibels, so 60 is about 36 dB below 100 and hardly
   heard: a microphone read -49 dBFS at 60 and -33 at 100, with the room in the
-  first figure (tanmatsu-tuxracer 01cff1b, NOTES.md, not published; on the
+  first figure (annejan/tanmatsu-tuxracer 01cff1b, NOTES.md; on the
   badge). Keep the default at 100 and the steps small.
 - **Or start at the launcher's volume**, when the levels are your own and
   not a PC game's. The launcher keeps it in NVS, namespace `system`:
@@ -443,15 +443,23 @@ badge).
   sprite, sound, row of tiles), with a time limit, and log the longest time
   without it. Measure that on the badge: Jazz Jackrabbit 2 had no gap on the PC
   with a slow card, but on the badge one level load went 424 ms without an
-  update and the episode list 1,230 ms, with a buffer of 280 (tanmatsu-jazz2
-  cea8875, e82de38, NOTES.md, not published).
+  update and the episode list 1,230 ms, with a buffer of 280 (annejan/tanmatsu-jazz2
+  cea8875, e82de38, NOTES.md).
   Often the long step is one library call, not the card: count the instructions
   between two updates, and let the log name the place (`__FILE__:__LINE__`) of the
   longest, not only its length. The 1,230 ms were first blamed on the level.
   Here libxmp's inflate and an MD5 sum of the module were most of it. `--wrap` cuts such
   calls in pieces without a change to the library: the longest step went from 55
-  to 5.8 million instructions (49734ae, `components/libxmp/keep_sound.c`, not
-  published; PC only, not run on the badge yet).
+  to 5.8 million instructions (49734ae, `components/libxmp/keep_sound.c`; PC
+  only).
+  A clock that counts instructions does not see a wait for the card. On the
+  badge the longest stop was then 276 to 345 ms, always the same line: a file of
+  300 KB read in one piece. In pieces of 16 KB: 84 to 127 ms, and 167 at the
+  episode list (d1055ce, NOTES.md, "The badge, slot 5"; on the badge).
+  Count the gaps too, not only the longest stop: 7 were left from the menu into a
+  level. One piece of music at each look cannot fill a queue of three when the
+  looks are rare. The queue has eight pieces now (b85321f; the gain is not
+  measured).
 - **Give stb_vorbis one fixed arena.** Shadow Warrior uses 256 KB in PSRAM,
   kept from track to track. The game's 22050 Hz stereo tracks needed 148 KB
   (tanmatsu-shadowwarrior: `sw_cd.c`, `ARENA_SIZE`).
@@ -779,7 +787,7 @@ badge).
   (tanmatsu-fodder `port/of_amf.cpp`, 86c1146, not published; on the badge).
 - libxmp (MIT) plays Impulse Tracker files: a tune of 18 channels cost 19.5 M
   PC instructions a second at 22,050 Hz, 27.0 M at 32,000 Hz
-  (tanmatsu-tuxracer eb77ec4, `scout/xmpcost.c`, `SCOUT.md`, not published; PC only).
+  (annejan/tanmatsu-tuxracer eb77ec4, `scout/xmpcost.c`, `SCOUT.md`; PC only).
 - The engine's Paula mixer for the Amiga music (from ScummVM) costs 112 to
   181 ms a second at 44100 Hz, four to six times the AMF player (same
   build's log; on the badge).

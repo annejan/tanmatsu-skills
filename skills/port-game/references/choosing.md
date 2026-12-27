@@ -435,6 +435,15 @@ sibling ports, gave 17 pictures a second and 12 at worst. The badge drew 39 and
 30. Use such a figure for go or no-go, not as a forecast (annejan/tanmatsu-glest NOTES.md, 4fef48b; on the
 badge).
 
+**For a new renderer, a simulator gives more than the PC's count.** Descent 3
+replays captured pictures through code from the badge's compiler in a RISC-V
+simulator with caches, and fits the price of an instruction and a miss to code
+that was timed on the badge before: 10.7% error (rms), 44% at worst. It put
+the old way at 56 ms a picture and the new one at 31 to 32. It also prices a
+cheaper look before anyone builds it: no lightmaps saved nothing, no faces under
+16 pixels 1 ms, 320x192 in place of 400x240 9 ms (tanmatsu-descent3 2010815,
+`tools/rv/`, NOTES.md, not published; the new renderer has not run on the badge).
+
 ## Prior art: other people's ports on the P4
 
 Before you pick, look for someone who already put the engine on an ESP32-P4.
@@ -479,8 +488,8 @@ OpenLara a commit and a release (tanmatsu-lara: b1bec55, then tag v0.1.1).
 | Files copied from a sibling port or from ESP-IDF | They keep their licence. Record it. | Duke3D lists `port/display.c` as MIT and `port/sdlog.c` as BSD-2-Clause inside a GPL app (README table, and the SPDX header of each file). Descent's patched copy of ESP-IDF's PPA driver is Apache-2.0 (tanmatsu-descent: LICENSES/Apache-2.0.txt). Apache-2.0 code such as this `esp_driver_ppa` copy cannot be combined with a GPL-2.0-only engine. Check the engine headers for "or later" first. At 320x200 a CPU palette loop avoids the copy: Duke3D reaches about 45 frames a second with one (tanmatsu-duke3d: components/duke3d/port/sdl12_video.c, `convert()`). |
 | An upstream under a licence the sibling files do not fit | Check the licence of each sibling file before you plan to copy it: many are GPL-3.0-or-later (tanmatsu-supaplex `port/`, tanmatsu-descent `crashlog.c`), some MIT (tanmatsu-duke3d `port/display.c`, tanmatsu-devilutionx `panel_refresh.c`). A GPL file cannot go into an app under another licence unless its author relicenses it: the port kit's `tpk_crashlog`, `tpk_profiler` and `tpk_audio_ring` went from GPL-3.0-or-later to MIT that way, after a check that their author was the only one and that no line came from an engine (annejan/tanmatsu-port-kit 2dd8dd4, 2026-12-20). Then check every bundled library of upstream too. | DevilutionX is under the Sustainable Use License, so tanmatsu-devilutionx could not take the GPL shims as they were; and DevilutionX 1.5.5 links the GPL-2 libmpq. |
 | An upstream with no licence at all | Read upstream's README on its licence before you offer the human the choice to publish, and tell the human what it says. No GPL code can be linked into a binary that is given away: check the licence of every sibling file. The port kit is free of GPL code from 2dd8dd4 on, so its crash record, profiler and sound ring can come along. To publish is the human's decision. | wipEout Rewrite: "There is none", the code "may or may not be based on" a source that leaked in 2022, and no commercial release. The port took tanmatsu-lara's crash record (BSD-2-Clause) and no profiler, because the kit's three were GPL-3.0-or-later then (kit 1c01064). The human chose to publish and wrote to the author (annejan/tanmatsu-wipeout-rewrite NOTES.md, "The human's answers", 2026-12-19). REminiscence (Flashback) has no licence file, and its README and source files give no permission (annejan/tanmatsu-flashback f6a9a15, `SCOUT.md`). |
-| One file can decide the licence of the whole app | Look at every file that is linked, not at the README: `ninja -t deps` lists what a build really read. A platform file with another licence can be replaced. | Neverball's `share/ease.c` is GPL-3.0, so the app is too (tanmatsu-neverball 22c3991, `SCOUT.md`, not published). Abuse's platform files were replaced, and the list proved it (annejan/tanmatsu-abuse b98888a, NOTES.md; PC only). SuperTux is GPL-2.0-or-later, but the header of its `lispreader.cpp` says LGPL (tanmatsu-supertux 27d572d, `REUSE.toml`, not published). |
-| Game data and names | No data in the repository or the app binary. Add a trademark line to the README. Freeware data that upstream distributes may come along in the app repository package. | All six READMEs. Supaplex's package brings the freeware data (tanmatsu-supaplex be569d4). When the authors' archive has no licence text, look for a distribution's package of the data alone, and name it as the source: Debian's `tuxracer-data` states the GPL in `debian/copyright` (tanmatsu-tuxracer 2fd2745, `metadata/SOURCES.txt`, not published). Read the licence inside the data package too, not only what the source release says of the data. For Glest the two differ: the source release 3.2.2 puts the data under CC BY-SA 3.0, but `docs/license.txt` in the data package 3.2.1 says "All rights reserved" and allows free redistribution with the notices kept, without a word on changed data. The question is open; show the human both texts before converted data is published (tanmatsu-glest ffd9712, `LICENSE`, not published). |
+| One file can decide the licence of the whole app | Look at every file that is linked, not at the README: `ninja -t deps` lists what a build really read. A platform file with another licence can be replaced. | Neverball's `share/ease.c` is GPL-3.0, so the app is too (tanmatsu-neverball 22c3991, `SCOUT.md`, not published). Abuse's platform files were replaced, and the list proved it (annejan/tanmatsu-abuse b98888a, NOTES.md; PC only). SuperTux is GPL-2.0-or-later, but the header of its `lispreader.cpp` says LGPL (annejan/tanmatsu-supertux 27d572d, `REUSE.toml`). |
+| Game data and names | No data in the repository or the app binary. Add a trademark line to the README. Freeware data that upstream distributes may come along in the app repository package. | All six READMEs. Supaplex's package brings the freeware data (tanmatsu-supaplex be569d4). When the authors' archive has no licence text, look for a distribution's package of the data alone, and name it as the source: Debian's `tuxracer-data` states the GPL in `debian/copyright` (annejan/tanmatsu-tuxracer 2fd2745, `metadata/SOURCES.txt`). Read the licence inside the data package too, not only what the source release says of the data. For Glest the two differ: the source release 3.2.2 puts the data under CC BY-SA 3.0, but `docs/license.txt` in the data package 3.2.1 says "All rights reserved" and allows free redistribution with the notices kept, without a word on changed data. The question is open; show the human both texts before converted data is published (annejan/tanmatsu-glest ffd9712, `LICENSE`). |
 | "The whole game is GPL" | No proof for its sounds and music. Read the texts in the modules (instrument names) and the tags of the WAV files, find the commit that brought each file by its git hash, and read the project's later AUTHORS: SuperTux 0.1.3 had a tune with samples from a commercial CD and 18 sounds with no terms, and the team had replaced them itself later (annejan/tanmatsu-supertux `data/README.md`). |
 
 REUSE layout, SPDX headers and the app metadata belong to the release step
@@ -529,8 +538,7 @@ Count only the allocations whose near callers are in the game binary
 
    A game can ignore `$HOME` and write in your real home folder: Tux Racer
    asks `getpwuid()`. Look for that call and replace it before the first run
-   (`game_config.c`; tanmatsu-tuxracer eb77ec4, `scout/harness.c`, not
-   published; PC only).
+   (`game_config.c`; annejan/tanmatsu-tuxracer eb77ec4, `scout/harness.c`; PC only).
 
    An engine without SDL that has null or stub drivers: link those drivers
    for the host smoke test. Code that is not 64-bit clean: build with `-m32`
@@ -587,8 +595,7 @@ effect needs a light and a heavy level too: Tux Racer's reflection on ice cost
 0.5 million instructions a frame on a snow course and 9.6 on an ice course, as
 a second pass; done another way it cost a tenth (`symptoms/6-slow.md`). So a
 costly effect in a scout is a question about the method, not yet a cut
-(tanmatsu-descent3 1de3c16 and tanmatsu-tuxracer eb77ec4, `SCOUT.md`, not
-published; PC only).
+(tanmatsu-descent3 1de3c16 and annejan/tanmatsu-tuxracer eb77ec4, `SCOUT.md`; PC only).
 
 RSS can say too little as well: it leaves out pages that were never touched,
 and the badge has no such pages. Descent 3 showed 64 MB of anonymous RSS where
@@ -777,8 +784,8 @@ blits. In a scout those took 6 to 14 million PC instructions a picture at
 640x480; a renderer of the port's own (RGB565 sprites as spans, a display list,
 strips on both cores) takes 1.05 to 3.67 at 800x480. The engine takes its width
 from the screen nearly everywhere, so the picture is 1:1 with 25 tiles across
-in place of 20. Peak heap 9.1 MB in a 32-bit build (tanmatsu-supertux 27d572d, NOTES.md, not
-published; PC only, no badge run yet).
+in place of 20. Peak heap 9.1 MB in a 32-bit build (annejan/tanmatsu-supertux 27d572d, NOTES.md; PC only). On the badge it
+makes 60 pictures a second (`other-ports.md`).
 
 For Glest the scout took 3.2.2 of 2009, the last of the original line, and not
 its successor MegaGlest 3.13.0: 49,205 lines of code against 206,354, fewer
@@ -860,14 +867,14 @@ they are (annejan/tanmatsu-picodrive `SCOUT.md`; PC only).
   engine: tiles 5.3 ms a million, light 6.7, the building of the draw list
   11.7, which is C++ over many small objects. A cache that is neutral in
   instructions can lose: a table of 4 MB in PSRAM cost 1.6 ms a picture
-  (tanmatsu-jazz2 cc462a2, NOTES.md, not published; on the badge).
+  (annejan/tanmatsu-jazz2 cc462a2, NOTES.md; on the badge).
 - **Two cores that both work from PSRAM slow each other down.** Do not add up
   parts that were measured one after the other and halve them. For Jazz
   Jackrabbit 2 that gave 36 to 40 pictures a second and the badge 27.3.
   Drawing on core 1 beside the game gave 4 % more than drawing after it: the
   build list went from 15.5 to 19.9 ms and the drawing from 25 to 37 ms over
-  both cores. That PSRAM is the cause is likely, not proven (tanmatsu-jazz2
-  2ef35f3, NOTES.md, "The badge, slot 2", not published; on the badge). A later
+  both cores. That PSRAM is the cause is likely, not proven (annejan/tanmatsu-jazz2
+  2ef35f3, NOTES.md, "The badge, slot 2"; on the badge). A later
   build, with a draw list of half the instructions and the engine's code in
   PSRAM, made 43.2 there; drawing beside the game still gave only 5 % (e82de38,
   "The badge, slot 4"; the two changes were not measured apart).
@@ -1041,8 +1048,7 @@ Commander 1 have run on the badge since.
   count (annejan/tanmatsu-abuse b98888a, `host/words.c`; PC only). callgrind can
   err the other way: it counts a `rep stosb` for each byte, and a clear of 768 KB
   looked like 25 % of SuperTux's work. Ask first whether the clear is needed: there
-  a full background covered it (tanmatsu-supertux 27d572d, `port/sx_draw.c`, `covers()`,
-  not published; PC only).
+  a full background covered it (annejan/tanmatsu-supertux 27d572d, `port/sx_draw.c`, `covers()`; PC only).
 - **Run every mission by script**, not one: 133 and 105 missions took
   minutes, and the busiest cost 2.5 times the median (annejan/tanmatsu-xwing 90d645a).
 - **An engine that times itself gives its frame split for free**: wrap its
@@ -1079,8 +1085,8 @@ Commander 1 have run on the badge since.
 - **With small triangles the set-up is a third of the frame.** Tux Racer's
   own rasteriser takes about 2,100 instructions for each triangle drawn, so
   fewer pixels help less than you expect: 400x240 has 50 % more of them than
-  320x200 and costs 27 % more (tanmatsu-tuxracer eb77ec4, `SCOUT.md`,
-  `scout/softgl.c`, not published; PC only).
+  320x200 and costs 27 % more (annejan/tanmatsu-tuxracer eb77ec4, `SCOUT.md`,
+  `scout/softgl.c`; PC only).
 - **A game that needs Tcl does not need the library.** List the API functions
   and the script commands that it uses. For Tux Racer about 200 dense lines of C
   replace 35 functions and read every script, 10 to 13 KB on RV32 (same
@@ -1109,7 +1115,7 @@ Commander 1 have run on the badge since.
 - **A libretro core is a ready platform layer** where the engine has one, as
   jazz2-native has: picture, keys and time in one file. `WITH_THREADS` off is
   right there, but read each `#if` on it: some turn caches off
-  (tanmatsu-jazz2 cc462a2, NOTES.md, `SLOT.md`, not published).
+  (annejan/tanmatsu-jazz2 cc462a2, NOTES.md, `SLOT.md`).
 - **Judge the edition that the shop sells, not the first release.** Pinball
   Dreams of 1992 drives the sound card and the timer itself; the Deluxe
   programs that GOG sells use the driver interface of Pinball Fantasies, so

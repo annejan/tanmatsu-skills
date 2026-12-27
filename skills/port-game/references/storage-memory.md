@@ -340,8 +340,8 @@ Three more things that OpenRCT2's list of its own 2,144 objects taught
 
 **The same holds for menus.** Old code may load a whole map to show its
 title. SuperTux's menu of bonus levels stood still for about 4 s on the badge,
-where a PC shows it at once; it now reads only the title (tanmatsu-supertux
-94e29c5, not published). Open every menu once on the badge and look at the
+where a PC shows it at once; it now reads only the title (annejan/tanmatsu-supertux
+94e29c5). Open every menu once on the badge and look at the
 time.
 
 ## Paths, case, and where files live
@@ -838,7 +838,7 @@ the pointer width, the places do not.
 
 Small log and path helpers with a 4 KB buffer each took 8 KB of stack in Jazz
 Jackrabbit 2. Find them in the disassembly: `lui t0` before `add sp,sp,t0`
-(tanmatsu-jazz2 cc462a2, NOTES.md, not published).
+(annejan/tanmatsu-jazz2 cc462a2, NOTES.md).
 
 ### Cutting an engine that holds everything
 
@@ -973,8 +973,8 @@ PC build on the pack before the badge does: 41 MB in place of 1.3 GB
 ### For a test, only the files that a run reads
 
 Record on the PC which files a run opens and pack only those: five files and
-1.6 MB in place of 38 MB, 25 s over badgelink (tanmatsu-jazz2 cc462a2,
-`SLOT.md`, not published; on the badge). For archives, record how far each file
+1.6 MB in place of 38 MB, 25 s over badgelink (annejan/tanmatsu-jazz2 cc462a2,
+`SLOT.md`; on the badge). For archives, record how far each file
 is read, cut it after that byte and fill what is not needed with zeroes:
 Descent 3's 194 to 203 MB became 65 MB, 18.2 MB packed (tanmatsu-descent3
 ff11507, `tools/cardfolder.py`, `tools/slot.sh`, not published; PC only). Compare the
@@ -1128,7 +1128,7 @@ and blocks under 128 bytes can go to internal RAM on the badge (annejan/tanmatsu
 
 - A game that saves only at its exit loses everything on a badge that is
   switched off. Save after each race or level too, and make the folder first
-  (tanmatsu-tuxracer 01cff1b, not published; PC only).
+  (annejan/tanmatsu-tuxracer 01cff1b; PC only).
 - "Write `name.tmp`, remove the old file, rename" is not safe at the first
   save: a cut write leaves part of a `.tmp`, and a reader that falls back to
   it loads it. Write `name.new`, rename it to `.tmp` when it is closed, then

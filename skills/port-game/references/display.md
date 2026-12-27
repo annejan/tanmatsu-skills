@@ -731,6 +731,9 @@ for good after a switch, and now keeps one screen for every mode up to
   bits of green outlast the 5 of red and blue. Give such a colour less
   green than grey: 0.84, 0.75, 0.87 (annejan/nurd-and-new-2026
   `src/story.c`, the carbide's smoke, v3.0.1; on the PC).
+  Many blended layers turn yellow when each is cut off to 565, because blue
+  loses most. Add a half before the cut (tanmatsu-descent3 d77f087, `over_c()` in
+  `d3_raster.cpp`, not published; PC only).
 - **A flying camera sees through a wall with the corners of its near
   plane.** With the near plane at 0.25 m and a view 90 degrees wide the
   corners reach a wall at 0.32 m. Keep the eye 0.43 m off every surface
@@ -758,8 +761,8 @@ darken in a fade. tanmatsu-lara: `main/display.c`, `compose_overlay()`;
 `main/display.h`, `display_overlay_t` (f15b3e5).
 Glest needs no layer: its panels, letters and icons are a list of draw calls,
 played on the panel's own buffer after the 400x240 game was doubled
-(tanmatsu-glest ffd9712, `components/glest/port/gd.h`, `gd_play()`, not published;
-PC only).
+(annejan/tanmatsu-glest ffd9712, `components/glest/port/gd.h`, `gd_play()`; on
+the badge).
 
 **A pax pause screen over a PPA picture.** When the PPA writes the game
 straight into the panel framebuffers, the pax buffer has no frame under

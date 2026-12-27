@@ -90,6 +90,10 @@ bootloader and the launcher, and badgelink goes with them.
    heartbeat line every few seconds with free memory, and a frame-split line.
    Four ports added these late and spent 8 to 18 minutes each on start-up
    crashes that a log would have named.
+   **And the ears: raise the BSP's keyboard task above the game** (it has
+   priority 0). A game that fills both cores gets no key and no power button
+   otherwise, and no scripted run shows it (`scaffold.md`, "First build, in
+   order", step 8).
 3. **Settle the engine with the human before any fan-out.** OpenLara lost
    three of five reader reports to a choice made three minutes after they
    started.
@@ -123,6 +127,9 @@ bootloader and the launcher, and badgelink goes with them.
 7. **The human plays, the producer manages.** One build per playtest with
    every fix in it, a test brief of at most six lines, the log fetched and
    read by you. Never ask the human to review code or to read a log.
+   Before a build goes to them, one real key press on its first screen, or
+   say in the brief that no key was tried: scripts go around the keyboard
+   (`playtest.md`, "What makes a build worth an upload", rule 8).
 8. **Validate, play the local release build, tag, then install the CI
    binary before the pull request.** Three ports needed a fix commit for the
    app repository's validator, and one had to move its tag after the fact.
@@ -150,7 +157,7 @@ ports, not a clock time. PAR marks work to run at the same time.
 | 3. Decide | about 4 | Write down once, in `NOTES.md`: data folder, engine defines, video mode, audio rate, tasks and cores, what goes to PSRAM. |
 | 4. Write | 7 to 37 | One writer (you) when the sibling's shim fits: 7 minutes in Duke3D. Parallel writers with a strict contract when a new platform layer is needed: 37 minutes in Shadow Warrior. `delegation.md`. |
 | 5. After link | 10 to 35 | PAR: review workflow; game data onto the card (card reader if possible); AppFS room, or an install on the SD card (`release.md`); README, REUSE, CI. |
-| 6. First boot | 2 to 20 | Ask for the badge (`badge_claim` with `sd_folders`, when the MCP server runs), install (`appfs_install`), send the test brief, fetch the log. `shared-badge.md`, `diagnostics.md`. |
+| 6. First boot | 2 to 20 | Ask for the badge (`badge_claim` with `sd_folders`, when the MCP server runs), install (`appfs_install`), check in the log that the keyboard task was raised, send the test brief with a key press as its first step, fetch the log. `shared-badge.md`, `diagnostics.md`. |
 | 7. Polish | open | One thing per round, measured before and after. Send every finding that is not about this game to the other ports the same hour. |
 | 8. Release | 5 to 10 | Validator, play the local release build, tag, CI builds, CI binary on the badge and the human confirms, pull request. `release.md`. |
 

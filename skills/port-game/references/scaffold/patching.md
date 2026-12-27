@@ -178,7 +178,8 @@ on the badge).
   its own addresses and shows the other's as `??`.
 
 In `.gitignore`, `host/` also ignores `tools/host/`: write `/host/` for a
-folder at the top (d067957).
+folder at the top (d067957). `sdkconfig*` also hides a test's own
+`stub/sdkconfig.h` (`release.md`, the checklist, step 6).
 
 A game whose quit is `exit(0)` from the game thread while another thread
 still runs (OpenFodder, `Source/Fodder.cpp`): on a PC build that is

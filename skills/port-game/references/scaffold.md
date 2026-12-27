@@ -42,18 +42,19 @@ Read this file before `git init`. Open a part when its moment comes: `sdkconfig.
 5. **Audit `sdkconfigs/` against the table below, then delete every generated `sdkconfig_*`.** An existing `sdkconfig_<device>` wins over the fragments.
 6. **Write `components/<engine>/CMakeLists.txt`.** Source list from upstream's own build files, engine options per source file, the prefix header, `LDFRAGMENTS linker.lf`, the `--wrap` list.
 7. **Write `linker.lf`** with the new archive name and the exceptions (section "Engine statics in PSRAM").
-8. **Build the debug variant with a filter**, so that a build costs a few lines of context: `make build DEVICE=tanmatsu 2>&1 | grep -E "error:|undefined reference|FAILED:|region .* overflowed|binary size"`. Expect compile errors first (see the toolchain table), then undefined references (that list is the platform layer still to write), then the size line.
+8. **Raise the BSP's keyboard task where the port starts its input.** All badge keys and the power button come through one task of the BSP with priority 0. Copy the lines from `input.md`, "A game that fills both cores gets no keys", with the log line that says whether the task was found. The lesson stood in this skill, and Jazz Jackrabbit 2 missed it: seven clean scripted runs, and then the owner sat before a menu where no key worked (annejan/tanmatsu-jazz2 f7fdcd0, NOTES.md, "The badge, slot 6: keys"; on the badge).
+9. **Build the debug variant with a filter**, so that a build costs a few lines of context: `make build DEVICE=tanmatsu 2>&1 | grep -E "error:|undefined reference|FAILED:|region .* overflowed|binary size"`. Expect compile errors first (see the toolchain table), then undefined references (that list is the platform layer still to write), then the size line.
    For the first build of a new engine, let ninja go on past errors and list
    each one once: `ninja -C build/tanmatsu -k 0 2>&1 | grep 'error:' | sort -u`.
    tanmatsu-devilutionx's first link took two rounds this way.
    A build that went to the background still runs after a hand-back: look with
    `ps -C ninja` before you start another in the same folder. Two ran in one
    for 5 minutes (tanmatsu-rct session, 2026-12-27).
-9. **Build the release variant too**: `make build DEVICE=tanmatsu RELEASE=1`. Both must link before anything goes to the badge.
-10. **Read the size line.** `application.bin binary size 0x... bytes. Smallest app partition is 0x200000 bytes.` Write down the bytes free.
-11. **Check the placement in `build/tanmatsu/application.map`.** `.ext_ram.bss` must have the engine's megabytes. The audio block must be at an internal address. In a Duke3D debug build: `.ext_ram.bss` at 0x48000000, about 3 MB (0x2f87d8); the 2 KB `block` of `audio.c` at an internal address 0x4ff2xxxx, not 0x48xxxxxx. The exact address changes from build to build.
-12. **Check `"bsp_version": 2`** in `metadata/metadata.json` against the `badge-bsp` pin.
-13. **Stop here.** Installing needs the badge: follow `references/shared-badge.md` of this skill and the base `tanmatsu` skill.
+10. **Build the release variant too**: `make build DEVICE=tanmatsu RELEASE=1`. Both must link before anything goes to the badge.
+11. **Read the size line.** `application.bin binary size 0x... bytes. Smallest app partition is 0x200000 bytes.` Write down the bytes free.
+12. **Check the placement in `build/tanmatsu/application.map`.** `.ext_ram.bss` must have the engine's megabytes. The audio block must be at an internal address. In a Duke3D debug build: `.ext_ram.bss` at 0x48000000, about 3 MB (0x2f87d8); the 2 KB `block` of `audio.c` at an internal address 0x4ff2xxxx, not 0x48xxxxxx. The exact address changes from build to build.
+13. **Check `"bsp_version": 2`** in `metadata/metadata.json` against the `badge-bsp` pin.
+14. **Stop here.** Installing needs the badge: follow `references/shared-badge.md` of this skill and the base `tanmatsu` skill.
 
 ## Start from the newest sibling, not from the template
 

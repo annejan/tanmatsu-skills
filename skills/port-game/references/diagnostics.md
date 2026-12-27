@@ -51,6 +51,7 @@ playtester (`playtest.md`), the release build (`release.md`).
 | Crash record that ends in the launcher | A crash at start-up loops without it, and badgelink cannot reach a badge that loops. | tanmatsu-descent: `components/dxx/port/crashlog.c` and `main/main.c`, `app_main()` (3162f4d). Smallest: tanmatsu-lara: `main/crash.c` (added in 80ae15e; take it at 4c9d616). | Published. Descent compiles it out of release builds. OpenLara has it in every build. |
 | Exit that ends in the launcher | The log can only be fetched from the launcher. | tanmatsu-duke3d: `components/duke3d/port/duke_tanmatsu.c`, `__wrap_exit()`, `duke_tanmatsu_quit()` | Published. |
 | Build stamp in the log | Ties a log to a binary. | None of the six has a good one. tanmatsu-supaplex, a seventh port: `components/opensupaplex/port/sp_tanmatsu.c`, `sp_tanmatsu_start()` (0e458a6). Portals too: see "Build stamp". | Published in tanmatsu-supaplex only. |
+| Keyboard task raised, and its time logged once a second | Without it a game that fills both cores gets no key. The log proves it with nobody there. | annejan/tanmatsu-jazz2: `components/jazz2/port/j2_input.c`, `raise_readers()`, `log_input()` (f7fdcd0). Why: `input.md`, "A game that fills both cores gets no keys". | Published. |
 | Frame-time line every 5 s | Says which part of a frame to work on. | tanmatsu-descent: `components/dxx/port/sdl12_video.c`, `SDL_Flip()` | Published. |
 
 ## The SD log
@@ -563,8 +564,8 @@ a release build whose log is off: compile it out there
 - **Count frames shown, not only frames made.** An emulator overlay shows
   "GAME 60 DISPLAYED 52" (adafruit/Adafruit_Retro_Metro
   `extras/DEVNOTES.md:1313-1323`). SuperTux made 60 on the badge and
-  showed about 30: only the display's own count told (tanmatsu-supertux
-  58dd49e, NOTES.md, not published). A port with a refresh-driven flip
+  showed about 30: only the display's own count told (annejan/tanmatsu-supertux
+  58dd49e, NOTES.md). A port with a refresh-driven flip
   (`display.md`) needs both numbers; with the fixed flip wait they are the
   same.
 - **A logical frame rate hides skipped frames.** retro-go-tab5's headline
@@ -778,8 +779,7 @@ time when the order matters.
   - Compare all levels, not those that you tuned. In Jazz Jackrabbit 2, 20
     pictures of 8 levels were equal and 1 of 86 over all 43 was not. An
     unstable sort makes two right engines differ too: build the old one once
-    with a stable sort as the reference (tanmatsu-jazz2 e82de38, NOTES.md, not
-    published; PC only).
+    with a stable sort as the reference (annejan/tanmatsu-jazz2 e82de38, NOTES.md; PC only).
   - Judge pictures of float code in a 64-bit build. A 32-bit x86 build uses x87
     floats, which change with the inlining: 11 to 13 of the 86 differed with the
     old code too. Turn the vector paths off (`-U__SSE2__`), or the loops that the
@@ -889,6 +889,11 @@ time when the order matters.
   sky's wait, 0 faults
   (tanmatsu-dethrace `tools/pipe_trap.py`, f415acb; NOTES.md, builds 23 and
   31).
+- **A renderer on the other core reads textures one picture longer than the
+  engine thinks.** One hook before pixels are freed, which ends the picture, is
+  enough. Test it under the address sanitizer with texture stores that are far
+  too small (300 KB in Descent 3), so that they are freed all the time
+  (tanmatsu-descent3 a54a4c3, `patches/0043-*`, not published; PC only).
 - **Check old code against new where there is no clean boundary.** When a
   second copy of the code exists anyway, such as the second core's renamed
   objects, build that copy from the old source and the first from the new
@@ -985,7 +990,7 @@ time when the order matters.
   A game that many have played is no exception. Tux Racer writes before its
   ring of tracks (`track_marks.c`, index -1), and Abuse has a dangling
   reference in its garbage collector; there all 22 levels take 75 s
-  (tanmatsu-tuxracer 01cff1b, `tools/patch.py`, not published; annejan/tanmatsu-abuse b98888a,
+  (annejan/tanmatsu-tuxracer 01cff1b, `tools/patch.py`; annejan/tanmatsu-abuse b98888a,
   NOTES.md). A line that a modern fork "cleaned up" is a
   suspect: compare it with the original source.
   Fix the seed, so that a finding comes back. Both PC only.
@@ -1032,38 +1037,37 @@ time when the order matters.
   it named the same waiting write as the badge's profile, in ten seconds for
   60 pictures. Ignore what is in internal RAM on the badge. The plain counts
   agreed too: 18 % less for core 0 on the PC, 20 % less time on the badge
-  (tanmatsu-tuxracer 1cb7632, NOTES.md, not published; one course).
+  (annejan/tanmatsu-tuxracer 1cb7632, NOTES.md; one course).
   Read the misses of the code too: Jazz Jackrabbit 2's engine of 1.8 MB misses
   about 2,300 lines of code a picture, and from flash that is more waiting
-  (about 8 ms) than all its data in PSRAM (about 5 ms) (tanmatsu-jazz2
-  e82de38, NOTES.md, not published; estimated from the PC's count of 64-bit
+  (about 8 ms) than all its data in PSRAM (about 5 ms) (annejan/tanmatsu-jazz2
+  e82de38, NOTES.md; estimated from the PC's count of 64-bit
   code). The cure is in `scaffold/toolchain.md`, "Hot code runs faster from
   PSRAM than from flash".
   Count the update function alone before the first badge run too. In Glest two
   loops, the path finder's search of its lists and the idle units' search for
   enemies, were 70% of the world's steps. Cheaper searches and a fog of war
   without a root for each cell took a step with four computer players from
-  1.192 to 0.252 M instructions (tanmatsu-glest ffd9712, NOTES.md,
-  `components/glest/changes.cmake`, not published; PC only).
+  1.192 to 0.252 M instructions (annejan/tanmatsu-glest ffd9712, NOTES.md,
+  `components/glest/changes.cmake`; PC only).
 - **Compare a battle, not a function.** With a fixed random seed, count the
   units at fixed steps before and after a faster path finder or search: Glest's
   numbers were equal at all 60 checks in 24,000 steps. A count does not see a
-  unit that stands elsewhere; a sum over the places would (tanmatsu-glest ffd9712,
-  NOTES.md, not published; PC only).
+  unit that stands elsewhere; a sum over the places would (annejan/tanmatsu-glest ffd9712,
+  NOTES.md; PC only).
 - **A profile without `perf`.** Let a perf event send a signal every million
   instructions, walk the frame pointers and name the addresses with
   `addr2line` (tanmatsu-descent3 ff11507, `host/host_main.cpp`,
   `tools/hostprofile.py`, not published; PC only).
 - **Fill the picture with noise before each frame.** Pixels that nobody draws
-  then show (tanmatsu-jazz2 cc462a2, `host/host.cpp`, `J2_DIRTY`, not
-  published; PC only).
+  then show (annejan/tanmatsu-jazz2 cc462a2, `host/host.cpp`, `J2_DIRTY`; PC only).
 - **Make sure that two compared runs had the same start.** Give each run an
   empty save folder, because a settings file of an earlier run changes the
   scenes. Set the random seed before the level loads, not after. Look once at
   the picture of every level: a name that does not exist can fall back to the
   menu and pass every comparison. Test the step from a level to the menu too:
   Jazz Jackrabbit 2 crashed there on a stale draw list, with every picture of a
-  level right (tanmatsu-jazz2 d9faf3f, NOTES.md, `j2_run.cpp`, not published;
+  level right (annejan/tanmatsu-jazz2 d9faf3f, NOTES.md, `j2_run.cpp`;
   PC only).
 - **Count renderer work at the badge's picture size.** At 1024x768
   Half-Life's wall cache seemed to overflow in every frame; at 400x240 it
@@ -1104,8 +1108,8 @@ time when the order matters.
   game's state: equal in 868 and 934 frames (tanmatsu-descent3 ff11507,
   `host/`, not published; PC only).
   Let CMake and the host's Makefile read one file of defines and wrapped
-  functions, so that both build the same program (tanmatsu-tuxracer 01cff1b,
-  `components/tuxracer/game_flags.mk`, not published).
+  functions, so that both build the same program (annejan/tanmatsu-tuxracer 01cff1b,
+  `components/tuxracer/game_flags.mk`).
   Build 1 then played on the badge at the first try. The session's
   reasons: those sources had run for hours on the PC with the badge's
   limits (32 bits, 12 MB hunk, 3 MB zone, the same port files), the
@@ -1339,8 +1343,7 @@ on the badge).
 
 Jazz Jackrabbit 2 lost one of its four picture buffers at each level load. The
 PC's stand-in gave out buffers and never asked for them back, so 43 levels
-passed there and the badge hung at the fourth (tanmatsu-jazz2 2ef35f3, NOTES.md,
-not published; on the badge). The same goes for paths: let the PC build ask for
+passed there and the badge hung at the fourth (annejan/tanmatsu-jazz2 2ef35f3, NOTES.md; on the badge). The same goes for paths: let the PC build ask for
 files as the card's FAT does, with one case for all names, or a fault in that
 code waits for the badge (annejan/tanmatsu-ultima7 45f7c25, `U7_ONE_CASE`,
 `tools/host/build.py`; PC only).
@@ -1395,8 +1398,8 @@ e78b163, not published; on the badge).
   the folder was not there yet. Run the badge's own list of scripts on the PC
   under AddressSanitizer first: a script that started a race without the menus
   left their state empty, and the end of the next race read a null pointer
-  (tanmatsu-tuxracer 01cff1b, `tr_game.c`, `key_script_frame()`,
-  `next_run()`, not published; the null pointer on the badge).
+  (annejan/tanmatsu-tuxracer 01cff1b, `tr_game.c`, `key_script_frame()`,
+  `next_run()`; the null pointer on the badge).
 - **A script made on a fast PC plays another game on the badge.** An enemy
   hits, a life goes, and the next key lands in the wrong screen. Go to a level
   that must be tested in a script of its own, from the menu, with no play
@@ -1410,8 +1413,7 @@ e78b163, not published; on the badge).
   while the opening scene held the player still (annejan/tanmatsu-ultima7 8b328d7,
   `moved` in `u7_script.cc`; PC only).
 - **A measuring script must not write the player's settings**: it changes them
-  for its runs (tanmatsu-tuxracer 01cff1b, `tr_game_may_save()`, not
-  published). It must not run with them either: the player's settings played a
+  for its runs (annejan/tanmatsu-tuxracer 01cff1b, `tr_game_may_save()`). It must not run with them either: the player's settings played a
   film of 2.5 minutes and a scene that holds the hero. Bring the test's own and
   put the player's back (annejan/tanmatsu-ultima7 b5c0903, NOTES.md; on the
   badge).
@@ -1424,8 +1426,8 @@ e78b163, not published; on the badge).
 - To reach a death, the next level or the end, change a copy of the game's own
   script (annejan/tanmatsu-abuse b98888a; PC only). A test key that ends a
   battle must do all that a real death does: Glest counts a building until it
-  is taken off its side's list (tanmatsu-glest ffd9712, `App::test()` in
-  `components/glest/replace/app.cpp`, not published; PC only).
+  is taken off its side's list (annejan/tanmatsu-glest ffd9712, `App::test()` in
+  `components/glest/replace/app.cpp`; PC only).
 - **Let the script aim at things, not at places on the screen.** With "my unit 3"
   and "the nearest gold" as targets, a script played Glest's basic tutorial to
   its victory, and a change of the camera does not break it (`host/tests/basic.txt`
@@ -1483,8 +1485,8 @@ e78b163, not published; on the badge).
 - **Count each wait of a script from when the line before it was done**, not from
   the start: a level that loads slowly breaks fixed times. Let a cheat of the
   script (kill, go to a column) act only while the engine is in a level: the
-  pointer to the last level can be one to a dead stack frame (tanmatsu-supertux 27d572d,
-  `port/sx_script.c`, `sx_test()` in `port/sx_engine.cpp`, not published; PC only).
+  pointer to the last level can be one to a dead stack frame (annejan/tanmatsu-supertux 27d572d,
+  `port/sx_script.c`, `sx_test()` in `port/sx_engine.cpp`; PC only).
 - **A copy of an engine's settings can change them.** The constructor of
   SuperTux's `PlayerKeymap` resets the global key table, so each copy of that type
   put the default keys back. Copy the plain values (same port,
@@ -1690,6 +1692,15 @@ task and no queue. That file builds on the PC with the BSP's real
 `freertos/queue.h`). On the badge the same script lines go through
 `bsp_input_inject_event()`, so the task and the queue are in the test too
 (annejan/tanmatsu-openttd f529889, `ottd_input_map.c`; on the badge. annejan/tanmatsu-picodrive `tools/host/test_input.sh`).
+Neither way tests the BSP's task that reads the keys (`playtest.md`, "What makes
+a build worth an upload", rule 8).
+
+Or run the badge's whole input file on the PC. About 300 lines of stand-ins for
+queues, tasks and the BSP play a list of keys and leans through Tux Racer's
+`tr_input.c`. That tests the wiring which a test of the maths leaves out: a
+setting after a restart, messages, the raised keyboard task
+(annejan/tanmatsu-tuxracer 30ce318, `tools/host/badge_fake.c`; f653759,
+`test_keep.sh`; PC only).
 
 **Test a pad from its raw reports, with the port's own input code.** The kit's
 `badge_hid` and `hid-host` run on the PC as they are, over stand-ins for

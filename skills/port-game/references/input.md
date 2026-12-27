@@ -93,7 +93,7 @@ the number aloud.
 
 1. **A key releases what it sent when it went down.** Store that for each key. If Fn changes between press and release and the port looks the key up again, the game gets the release of another key and the first one stays down. Duke Nukem 3D had this with F (e571d6a). See `fn_keys[].sent` there and `sent[]` in `sw_input.c`.
 2. **Keep Ctrl and Alt out of the modifier field of key events when the space bars are Ctrl and Alt.** The Duke Nukem 3D engine has desktop shortcuts on Ctrl-M and Alt-Enter. M and Enter are game keys, so both fired in play. tanmatsu-duke3d: `sdl12_events.c`, `event_mod()` (9bae467). Its Alt-F4 check is patched out of `game.c` in `components/duke3d/CMakeLists.txt` (fcb608c).
-3. **Hold the release of a short tap for one pump when the engine reads a key-state array once a frame.** If not, the press and the release cancel before the game looks. tanmatsu-shadowwarrior: `sw_input.c`, `finish_taps()`.
+3. **Hold the release of a short tap for one pump when the engine reads a key-state array once a frame.** If not, the press and the release cancel before the game looks. tanmatsu-shadowwarrior: `sw_input.c`, `finish_taps()`. Or let each key change at most once a picture and leave the rest in the queue. The steps of a mouse wheel that press a key always need this (annejan/tanmatsu-jazz2 b85321f, `j2_input.c`, `j2_next_key()`; PC only).
 4. **In the debug build, log each key that a menu gets, with the Fn state.** The producer cannot see which menu row has the focus. tanmatsu-duke3d: `sdl12_events.c`, `push_key()` (e571d6a).
 5. **Make key repeat yourself, and only for the arrows.** A port of Heroes of Jin Yong to another P4 handheld learned three rules (Octo-o-o-o/m5stack_tab5_jinyong `docs/HANDHELD_PORT_PLAYBOOK.md`):
    - A repeater that sends every repeat it missed fired 15 moves after one 300 ms stall. Send at most one repeat each time the input is read (P-21, `:357-362`).
@@ -130,7 +130,22 @@ record for the six ports.
 
 - **Stop the drain task before a screen that reads the BSP queue itself**, such as the error screen: `sdl12_events_stop()`, `sw_input_stop()`.
 - **Count power-button presses in the drain task.** The game sees the first press only when it next reads input. A second press leaves a game that hangs (tanmatsu-duke3d: `drain_task()`, fcb608c).
-- **A game that fills both cores gets no keys.** The BSP's task that reads the keyboard ("Tanmatsu coprocessor interrupt task", `tanmatsu_coprocessor.c:228`) has priority 0, and it reads which keys are down, not what happened: it got no time, and a short press was over before it looked. Raise it: `xTaskGetHandle()` with the name cut to `configMAX_TASK_NAME_LEN`, then `vTaskPrioritySet(task, 7)`. Esc did nothing in Unreal before, and arrived after (annejan/tanmatsu-unreal `components/unreal/port/ue_input.cpp`, ee11535; versions 26 and 27, on the badge).
+- **A game that fills both cores gets no keys.** One BSP task reads all badge keys and the power button ("Tanmatsu coprocessor interrupt task", `tanmatsu_coprocessor.c:228`). It has priority 0, so it runs only while a core has nothing to do, and it reads which keys are down, not what happened: a short press is over before it looks. Raise it above the game, the drawing and the sound in every port, at the start of its input:
+
+  ```c
+  char name[configMAX_TASK_NAME_LEN];  // FreeRTOS cuts the name to this
+  strlcpy(name, "Tanmatsu coprocessor interrupt task", sizeof(name));
+  TaskHandle_t reader = xTaskGetHandle(name);
+  if (reader != NULL) {
+      vTaskPrioritySet(reader, 7);
+  }
+  ESP_LOGI(TAG, "Keyboard task: %s", reader != NULL ? "raised" : "NOT FOUND");
+  // Volume down comes by way of the timer task (priority 1)
+  vTaskPrioritySet(xTimerGetTimerDaemonTaskHandle(), 7);
+  ```
+
+  In a menu of Jazz Jackrabbit 2 that took 99 and 95% of the cores, the task got 0 us in 4 of 14 logged seconds at priority 0. At 7 it got 35 us or more in every second, at the same 32.3 pictures a second. Then 62 of 62 real presses reached the game, and a short press of the power button left it (annejan/tanmatsu-jazz2 f7fdcd0, `components/jazz2/port/j2_input.c`, NOTES.md, "The badge, slot 6: keys"; on the badge). Esc did nothing in Unreal before, and arrived after (annejan/tanmatsu-unreal `components/unreal/port/ue_input.cpp`, ee11535; versions 26 and 27, on the badge). Do it also when a core seems to have time left: Tux Racer leaves core 0 idle for about 1 ms a picture, and that changes with the course (annejan/tanmatsu-tuxracer 3b2a110, `tr_input.c`, `tr_input_start()`; raised on the badge, not compared).
+- **To tell a deaf task from one that hangs**, log each key where it arrives and where the game takes it, and once a second the loops of the input task and the running time of the BSP's (`vTaskGetInfo()`, with `CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS`). That names the cause with nobody at the keys (annejan/tanmatsu-jazz2 f7fdcd0, `log_input()`; on the badge).
 - **Keep the game task off the USB host tasks' core, or below them.** TaDOOM put its USB host tasks on core 0 (priorities 2 and 5), beside a game task at priority 5. To make sure that HID events come through, it lowered the game task to priority 1 and kept it on core 0 (nullislandspace/tanmatsu-tadoom c862160, `main/main.c`, `components/hidhost/src/hid_keyboard.c`). The six ports run the game at priority 5 on core 0 and the USB host tasks on core 1.
 - **With the radio up, ESP-Hosted's tasks run at priority 23.** Disc-O-Matsu runs its USB host tasks at 20, because its author expects transfers to time out below that (daandobber/DiscoMatsu `main/usb_msc_scsi.c:465-473`; the 23 is the author's reading of the boot log).
 - **A message screen waits for a new press.** Wait 500 ms, reset the queue, then accept presses only. The first version closed on the release of a key that was still held (tanmatsu-duke3d: `main/main.c`, `fatal_message()`, 9bae467; the bug is described in the commit message of fcb608c).
@@ -463,14 +478,39 @@ e46a5e6; PC only).
 With a real SDL3, push no SDL event from the USB host's task: SDL's locks need
 a pthread (`symptoms/3-crash-at-load.md`, "Failed to find current thread ID!").
 
-Tilt steering needs a zero that is taken at the start of a run, a key that sets
-it again, and to be off in scripted runs, because a badge on a stand is not
-level (tanmatsu-tuxracer 24d96aa, not published; not tried by hand).
-Neverball's upstream has an interface for it (`share/tilt.h`).
-
 An old menu made for a mouse with hot letters needs no new menu: let the arrows
 move the pointer from button to button and make Enter a click
-(tanmatsu-tuxracer 01cff1b, `tr_game.c`, `key_event()`, not published; PC only).
+(annejan/tanmatsu-tuxracer 01cff1b, `tr_game.c`, `key_event()`; PC only).
+
+## Tilt steering
+
+Tux Racer steers with the badge's accelerometer, and the owner played it that
+way (annejan/tanmatsu-tuxracer 30ce318, `tr_tilt.c`, `tr_game.c`, NOTES.md; on
+the badge where it says so). Neverball's upstream has an interface for tilt
+(`share/tilt.h`).
+
+- **Take the zero when the badge is still, and say on the screen that it was
+  taken.** A player who switches tilt on is still moving the badge. The first
+  version took the mean of 0.3 s: zero at -19.2 degrees, and then the badge was
+  held at -8 to -12, so the game steered to the right for ten seconds (on the
+  badge). Now the last 0.3 s must be still, with 1.5 s as the longest wait, and
+  steering is straight until then (`look_for_zero()`). A key sets the zero again.
+- **Switch it off in scripted runs**: a badge on a stand is not level.
+- **Look up the dead zone that the game has for a stick**, and start past it.
+  Tux Racer ignores a stick below 0.1 (`racing.c`), so steering starts at 0.11;
+  otherwise two dead zones add up (PC only).
+- **Let a key win over the pad, and the pad over the tilt** (`tr_steer()`). An old
+  game may cancel a key and a stick to opposite sides: `racing.c` joins them
+  with an XOR (PC only).
+- **Check the sensor at rest first.** The three axes together must give 9.8 m/s2
+  and stay within a few hundredths: 9.85 and 0.04 here (on the badge). That proves
+  the reading, not the direction.
+- **Test it without the sensor.** Keep the maths free of hardware, and let the bot
+  lean a made-up badge with an offset and trembling hands (`made_up_tilt()`): it
+  must still finish the course. Try a rule such as "still" with thousands of
+  random hands, not with one: 3,600 leans gave 2 zeros that were off by more than
+  the dead zone, and limits that were a little wider let a slow turn through now
+  and then (`tools/host/test_tilt.c`; PC only).
 
 ## Gaps to look for in a scout
 

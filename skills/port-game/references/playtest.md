@@ -81,6 +81,14 @@ and a play session. It also holds the one badge for every other session.
    `RELEASE`), so only the human's eyes can test it.
 7. **A fix counts only when the human has played it.** Say "built, not
    played" until then.
+8. **One real key press on its first screen before a person gets it.** Start
+   the build as the person will: no test file, an empty save folder. A script
+   goes around the keyboard, and so does `bsp_input_inject_event()`, which
+   writes to the BSP's queue behind the task that reads the keys. Seven clean
+   scripted runs of Jazz Jackrabbit 2 did not show that no key worked in its
+   first menu (annejan/tanmatsu-jazz2 153fc12, NOTES.md, "The badge, slot 6:
+   keys"; on the badge). You have no hands: when nobody pressed a key, write
+   "no key was tried yet" in the brief, and make one press its first step.
 
 Put a run-time switch in the build when two settings must be compared. OpenLara
 put the resolution on F3 and a frame counter on F2 (tanmatsu-lara:
@@ -130,7 +138,8 @@ message.
   If no data is on the card yet, a boot without data is a measurement run,
   not a playtest (rule 4 above).
 - **Reset state first.** After you change a default, delete the old save or config file over badgelink before the human tests. Descent's "no input" was an old pilot file with mouse and joystick off.
-- **Try.** Two or three numbered actions with the keys to press. Give a
+- **Try.** Two or three numbered actions with the keys to press. The first is
+  one key on the first screen, when no real key was tried on this build. Give a
   time: "a minute" or "2 to 3 minutes".
 - **Crash.** A crash must return to the launcher and leave a record on the
   SD card. Without that, tell the human how to leave a restart loop: hold
