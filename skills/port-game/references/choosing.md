@@ -400,6 +400,34 @@ decision").
   the one the change was for (annejan/tanmatsu-amiga, 0.16.3, e7470d6; NOTES.md,
   2026-12-23; on the badge).
 
+### The badge's P4 is revision 1: which instructions trap
+
+Recompilers and vector code from others are often written for revision 3. A
+probe app ran each instruction under a trap handler (tanmatsu-ps1 NOTES.md and `probe/`, 271c98d, not published; on the badge):
+
+- **Zba, Zbb and Zbs trap** (cause 2, the instruction in mtval), all 26 that
+  were tried. **Zcb works**, all 11, so a recompiler can keep those forms.
+- With Zcb switched on, the assembler turns `sext.b`, `sext.h` and `zext.h`
+  into the Zcb forms. A test of the Zbb forms needs `.option norvc` or `.word`.
+- **PIE:** kernels for revision 3 gave the same results when they were only
+  assembled with `_xespv2p1`; opcodes that a recompiler writes as numbers must
+  be changed. `vadd.s16/u16/s32`, `vsub.u16` and `vmul.s16` saturate, `vsld.16`
+  wraps. The CFG bits 0x1f3 (rounding mode and others) cannot be written.
+- **To survive a trap in a test app:** `-Wl,--wrap=xt_unhandled_exception`, set
+  `frame->mepc` to a function that calls `longjmp`, and return. 23 traps in one
+  run, and the app went on.
+- **Generated code, cycles an instruction, at 360 MHz:** 1.15 up to 7 KB, 1.9
+  to 2.8 at 27 to 109 KB, 8 to 21 at 437 to 875 KB, up to 32 with the other
+  core busy. A random read from PSRAM takes 275 cycles, 300 beside a drawing
+  core.
+
+**A made-up load on the other core decides a verdict.** Random reads on core 0
+made drawing in PSRAM on core 1 2.4 to 3.7 times slower, and the first verdict
+was a no-go that the second run took back. Count the misses a frame of the real
+program first (simulator or counter), time each access of the load, and log the
+count. The hot set misses too: 96 KB beside a drawing core did not stay in L2,
+and 1,000 wanted misses became 3,093 (the same source; on the badge).
+
 ### An estimate from PC instructions is a floor
 
 For Glest the renderer's x86 instructions, priced with the figures of two

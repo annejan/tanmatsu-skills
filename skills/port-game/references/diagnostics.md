@@ -1283,6 +1283,26 @@ badge).
 - `tpk_crashlog_progress()` does nothing until `tpk_crashlog_watch()` is
   called, and the build does not warn (tanmatsu-pop NOTES.md, 9f68737, not published).
 
+### Count before the second theory
+
+RollerCoaster Tycoon 2 scrolled three times slower with a window open. A cure
+from reading the source gained nothing. A debug build that logged paints and ms
+for each window class, the painted rectangles and the window flags found the
+cause in one run of 50 s: upstream's `ColourSchemeUpdate()` sets
+`WF_TRANSPARENT` on every themed window ("no side effects" on a PC), so each
+step of a scroll painted the view under each of them again, and the window 14
+times a picture. With the flag only where a window is see-through: 9 to 12
+pictures a second became 30.
+
+- The flag had also undone an earlier cure without a sign. After a cure that
+  sets a flag, log the flag from the running game.
+- Measure in the state that a player has. Every scenario opens a window; saved
+  games and scripts that click it shut hid the slow case for two days.
+- A shot taken while the engine paints shows half-painted columns. Wait after a
+  scroll before a shot that is compared: 2,927 pixels differed, then 44.
+
+(annejan/tanmatsu-rct NOTES.md, 9a1f371; on the badge)
+
 ## What you want to know, and how to get it
 
 | Question | How to get the answer |
