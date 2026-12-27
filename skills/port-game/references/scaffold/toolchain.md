@@ -54,6 +54,15 @@ More, from others:
   checks with `-ffp-contract=off`: 0.7% in tanmatsu-dethrace's rasterisers
   (`components/dethrace/CMakeLists.txt`, the pentprim sources and
   `dr_sqrt.c`, c8ebf07 and 851cad8; `docs/engine-speed.md`, technique 9).
+- **ESP-IDF builds C++ without RTTI by default** (`CONFIG_COMPILER_CXX_RTTI`), so
+  `dynamic_cast` to a derived class does not compile. Where the port only asks
+  which state the game is in, a virtual `getKind()` and a `static_cast` do
+  (tanmatsu-glest ffd9712, `components/glest/replace/program.h`, `app.cpp`, not
+  published; badge build, not run).
+- **newlib's `math.h` declares a function `infinity()`.** An old engine with a
+  constant of that name does not compile. Rename it in a header that comes
+  after the system's: `#define infinity glest_infinity` (tanmatsu-glest ffd9712,
+  `components/glest/port/gp_prefix.h`, not published; badge build, not run).
 - **Without C++ exceptions, `new (std::nothrow)` aborts instead of returning
   NULL**: libstdc++'s nothrow form calls the throwing one inside a `try`.
   esp-gbx replaces the four nothrow `operator new` overloads with `malloc`

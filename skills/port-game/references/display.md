@@ -754,6 +754,10 @@ the same rotation mapping, so a little text costs little. Use two layers,
 one per picture, and clear only the old box. Known limit: the text does not
 darken in a fade. tanmatsu-lara: `main/display.c`, `compose_overlay()`;
 `main/display.h`, `display_overlay_t` (f15b3e5).
+Glest needs no layer: its panels, letters and icons are a list of draw calls,
+played on the panel's own buffer after the 400x240 game was doubled
+(tanmatsu-glest ffd9712, `components/glest/port/gd.h`, `gd_play()`, not published;
+PC only).
 
 **A pax pause screen over a PPA picture.** When the PPA writes the game
 straight into the panel framebuffers, the pax buffer has no frame under

@@ -1031,6 +1031,17 @@ time when the order matters.
   e82de38, NOTES.md, not published; estimated from the PC's count of 64-bit
   code). The cure is in `scaffold/toolchain.md`, "Hot code runs faster from
   PSRAM than from flash".
+  Count the update function alone before the first badge run too. In Glest two
+  loops, the path finder's search of its lists and the idle units' search for
+  enemies, were 70% of the world's steps. Cheaper searches and a fog of war
+  without a root for each cell took a step with four computer players from
+  1.192 to 0.252 M instructions (tanmatsu-glest ffd9712, NOTES.md,
+  `components/glest/changes.cmake`, not published; PC only).
+- **Compare a battle, not a function.** With a fixed random seed, count the
+  units at fixed steps before and after a faster path finder or search: Glest's
+  numbers were equal at all 60 checks in 24,000 steps. A count does not see a
+  unit that stands elsewhere; a sum over the places would (tanmatsu-glest ffd9712,
+  NOTES.md, not published; PC only).
 - **A profile without `perf`.** Let a perf event send a signal every million
   instructions, walk the frame pointers and name the addresses with
   `addr2line` (tanmatsu-descent3 ff11507, `host/host_main.cpp`,
@@ -1365,7 +1376,14 @@ e78b163, not published; on the badge).
   (annejan/tanmatsu-ultima7 45f7c25, `patches/9a-error.patch`, `main/main.c`;
   the 20 s on the badge, ba9ab46).
 - To reach a death, the next level or the end, change a copy of the game's own
-  script (annejan/tanmatsu-abuse b98888a; PC only).
+  script (annejan/tanmatsu-abuse b98888a; PC only). A test key that ends a
+  battle must do all that a real death does: Glest counts a building until it
+  is taken off its side's list (tanmatsu-glest ffd9712, `App::test()` in
+  `components/glest/replace/app.cpp`, not published; PC only).
+- **Let the script aim at things, not at places on the screen.** With "my unit 3"
+  and "the nearest gold" as targets, a script played Glest's basic tutorial to
+  its victory, and a change of the camera does not break it (`host/tests/basic.txt`
+  and `App::test()` there; PC only).
 - **Put the script between the engine and `SDL_PollEvent()`**
   (`-DSDL_PollEvent=u7_poll_event`). It then also runs in conversations,
   menus and films, where a hook in the main loop stands still. The scout's
