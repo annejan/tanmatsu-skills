@@ -806,6 +806,23 @@ of GTA 3's 8180 textures are 8-bit, and the median one has no index above
 
 **An engine that turns 16-bit files into 32-bit pixels at load can keep them 16-bit behind an unchanged 32-bit colour type.** Change the storage type only in the loader and the blitters; a colour that the game passes around stays 32 bits. Julius mallocs about 52 MB of pixels where the badge has 28; with RGB565 storage, force-included into the files that touch stored pixels, 17 MB (the pictures 13.4 MB; annejan/tanmatsu-julius `components/julius/port/jl_pixel.h`, 739913e; build 1 ran on the badge with 6.5 MB free in the city).
 
+### Before you cut memory, make a table of every level
+
+Load every level on the PC, headless, under an `LD_PRELOAD` that counts the
+bytes that are allocated at the same time. Take two limits from levels that
+were tried on the badge: the largest that fitted and the smallest that did not;
+between them is "unknown". For RollerCoaster Tycoon 2 that took 6 minutes for
+196 parks and said that 13 of the 139 Classic parks fitted, where six tries on
+the badge had said "half". `heaptrack` on one large park then names the call
+sites at the peak (tanmatsu-rct 7085b5e, `tools/host/park-memory.sh`,
+`heap-peak.c`, not published; the limits are from the badge, the table is PC
+only; blocks in pieces are not in the model).
+
+**Look for data that is held twice before you look for a smaller format.** There
+each sprite had a record in its object, in the engine's list and in the sprite
+store, and the largest object was in memory as stored and as decoded. With
+those gone the same model says 101 of 139 (PC only).
+
 ### A vector that grows needs both sizes at once
 
 The old block and the new one are there together, and the new one is in one

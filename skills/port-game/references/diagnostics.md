@@ -1506,6 +1506,13 @@ not published; PC only).
 
 ## Build the patched tree for the PC too, and compare pixels
 
+**Force a new code path for every input.** A path for large files only is hardly
+tested by the few large files. In tanmatsu-rct two environment variables
+(`RCT_OBJECT_FILE_FROM`, `RCT_RLE_PIECES_FROM`) lower the limit, so that every
+object goes through it; the sprite pack must then be the same to the byte
+(7085b5e, not published; PC only). And do not run a test that makes and removes
+a folder of links while another test reads it: 47 of 196 loads failed that way.
+
 Build the patched engine for the PC with upstream's own build, and compare
 screenshots with the unpatched build pixel by pixel after every patch. For
 OpenRCT2 it found a `thread_local` crash, a wrong handle limit and a broken
