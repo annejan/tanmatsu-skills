@@ -325,8 +325,7 @@ into both buffers, as `layout()` already does for the letterbox.
 pax-gfx's Sky Mono.** The owner of these ports compared both and chose it;
 Sky Mono (9 pixels high, scaled to 16 or 24) and 8x8 fonts look blocky. It is
 by Viznut (http://viznut.fi/unscii/) and in the public domain. Credit Viznut
-with that link in the README and in the table's header all the same; the
-owner wants it. `unscii-16-full` holds GPL parts of Unifont: do not take
+all the same, in the table's SPDX header, with that link; the owner wants it. `unscii-16-full` holds GPL parts of Unifont: do not take
 letters from it. Take the letter table and the drawing code from
 annejan/tanmatsu-openttd fee6bef,
 `components/openttd/port/app/ottd_font.h` (CC0-1.0) and `ottd_screen.c`
