@@ -580,9 +580,16 @@ game runs. Free memory from the heartbeat line of two debug builds:
 
 | Port and moment | Internal free (largest block) | PSRAM free (largest block) |
 |---|---|---|
+| PicoDrive, first line of its record | 132,803 | 30,850,084 |
 | Duke3D, before the engine starts | 330,679 (188,416) | 28,443,112 (28,311,552) |
 | Duke3D, in a level | 64,967 (63,488) | 13,564,024 (12,845,056) |
 | System Shock, in the first level | 64,751 (63,488) | 6,415,824 (4,128,768) |
+
+For a memory budget take the first row, and count your own static tables and
+display buffers against it. The Duke3D row is after that app's buffers: a scout
+that took it for "free at the start" had 2 MB too little
+(annejan/tanmatsu-picodrive docs/badge-runs/2026-12-26-sms-gg-record.txt, cbaf8ba;
+on the badge).
 
 The 64 KB that stays matches `CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL=65536`:
 the game's small allocations have taken the rest. So allocate what must be
