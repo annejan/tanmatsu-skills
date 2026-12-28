@@ -1137,7 +1137,12 @@ source is not always: gcc turns a literal text in them into `fwrite()`.
   2,261 files of mixed writes gave heap errors without it and none with it,
   and the files were equal to the PC's. In a GraceLoader app it does nothing: the
   loader makes the `FILE`, so the repair belongs in the loader (not tried).
-- **Which files can hit it:** one that is smaller than the buffer never can.
+- **Which files can hit it:** one that is smaller than the buffer never can, so
+  the settings files of most ports are safe with 8192. Of the released ports read
+  for it, Commander Keen is the one a player meets: tinyxml2's printer writes text with
+  `fwrite()` and brackets with `fputc()`, about 8 in 100 saves inside a level of
+  Keen 1 to 3 (a model with the real writer; not seen on a badge). Hexen's map files have
+  about 1 in 8000, and OpenDUNE needs 65 units in a save.
 - **`fclose()` returns 0 when its last flush fails** on a full card (the same test).
   Check `fflush()` and `ferror()` before it when you write a save.
 
