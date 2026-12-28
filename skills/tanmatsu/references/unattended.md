@@ -246,6 +246,13 @@ screen with its icons and clock, and a game's picture, both readable at
 
 ## What can go wrong
 
+- **A run of many steps keeps its place on the card.** Write the step in work to a file before it begins,
+  start again by itself after a crash with the next step, and stop after a fixed number of crashes (12 here), so that a
+  broken build does not loop all night. Give each step a time limit too (tanmatsu-forsaken 4ba67e5,
+  `components/forsaken/port/run_at.c`, not published; PC only so far).
+- **Run all levels in one go, with a save and a load in each.** A level alone hides what the one before left behind:
+  one of Forsaken's 32 missions has no file of trigger areas, the count of the mission before stayed, and a save
+  there read from address 0 (same commit, `patches/engine.patch`, `trigarea.c`; PC only).
 - **A crash in the run.** The crash handler starts the app again, and
   `autorun.txt` was renamed before the first run: the second run has no
   script and never leaves. Its log then starts with the crash record, and

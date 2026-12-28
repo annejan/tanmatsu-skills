@@ -908,7 +908,7 @@ repair checked only by a model on the PC).
 The next picture's script can then run on one core while both draw this one, because its time is settled
 one picture ahead. Compare by the refresh that was planned, not by the clock, which differs by
 microseconds from call to call, and work the script out again when the plan is missed (annejan/tanmatsu-masagin
-a300cf5, `main/main.c`, `main/draw.c`, `draw_next()`, branch `faster`, not published; on the badge, its own
+a300cf5, `main/main.c`, `main/draw.c`, `draw_next()`; on the badge, its own
 gain not measured).
 
 **Sums of signed areas fit in 16 bits.** With 2048 for a full pixel there is room for 15 layers

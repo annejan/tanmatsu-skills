@@ -166,7 +166,7 @@ More, from others:
   tried. So test vector code under load, on both cores with the DMA running: a start-up test of a
   millisecond on one core had said "0 differ". The panel's own buffer, kept at the bad second, showed that
   the error ran to the end of a row, and so named the sum (annejan/tanmatsu-masagin ba432e5, `main/vec.h`,
-  `SUM_OF_8`, `draw_test()` in `main/draw.c`, NOTES.md, branch `faster`, not published; on the badge).
+  `SUM_OF_8`, `draw_test()` in `main/draw.c`, NOTES.md; on the badge).
 - **PIE from C, without an assembly file.** Inline assembly works with
   GCC 15 and the default `-march` of ESP-IDF 6. The instructions take
   addresses in x8 to x15 only: constraint `"cr"`. q0 to q7 belong to no

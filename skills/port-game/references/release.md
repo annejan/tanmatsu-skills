@@ -632,6 +632,10 @@ The player's card holds saves and settings that the released version wrote.
    folder>/` writes what git holds, before a commit too, but leaves the
    submodules empty: copy them in, or use `git clone --recurse-submodules`.
    `git ls-files -o -i --exclude-standard` lists what `.gitignore` hides.
+   **A converter for the player's own files gets one command, and one run from an empty folder with the
+   shop's file.** Forsaken's took a font from a path of one PC, and cut names at "/", which would have left out
+   every file on Windows. Without a Windows PC: run it with `os.sep` and `os.path.relpath()` giving backslashes,
+   and compare the bytes (tanmatsu-forsaken f1c144b, `tools/mkcard.py`, `tools/mkdata.py`, not published; PC only).
 7. `make build RELEASE=1` links for `tanmatsu`, under 0x200000 bytes (or
    the port's own `ota_0`).
 8. The release build goes to the launcher after a panic: the wrapper in

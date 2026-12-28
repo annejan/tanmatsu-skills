@@ -1202,6 +1202,10 @@ source is not always: gcc turns a literal text in them into `fwrite()`.
   (`vfs_fat.c:680`, ESP-IDF 6.0.2): 0 by default, 8192 in most ports here.
   A small buffer fills up exactly more often, but 8192 does not prevent it: Descent 3
   has 8192, and its saves crashed in two of four levels, the same two each time.
+  A file from `funopen()` always has 128 bytes, and they lie at the end of the FILE's own block:
+  the byte behind them is the head of the next heap block. An own file layer over `funopen()`
+  needs the repair at link time (tanmatsu-forsaken 4ba67e5, `components/forsaken/port/f_pack.c`,
+  `components/picolibc_put_fix/`, not published; read in the app's ELF, no crash seen).
 - **Repair in the source:** use only `fwrite()` on a file that gets both. Descent
   3's file layer does (tanmatsu-descent3 2bdb455, `cf_WriteByte()` in
   `cfile/cfile.cpp`, not published; the crash on the badge, the

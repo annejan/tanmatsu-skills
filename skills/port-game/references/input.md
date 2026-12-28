@@ -326,6 +326,26 @@ newest sibling copy.
 - **Movement is a running total.** Take the first report as the start value. Drop the movement after a long gap: after a level load it is seconds of movement and the player spins round. Shadow Warrior drops it when the last poll was more than 250 ms ago (`sw_input.c`, `poll_mouse()`).
 - **A poll task must sleep for at least one tick.** `pdMS_TO_TICKS(8)` is 0 at a 100 Hz tick. The Red Alert poll task then spun on core 1 and starved the USB host tasks. Use `vTaskDelay(1)` (tanmatsu-redalert: `main/usb_mouse.c`, 12be5f5).
 
+**Map the buttons, and test each one by its own effect.** HID has 1 left, 2 right, 4 middle; SDL and engines
+after it have 1 left, 2 middle, 4 right. X-Wing 0.1.0 passed the bits on as they were: left and movement worked, so
+nobody saw that right and middle were swapped (annejan/tanmatsu-xwing aa85e83, `sw_usb.c`, `sw_port.h`; PC only).
+
+**An engine that reads a state needs each change kept until it has looked.** Two calls, one for the press and one
+for the release, do nothing when the receiver stores only the last state. A frame of the port is not a look of the
+game: TIE Fighter does not read its buttons in every frame of flight. Learn of a look by `--wrap` on the function that
+reads them, and end the change after 250 ms without one. "Let go and pressed again" between two looks must end as held.
+The same goes for the pad's cross and triggers, of which `badge_hid` keeps no changes, and for keys that act as
+buttons (same commit, `sw_latch.h`, `tools/host/input_test.c`; PC only).
+
+**A tap can also stay down.** `badge_hid_take_state()` clears the presses but leaves `sequence` as it is. A reader that
+merges the presses into the held buttons and returns early on an unchanged `sequence` shows the button as down until
+the next report. Look once more after a press that is already over (tanmatsu-amiga 675ff70, `usb_hid.c`, `tapped`,
+branch `menu`, not published; PC only). Of some 45 ports read, only the Amiga ports had it.
+
+**A stick used as a pointer takes its rest at plug-in.** An axis that rests off the middle gets a dead band of its
+rest and a little more. One rule then covers a worn stick and a trigger that rests at one end (same commit,
+`padmouse.c`; PC only).
+
 ## When the device moves but its buttons do nothing
 
 Look at the game's bindings and its saved settings before the driver. Three
