@@ -176,6 +176,12 @@ that matches a file counts (tanmatsu-shadowwarrior: `REUSE.toml`, the comment
 at the top). `closest` lets a file's own header win. `override` makes the
 entry win.
 
+The look of a GPL app can go into an MIT component as numbers (colours, heights,
+margins) in code written anew. Its font and icons need a check of their own:
+pax-gfx's Saira is OFL-1.1, and the copy in pax-gfx does not say so. That notice then
+goes into the licence file of every app with the component (tanmatsu-port-kit
+833b136, README, "Where each file comes from", not published).
+
 | `path` | `precedence` | Licence |
 |---|---|---|
 | `main/**`, `metadata/**`, `components/<engine>/**`, `README.md`, `REUSE.toml`, `.gitmodules`, `.github/**` | `closest` | the port's licence |

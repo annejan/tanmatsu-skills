@@ -778,6 +778,22 @@ played on the panel's own buffer after the 400x240 game was doubled
 (annejan/tanmatsu-glest ffd9712, `components/glest/port/gd.h`, `gd_play()`; on
 the badge).
 
+**A pax-gfx font without pax-gfx.** Draw each character once on the PC with pax-gfx
+itself and keep the pixels as a table of 4 bits each. At the font's own size the
+result equals pax-gfx to the pixel (0 of 307,200 differ in a page of rows); at
+another size only letter edges differ. Keep the advances in eighths of a pixel:
+rounded for each letter, a title came out 5 pixels short over 13 letters. Build
+pax-gfx on the PC with `-funsigned-char`, or it loses every character above 127
+(tanmatsu-port-kit 833b136, branch `menu`, `components/tpk_menu/tools/make_font.c`,
+not published; PC only).
+
+**Draw only what changed, with pictures that take turns.** With two or three
+buffers each picture is some steps behind, so "what the last page showed" is the wrong
+memory. Keep a sum of the contents for each row and bar of each picture, and draw
+the ones whose sum differs. A step in a list was then 47,045 pixels against 409,079
+for the page. Let a build switch compare every picture drawn in parts with the
+page drawn anew (the same commit, `src/tpk_menu.c`, `show()`; PC only).
+
 **A pax pause screen over a PPA picture.** When the PPA writes the game
 straight into the panel framebuffers, the pax buffer has no frame under
 an overlay. On pause, copy the front panel buffer into the pax buffer

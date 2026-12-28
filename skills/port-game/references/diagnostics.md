@@ -1562,6 +1562,21 @@ object goes through it; the sprite pack must then be the same to the byte
 (7085b5e, not published; PC only). And do not run a test that makes and removes
 a folder of links while another test reads it: 47 of 196 loads failed that way.
 
+**A menu tested by a script of the player.** Run it on the PC through the badge's own
+event structures, with a clock that moves only when the menu waits. Two rules make it
+strict: the menu that still waits at the script's end fails, and so do steps left
+over when the menu returns. Then put faults in on purpose. One of ten was not found,
+because the data was symmetric: slots 1 and 3 used, 2 and 4 empty, so Left and Right
+gave the same record (tanmatsu-port-kit 833b136, `components/tpk_menu/test/script.h`;
+tanmatsu-picodrive be768c4, `tools/host/test_menu.c`, not published; PC only).
+
+**Did the engine's code change at all?** Compare `objdump -s -r` of each object from
+both builds after `objcopy -g`: the debug sections hold the build folder's name.
+`objcopy -O binary` of an object that is not linked is no comparison, because its
+sections all lie at address 0 and cover each other: 204 of 619 KB were compared.
+Equal code is not equal timing, so the speed still comes from the badge
+(tanmatsu-picodrive be768c4, NOTES.md, "The common menu", not published; PC only).
+
 Build the patched engine for the PC with upstream's own build, and compare
 screenshots with the unpatched build pixel by pixel after every patch. For
 OpenRCT2 it found a `thread_local` crash, a wrong handle limit and a broken

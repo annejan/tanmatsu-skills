@@ -1156,3 +1156,14 @@ and blocks under 128 bytes can go to internal RAM on the badge (annejan/tanmatsu
 - One app for several systems needs the system in the save path: two ROMs
   with one name shared a battery file (annejan/tanmatsu-picodrive
   NOTES.md, the run of 12:38; on the badge).
+  Settings for each game cannot go in that folder when one must be known before the
+  load, such as the region: the system is known only after it. Name their file
+  after the ROM's whole file name, ending included, or `Game.md` and `Game.zip`
+  share it (tanmatsu-picodrive be768c4, `main/main.c`, `run_game()`, not
+  published; PC only).
+- With the power button as the menu key, write the battery RAM and the state to go on
+  from when it is pressed, beside the open menu, and not when the player leaves: a
+  long press cuts the power after the menu has opened. First read whether the
+  core's state holds the battery RAM. PicoDrive's does not. If it does, going on
+  from an old state puts an old save back (the same commit; PC only, no cut tried on
+  the badge).
