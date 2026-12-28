@@ -1115,7 +1115,7 @@ cross-fade, `GsKit/base/video/GsEffectController.h:39`) and 300 to 350 KB for ea
 screen (`vorticon/ai/CPlayerLevel.cpp:1021`). To find such a leak, list the live heap blocks per
 call stack on the PC at the third and at the thirteenth round, and subtract. After the repair, run
 AddressSanitizer: something may still use the object that is now deleted (tanmatsu-keen 3baa875 and
-6e825e2, `tools/release-test.sh`, not published; the first leak on the badge, the repairs on the PC).
+6e825e2, `tools/release-test.sh`, not published; on the badge: 11 loads in Keen 3 took 22 KB in all after the repair).
 
 ## fwrite() fills the buffer, then fputc(): one byte behind it
 
