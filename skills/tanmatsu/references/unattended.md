@@ -319,12 +319,12 @@ screen with its icons and clock, and a game's picture, both readable at
   and a panic wrapper that clears the start selection (port-game,
   `references/diagnostics.md`, "The crash record").
 - **`badge_recover` said "the launcher did not answer": do not send the same call
-  again, use `rom_reset: true`.** The first call may have reset the chip, which then
-  stopped in its boot phase. The app's code is still mapped, so the check of 16
-  bytes passes, and the second call runs the restart function where the app no longer
-  lives. An Amiga release build cost two calls of 3.5 minutes each; `rom_reset`
-  brought the launcher back in 23 s (tanmatsu-picodrive NOTES.md, "Why the launcher did
-  not come back", a0ca5e3, not published; on the badge. What stopped the boot is not known).
+  again, use `rom_reset: true`.** Without it the call runs the app's own restart
+  function, and that needs an app that finished its start. An Amiga release build hung
+  before `app_main()` (`conventions/hardware.md`, the last page of a segment). Its code
+  was mapped, so the check of 16 bytes passed, and two calls of 3.5 minutes each brought
+  nothing back. `rom_reset` brought the launcher back in 23 s (tanmatsu-picodrive
+  NOTES.md, a647a4e, not published; on the badge).
 - **A dead badge after an app's exit: first ask whose code runs.** Compare 16
   bytes at a code address with the `launcher.bin` of each launcher release (segments in
   the ESP image format). They matched v0.4.0 and none of four other releases, and core 0 stood in
