@@ -852,19 +852,25 @@ From Team Arena on the Quake III port (tanmatsu-quake3 b5a3ebe, branch
 `team-arena`, not published; all PC only, no badge run yet):
 
 From Team Arena on the Quake III port (tanmatsu-quake3 b5a3ebe, branch
-`team-arena`, not published; PC only, but for the first point):
+`team-arena`, not published; PC only where nothing else is said):
 
 - **Such a model finds faults. It does not prove that a map fits.** mpteam2 played on
   the PC with `tlsf.c` and 250 to 500 KB less heap than planned, and on the badge its
   match ended with `Hunk_Alloc failed on 151488` soon after the load (5c82e22, NOTES.md,
-  2026-12-28; on the badge; cause not known yet). Write "fits on the PC". Let the code
+  2026-12-28; on the badge). Write "fits on the PC". Let the code
   that gives up log the free bytes, the largest block and what it had already freed, or
   the slot tells you only that it failed.
+- **The model had left the small blocks out, and they were the cause.** Blocks up to
+  `CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL` go to internal RAM only while there is more than
+  `CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL` of it free. After that they go to PSRAM: a record of
+  a texture lay behind each texture, could not move, and kept the freed memory in
+  pieces. With the small blocks in the heap the PC build failed with the badge's own message;
+  with the records in one block, 128 at a time, three maps played on the badge (991117d,
+  `softgl.c`; on the badge). Put small records that live long in a pool.
 - **Counting the bytes is too kind.** 7 of 9 maps that fitted by the count failed when
   the same limit was one block managed by ESP-IDF's own `tlsf.c`, which builds on a
-  PC as it is (`host/badge/main.c`, `HEAP_TLSF`). Leave blocks up to
-  `CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL` out of the model: on the badge they go to
-  internal RAM, and in the model they cut the free memory in pieces.
+  PC as it is (`host/badge/main.c`, `HEAP_TLSF`). Count the small blocks in it too, unless
+  the badge's log shows room in internal RAM for all of them (`SMALL_KB`).
 - **What fails is the large block for a moment, not the total**: a player's model (up to 1
   MB in one block), a TGA file (1 MB, and as much again as RGBA), a sound (three
   times its file). Read them in parts (patches 0102, 0107, 0108).

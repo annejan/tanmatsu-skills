@@ -436,7 +436,9 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
 - **A test at night needs a build that starts silent.** An app that starts at volume 100 is
   loud before a script can turn it down. Give the test build volume 0 and a save folder of
   its own (annejan/tanmatsu-pinball 45bb7b7, `TEST=1` in the Makefile, branch `illusions`; on
-  the badge). Look for it before the slot, in every path that starts the app.
+  the badge). Look for it before the slot, in every path that starts the app. A debug build
+  that reads a volume file says nothing about the release build: Quake III's release does not
+  read it and starts at 100 (tanmatsu-quake3 3c530f7, NOTES.md, not published; read in the code).
 - **Put the volume back as the last step, and read it back.** A run at volume 0 leaves 0 in
   the app's settings on the card, and the owner hears nothing the next morning
   (tanmatsu-picodrive c1d3515, NOTES.md, not published; on the badge).

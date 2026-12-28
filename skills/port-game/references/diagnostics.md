@@ -1817,7 +1817,9 @@ notes of the first release that no test covered the two together
   the card and stands still for 0.2 to 0.6 s, and a ring of 65 ms runs dry: seven pictures in
   play, seven steps in the count, and none elsewhere (tanmatsu-picodrive 579419e,
   `docs/badge-runs/2026-12-28-menu-test-2.txt`, branch `menu`, not published; on the badge).
-  Make the picture a pause, with silence into the ring and its time out of the figures.
+  Make the picture a pause, with silence into the ring and its time out of the figures: four
+  pictures then made no step (fb2350b, `2026-12-28-menu-test-3.txt`; on the badge). What stays is a state
+  loaded into the running game: 32 to 88 ms of the game's task for 141 KB, one gap or none.
 - **Before you name a cause for a count, follow the count line by line.** The totals of
   those jobs had said "at Save, at Load and at a start that goes on", in two reports. The
   lines showed a step at each picture and nowhere else. Where two events lie between the
