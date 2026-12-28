@@ -358,8 +358,9 @@ takes, which writes the current game (tanmatsu-lba2 890837b,
 **Do not let a C++ game's `atexit()` handlers run.** Descent 3's free all objects
 while their scripts are still attached, and one script then read in front of a
 table. On the badge let `exit()` go straight to the launcher, and save before it
-(tanmatsu-descent3 5be7e6b, NOTES.md, `patches/0044-*`, `__wrap_exit()` in `d3_app.c`,
-not published; the fault on the PC only).
+(annejan/tanmatsu-descent3 5be7e6b, NOTES.md, `patches/0044-*`, `__wrap_exit()` in `d3_app.c`;
+the fault on the PC only). First read what those handlers and the static destructors
+write: Descent 3's settings file was among it (`symptoms/8-input.md`, "Settings are never saved").
 
 ## Build stamp
 
@@ -539,6 +540,12 @@ builds 10 to 15; on the badge):
    test build, so that interrupts off for longer panic. The MEPC of the
    panic names the culprit: here `spinlock_acquire` under
    `multi_heap_malloc_impl`.
+
+A limit of 20 ms misses the short gaps. Count from 0.9 ms over the usual
+16.68 ms: the size of the gap is a clue. About 1 ms over is a cache
+write-back of a whole picture, several ms or more a lock or a heap walk
+(`symptoms/5-picture.md`). Take the walks out first (annejan/tanmatsu-descent
+91fcb84, `components/dxx/port/refresh_watch.c`; on the badge).
 
 Half-Life counts late refreshes with no camera and names the code that
 caused each one. Below chip revision 3 the DPI driver restarts the DMA for
@@ -830,6 +837,11 @@ time when the order matters.
     `scout/hook.cpp` `fixedBreak()`, `scout/sp.sh`; PC only). The size of the
     caller's environment changed the pictures too: start the program with
     `env -i` (tanmatsu-grim, branch `nicer` 737d8b6, not published).
+  - Build the PC version once with `-ftrivial-auto-var-init=zero` and once with `=pattern`: a
+    picture that differs comes from a local variable read before it is set. In Forsaken 139 of 13,154
+    did, from a function that never set its output when a texture was missing. It does not cover the
+    heap: fill `malloc()` apart (tanmatsu-forsaken 9032019, `GetLevelTexturePath()` in
+    `patches/engine.patch`, not published; PC only).
   - When the player ends elsewhere in the new build, write position, score and
     clock at each step in both builds, with the same keys at the same steps,
     and `cmp`. Then vary the picture times by a seed. OpenJazz's two builds
@@ -928,11 +940,19 @@ time when the order matters.
   sky's wait, 0 faults
   (tanmatsu-dethrace `tools/pipe_trap.py`, f415acb; NOTES.md, builds 23 and
   31).
+  The other way round finds who writes what the other core still reads, while both
+  really run: make the textures and lightmaps of the running picture `PROT_READ`, and let the handler
+  print `backtrace()`, open the page and return. It named five writers in Descent 3 in three runs of
+  at most 100 s, without valgrind (annejan/tanmatsu-descent3 8c71154, `tools/pixel-watch.patch`; PC only).
+  A system call that writes into such a page returns `EFAULT` and does not reach the handler.
 - **A renderer on the other core reads textures one picture longer than the
   engine thinks.** One hook before pixels are freed, which ends the picture, is
   enough. Test it under the address sanitizer with texture stores that are far
   too small (300 KB in Descent 3), so that they are freed all the time
-  (tanmatsu-descent3 a54a4c3, `patches/0043-*`, not published; PC only).
+  (annejan/tanmatsu-descent3 a54a4c3, `patches/0043-*`; PC only). Let the second thread start
+  3 to 8 ms late as well (`D3_OTHER_LATE_US` in `host/host_main.cpp`), and check every texture of a list
+  when it is handed over and when it is done. Clean in ten levels, that said the race can give
+  a wrong pixel and reads no freed memory.
 - **Check old code against new where there is no clean boundary.** When a
   second copy of the code exists anyway, such as the second core's renamed
   objects, build that copy from the old source and the first from the new
@@ -1033,6 +1053,11 @@ time when the order matters.
   NOTES.md). A line that a modern fork "cleaned up" is a
   suspect: compare it with the original source.
   Fix the seed, so that a finding comes back. Both PC only.
+  AddressSanitizer stops at its first error. For all of them in one run compile with
+  `-fsanitize=address,undefined -fsanitize-recover=all` and run with `ASAN_OPTIONS=halt_on_error=0`;
+  the run option does nothing without the other. Forsaken's write to `Ships[255]`, far behind the table,
+  was found only with both sanitizers (tanmatsu-forsaken 9032019, `host/port/build.sh`, not published;
+  PC only). Let a test print its failures to stderr: `abort()` does not flush a stdout that goes to a pipe.
   Fly every attitude and fight for long, in each game of an engine: a flight
   with much roll and pitch found a read before a table in OpenTIE, and four
   minutes of fight a write outside the picture in its 8-bit drawing, where
@@ -1787,6 +1812,11 @@ notes of the first release that no test covered the two together
 
 ## Test records and timed runs
 
+- **The test itself can slow the build that it measures.** Descent 3's key test read the free
+  memory every 20 ms through a helper that also walked both heaps with interrupts off, so its
+  pictures a second could not be given as the release's. Read what the test does on each poll before
+  you quote its rates (annejan/tanmatsu-descent3 8c71154, `d3_keys.c`, `pause_ms()`; on the badge; how much it
+  cost is not known).
 - **A script and a person at the keys do not mix.** The owner took a scripted
   run of Grim Fandango for bad controls, and their keys spoiled the next
   measurement. Say when to keep off the keys and when it is their turn; do not
@@ -1871,6 +1901,18 @@ one on the badge, so it told which scenes are slow. A factor for each scene from
 badge run did not make it exact: two scenes foretold at 20 pictures a second had stretches at
 15 in the second (annejan/tanmatsu-masagin 6640403, `host/rv/`, `SCOUT.md`).
 
+**A total can come close while its parts are far off, so fit the prices to the first badge log.** For
+Forsaken the simulator foretold 46 pictures a second in the middle and 35 in the slowest tenth of one mission,
+26 and 19 in a heavy one; the badge gave 48 and 36, 20 and 16. But the game's part took 8.9 and 26.4 ms
+where the simulator had 2.8 and 12.3, because it charged a line of code from flash like a line from PSRAM.
+Run the same tour in both, log one line a second, and do least squares on lines of data and lines of code: 104 seconds
+gave 379 cycles for data from PSRAM and 1,872 for code from flash, beside a drawing core. That holds for core 0's
+own work, game and triangles (1.8 ms off, rms); the drawing did not fit (8.7 ms). (Alone they are
+187 and 1,305: `scaffold/toolchain.md`, "Hot code runs faster from PSRAM".) That named 5 and 8 ms a picture
+of waiting for code. The next build, with that code in PSRAM and less work on light and corners, made
+56 and 41, 29 and 23, with sound added (tanmatsu-forsaken bb154e1 and c742672, `SCOUT.md`, "On the badge", not
+published; on the badge).
+
 Such a simulator can check the heap too. Never give out a block twice, leave room between
 blocks, keep one state byte for each byte, and print each access outside a block
 with its callers. It sees faults in the badge's own C library, which the
@@ -1896,3 +1938,18 @@ fputc()"; tanmatsu-descent3 2bdb455, `heap_malloc()` in `tools/rv/rvsim.c`,
 
 (tanmatsu-lba2 890837b, `components/lba2/port/lp_engine.cpp`, `lp_frame_begin()`,
 NOTES.md, not published; PC only, but for the last point)
+
+From Forsaken (tanmatsu-forsaken 9032019, NOTES.md, not published; PC only):
+
+- **Ask the engine whether the tour's camera is inside the walls.** The middle of a room's box often is
+  not: 11 of 48 rooms in one mission. From outside every room is in view, which gave 6,479 triangles in
+  place of 3,190 and, in the simulator's estimate, a slowest tenth of 4 pictures a second in place of 19. Leave those rooms out, and log how
+  many (`views()` in `run.c`).
+- **Whether a mission can end can be worked out from its data.** After the load, dump triggers, doors,
+  enemies, pickups and the ways between rooms, and compute what can be reached. Try the method on
+  missions that are surely good first: all 19 of those came out with an end, and 9 of the 13 with enemies that
+  the engine does not know came out without. It finds missions that cannot end; it does not prove that one can.
+- **Then let the engine play its own triggers in a test build**: each enemy dies by the game's own function, and
+  a test player goes through every trigger, pickup and door, also after a save and a load
+  (`host/port/kill.c`). It found a fault of the original too: an area with a delay asked again at each
+  picture and filled the queue of 210, and the other delayed triggers were lost.

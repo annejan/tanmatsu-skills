@@ -547,6 +547,30 @@ Write a merge message to its file in a step of its own, then
 file that a refused earlier command was to have made: the squash commit
 got only its title (tanmatsu-amiga b4794e8).
 
+## An update: test the old version's files
+
+The player's card holds saves and settings that the released version wrote.
+
+- **On the PC, let the old code write and the new code read.** `git archive <tag>` gives the save and
+  settings sources of the release. Build one small program twice, with those and with the tree's, and
+  use each as the app does. PicoDrive's covers save states, battery RAM and 180 settings files of 0.1.1. Run
+  controls too, the state loaded by the old version and the picture of a fresh start, or a game that
+  stands still passes for nothing. Say what the test leaves out: there the file names, which `main.c` makes.
+  Where the state reader builds for the badge only, compare its source with the tag's, and say that no file
+  was read (annejan/tanmatsu-picodrive dd68fb1, `tools/host/test_compat.sh`; PC only).
+- **A test build with a folder of its own proves the menu, not the update**: it never reads what
+  the released version left. Put copies of real saves in that folder, or plan one start of the release build on a
+  card with old saves before the store request, and write down what was not done. PicoDrive 0.2.0 loaded copies
+  of three states of 0.1.1 (annejan/tanmatsu-picodrive 25db077, `CHANGELOG.md`; on the badge). With no old save on
+  the card, build the tag with its write folder changed and let it make one.
+- **Let such a test take its choices from the save.** The Amiga's state names the machine, the Kickstart and
+  the disks in its header, so no settings file has to match. One state at each start, the counter written before the state is
+  read, a fixed last word in the log and a watchdog of 90 s: then a state that stops the app does not hold up
+  the others. All nine starts left by themselves with nobody at the keys. Seven of the nine loads said "a damaged
+  state"; the copies were the same as the originals byte for byte, and why is still open. Compare them before you
+  blame the new version: a card reader can misread, and this one had that evening (tanmatsu-amiga d2b60f9, `docs/development.md`, branch `menu`, not published; on the badge).
+  What such a test may write is in the `tanmatsu` skill, `references/unattended.md`, "Give a test build its own save folder".
+
 ## AppFS room
 
 - **The build refuses an app over 0x200000 bytes**, unless the port
@@ -612,7 +636,10 @@ got only its title (tanmatsu-amiga b4794e8).
    the port's own `ota_0`).
 8. The release build goes to the launcher after a panic: the wrapper in
    every build, or the reset-reason check.
-9. Install the local release build. The playtester says it plays.
+9. Install the local release build. The playtester says it plays. If they played an earlier build by hand, write
+   down what differs (`git diff --stat A B`, submodules too) and run the PC's picture test on the new one, for
+   the notes of step 12. That holds for one pair of builds: do it again after each later commit
+   (tanmatsu-amiga 268f220 changed the start questions after the hand test of 265a5f5; not published).
 10. Push `main`, without a tag. Wait for a green run of `reuse` and `build`: the
     first run of a new repository can fail on what only your PC had, and
     without a tag that costs no release (Tux Racer, step 6).
@@ -634,7 +661,7 @@ got only its title (tanmatsu-amiga b4794e8).
     v0.1.0; on the badge).
 14. With the human's go-ahead: the pull request steps above. Then put the
     link in the README.
-15. Next version: change all three numbers, tag, wait for CI, then push to
+15. Next version: test the old version's files ("An update", above), change all three numbers, tag, wait for CI, then push to
     the open pull request or open an "Update" one.
 - The licence list names the linked libraries too (ESP-IDF Apache-2.0,
   a sensor driver BSD-3-Clause), not only what is in the repository

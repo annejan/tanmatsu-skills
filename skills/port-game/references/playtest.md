@@ -401,7 +401,9 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   `missionpack` has a pak file, and the released 0.2.1 ends there
   (tanmatsu-quake3 8742632, `patches/0027-team-arena-is-not-a-mod-of-this-app.patch`,
   not published; PC only). Red Alert had the same with `EXPAND2.MIX`
-  (`symptoms/3-crash-at-load.md`).
+  (`symptoms/3-crash-at-load.md`). The game's own menu can have such a row too: Descent 1 and 2 link lwIP and never
+  start it, so the first socket behind Multiplayer ends in lwIP's assert 'Invalid mbox'. Take the row
+  out at configure time (annejan/tanmatsu-descent2 54303d7, `components/dxx/CMakeLists.txt`; read in the code).
 - **No hands does not mean no human.** Keep the claim for the whole series.
   When the human is away, all badge work stops (`shared-badge.md`, rule 3).
 - **Run the script with the sound on, at a set volume, when a person is
@@ -430,6 +432,10 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   prints what the menu asked for and writes its pictures. Two scripts of 60 and 70 steps
   then did on the badge what the replay had said, row for row (tanmatsu-amiga 81a5635,
   `replay()` in `hosttest/amenutest.c`, branch `menu`, not published; on the badge).
+  A run with no result is first a question about the script. Two of Descent's ended early and looked like
+  a crash in save and load. On the PC the same script, one press short for three title cards, walked into
+  Multiplayer: with a first wait of 7 s or less it never saved, with 9 s or more it did
+  (tanmatsu-descent session, 2026-12-28; that this ended the badge runs is likely, not proved).
 - **A script needs a way out of every screen it can end on, the error window too.** Team
   Arena's match failed, the app went back to its menu, and only `badge_recover` ended it
   (tanmatsu-quake3 5c82e22, NOTES.md, not published; on the badge).

@@ -685,6 +685,17 @@ in `/int/apps/<slug>/engines` crashed at start, with an assert in
 `spi_flash_enable_interrupts_caches_and_other_cpu` and then an illegal
 instruction. The scan and the load now run on a short task with its stack in
 internal RAM while the game task waits (tanmatsu-scummvm c52d5e8).
+The launcher's volume in NVS is flash too: Forsaken read it on the game task and died of an
+'Illegal instruction' with SP at 0x48... (the assert on the stack in
+`spi_flash_disable_interrupts_caches_and_other_cpu()`, ESP-IDF v6.0.2 `cache_utils.c:126`, is silent). Read such values in
+`app_main()` right after `nvs_flash_init()` and hand them over (tanmatsu-forsaken c742672, `f_launcher_volumes()`,
+not published; on the badge). Reading a constant from mapped flash is no such command, and is safe.
+
+**Look for such calls after each link.** Read `objdump -d` of the ELF as a graph of calls, start at the function of the
+task with the PSRAM stack, and stop the build at a way to `nvs_*`, `esp_partition_*`, `esp_flash_*`,
+`esp_ota_*` or `spi_flash_mmap*`: half a second for 3,583 functions. Calls through tables of pointers are not seen, the VFS
+among them, so it finds faults and proves nothing (tanmatsu-forsaken c7ed18d, `tools/check-flash-calls.py`, not
+published; PC only).
 
 `CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL` sends every `malloc()` below its
 value to internal RAM. With 16384, a 3D demo's many small mesh arrays took
@@ -833,7 +844,11 @@ between them is "unknown". For RollerCoaster Tycoon 2 that took 6 minutes for
 the badge had said "half". `heaptrack` on one large park then names the call
 sites at the peak (tanmatsu-rct 7085b5e, `tools/host/park-memory.sh`,
 `heap-peak.c`, not published; the limits are from the badge, the table is PC
-only; blocks in pieces are not in the model).
+only; blocks in pieces are not in the model). Walk the whole campaign in one run as well: a
+leak of a few MB a level does not show when each level is loaded alone ("Free memory falls by the same
+amount at each load", below). In an id Tech engine count hunk, zone, C heap and static tables in one number at
+every allocation, and keep the highest moment: Elite Force's peak was 0 to 7 MB above its figure in play
+(tanmatsu-eliteforce 78ab77f, `host/stats.c`, `docs/steps.txt`, not published; PC only).
 
 **Look for data that is held twice before you look for a smaller format.** There
 each sprite had a record in its object, in the engine's list and in the sprite
@@ -940,6 +955,22 @@ in `results/cuts.tsv`; not published). The check for each cut is in
   `ComputeFaceBoxes()`). The boxes themselves, rounded outwards, can still give
   a test one face more: the state differed in 246 of 2,176 frames, all in one
   level, and no picture there did.
+
+From two other scouts (tanmatsu-forsaken 9032019, tanmatsu-eliteforce 78ab77f, not published; PC only):
+
+- **Single player may load all that multiplayer needs.** Forsaken loads 160 models of bikers, 150 of
+  them of bikers that the player does not ride. Look for the function that already switches models off by game
+  mode, and check who else uses one before you leave it out: some enemies borrow them.
+- **Skeletal poses can stay on the card.** In Elite Force (id Tech 3 with MDR models) they were about 95 % of
+  the model memory, 8 to 38 MB a mission. The bones stay packed in a file, with a cache of 0.5 to 1 MB in
+  pages of 8 KB and a ring of 4 unpacked frames: 6,000 pictures of one mission read 121 pages with 1 MB, 49 at most in one
+  picture, at the start (`tr_pose.c`). The card's time is not measured.
+- **Halved textures in 4 bits a texel take the memory of quartered ones in 16 bits, and look better**
+  (34.8 against 30.9 dB): 3.0 to 3.8 MB a mission where it was 6.4 to 7.8. Blocks of 4x4 as in BC1, unpacked
+  a whole level at a time into a store of 640 KB, so the drawing loops do not change. Cut the source colours to 16
+  bits before packing, or near black turns grey in passes that add light (307fc38, `components/softgl/pack4.c`).
+- **Tables that only the menu needs can leave memory in play** when the menu is a module of its own: 1.4 MB there.
+  On the badge it must then be a file that the app loads.
 
 ### Stack sizes that were needed
 
@@ -1098,6 +1129,11 @@ badge).
   43.1 s to 8.7 and 14.1 s. A rule by size (1 MB and more) had hidden these files; use
   the repetition as the rule (tanmatsu-scummvm c05fc91,
   `components/scummvm/port/dircache.c`, `kept_add()`; on the badge).
+- **Hundreds of loose files at a mission's start: one pack file.** Two missions of Forsaken opened 940 files, 528 of them
+  not for the first time, and read 13.5 MB in small pieces (counted on the PC). One pack with one open, a sorted table of
+  name hashes, every file at a multiple of 512 bytes, whole files read with `read()` into memory aligned to 128
+  bytes, and the 16 last used small files kept: from 18.2 to 1.4 s and from 36.3 to 5.1 s
+  (tanmatsu-forsaken 9897dfb, `f_pack.c`, `tools/mkpack.py`, not published; on the badge).
 
 ## Saves and second loads need memory too
 
@@ -1143,6 +1179,9 @@ screen (`vorticon/ai/CPlayerLevel.cpp:1021`). To find such a leak, list the live
 call stack on the PC at the third and at the thirteenth round, and subtract. After the repair, run
 AddressSanitizer: something may still use the object that is now deleted (tanmatsu-keen 3baa875 and
 6e825e2, `tools/release-test.sh`, not published; on the badge: 11 loads in Keen 3 took 22 KB in all after the repair).
+Forsaken's missions each looked fine alone, at 19 to 29 MB; after 32 in a row the heap was 125 MB. One `free()` was
+missing in each of three loaders, 3.4 MB a level. So print the heap at each level's start in a walk through the whole
+campaign (tanmatsu-forsaken 9032019, `originalVerts` in `patches/engine.patch`, `HOST_CAMPAIGN`, not published; PC only).
 
 ## fwrite() fills the buffer, then fputc(): one byte behind it
 
@@ -1269,6 +1308,11 @@ source is not always: gcc turns a literal text in them into `fwrite()`.
 
 ## Saves that survive a power cut, and do not stop the game
 
+- **Read what the engine does with a save of another version.** Forsaken printed "You will most likely
+  crash..." and loaded it: the code that refused was commented out. Raise the save version with every
+  change of what a number in the file means, refuse in the list before the level starts, and let
+  the player save over that slot (tanmatsu-forsaken 9032019, `SaveGameIsOld()` in `patches/engine.patch`, not
+  published; PC only). Test an update with the old version's files: `release.md`, "An update".
 - A game that saves only at its exit loses everything on a badge that is
   switched off. Save after each race or level too, and make the folder first
   (annejan/tanmatsu-tuxracer 01cff1b; PC only).

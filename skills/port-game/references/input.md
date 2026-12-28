@@ -146,7 +146,7 @@ record for the six ports.
   ```
 
   In a menu of Jazz Jackrabbit 2 that took 99 and 95% of the cores, the task got 0 us in 4 of 14 logged seconds at priority 0. At 7 it got 35 us or more in every second, at the same 32.3 pictures a second. Then 62 of 62 real presses reached the game, and a short press of the power button left it (annejan/tanmatsu-jazz2 f7fdcd0, `components/jazz2/port/j2_input.c`, NOTES.md, "The badge, slot 6: keys"; on the badge). Esc did nothing in Unreal before, and arrived after (annejan/tanmatsu-unreal `components/unreal/port/ue_input.cpp`, ee11535; versions 26 and 27, on the badge). Do it also when a core seems to have time left: Tux Racer leaves core 0 idle for about 1 ms a picture, and that changes with the course (annejan/tanmatsu-tuxracer 3b2a110, `tr_input.c`, `tr_input_start()`; raised on the badge, not compared).
-- **To tell a deaf task from one that hangs**, log each key where it arrives and where the game takes it, and once a second the loops of the input task and the running time of the BSP's (`vTaskGetInfo()`, with `CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS`). That names the cause with nobody at the keys (annejan/tanmatsu-jazz2 f7fdcd0, `log_input()`; on the badge).
+- **To tell a deaf task from one that hangs**, log each key where it arrives and where the game takes it, and once a second the loops of the input task and the running time of the BSP's (`vTaskGetInfo()`, with `CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS`). That names the cause with nobody at the keys (annejan/tanmatsu-jazz2 f7fdcd0, `log_input()`; on the badge). Count the BSP's events by type (scancode, navigation, text) before any filter: "0 keys came in" behind one cannot tell a lost key from one that nobody pressed (annejan/tanmatsu-descent3 981f65c, `d3_input_log()`; on the badge, with keys by script). A key that the BSP's own task never read is still not in that count.
 - **Keep the game task off the USB host tasks' core, or below them.** TaDOOM put its USB host tasks on core 0 (priorities 2 and 5), beside a game task at priority 5. To make sure that HID events come through, it lowered the game task to priority 1 and kept it on core 0 (nullislandspace/tanmatsu-tadoom c862160, `main/main.c`, `components/hidhost/src/hid_keyboard.c`). The six ports run the game at priority 5 on core 0 and the USB host tasks on core 1. The same goes for a renderer on core 1: the port kit's `usb_events` and `hid_events` run there at priority 2 (annejan/tanmatsu-port-kit c2030ba, `badge_hid_host.c:1007,1037`), so drawing at 4 leaves them only the gaps between pictures. Raise both above the drawing after `badge_hid_init()` (tanmatsu-descent3 c31b69c, `d3_input.c`, `usb_task()`, not published; found by reading, the effect not measured). An emulator whose machine fills core 1 needs these tasks on core 0: annejan/tanmatsu-amiga builds its copy with `BADGE_HID_CORE=0` (9e7e7fe, `components/badge_hid/CMakeLists.txt`). The kit fixes core 1; a choice in Kconfig is only in its local branch `menu` (2aa78db, not published, not yet on the badge).
 - **With the radio up, ESP-Hosted's tasks run at priority 23.** Disc-O-Matsu runs its USB host tasks at 20, because its author expects transfers to time out below that (daandobber/DiscoMatsu `main/usb_msc_scsi.c:465-473`; the 23 is the author's reading of the boot log).
 - **A message screen waits for a new press.** Wait 500 ms, reset the queue, then accept presses only. The first version closed on the release of a key that was still held (tanmatsu-duke3d: `main/main.c`, `fatal_message()`, 9bae467; the bug is described in the commit message of fcb608c).
@@ -182,6 +182,20 @@ Enter did nothing until an arrow key was pressed. Nobody with a mouse sees that.
 pointer that has not moved takes no focus. To compare the menus of two builds, print the focus
 and the pointer at each menu's first picture and diff the logs (tanmatsu-quake3 324396c,
 patch 0029, not published; the fault on the badge, the repair on the PC).
+
+**Then walk every menu with the badge's keys alone and with a pad alone, once with an empty save folder and
+once with exactly one profile.** Descent 3 0.1.0 opened on a list of pilots with one line. The arrows stayed in
+the list, no button was lit and only Tab left it, so the game looked dead although Enter worked. The repair: an
+arrow that a control has no use for goes to the nearest control in that direction, the focus is drawn, and a
+single profile is taken without a question. Take a picture after each key: a log line that the key arrived does not
+show that a person sees what it did (annejan/tanmatsu-descent3 981f65c, patches 0058 and 0059; on the badge, also by hand).
+A pad has no letters: let a box that asks for a name take an empty one and fill in a default, such as "Pilot 2" or
+"Level 8, slot 2" (the same patch 0059; this part on the PC only).
+
+**Random walks through the menus look for dead ends.** Use only what the player has (arrows, Enter and Esc, or the
+pad), press Esc or B ten times at the end, log each menu and line, and compare what keys and pad reach. 290 walks of
+200 to 400 steps through Forsaken's 38 menus always came out (tanmatsu-forsaken 9032019, `PORT_SCRIPT` in
+`host/port/host.c`, NOTES.md, not published; PC only).
 
 ## USB devices: components/badge_hid
 

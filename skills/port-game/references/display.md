@@ -463,6 +463,12 @@ the CPU too, which was not tried (annejan/badger-repl `main/main.c`,
   the scale-rotate call when the alpha is 0 (annejan/ponycamp-demo-2027
   `main/ppa_overlay.c:79`, 78c60a4; the failures on the badge, the cause
   not checked).
+- **The PPA driver syncs whole pictures with interrupts off.** The
+  scale-rotate call writes its input back and drops its output window from
+  the cache (`ppa_srm.c:263,269`, ESP-IDF v6.0.2), about 1 ms for a write-back:
+  enough for a late refresh. Set the chunked write-back in every new port
+  (`scaffold/sdkconfig.md`); it cuts the first of the two only. A flip with a
+  one-row region (point 6 above) avoids the same sync in `draw_bitmap`.
 
 ## 8-bit games: convert through a table
 
@@ -616,6 +622,11 @@ Descent at 800x480: 14 to 16 fps in a level. Diablo in town: 12.5 ms of
 game time a frame at 640x480, 25 to 28 ms at 800x480, so 40 fps against 30
 (tanmatsu-devilutionx, debug log of build 4; on the badge). Offer larger
 modes as a choice.
+
+**Price larger textures before you halve them.** In Forsaken textures up to 256x256 in place of 128x128 cost
+0.3 to 0.4 ms a picture, about 1 %, and 2.1 to 2.5 MB, both with smaller copies for far away
+(tanmatsu-forsaken 9032019, `SCOUT.md`, "Speed", not published; in a simulator that was too kind to
+PSRAM, so take it as the least it costs).
 
 **Accept small video modes.** Films often ask for a mode of the film's own
 size in the panel's shape (DevilutionX: 320x192 for Diablo's, 400x240 for
@@ -894,6 +905,27 @@ pictures a second, where drawing took 30 to 70 ms. It now takes the second longe
 (annejan/tanmatsu-masagin 1735764, `main/main.c`, `pace_next()`; the fault on the badge, the
 repair checked only by a model on the PC).
 
+The next picture's script can then run on one core while both draw this one, because its time is settled
+one picture ahead. Compare by the refresh that was planned, not by the clock, which differs by
+microseconds from call to call, and work the script out again when the plan is missed (annejan/tanmatsu-masagin
+a300cf5, `main/main.c`, `main/draw.c`, `draw_next()`, branch `faster`, not published; on the badge, its own
+gain not measured).
+
+**Sums of signed areas fit in 16 bits.** With 2048 for a full pixel there is room for 15 layers
+of one shape in one drawing command: count the depth over the whole show first (9 in Masagin). That
+halved the hottest table in the chip's memory, gave each core a third strip buffer, and lets vector
+code do eight pixels at a time. Then look at everything that counted on the old number: the DMA's queue
+held two copies, and the core copied the third strip itself, with an error line each time (ba432e5,
+`main/raster.c`, `FULL`, NOTES.md; same branch; on the badge).
+
+**One way of filling does not suit all shapes.** A few long edges in a strip are fastest with a mark
+for each touched pixel, hundreds of short ones with a plain sum over whole rows, eight pixels at a time. Count a shape's pieces
+while they are cut into strips, and choose for each shape and strip (from 48 pieces up here,
+and only for the kinds of fill that have a vector loop). One scene
+went from 45.4 to 28.9 ms a picture, in a run that also had the third strip buffer and still had the vector
+fault of `scaffold/toolchain.md`; the repaired loop was as fast in the stress test (`main/raster.c`,
+`DENSE`, `SCOUT.md`, "Third run"; same branch; on the badge).
+
 **An effect of 7 ms can cost half the pictures**, because a picture stays for whole refreshes of
 16.7 ms. Masagin's glow takes 6 to 8 ms, and one scene went from 52 to 30 pictures a second; yet the
 slowest second was the same or better in all seven scenes that have it. So judge by the slowest
@@ -928,6 +960,12 @@ Compile it out of release builds. tanmatsu-duke3d: `port/sdl12_video.c`,
 | Conversion 14 to 17 ms | CPU loop on a large frame | PPA L8 blend |
 | Conversion small, waiting 0, game large | the renderer | lower the resolution, then profile the game |
 | Game grows when work moves to core 1 | PSRAM bandwidth | move the work to DMA or the PPA, not to a CPU loop |
+
+**With a triangle list of your own, log the most triangles in a picture and how many were lost.** A size
+copied from a sibling can be too short: Descent 3's list holds 2,600, and Forsaken needs up to 3,190
+from inside its rooms (3,166 seen on the badge, with a list of 4,500 and none lost). Measure it from places
+where a player can be: a camera outside the walls asked for 9,200 (`diagnostics.md`, "A tour of every scene";
+tanmatsu-forsaken aab734e, `components/forsaken/port/draw.c`, `run.c`, not published).
 
 ## A wide view without loss at the top and bottom
 

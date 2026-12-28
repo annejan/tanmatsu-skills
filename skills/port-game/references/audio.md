@@ -102,7 +102,9 @@ Check upstream's file names for `display.h`, `input.h` and the others too.
   badge). Keep the default at 100 and the steps small.
 - **Or start at the launcher's volume**, when the levels are your own and
   not a PC game's. The launcher keeps it in NVS, namespace `system`:
-  `speaker.volume` and `hp.volume`, a `uint8_t` of 0 to 100. Read
+  `speaker.volume` and `hp.volume`, a `uint8_t` of 0 to 100. Read them in
+  `app_main()`, not in a game task with its stack in PSRAM, which crashes
+  (`storage-memory.md`, "must not read or write flash"). Read
   `BSP_INPUT_ACTION_TYPE_AUDIO_JACK` to know which of the two, and show a
   line when the volume keys change it (annejan/nurd-and-new-2026 `main/main.c`,
   7c5f96a and 5eca211; on the badge). PonyCamp took it over

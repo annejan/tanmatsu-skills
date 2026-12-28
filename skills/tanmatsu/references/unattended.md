@@ -265,6 +265,15 @@ screen with its icons and clock, and a game's picture, both readable at
   running: `badge_recover` then says "another app or another BSP runs" and
   writes nothing, and `badgelink_mode` works (tanmatsu-rct 77e2fcb, NOTES.md,
   lessons, not published; twice on the badge, 2026-12-26).
+- **An app that shows nothing and says nothing: first ask whether it started at all.** Before the first
+  `badge_recover`, halt with `scripts/p4jtag.sh`, note `pc`, `ra`, `sp`, `mepc` and `mcause` of both cores
+  (`targets esp32p4.hp.cpu0`, `reg pc`, then `cpu1`) and `resume`, with nothing changed. Name the addresses
+  with the build's ELF, and run `scripts/check-page-tail.py` on the file. `badge_recover` with an ELF sets cpu0's
+  `pc` and does not print where it was; `rom_reset` prints `pc`, `sp`, `ra`, `mepc` and
+  `mcause` of cpu0, but only `pc` and `sp` of cpu1. Do not write from the code
+  where the app "must" be: an Amiga release build was said to wait for a key at its start questions. It had hung before
+  `app_main()`, at 0x40150004, on a page that the bootloader had not mapped, and two more wrong conclusions were
+  built on the first (annejan/tanmatsu-picodrive a647a4e, NOTES.md; on the badge).
 - **A hang.** There is no badgelink while the app runs, and nothing leaves
   for it: `console_read` returns without the line. A crash handler that
   ends in the launcher covers crashes (`port-game`,
@@ -643,7 +652,13 @@ screen with its icons and clock, and a game's picture, both readable at
   (tanmatsu-lba2 NOTES.md, slot 3; on the badge).
 - Give a test build its own save folder at compile time (`TEST=1`), so that a run by script
   cannot touch the player's saves and settings (tanmatsu-lba2 f726b92, Makefile,
-  `lp_tanmatsu.h`, not published; on the badge).
+  `lp_tanmatsu.h`, not published; on the badge). It proves nothing about an update (`port-game`,
+  `references/release.md`, "An update"). And it is not enough when the test loads copies of the owner's states: a state
+  can bring write permission with it. The Amiga's keeps each drive's write protection and its changed tracks, so one saved
+  with disk writes on lets the port write into the disk image on the card. Refuse every write, delete and rename
+  outside the test folder where files are opened (the linker's wrap of `fopen()`, `remove()` and `rename()`),
+  and search for other ways, such as `open()` with `O_WRONLY` (tanmatsu-amiga d20128a,
+  `components/port/rofiles.c`, branch `menu`, not published; read in the code, the effect not seen).
 - To press a button with no finger, in a test build, send the BSP's own event to the queue of
   `bsp_input_get_queue()`. The app's whole path runs; only the button and its driver
   are left for a person. The power button's event opened ScummVM's menu 0.4 s later

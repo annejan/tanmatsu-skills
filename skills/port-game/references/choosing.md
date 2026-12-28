@@ -123,6 +123,7 @@ reverted).
 | A build system with a configure step | The configure result must be written by hand for the cross build. | DXX-Rebirth (SCons). Solved by a native build first. |
 | The data that the engine reads is not the edition in the shops | The human has to find the right one. | Shockolate needs the DOS CD data; the floppy version does not work (README). Shadow Warrior: the `SW.GRP` in the root of the Redux release is changed and is not the original (README). A re-release can hold the game more than once: Steam's Little Big Adventure has the files of 1994 in `DotEmu/original`, with the MIDI music that the port plays, beside new ones with MP3 (tanmatsu-scummvm b516c36, README, not published; the 1994 files on the badge). |
 | A re-release holds the same game several times. | 1.7 GB on the disk, and the copy that starts has formats the port does not play. | Little Big Adventure on Steam: the 1994 files in it have MIDI and VOC and are the whole game in 165 MB; the new ones have MP3 (tanmatsu-scummvm README). |
+| The data is a remaster, newer than the engine's source. | Less than it looks: the level files may be the old ones, but with types that the engine does not know, which index its tables out of range. When you leave such a thing out, keep its place in the table: files name things by number. | Forsaken Remastered (GOG 1.4.1): the loaders of the 1998 source read all 63 level files to their end. New enemy and pickup types have no code; sprite lists, level lists and menu fonts need a converter. Skipping the enemies moved every later one up a place, and events woke the wrong one (98 of 105 in one mission). Test each level with address checks (tanmatsu-forsaken 9032019, `KeepMissingEnemy()` in `patches/engine.patch`, `tools/mkdata.py`, not published; PC only, two of the missions also on the badge). |
 
 ## Engine decision
 
@@ -468,6 +469,15 @@ calls (`tools/rvsys.c`). Little Big Adventure 2 gave instructions, cache misses,
 unaligned accesses and stack in all 223 scenes before any port code. It showed
 that software `double` was two thirds to four fifths of a turn, which an x86
 count does not show (tanmatsu-lba2 18026af, `SCOUT.md`, not published; PC only).
+Fill the engine's own renderer interface with a small software renderer (375 lines for Forsaken's 50
+functions), and the run prices game and drawing apart, picture by picture. How far that was off on the badge:
+`diagnostics.md`, the same section.
+
+**Before you choose a sibling's rasteriser, price it against a plain one on the same tour.** Compile it from
+its own checkout behind the new engine's drawing calls: 56 lines for Descent 3's under Forsaken. It was
+7 to 39 % cheaper in all eight levels where both ran the same tour. Medians of two different tours
+(31 against 34 ms) had looked like nearly the same cost. The comparison is rough: Descent 3's file drew faces that add
+light as half-transparent ones (tanmatsu-forsaken 9032019, `host/d3ras.cpp`, `SCOUT.md`, "Speed", not published; simulator only).
 
 For flat shapes made of triangles, join the triangles of one colour to outlines on the PC first:
 an edge that two of them share goes away. The work then follows the rows that true edges cross,
