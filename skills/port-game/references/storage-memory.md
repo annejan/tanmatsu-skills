@@ -1022,8 +1022,9 @@ other session during the upload (see `shared-badge.md`).
 
 - **No card reader: make the badge a USB disk.** The app repository's "USB
   disk drive" app (`nl.nicolaielectronics.usbmsc`) shows the card to the PC
-  as mass storage, at about 675 KB/s: 517 MB took about 13 minutes, where
-  the badge link would take hours (tanmatsu-devilutionx session). Write with
+  as mass storage, at 440 to 675 KB/s: 517 MB took about 13 minutes, where
+  the badge link would take hours (tanmatsu-devilutionx session). A person must press F1 on the
+  badge to leave it (`tanmatsu` skill, "Large files go by size"). Write with
   direct I/O (`dd oflag=direct`, or `cp` then `sync` per file) and read back
   with `iflag=direct`: a buffered `rsync` ran 200 MB ahead of the device,
   and the tail was lost when the disk went away.

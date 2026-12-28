@@ -100,7 +100,10 @@ To remove an app: `badgelink.sh appfs delete <slug>` (there is no `rm`).
 `references/storage-memory.md`, "Put the game data on the card with a card
 reader"). From a few hundred MB: ask the human to put the card in a card
 reader. badgelink is gone while usbmsc runs, so install your app first,
-then `badgelink.sh start nl.nicolaielectronics.usbmsc`. A 97 MB CD image
+then `badgelink.sh start nl.nicolaielectronics.usbmsc`. **Only with a person at the badge:**
+the store's version (1.0.0, revision 2) leaves by F1 alone, also after an eject on the PC, and while it
+runs there is no console, no BadgeLink and no JTAG (seen on the badge, 2026-12-29). With nobody there, use
+`badgelink.sh --xfer-timeout 90 --chunk-timeout 3 fs upload` (the badge needs more than 10 s to make a file of 144 MB), or wait. A 97 MB CD image
 took about 20 minutes over `fs upload` (the human: "why not via USB disk
 app? that would have been way faster"; tanmatsu-amiga NOTES.md, not
 published). After each `fs upload`, `fs stat` the file and compare the
