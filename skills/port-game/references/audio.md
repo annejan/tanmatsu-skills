@@ -173,6 +173,13 @@ stack at 6144 bytes with Vorbis set-up and `printf` on that task. It became
 16384. Shadow Warrior's debug log showed 8.8 KB of the 12 KB free with an
 Ogg track playing (one run). Log `uxTaskGetStackHighWaterMark()`.
 
+**libxmp needs more than 16 KB of stack to load a module.** `set_md5sum()` in its
+`load.c` (4.7.4) reads through a 16 KB buffer on the stack. On a task with 16 KB that
+is a stack protection fault at the first load, and a PC run does not show it. Compile
+a copy with a smaller `BUFLEN`, stop the configure when the text is not found, and
+build libraries with `-Werror=frame-larger-than=4096` (tanmatsu-pinball 5bae131,
+`components/libxmp/sources.cmake`, not published; on the badge).
+
 ## Feeding the mixer
 
 Every port ends as a pull mixer: the audio task calls one fill function.
@@ -917,3 +924,7 @@ a whole core.
   and the engine read its length. On the badge the owner heard music only;
   the fix, a walk over the chunks, is tested on the PC (annejan/tanmatsu-grim
   3331975, `scout/apply-cuts11.py`).
+- A voice in the mix can be proved without ears. Correlate each entry of the voice
+  archive with the recorded output: the right one gave 0.985, wrong ones under
+  0.35. Search the whole archive, not a guessed range (tanmatsu-lba2 890837b,
+  `tests/voice-check.py`, not published; PC only).

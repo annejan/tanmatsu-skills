@@ -258,6 +258,11 @@ to copy them from the engine's own release, and let the app check it and say
 so. The cache of Jazz2 Resurrection 3.9.0 has version 41 and the port's engine
 needs 57 (annejan/tanmatsu-jazz2 6d6d460, `main/main.c`, NOTES.md).
 
+Start the app once without each folder that the README calls optional. Little Big
+Adventure 2's documentation called the films optional, and the engine refused to
+start without them; the app now names the missing file (tanmatsu-lba2 890837b,
+`lp_missing_file()`, not published; PC only).
+
 **Game data is never shipped.** Not in the repository, not in a GitHub
 release, not in the app repository entry (no `assets`). A free engine does
 not make the data free. The one exception is below.

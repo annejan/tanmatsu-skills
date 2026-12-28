@@ -105,6 +105,8 @@ Three more, for patches applied at configure time. Make each patch a `CMAKE_CONF
 
 An engine setting read with `getenv()` in a static initialiser misses the `setenv()` of the badge's game task: read it at first use (tanmatsu-gta, engine/openrw `ObjectRenderer.cpp`, 1fd0141d, not published; build only).
 
+Give an engine its folders by `setenv()` before its `main`, when it has variables for them, and not by arguments: Little Big Adventure 2 takes an argument that it does not know for the name of a saved game (tanmatsu-lba2 890837b, `components/lba2/port/lp_engine.cpp`, `lp_run()`, not published; PC only).
+
 A game module that is linked into the app, in place of a library that the engine loads, needs its `.bss` set to zero and its `.data` set back at each load: the module counts on a fresh library. Quake III links cgame, qagame and ui with `ld -r` and a linker script that gives each module one section for `.bss` (in PSRAM) and one for `.data`, with start and end symbols; the loader keeps a copy of the fresh `.data` (annejan/tanmatsu-quake3 `q3_module.ld.in`, `components/quake3/port/q3_sys.c`; on the PC).
 
 `-Wl,--wrap` works on a C++ function with the right ABI and no `extern "C"` tricks: declare the real and the wrapping function with their C++ types and give each its linker name, `__asm__("__real_<mangled name>")` and `__asm__("__wrap_<mangled name>")`. A member function takes `this` as its first argument. Take the mangled name from the riscv32 objects: `int32_t` is `l` there and `i` on x86-64 (tanmatsu-homm2 `components/fheroes2/port/fh_memory.cpp`, 0e7c04e, not published; links, not run on the badge).

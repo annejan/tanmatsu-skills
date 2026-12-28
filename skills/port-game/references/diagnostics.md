@@ -342,6 +342,11 @@ not known. What it does:
 4. A log line and `sdlog_flush()` after each step, so the log shows where
    an exit stopped.
 
+**See what the engine's quit saves before the power button uses it.** In Little Big
+Adventure 2 it was `exit(0)` and nothing was kept. Leave play by the way that Esc
+takes, which writes the current game (tanmatsu-lba2 890837b,
+`components/lba2/patches/04-power-button.patch`, not published; PC only).
+
 **Do not let a C++ game's `atexit()` handlers run.** Descent 3's free all objects
 while their scripts are still attached, and one script then read in front of a
 table. On the badge let `exit()` go straight to the launcher, and save before it
@@ -1783,9 +1788,9 @@ notes of the first release that no test covered the two together
   of 1260 frames (annejan/tanmatsu-xwing 17334e4, NOTES.md; on the
   badge). It holds up music that streams from the card too: in Little Big Adventure
   the longest sound block was 1.2 to 1.6 s in the stretches with a picture and about
-  10 ms in the others. Judge sound only in stretches without one
-  (tanmatsu-scummvm NOTES.md, 2026-12-28, not published; on the badge, no run
-  without pictures was made to compare).
+  10 ms in the others. A run of 38 s without any picture had 11.1 ms at most. Judge
+  sound only in stretches without one (tanmatsu-scummvm NOTES.md, 9518ec4, not
+  published; on the badge).
 - callgrind with `--toggle-collect` lost part of the work in a program with
   its own scheduler (2.7 against 4.3 thousand million instructions).
   Compare the total with `perf_event_open` first (annejan/tanmatsu-xwing 90d645a).
@@ -1793,3 +1798,32 @@ notes of the first release that no test covered the two together
   input. Check a normal start as well (annejan/tanmatsu-wc1 3f7fb99, `scout/hook.c`).
 - While the owner's data is on its way, test the port with a sister engine
   and its free data: one CMake variable for the engine's folder (annejan/tanmatsu-tyrian a549f3d).
+
+## The badge's own object files in a simulator
+
+Descent 3's badge objects link with a bare main and 200 lines of file calls, and
+run on the PC in a small RISC-V simulator with the P4's caches. A level loads in
+a minute. Level 8's state hashes equal the badge's, which no PC build managed.
+Most parts of a picture came within 5% of the badge's times, objects 11% low, with
+1.3 cycles for an instruction, 10 for a miss in the first cache and 187 for
+PSRAM. It gives the cost and the cache misses of each function without a badge
+(tanmatsu-descent3 08df721, `tools/rv/engine.sh`, `tools/rv/enginecost.py`, not
+published; compared with two badge runs).
+
+## A tour of every scene, and a log that can answer
+
+- Let the engine's own console go through every scene under the address
+  sanitizer. Little Big Adventure 2 asked for cubes 1 to 222 in 519 s of game time
+  with no player: no error, 220 loaded. Its longest times are the sanitizer's, not
+  the game's.
+- Read one full log on the PC before the badge slot, and ask whether it can answer
+  the slot's questions. There a test picture, and then the loading, was the
+  longest turn of every scene and hid the camera cuts. Take the pictures' time
+  out, count the first turns of a scene apart, and log each long turn with its
+  time in the scene.
+- Log every arrival of a USB device with its name, not only the first. After
+  Descent 3's first flight by hand the log could not say which device was in
+  (tanmatsu-descent3 08df721, `work/play1/d3-log.txt`, not published; on the badge).
+
+(tanmatsu-lba2 890837b, `components/lba2/port/lp_engine.cpp`, `lp_frame_begin()`,
+NOTES.md, not published; PC only, but for the last point)

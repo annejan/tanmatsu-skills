@@ -445,6 +445,8 @@ cheaper look before anyone builds it: no lightmaps saved nothing, no faces under
 `tools/rv/`, NOTES.md, not published). On the badge the new one, alone on its core,
 then took 30.6 ms in one level, for other pictures of the same flight (c31b69c, "Badge
 results, 23:47").
+Later the whole engine ran in it: `diagnostics.md`, "The badge's own object files in
+a simulator".
 
 A whole engine runs in it too, when it has a null platform: 80 lines of system
 calls (`tools/rvsys.c`). Little Big Adventure 2 gave instructions, cache misses,

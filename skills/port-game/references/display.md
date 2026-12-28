@@ -139,6 +139,13 @@ game thread went from about 6 ms (commit message, 1a5d4ce) to 0.03 ms (log:
   still does). Red Alert replaced that with a one-shot `esp_timer` and a
   semaphore (`sleep_us()`, tanmatsu-redalert 12be5f5). Its dead mouse had
   another cause, so the starvation is a risk, not a measurement.
+- **A game that swaps pages needs no copy for the second core.** An emulated game
+  that shows one page and draws in the hidden one lets core 1 convert the shown
+  page while core 0 goes on. Epic Pinball with the whole table in view went from 30
+  to 39 pictures a second to 58 to 60, outside table changes and test pictures. Count
+  on a PC first how often the shown page
+  changes in the next frame (tanmatsu-pinball 8e6578c, `show()` in
+  `components/pinball/port/pb_app.c`, not published; on the badge).
 
 ## The flip wait sets the frame-rate ceiling
 
