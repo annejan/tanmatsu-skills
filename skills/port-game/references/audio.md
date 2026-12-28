@@ -497,6 +497,12 @@ badge).
   (tanmatsu-gta `engine/openrw/rwengine/src/audio/SoftAudio.cpp`,
   11c7ccfd, not published; host only). Count audio memory apart from the
   engine's when you judge a candidate.
+  Take minimp3 from lieff's own repository and compare its output with
+  ffmpeg's. The copy in Genesis Plus GX has a changed loop over the short blocks
+  (`subblock_gain[i&3]`, an array of three) and was 1234 to 2935 rms away from
+  ffmpeg on three files, against 0.1 for the original. The undefined-behaviour
+  checker of the PC build found it (tanmatsu-recurse e491f31, NOTES.md, not
+  published; PC only).
 - **libxmp plays a tracker song straight from the game's package file.**
   `xmp_load_module_from_callbacks()` takes read, seek and tell over the
   open file, so no copy of the song sits in memory: a song needs its own

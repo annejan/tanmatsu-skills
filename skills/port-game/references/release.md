@@ -154,6 +154,12 @@ code differed in 76 of 1,299,680 bytes: the version string (`v0.1.0` against
 a commit hash), the build time, the ELF hash and the image checksum.
 `metadata.json` is not compiled in: a fix to it after the tag does not change
 the binary. The commands are in the checklist.
+Plugins linked at a fixed address can be compared byte for byte between CI and
+the local build when the app's SHA-256 in their heads is masked: all 25 of
+ScummVM 0.8.0 were equal. And let CI upload the ELF files as an artifact of their
+own: the tag's build has another hash than any local one, so only its own ELF
+reads a crash address of the release (tanmatsu-scummvm, branch `more-engines`,
+44317ea, `.github/workflows/build.yml`; not on the badge).
 
 **Try a new CI job in the runner's image before the repository exists**:
 `docker run` with `mirror.gcr.io/library/ubuntu:24.04` and the checkout mounted.

@@ -524,6 +524,12 @@ data and puts it under CC BY-SA 3.0. The owner decides, with both texts in
 front of them. Put the licence, the older notice and the list of changes into
 the data file itself: it travels without the repository (annejan/tanmatsu-glest NOTES.md, 4fef48b).
 
+**A LÖVE 11 game needs Lua 5.1.** Its scripts may give `%d` a fraction, which is an
+error from Lua 5.3 on. A small game needs a small layer: ReCurse, 261 lines of Lua,
+runs unchanged from the card on 15 calls of `love`, about 1,100 lines of C. LÖVE's
+print and image calls scale to the panel; draw the text at the panel's own
+size (tanmatsu-recurse 4e9830d, not published; PC only).
+
 ## Build natively first
 
 Build the engine on the PC with the options the badge will use, before any
