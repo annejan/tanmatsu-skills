@@ -509,7 +509,7 @@ screen with its icons and clock, and a game's picture, both readable at
     before every write, not once at the start. Give the last key as "down" only, and in the same
     command remove the breakpoint and end OpenOCD (annejan/tanmatsu-keen bddad4d, NOTES.md, "The dead
     launcher after Quit CG"; the fault on the badge, the safe order only against a stand-in
-    for OpenOCD on the PC).
+    for OpenOCD on the PC). By hand, with no debugger, the same way out worked.
 
 ## The camera can be black, and a screenshot costs frames
 
