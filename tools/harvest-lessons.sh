@@ -32,9 +32,9 @@ trap 'rm -f "$new"' EXIT
 for notes in "$projects"/*/NOTES.md; do
     [[ -f "$notes" ]] || continue
     project=$(basename "$(dirname "$notes")")
-    # The section runs from its heading to the next heading of level 1 or 2,
-    # outside code blocks.
-    awk '/^```/{c=!c} /^## +Lessons for the skill/ && !c {f=1; next} f && !c && /^#{1,2} /{f=0} f' "$notes" |
+    # The section runs from its heading (level 2 or 3) to the next heading of
+    # the same level or a higher one, outside code blocks.
+    awk '/^```/{c=!c} /^#+ /&& !c {n=index($0," ")-1; if ($0 ~ /^###? +Lessons for the skill/) {f=n; next} if (f && n<=f) f=0} f' "$notes" |
     awk '/^[-*] /{if (b) print b; b=$0; next} /^[[:space:]]+[^[:space:]]/ && b {sub(/^[[:space:]]+/, " "); b=b $0; next} {if (b) print b; b=""} END{if (b) print b}' |
     while IFS= read -r bullet; do
         key=$(printf '%s' "$bullet" | sha256sum | cut -c1-16)

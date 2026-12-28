@@ -1067,6 +1067,9 @@ time when the order matters.
   (annejan/tanmatsu-amiga NOTES.md, 2026-12-15; on the PC).
   fs-uae needs `WAYLAND_DISPLAY=` (empty) and `SDL_VIDEODRIVER=x11` too, or
   its window opens on the human's desktop and Xvfb stays black.
+  Start Xvfb with `-noreset`: it resets when its last client leaves, so a pointer that `xdotool`
+  set before the program started jumps back to the middle (tanmatsu-scummvm
+  `tools/autorun_pc.py`; on the PC).
 - **Count cache misses on the PC.** `valgrind --tool=callgrind
   --cache-sim=yes --D1=65536,2,64 --LL=262144,8,64`, with
   `--toggle-collect` on the tick and on the frame. In GTA 3 it showed that

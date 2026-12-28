@@ -1072,6 +1072,15 @@ badge).
   8.0 to 6.3 MB (annejan/tanmatsu-ultima7 ba9ab46, NOTES.md, "Third badge
   slot"; on the badge).
 
+- **A small archive opened for every entry:** count and time the `fopen()` calls of a
+  slow load before you look at the reads. Little Big Adventure opens its archives of under 1 MB
+  twice for each entry, 18 to 27 ms each time: about 2200 opens were 41 of the 82 s of
+  its two long loads. The port keeps a handle that is opened twice in a row, under
+  the wrapped `fopen()` and `fclose()`, and closes it at any write. The loads went from 38.4 and
+  43.1 s to 8.7 and 14.1 s. A rule by size (1 MB and more) had hidden these files; use
+  the repetition as the rule (tanmatsu-scummvm c05fc91,
+  `components/scummvm/port/dircache.c`, `kept_add()`; on the badge).
+
 ## Saves and second loads need memory too
 
 From RollerCoaster Tycoon 2 (tanmatsu-rct 6b517b8, not published; on the badge):

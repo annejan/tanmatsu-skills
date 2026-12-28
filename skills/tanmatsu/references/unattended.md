@@ -477,6 +477,22 @@ screen with its icons and clock, and a game's picture, both readable at
   `resume`, `shutdown`; `badge_recover` ends the run. The local release
   ELF fits the CI binary of the same code (tanmatsu-pop NOTES.md, 0.1.0,
   00b5220, not published; on the badge).
+- Any key can reach an unmodified release the same way, through the app's own
+  input path. Set a hardware breakpoint (`bp <address> 2 hw`) behind the `xQueueReceive()`
+  of the app's event pump. At the stop, write a `bsp_input_event_t` into the task's
+  buffer, set `a0` to 1 and resume. Nothing is written to the flash. ScummVM 0.8.0's
+  published file was played like that from its list into two games and out through its menu,
+  the first key event included (tanmatsu-scummvm v0.8.0, session's script and NOTES.md of 2026-12-28,
+  not published; on the badge). What it needs:
+  - The ELF of exactly that build, from CI, and a compare of some code bytes
+    before the first breakpoint.
+  - `riscv set_mem_access progbuf` for the write, so that it goes through the CPU and its
+    cache: the task's stack is in PSRAM. The other way was not tried.
+  - The app's queue variable set. A first start that searches the card for games takes no keys
+    yet, and looks like a hang.
+  - A still picture. The panel's frame buffer (768,000 bytes) takes 18 to 19 s to read while the
+    app runs, so a moving scene comes out mixed from several moments.
+  - An honest line in the release text: a debugger gave the keys, no person did.
 
 ## The camera can be black, and a screenshot costs frames
 
@@ -606,6 +622,19 @@ screen with its icons and clock, and a game's picture, both readable at
 - Give a test build its own save folder at compile time (`TEST=1`), so that a run by script
   cannot touch the player's saves and settings (tanmatsu-lba2 f726b92, Makefile,
   `lp_tanmatsu.h`, not published; on the badge).
+- To press a button with no finger, in a test build, send the BSP's own event to the queue of
+  `bsp_input_get_queue()`. The app's whole path runs; only the button and its driver
+  are left for a person. The power button's event opened ScummVM's menu 0.4 s later
+  (tanmatsu-scummvm 74e7a40, `components/scummvm/port/autorun.cpp`; on the badge).
+- To prove that the right voice line plays, record behind the app's mixer and compare
+  with every entry of the voice file: the wrong entries are the control. The right one
+  matched at 0.99, the best wrong one at 0.24, and a laptop's microphone under its
+  closed lid still gave 0.33 to 0.36 against 0.07 at volume 100. Compare a second or more: a sound of 0.2 s
+  matched a wrong place at 0.58 (tanmatsu-scummvm, NOTES.md, 2026-12-28, not
+  published; on the badge).
+- A test picture written to the card holds up every other read of it, streamed music too: 614 KB took
+  about 1 s. Take sound and speed figures from the windows without a picture
+  (tanmatsu-scummvm, NOTES.md, 2026-12-28, not published; on the badge).
 - A key script must ask the game for its keys, or read the settings on the
   card. A config from earlier had other keys, so a test of OpenJazz neither
   jumped nor fired, and nobody noticed (session's notes, 2026-12-27, not
