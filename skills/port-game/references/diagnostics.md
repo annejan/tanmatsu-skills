@@ -308,6 +308,11 @@ was known two minutes after the playtester's report (fix: 2d835f8).
   on the badge).
 - **The SD log cuts a line at about 200 characters.** Print stack addresses
   8 to a line (same commit).
+- **"Does the release build do this differently?" has an answer on the PC.** Compare the
+  functions concerned in both disassemblies, with the addresses left out (the operation and
+  the names it refers to). Eleven functions from `bsp_device_restart_to_launcher` to the
+  CPU's reset were the same in the Amiga app's debug and release builds
+  (tanmatsu-picodrive NOTES.md, a0ca5e3, not published; PC).
 - Seen once, not confirmed: the toolchain's ROM ELF did not match the chip.
   ROM addresses in a System Shock profile fitted only after subtracting 0x5e4.
 - **Read the profile's list "by caller (return address)" too.** It shows a

@@ -1149,15 +1149,18 @@ source is not always: gcc turns a literal text in them into `fwrite()`.
   In the component's `CMakeLists.txt`: `target_link_libraries(${COMPONENT_LIB} INTERFACE
   "-Wl,--wrap=__bufio_put" "-u __wrap___bufio_put")`, only with
   `CONFIG_LIBC_PICOLIBC`. It works when `fdopen()` in the ELF's disassembly names
-  `__wrap___bufio_put`. Simulator only, not yet on a badge: with the toolchain's own `libc.a`,
+  `__wrap___bufio_put`. In a simulator, with the toolchain's own `libc.a`,
   2,261 files of mixed writes gave heap errors without it and none with it,
-  and the files were equal to the PC's. In a GraceLoader app it does nothing: the
+  and the files were equal to the PC's. On the badge, in Commander Keen 3: 132
+  saves inside a level, every file right and every heap check clean. A counter in
+  the wrapper says whether a run met the fault at all: 12 full buffers, in 11 of
+  the saves (tanmatsu-keen 361935d; test branch `savetest` 7aa7924, not published). In a GraceLoader app it does nothing: the
   loader makes the `FILE`, so the repair belongs in the loader (not tried).
 - **Which files can hit it:** one that is smaller than the buffer never can, so
   the settings files of most ports are safe with 8192. Of the released ports read
   for it, Commander Keen is the one a player meets: tinyxml2's printer writes text with
   `fwrite()` and brackets with `fputc()`, about 8 in 100 saves inside a level of
-  Keen 1 to 3 (a model with the real writer; not seen on a badge). Hexen's map files have
+  Keen 1 to 3 (a model with the real writer, and 11 in 132 on the badge). Hexen's map files have
   about 1 in 8000, and OpenDUNE needs 65 units in a save.
 - **`fclose()` returns 0 when its last flush fails** on a full card (the same test).
   Check `fflush()` and `ferror()` before it when you write a save.

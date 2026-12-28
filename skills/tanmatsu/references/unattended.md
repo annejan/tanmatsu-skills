@@ -310,6 +310,17 @@ screen with its icons and clock, and a game's picture, both readable at
   Better, let a test build find its own way back: `CONFIG_ESP_SYSTEM_PANIC_PRINT_REBOOT`
   and a panic wrapper that clears the start selection (port-game,
   `references/diagnostics.md`, "The crash record").
+- **`badge_recover` said "the launcher did not answer": do not send the same call
+  again, use `rom_reset: true`.** The first call may have reset the chip, which then
+  stopped in its boot phase. The app's code is still mapped, so the check of 16
+  bytes passes, and the second call runs the restart function where the app no longer
+  lives. An Amiga release build cost two calls of 3.5 minutes each; `rom_reset`
+  brought the launcher back in 23 s (tanmatsu-picodrive NOTES.md, "Why the launcher did
+  not come back", a0ca5e3, not published; on the badge. What stopped the boot is not known).
+- **After a halt by OpenOCD no watchdog ends a hang.** OpenOCD switches them off at every halt
+  (`esp32p4_wdt_disable` in `target/esp32p4.cfg`, called from the `halted` event in
+  `esp_common.cfg`, v0.12.0-esp32-20260424), until code arms one again. A chip that
+  stays silent after JTAG says nothing about the app (read, not measured).
 - **An install or a run was queued behind a run that crashed.** The queued call
   hangs on a dead badge and keeps the slot. Do one step, read the log, look at the
   state of the badge, then do the next (session's notes, 2026-12-27).
@@ -547,6 +558,11 @@ screen with its icons and clock, and a game's picture, both readable at
   OpenTTD's release to the launcher. The camera is then the only eye, and it
   was black: check its picture before the slot, not in it (annejan/tanmatsu-openttd
   6f3bfd5, NOTES.md run 8; on the badge).
+  A restart over JTAG does not test the app's own way out either. Build a variant of the release
+  that puts the power button's event into the input queue after some seconds: the
+  app then leaves by its own function, and the launcher that answers is the result
+  (tanmatsu-amiga 45e7ece, `test_leave_task()`, `make build RELEASE=1 TEST=1 LEAVE=20`, not
+  published; built, not yet run on the badge).
 - A third build variant for the release's numbers: the release sdkconfig
   and defines plus only the trigger script (`RELEASE=1 RELEASE_TEST=1`),
   writing frame rates in windows of 5 s and the heap to a file on the card.
