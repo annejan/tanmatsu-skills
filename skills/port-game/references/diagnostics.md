@@ -1596,7 +1596,10 @@ Build the patched engine for the PC with upstream's own build, and compare
 screenshots with the unpatched build pixel by pixel after every patch. For
 OpenRCT2 it found a `thread_local` crash, a wrong handle limit and a broken
 patch before any badge time was spent. Compare pixels, not files: two PNG
-files of one picture differed in metadata. Its limit: the PC build linked
+files of one picture differed in metadata. First compare the program with itself. Descent 3
+drawn on two cores differs from its own second run, because the game changes lightmaps while
+the other core reads them; draw on one core for the comparison (tanmatsu-descent3 72bfd10,
+`D3_DRAW=6`, NOTES.md, not published; PC only). Its limit: the PC build linked
 the real libzip, libpng and threads, so two faults passed it and showed
 only on the badge. Give the PC build the badge's stubs too
 (tanmatsu-rct `tools/host/build.sh`, 2459b9e, not published; PC only).
@@ -1828,6 +1831,16 @@ notes of the first release that no test covered the two together
   Make the picture a pause, with silence into the ring and its time out of the figures: four
   pictures then made no step (fb2350b, `2026-12-28-menu-test-3.txt`; on the badge). What stays is a state
   loaded into the running game: 32 to 88 ms of the game's task for 141 KB, one gap or none.
+- **A flight by script can measure sleeping robots.** Descent 3's level 8 gave 20 pictures a second
+  in scripted flights, and 12.5 and then 16.1 in one where the robots were awake (another place, with
+  snow outside). In the PC's instruction count a walking robot costs at least 13 times a standing one, and
+  there were 24. Measure a fight, or force the state so that it repeats: `D3SCOUT_WALK=8`
+  keeps them walking (tanmatsu-descent3 72bfd10, NOTES.md, patch 0056, not published; the speeds on
+  the badge, the cause and the switch PC only).
+- **Log each gap in the sound with its time and length, and each picture over 90 ms with the time of
+  its parts and the KB read.** On one clock they name the cause of a gap without a second run
+  (tanmatsu-descent3 551e816, `port/play/d3_sound.c`, `port/plugin/d3_main.cpp`, not published; on
+  the badge).
 - **Before you name a cause for a count, follow the count line by line.** The totals of
   those jobs had said "at Save, at Load and at a start that goes on", in two reports. The
   lines showed a step at each picture and nowhere else. Where two events lie between the
@@ -1850,6 +1863,13 @@ Most parts of a picture came within 5% of the badge's times, objects 11% low, wi
 PSRAM. It gives the cost and the cache misses of each function without a badge
 (tanmatsu-descent3 08df721, `tools/rv/engine.sh`, `tools/rv/enginecost.py`, not
 published; compared with two badge runs).
+
+It works before there is an app: Masagin's renderer ran in it with a bare main of 46
+lines, and gave ms, cache misses and instructions by source line. With half of the work
+for each core, the mean of each scene over 20 ms was 0.76 to 1.29 times the simulated
+one on the badge, so it told which scenes are slow. A factor for each scene from the first
+badge run did not make it exact: two scenes foretold at 20 pictures a second had stretches at
+15 in the second (annejan/tanmatsu-masagin 6640403, `host/rv/`, `SCOUT.md`).
 
 Such a simulator can check the heap too. Never give out a block twice, leave room between
 blocks, keep one state byte for each byte, and print each access outside a block

@@ -569,6 +569,14 @@ With both, a state save during music gave 1 empty block in Vectorman and none
 in Comix Zone, and a load none (annejan/tanmatsu-picodrive NOTES.md, "Badge
 runs"; on the badge).
 
+**A mixer on the game's thread needs a turn at every card read inside a picture**:
+after each texture, and between pieces of 64 KB of a long sample. Put the call where the
+data is read, not where it is drawn. In Descent 3 two scripted flights, 17 and 62 s, then
+had no gap. Four came in the first 10 s after a level's start. What still made gaps were reads
+without the call, such as lightmaps read by moving lights (tanmatsu-descent3 551e816,
+patch 0054, `d3_mix_more()`, not published; on the badge). With the call there too, 60 s of level 9 with a slowed card had none, against
+gaps of 147 and 45 ms before (72bfd10, patch 0057; PC only).
+
 ## Who keeps time: when the game and the codec disagree
 
 A PC game runs on its own timer and the codec pulls what the mixer makes,
@@ -801,6 +809,13 @@ and the volume over JTAG three times: does it change, is it loud? Then match the
 recording with the game's own tune between 450 and 4000 Hz. At volume 60 the
 laptop's microphone did not hear the speaker, at 90 it did (annejan/tanmatsu-glest NOTES.md, 4fef48b; on the
 badge).
+
+**Sound against picture, proven without a person.** A test build logs once a second
+`SYNC <show second> s on the panel in <us> us`. The PC records the microphone and the console
+on one clock, and the search of `find-sound.py` (skill `tanmatsu`) gives the music's place in each
+window of 20 s. Over Masagin's whole show the music was 2 to 10 ms ahead of the picture, growing evenly
+by 16 millionths. That is the difference of two crystals, and it does not show which one drifts
+(annejan/tanmatsu-masagin 6640403, `main/main.c`, NOTES.md; on the badge).
 
 ## Module music: what it costs, and a check without ears
 

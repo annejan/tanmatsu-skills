@@ -740,7 +740,9 @@ for good after a switch, and now keeps one screen for every mode up to
   `src/story.c`, the carbide's smoke, v3.0.1; on the PC).
   Many blended layers turn yellow when each is cut off to 565, because blue
   loses most. Add a half before the cut (tanmatsu-descent3 d77f087, `over_c()` in
-  `d3_raster.cpp`, not published; PC only).
+  `d3_raster.cpp`, not published; PC only). Red and blue go in one multiplication, k from 0 to 64:
+  `((d & 0xf81f) * (64 - k) + (s & 0xf81f) * k + 0x10010) >> 6 & 0xf81f`; green the
+  same with 0x7e0 and 0x400 (annejan/tanmatsu-masagin `main/raster.c`, `mix()`).
 - **A flying camera sees through a wall with the corners of its near
   plane.** With the near plane at 0.25 m and a view 90 degrees wide the
   corners reach a wall at 0.32 m. Keep the eye 0.43 m off every surface
@@ -886,6 +888,22 @@ then.** Choose 1, 2 or 3 refreshes a picture for each scene. In Unbroken 4 of 5,
 pictures were late, at 60 and mostly 30 a second (`main/panel.c`, `film_pace()` in
 `src/film.c`, same build; not compared with drawing as fast as possible). It suits
 a film, not a game: holding a picture adds delay after a key.
+Do not let the longest picture decide how long the next ones are held. After one of 220 ms
+Masagin held each for up to 14 refreshes and gave back one at a time: seven seconds at 4 to 7
+pictures a second, where drawing took 30 to 70 ms. It now takes the second longest of the last four
+(annejan/tanmatsu-masagin 1735764, `main/main.c`, `pace_next()`; the fault on the badge, the
+repair checked only by a model on the PC).
+
+**An effect of 7 ms can cost half the pictures**, because a picture stays for whole refreshes of
+16.7 ms. Masagin's glow takes 6 to 8 ms, and one scene went from 52 to 30 pictures a second; yet the
+slowest second was the same or better in all seven scenes that have it. So judge by the slowest
+second and by eye, not by the mean only (6640403, `SCOUT.md`; on the badge, other parts of the
+renderer got faster between the two runs). Where only some scenes can pay, switch at a cut, and fade
+elsewhere (`main/glow_when.h`).
+
+**A blur over strips needs its neighbours.** Let the two cores start at the two ends of the
+picture and meet: each then has both neighbour strips itself, but for the place where they meet, and
+there is no second pass over PSRAM (the same, `main/draw.c`, `glowing_strips()`; on the badge).
 
 **A strip drawn in internal RAM and copied by DMA pays only where most of it
 changed**, because the copy takes the whole strip. Little Big Adventure 2 with it,

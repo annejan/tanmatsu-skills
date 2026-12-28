@@ -325,6 +325,12 @@ screen with its icons and clock, and a game's picture, both readable at
   lives. An Amiga release build cost two calls of 3.5 minutes each; `rom_reset`
   brought the launcher back in 23 s (tanmatsu-picodrive NOTES.md, "Why the launcher did
   not come back", a0ca5e3, not published; on the badge. What stopped the boot is not known).
+- **A dead badge after an app's exit: first ask whose code runs.** Compare 16
+  bytes at a code address with the `launcher.bin` of each launcher release (segments in
+  the ESP image format). They matched v0.4.0 and none of four other releases, and core 0 stood in
+  the endless loop at the end of that launcher's panic handler (0x4ff0c286): the app had
+  left as it should. From v0.4.1 on `tanmatsu.zip` holds `launcher.elf` too
+  (annejan/tanmatsu-keen bddad4d, NOTES.md; on the badge).
 - **After a halt by OpenOCD no watchdog ends a hang.** OpenOCD switches them off at every halt
   (`esp32p4_wdt_disable` in `target/esp32p4.cfg`, called from the `halted` event in
   `esp_common.cfg`, v0.12.0-esp32-20260424), until code arms one again. A chip that
@@ -362,7 +368,10 @@ screen with its icons and clock, and a game's picture, both readable at
   two sessions let theirs end during a run, four times in two nights, and
   the next session met a badge it could not install on. Before the time is over,
   get the launcher back (`badge_recover` with your own ELF when the app
-  does not leave), then `badgelink_mode`, then `badge_release`.
+  does not leave), then `badgelink_mode`, then `badge_release`. Keep the ELF
+  beside every binary that you keep for the badge: Masagin's older build could not be
+  restarted over JTAG, because the ELF was another build's, and the claim ran
+  out while the right one was built (annejan/tanmatsu-masagin 6640403, NOTES.md; on the badge).
 - **An old server process.** A session keeps the MCP server process it
   started with. A fix in the server reaches it only after the human
   reconnects it (`/mcp` in Claude Code, a restart in opencode): one
@@ -493,6 +502,14 @@ screen with its icons and clock, and a game's picture, both readable at
   - A still picture. The panel's frame buffer (768,000 bytes) takes 18 to 19 s to read while the
     app runs, so a moving scene comes out mixed from several moments.
   - An honest line in the release text: a debugger gave the keys, no person did.
+  - **An end that cannot reach the next program.** Commander Keen left on Enter's "down" and
+    restarted; the order for "up" still waited at its breakpoint. Launcher v0.4.0 has code
+    of its own at that address, so the key went into the launcher, which crashed and stood still.
+    It looks like an app that hangs at its exit. So read the code bytes at the breakpoint
+    before every write, not once at the start. Give the last key as "down" only, and in the same
+    command remove the breakpoint and end OpenOCD (annejan/tanmatsu-keen bddad4d, NOTES.md, "The dead
+    launcher after Quit CG"; the fault on the badge, the safe order only against a stand-in
+    for OpenOCD on the PC).
 
 ## The camera can be black, and a screenshot costs frames
 

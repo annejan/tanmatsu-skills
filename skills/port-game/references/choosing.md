@@ -469,6 +469,11 @@ unaligned accesses and stack in all 223 scenes before any port code. It showed
 that software `double` was two thirds to four fifths of a turn, which an x86
 count does not show (tanmatsu-lba2 18026af, `SCOUT.md`, not published; PC only).
 
+For flat shapes made of triangles, join the triangles of one colour to outlines on the PC first:
+an edge that two of them share goes away. The work then follows the rows that true edges cross,
+not the triangles, and signed areas summed along a row give smooth edges without a sort
+(annejan/tanmatsu-masagin `tools/pack.py`, `main/raster.c`, `SCOUT.md`).
+
 **Write down the bar before the measurement, with the action for each outcome.**
 For Descent 3: 20 pictures a second is worth playing, under 15 is a stop, between
 them one more round on core 0. Level 8 made 18.4, and the next step was already

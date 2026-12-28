@@ -839,8 +839,10 @@ once, each twice, 9 MB: after small level 1 the badge had 2.0 MB free there, and
 missed 4.5 MB. No flight, save or load by script had shown it. End every level by the
 state that its own script sets, walk through the results and the briefing, and
 write down the lowest free memory at each screen. Loading a page's pictures when it is
-shown left 3.9 MB or more at the end of each of the 17 levels (tanmatsu-descent3 4ac91e5, patch 0053, NOTES.md,
-not published; the 2.0 MB on the badge, the rest PC only).
+shown left 3.9 MB or more at the end of each of the 17 levels by that count. On the badge level 8 then
+left 4.7 MB at the results and 5.7 at the pages; the least of the run, 3.9, was while its
+saved game loaded (tanmatsu-descent3 551e816, patch 0053, NOTES.md, not published;
+the 17 levels PC only).
 
 ### A vector that grows needs both sizes at once
 
