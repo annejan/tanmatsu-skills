@@ -141,6 +141,9 @@ playtester (`playtest.md`), the release build (`release.md`).
   not published; on the badge).
   The cut takes the newline too, so the next log line joins the cut one
   (tanmatsu-rct ce5124d, `port/app/rct_app.c`, not published; on the badge).
+  The kit's heartbeat has 400 bytes for its line and drops the rest without a word:
+  keep `set_extra` under 200 bytes, and read one real line before a long run
+  (tanmatsu-lba2 2f1f811, NOTES.md, not published; on the badge).
 - **Put the free PSRAM on every engine log line while a load runs out of
   memory.** A heartbeat every 2 s shows only that the load used it all.
   `heap_caps_get_free_size()` and `heap_caps_get_minimum_free_size()` read

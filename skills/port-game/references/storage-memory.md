@@ -150,7 +150,11 @@ names, sorted, in PSRAM) and answer `fopen()` and `open()` for reading,
 `stat()` and `access()` from them: file time 10 s in 2 minutes of play, was
 92 s in 3 minutes (tanmatsu-fallout
 `components/fallout_port/port/fo_tanmatsu.cpp`, `folder_names`,
-`path_missing()`, f02202f; on the badge). Engine code that finds
+`path_missing()`, f02202f; on the badge). Count `stat()` calls apart from
+opens, or this time shows in no counter: Little Big Adventure 2 asked 482 times
+before its first picture, about 6 s of a 7.1 s start. `strace` on the PC build found
+it (tanmatsu-lba2 2f1f811, `components/lba2/port/lp_files.c`, `lp_stat()`, not
+published; the 7.1 s is from the badge, the gain is not measured yet). Engine code that finds
 the case of each path part by reading folders does nothing useful on FatFS,
 which ignores case: Fallout CE's `compat_resolve_path()` cost 13 s at
 Fallout 2's start and is now a no-op (tanmatsu-fallout

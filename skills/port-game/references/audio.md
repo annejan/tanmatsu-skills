@@ -611,6 +611,9 @@ stereo frame. The audio path does not change (badgeteam/tanmatsu-c64
 the codec took 22031 to 22056 Hz with 0 or 1 send queue overflows per 10 s
 (on the badge; `NOTES.md`, accb8ea). One boot does not settle whether
 22050 Hz drifts from boot to boot as 32000 Hz did.
+Log the overflows in every port: a mixer's own "stream is empty" does not say that
+the speaker ran dry (tanmatsu-lba2 2f1f811, `components/lba2/port/lp_tanmatsu.c`,
+not published; not run on the badge yet).
 
 **An audio-paced emulator needs room between its two thresholds.** The
 SNES ring holds 4096 stereo frames. Above HIGH the emulator waits; below
