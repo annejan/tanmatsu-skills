@@ -181,6 +181,14 @@ that, with no claim:
   proof: r = 0.39 there, under 0.18 at every other lag
   (annejan/tanmatsu-first-light NOTES.md, 08:30, 4f57bbc; on the
   badge). It proves that the sound plays, not how it sounds.
+- `scripts/find-sound.py <reference.wav> <recording.wav> --control <wrong.wav>`
+  does that search on the waveform and needs no quiet room. The reference is the
+  PC build's own mix of the same seconds, sample for sample, or one known voice line,
+  which gives the clearest answer. The same mix backwards and a wrong track are the
+  controls. Under a closed laptop lid, with levels of -46 to -60 dBFS that said nothing, a
+  title tune stood at 52 sigma against 6 for the controls, and a voice line at 116
+  against 5 (tanmatsu-lba2 f726b92, NOTES.md, not published; on the badge). An 11 s
+  recording at volume 50 was enough, and the mix of another scene gave "not proven".
 - For a test beside a sleeping person make volume 0 real silence: zeros to the
   codec and the amplifier off, read from a file before the sound starts, and a log
   line that says so. The port kit's `tpk_audio_start` switches the amplifier on at
@@ -584,6 +592,20 @@ screen with its icons and clock, and a game's picture, both readable at
   the samples that go into the mix, in the log, is a second proof for three
   lines of code (tanmatsu-hexen2 NOTES.md builds 4 and 5, `tools/m3.cfg`, 32703f1,
   not published; on the badge).
+- A script waits for a state, not for a time, and it ends at the first state that
+  does not come. A key pressed 1.8 s after the title's mark did nothing, because the title
+  still took 1.4 s to build; the game went into its own demo, and 18 minutes of the slot
+  were lost while each later step waited for a scene that could not come
+  (tanmatsu-lba2 NOTES.md, slot 3, not published; on the badge). The repair is a script word
+  `need <scene>`, which goes to the script's end when the scene does not come (8d1fc12,
+  `components/lba2/port/lp_script.c`; run on the PC only).
+- Before you reset a release build that looks hung, add up the script's waits at their limits.
+  A release build prints nothing, so a silent console proves nothing: that same run
+  was reset as a hang, and its record showed 60 pictures a second until the reset
+  (tanmatsu-lba2 NOTES.md, slot 3; on the badge).
+- Give a test build its own save folder at compile time (`TEST=1`), so that a run by script
+  cannot touch the player's saves and settings (tanmatsu-lba2 f726b92, Makefile,
+  `lp_tanmatsu.h`, not published; on the badge).
 - A key script must ask the game for its keys, or read the settings on the
   card. A config from earlier had other keys, so a test of OpenJazz neither
   jumped nor fired, and nobody noticed (session's notes, 2026-12-27, not
