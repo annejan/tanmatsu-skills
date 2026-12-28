@@ -1098,7 +1098,8 @@ picolibc's `fwrite()` can fill a file's buffer to its last byte with small
 writes and leave it full. The next byte-wise put on the same `FILE` (`fputc()`,
 `fputs()`, `fprintf()`) then writes one byte behind the buffer, into the head
 of the next heap block, and a later `malloc()` crashes. A file that is
-written with `fwrite()` alone, or with puts alone, is safe.
+written with `fwrite()` alone is safe. One with only `fputs()` and `fprintf()` in the
+source is not always: gcc turns a literal text in them into `fwrite()`.
 
 - **Which versions:** 1.8.10 (toolchain esp-15.2.0_20251204, ESP-IDF 6.0.2) and
   1.8.11 (esp-15.3.0_20261030) have it. It is picolibc issue 1374, repaired in
@@ -1115,8 +1116,30 @@ written with `fwrite()` alone, or with puts alone, is safe.
   `cfile/cfile.cpp`, not published; the crash on the badge, the
   repair not yet). Its `tools/rv/putc.sh` shows the fault without the game, in a
   simulator (`diagnostics.md`, "The badge's own object files in a simulator").
-- **Repair at link time, and which released apps have the fault:** being
-  looked into on 2026-12-28; no result yet.
+- **Repair at link time**, for an engine with many such places: a component that
+  empties a full buffer before the byte goes in.
+
+  ```c
+  #include <stdio-bufio.h>
+  #include <stdio.h>
+  int __real___bufio_put(char c, FILE* f);
+  int __wrap___bufio_put(char c, FILE* f) {  // the caller holds the file's lock
+      struct __file_bufio* bf = (struct __file_bufio*)f;
+      if (bf->dir == __SWR && bf->len >= bf->size && __bufio_flush_locked(f) < 0) return _FDEV_ERR;
+      return __real___bufio_put(c, f);
+  }
+  ```
+
+  In the component's `CMakeLists.txt`: `target_link_libraries(${COMPONENT_LIB} INTERFACE
+  "-Wl,--wrap=__bufio_put" "-u __wrap___bufio_put")`, only with
+  `CONFIG_LIBC_PICOLIBC`. It works when `fdopen()` in the ELF's disassembly names
+  `__wrap___bufio_put`. Simulator only, not yet on a badge: with the toolchain's own `libc.a`,
+  2,261 files of mixed writes gave heap errors without it and none with it,
+  and the files were equal to the PC's. In a GraceLoader app it does nothing: the
+  loader makes the `FILE`, so the repair belongs in the loader (not tried).
+- **Which files can hit it:** one that is smaller than the buffer never can.
+- **`fclose()` returns 0 when its last flush fails** on a full card (the same test).
+  Check `fflush()` and `ferror()` before it when you write a save.
 
 ## File names in DOS add-ons
 
