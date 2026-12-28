@@ -88,6 +88,9 @@ in 64K pages. An upload deletes the app with the same slug before it looks for
 room, so an upload that fails because AppFS is full leaves that slug with no
 app. `badgelink.sh appfs usage` shows the room; `scripts/appfs-fit.sh
 <app.bin> <slug>` says in 64K pages whether the app fits, before you upload.
+`scripts/check-page-tail.py <app.bin>` finds the size at which the bootloader
+leaves out an app's last page, so that it hangs before `app_main`: run it
+after each build.
 To remove an app: `badgelink.sh appfs delete <slug>` (there is no `rm`).
 
 **Large files go by size.** `badgelink.sh fs upload` moves about 60 to

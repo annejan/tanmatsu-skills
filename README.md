@@ -113,6 +113,7 @@ badgenet proxies. `references/conventions.md` is the index of the long version: 
 | `find-sound.py` | finds the PC build's own mix in a recording by the laptop's microphone, far under the room's noise, with controls |
 | `p4jtag.sh` | starts OpenOCD on the P4's USB Serial/JTAG unit, chosen by its serial, with no reset; GDB on `:3333` |
 | `appfs-fit.sh` | says in 64K pages whether an app fits, before an upload deletes the old one |
+| `check-page-tail.py` | finds a build whose last flash page the bootloader would not map, so that it hangs before `app_main` |
 | `check-metadata.sh` | runs the app repository's validator, with plain messages first |
 
 ### The `port-game` skill

@@ -622,7 +622,9 @@ got only its title (tanmatsu-amiga b4794e8).
     generated notes with `gh release edit v<version> --notes-file <file>`:
     what works, what is not tested, which data.
 13. Ask for the badge. Run the `tanmatsu` skill's `scripts/appfs-fit.sh
-    <bin> <slug>`, or install on the SD card. Install
+    <bin> <slug>`, or install on the SD card. Run its
+    `scripts/check-page-tail.py <bin>` on the CI binary too: its size is not
+    your local build's. Install
     the CI binary and start it once. Ask the playtester. Say when the badge
     is free. An app installed with `appfs_install` has no icon in the
     launcher, which reads metadata from `/sd/apps/<slug>` or
