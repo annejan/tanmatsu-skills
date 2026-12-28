@@ -851,6 +851,15 @@ NOTES.md, not published; PC only).
 From Team Arena on the Quake III port (tanmatsu-quake3 b5a3ebe, branch
 `team-arena`, not published; all PC only, no badge run yet):
 
+From Team Arena on the Quake III port (tanmatsu-quake3 b5a3ebe, branch
+`team-arena`, not published; PC only, but for the first point):
+
+- **Such a model finds faults. It does not prove that a map fits.** mpteam2 played on
+  the PC with `tlsf.c` and 250 to 500 KB less heap than planned, and on the badge its
+  match ended with `Hunk_Alloc failed on 151488` soon after the load (5c82e22, NOTES.md,
+  2026-12-28; on the badge; cause not known yet). Write "fits on the PC". Let the code
+  that gives up log the free bytes, the largest block and what it had already freed, or
+  the slot tells you only that it failed.
 - **Counting the bytes is too kind.** 7 of 9 maps that fitted by the count failed when
   the same limit was one block managed by ESP-IDF's own `tlsf.c`, which builds on a
   PC as it is (`host/badge/main.c`, `HEAP_TLSF`). Leave blocks up to

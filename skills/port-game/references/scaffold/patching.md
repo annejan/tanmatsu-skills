@@ -203,6 +203,18 @@ switch out of `config.mk` or `config.h`, and compile it into that plugin
 only (tanmatsu-scummvm-engines `components/scummvm/CMakeLists.txt`: `scummvm_lua`,
 `freetype_plugins`; built, not run on the badge).
 
+## A patched clone in an ignored folder builds only on your machine
+
+If the engine is a clone with your commits on it, not a submodule, give the repository a
+script that makes it: fetch each source at one commit (`git fetch --depth 1 origin
+<commit>`), then `git am` the files of `patches/` with a fixed committer name and
+`--committer-date-is-author-date`, so everyone gets the same commits. Make the
+folder under another name and rename it last: a fetch that breaks off leaves nothing that
+looks complete. Then build from a fresh clone of your repository in another folder. For
+Descent 3 that found headers that came from an old CMake folder and from the PC's
+`/usr/include` (tanmatsu-descent3 27824c4, `tools/getengine.sh`, NOTES.md, not published;
+PC only).
+
 ## A fault found in a port made from a sibling is a fault to look for in the sibling
 
 Descent II was made from the released Descent port, and its three faults

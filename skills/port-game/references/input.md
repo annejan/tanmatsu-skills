@@ -486,6 +486,23 @@ Buttons that show only under the pointer work that way too, as in Team Arena's
 menus (tanmatsu-quake3 b5a3ebe, `patches/team-arena/0109-menus-in-less-memory-and-by-keys.patch`,
 `Menu_PointerKey()`, not published; PC only).
 
+## Menus over a running game: rules a second reader found
+
+From the common emulator menu (tanmatsu-port-kit 1f18a74, branch `menu`,
+`components/tpk_menu`, not published; each has a PC test that fails with the fault put back):
+
+- **A click while no pointer shows must choose nothing.** The menu kept the pointer's
+  old place, at first the middle of the panel, so a left click right after the menu
+  opened chose the row there. In one app that can be "Leave". Let such a click only show
+  the pointer. No test had found it: every test by mouse moved before it clicked. Let one
+  click first.
+- **At the menu's first look, read the pad and the mouse before the keys.** Otherwise a key
+  in the queue ends the look, and at the next one a button held since the game counts as a
+  press (Home closed the menu at once), and the mouse's way since the last menu as a move.
+- **A list that opens on the item in use asks before a choice that restarts.** Enter twice
+  is how a player leaves a list, and it threw the running game away (tanmatsu-amiga
+  81a5635, `other_game()` in `components/port/amenu.c`, branch `menu`, not published).
+
 ## Tilt steering
 
 Tux Racer steers with the badge's accelerometer, and the owner played it that

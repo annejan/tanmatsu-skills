@@ -297,6 +297,14 @@ no `set.bin`. Test that layout before the pull request
 (annejan/nurd-and-new-2026 `main/main.c`, 5eca211, version 2.1.0; on the
 badge).
 
+**Look inside an engine's own library before you ask the player to copy it.** Descent
+3's engine finds its script modules through `d3-linux.hog`, 20.7 MB, of which 19.4 MB
+are x86 modules that a plugin with the scripts inside never loads. The same list with
+empty modules is 1.3 MB, small enough to go with the app. Give it a name of its own, so
+the player's file in the game folder cannot take its place (tanmatsu-descent3 93d15da,
+`tools/mkhog.py`, not published; the release build reached its menu with it on the
+badge).
+
 **When an engine's own data may not be in the app, look in its Android package.**
 An `.apk` is a zip that any player can open. Exult's three files hold pieces of
 the games too; the README sends the player to `assets/data` in Exult's own

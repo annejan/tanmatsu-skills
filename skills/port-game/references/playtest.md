@@ -425,6 +425,24 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   frames a second and 6.5 MB free in the city were known 3 minutes after
   the install (annejan/tanmatsu-julius `components/julius/port/jl_autorun.c`,
   e12058d; build 1, on the badge).
+- **Play the badge's script on the PC first, against the real menu code.** The same line of key
+  steps goes through the BSP's input structures, with a stand-in for the machine; it
+  prints what the menu asked for and writes its pictures. Two scripts of 60 and 70 steps
+  then did on the badge what the replay had said, row for row (tanmatsu-amiga 81a5635,
+  `replay()` in `hosttest/amenutest.c`, branch `menu`, not published; on the badge).
+- **A script needs a way out of every screen it can end on, the error window too.** Team
+  Arena's match failed, the app went back to its menu, and only `badge_recover` ended it
+  (tanmatsu-quake3 5c82e22, NOTES.md, not published; on the badge).
+- **A test at night needs a build that starts silent.** An app that starts at volume 100 is
+  loud before a script can turn it down. Give the test build volume 0 and a save folder of
+  its own (annejan/tanmatsu-pinball 45bb7b7, `TEST=1` in the Makefile, branch `illusions`; on
+  the badge). Look for it before the slot, in every path that starts the app.
+- **Put the volume back as the last step, and read it back.** A run at volume 0 leaves 0 in
+  the app's settings on the card, and the owner hears nothing the next morning
+  (tanmatsu-picodrive c1d3515, NOTES.md, not published; on the badge).
+- **A stack figure that the app logs anyway answers "does the new menu need more stack".**
+  Read it before the first menu and after the deepest page: 3796 of 8192 bytes left both
+  times (the same Amiga build, `stk_keys` in its figures line; on the badge).
 - State that a mission leaves behind can crash the next one: a held fire
   key did in Dark Forces. Script it: abort and finish a mission with the
   fire key down, and open the menu in the very first turn (tanmatsu-darkforces

@@ -147,6 +147,14 @@ reverted).
    2) one struct of functions in `sys.h` and one in `mixer.h`
    (annejan/tanmatsu-prehistorik2 82b258d, `port/pr_sys.c`, `port/pr_mixer.c`).
    Neither port is published; PC only.
+   An engine in Go has no compiler for the P4, but a program can translate it.
+   Pinball Illusions' tables came from Go to C++ with a translator of 1,600
+   lines on top of `go/types`, in one night (annejan/tanmatsu-pinball 989ea82,
+   `tools/go2cpp`, branch `illusions`; 60 pictures a second on the badge). Let it
+   print each place where C++ may evaluate calls in another order, and look at them
+   all. Prove it with hashes of picture, colours and sound for each frame, with
+   keys by chance: 120,000 frames of each of four tables were the same. Start a new game
+   often, or most of the frames compared are the demo (45bb7b7, `compare.go`; PC only).
 4. **Replace the platform library, do not port it.** None of the six ports built SDL or
    OpenAL for the badge. Each wrote only the functions that its engine
    calls. For SDL 1.2 the headers come from sdl12-compat (Zlib) and only the

@@ -1813,6 +1813,15 @@ notes of the first release that no test covered the two together
   10 ms in the others. A run of 38 s without any picture had 11.1 ms at most. Judge
   sound only in stretches without one (tanmatsu-scummvm NOTES.md, 9518ec4, not
   published; on the badge).
+- **A picture taken in play makes the sound gaps that the test then counts.** The game's own task writes it to
+  the card and stands still for 0.2 to 0.6 s, and a ring of 65 ms runs dry: seven pictures in
+  play, seven steps in the count, and none elsewhere (tanmatsu-picodrive 579419e,
+  `docs/badge-runs/2026-12-28-menu-test-2.txt`, branch `menu`, not published; on the badge).
+  Make the picture a pause, with silence into the ring and its time out of the figures.
+- **Before you name a cause for a count, follow the count line by line.** The totals of
+  those jobs had said "at Save, at Load and at a start that goes on", in two reports. The
+  lines showed a step at each picture and nowhere else. Where two events lie between the
+  same two lines, say that the record cannot part them (the same NOTES.md, "After the slot").
 - callgrind with `--toggle-collect` lost part of the work in a program with
   its own scheduler (2.7 against 4.3 thousand million instructions).
   Compare the total with `perf_event_open` first (annejan/tanmatsu-xwing 90d645a).
