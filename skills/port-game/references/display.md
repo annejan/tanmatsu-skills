@@ -887,6 +887,13 @@ pictures were late, at 60 and mostly 30 a second (`main/panel.c`, `film_pace()` 
 `src/film.c`, same build; not compared with drawing as fast as possible). It suits
 a film, not a game: holding a picture adds delay after a key.
 
+**A strip drawn in internal RAM and copied by DMA pays only where most of it
+changed**, because the copy takes the whole strip. Little Big Adventure 2 with it,
+without it and with it again: 38.6, 33.6 and 41.8 pictures a second on an island,
+but 25.7, 27.4 and about 24 in a harbour. Compare all three in one place, not in two scenes
+(tanmatsu-lba2 05673a8, NOTES.md, "Result, 2026-12-28", not published; on the badge, one run;
+the cause is likely, not proved).
+
 ## Log the frame split from the first build
 
 **Every 5 s, log fps, picture size and three times: game, conversion,

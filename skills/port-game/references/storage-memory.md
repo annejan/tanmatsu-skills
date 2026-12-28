@@ -154,7 +154,8 @@ names, sorted, in PSRAM) and answer `fopen()` and `open()` for reading,
 opens, or this time shows in no counter: Little Big Adventure 2 asked 482 times
 before its first picture, about 6 s of a 7.1 s start. `strace` on the PC build found
 it (tanmatsu-lba2 2f1f811, `components/lba2/port/lp_files.c`, `lp_stat()`, not
-published; the 7.1 s is from the badge, the gain is not measured yet). Engine code that finds
+published; on the badge). With one listing for each folder the engine was ready after 4.86 s
+(NOTES.md, 05673a8; the first figure is a debug build's, the second a release build's). Engine code that finds
 the case of each path part by reading folders does nothing useful on FatFS,
 which ignores case: Fallout CE's `compat_resolve_path()` cost 13 s at
 Fallout 2's start and is now a no-op (tanmatsu-fallout

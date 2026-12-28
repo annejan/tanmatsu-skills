@@ -619,7 +619,8 @@ the codec took 22031 to 22056 Hz with 0 or 1 send queue overflows per 10 s
 22050 Hz drifts from boot to boot as 32000 Hz did.
 Log the overflows in every port: a mixer's own "stream is empty" does not say that
 the speaker ran dry (tanmatsu-lba2 2f1f811, `components/lba2/port/lp_tanmatsu.c`,
-not published; not run on the badge yet).
+not published). On the badge it logged 0 in 160 s, while the mixer counted 2 gaps
+(NOTES.md, 05673a8).
 
 **An audio-paced emulator needs room between its two thresholds.** The
 SNES ring holds 4096 stereo frames. Above HIGH the emulator waits; below
