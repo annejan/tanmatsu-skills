@@ -1108,6 +1108,15 @@ A 32-bit PC heap figure is an upper bound: the badge used 19.15 MB where
 the PC counted 22.24 for the same scene. glibc's smallest chunk is 16 bytes,
 and blocks under 128 bytes can go to internal RAM on the badge (annejan/tanmatsu-grim d7ae643; on the badge).
 
+**Free memory falls by the same amount at each load:** look for `release()` on a
+`std::unique_ptr` whose result nobody uses. It drops the pointer and deletes nothing;
+`reset()` was meant. Commander Genius kept 256 KB for each loaded game (a finished
+cross-fade, `GsKit/base/video/GsEffectController.h:39`) and 300 to 350 KB for each look at the status
+screen (`vorticon/ai/CPlayerLevel.cpp:1021`). To find such a leak, list the live heap blocks per
+call stack on the PC at the third and at the thirteenth round, and subtract. After the repair, run
+AddressSanitizer: something may still use the object that is now deleted (tanmatsu-keen 3baa875 and
+6e825e2, `tools/release-test.sh`, not published; the first leak on the badge, the repairs on the PC).
+
 ## fwrite() fills the buffer, then fputc(): one byte behind it
 
 picolibc's `fwrite()` can fill a file's buffer to its last byte with small
