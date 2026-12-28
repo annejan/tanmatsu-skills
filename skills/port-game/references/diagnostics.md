@@ -689,6 +689,10 @@ badge. This is why every exit and every crash must end in the launcher.
 4. Only then start the app again. `sdlog_start()` deletes `log.old.txt` and
    renames `log.txt` to it, so two starts without a fetch lose a run. The same
    holds for another port's app: see `shared-badge.md`.
+5. After a crash the app can start by itself, and a scripted run then opens its
+   own log anew: Descent 3's was empty, and only the system log still had the
+   crash. Fetch that one too, and give a run's log a name that the next start does not use again
+   (tanmatsu-descent3 27824c4, NOTES.md, not published; on the badge).
 
 `grep` on this machine is ugrep, which prints the matches of several files
 in the order it finishes them, not in the order of the arguments. It made
@@ -1827,6 +1831,14 @@ Most parts of a picture came within 5% of the badge's times, objects 11% low, wi
 PSRAM. It gives the cost and the cache misses of each function without a badge
 (tanmatsu-descent3 08df721, `tools/rv/engine.sh`, `tools/rv/enginecost.py`, not
 published; compared with two badge runs).
+
+Such a simulator can check the heap too. Never give out a block twice, leave room between
+blocks, keep one state byte for each byte, and print each access outside a block
+with its callers. It sees faults in the badge's own C library, which the
+address sanitizer of a PC build never runs: that is how a write behind a file's
+buffer was found (`storage-memory.md`, "fwrite() fills the buffer, then
+fputc()"; tanmatsu-descent3 2bdb455, `heap_malloc()` in `tools/rv/rvsim.c`,
+`CHECK=1 tools/rv/play.sh`, not published; PC only).
 
 ## A tour of every scene, and a log that can answer
 

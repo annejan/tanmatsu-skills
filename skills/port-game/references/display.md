@@ -793,6 +793,21 @@ memory. Keep a sum of the contents for each row and bar of each picture, and dra
 the ones whose sum differs. A step in a list was then 47,045 pixels against 409,079
 for the page. Let a build switch compare every picture drawn in parts with the
 page drawn anew (the same commit, `src/tpk_menu.c`, `show()`; PC only).
+On the badge PicoDrive's build of this menu took 2.8 to 6.3 ms a picture on average and
+10.9 ms at most, for a whole page (tanmatsu-picodrive 888f6ad, NOTES.md, "The
+menu on the badge", not published).
+
+**Three rules for a list in a menu** (the same menu, whose code is only in the
+kit's local branch `menu`, not in its `master`; not published):
+
+- Repeat a held key by time, not by pictures: after 350 ms, every 90 ms, and every
+  35 ms from 1.2 s on. Down held for 3 s then went 61 rows on the PC and on
+  the badge (the same NOTES.md).
+- Keep a place for each list, by its title and length. With one place for all,
+  a long page moved when the player came back from a short list under it (3604cde; PC
+  only).
+- A click on a row at the edge must not scroll the list to show the rows
+  beyond it, or the second click lands on another row (25c2482; PC only).
 
 **A pax pause screen over a PPA picture.** When the PPA writes the game
 straight into the panel framebuffers, the pax buffer has no frame under

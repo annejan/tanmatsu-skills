@@ -841,7 +841,30 @@ read by index, use pieces of a fixed size that never move: the load then got
 past that point (tanmatsu-rct 2a7b18a, `ImageListElements`, not published; on
 the badge; the park still did not fit as a whole). Find such requests on the PC
 with gdb: `break malloc if $rdi >= 700000`, then `bt`. The sizes differ with
-the pointer width, the places do not.
+the pointer width, the places do not. The same breakpoint on Quake III's wrapped `malloc()`
+showed that 3.1 MB of a map were a film on a wall (tanmatsu-quake3 b5a3ebe,
+NOTES.md, not published; PC only).
+
+### A heap limit on the PC must have holes
+
+From Team Arena on the Quake III port (tanmatsu-quake3 b5a3ebe, branch
+`team-arena`, not published; all PC only, no badge run yet):
+
+- **Counting the bytes is too kind.** 7 of 9 maps that fitted by the count failed when
+  the same limit was one block managed by ESP-IDF's own `tlsf.c`, which builds on a
+  PC as it is (`host/badge/main.c`, `HEAP_TLSF`). Leave blocks up to
+  `CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL` out of the model: on the badge they go to
+  internal RAM, and in the model they cut the free memory in pieces.
+- **What fails is the large block for a moment, not the total**: a player's model (up to 1
+  MB in one block), a TGA file (1 MB, and as much again as RGBA), a sound (three
+  times its file). Read them in parts (patches 0102, 0107, 0108).
+- **Make room when a block does not fit, not by a budget in advance.** Halve the
+  largest texture until the block fits; leave the letters out, or nobody can
+  read them (`softgl.c`, `sgl_make_room()`).
+- **Blocks that only one module points to can move.** Moving the textures to lower
+  addresses joins the holes that halving leaves. Keep a new block that lies higher
+  than the old one until the end, or the heap gives the same one again
+  (`compact()`).
 
 ### Look for large frames on the stack
 
@@ -1069,6 +1092,32 @@ A 32-bit PC heap figure is an upper bound: the badge used 19.15 MB where
 the PC counted 22.24 for the same scene. glibc's smallest chunk is 16 bytes,
 and blocks under 128 bytes can go to internal RAM on the badge (annejan/tanmatsu-grim d7ae643; on the badge).
 
+## fwrite() fills the buffer, then fputc(): one byte behind it
+
+picolibc's `fwrite()` can fill a file's buffer to its last byte with small
+writes and leave it full. The next byte-wise put on the same `FILE` (`fputc()`,
+`fputs()`, `fprintf()`) then writes one byte behind the buffer, into the head
+of the next heap block, and a later `malloc()` crashes. A file that is
+written with `fwrite()` alone, or with puts alone, is safe.
+
+- **Which versions:** 1.8.10 (toolchain esp-15.2.0_20251204, ESP-IDF 6.0.2) and
+  1.8.11 (esp-15.3.0_20261030) have it. It is picolibc issue 1374, repaired in
+  `fwrite()` by pull request 1375 (merged 2026-08-22), and no release up to
+  1.8.12 has the repair.
+- **How often:** only when the lengths add up to the buffer's size just before a put. The
+  buffer is allocated at the first read or write, with `st_blksize` from `fstat()`, or 128
+  bytes when that is 0. On FAT it is `CONFIG_FATFS_VFS_FSTAT_BLKSIZE`
+  (`vfs_fat.c:680`, ESP-IDF 6.0.2): 0 by default, 8192 in most ports here.
+  A small buffer fills up exactly more often, but 8192 does not prevent it: Descent 3
+  has 8192, and its saves crashed in two of four levels, the same two each time.
+- **Repair in the source:** use only `fwrite()` on a file that gets both. Descent
+  3's file layer does (tanmatsu-descent3 2bdb455, `cf_WriteByte()` in
+  `cfile/cfile.cpp`, not published; the crash on the badge, the
+  repair not yet). Its `tools/rv/putc.sh` shows the fault without the game, in a
+  simulator (`diagnostics.md`, "The badge's own object files in a simulator").
+- **Repair at link time, and which released apps have the fault:** being
+  looked into on 2026-12-28; no result yet.
+
 ## File names in DOS add-ons
 
 - An add-on that a DOS launcher starts may be only a set of file renames:
@@ -1169,5 +1218,9 @@ and blocks under 128 bytes can go to internal RAM on the badge (annejan/tanmatsu
   from when it is pressed, beside the open menu, and not when the player leaves: a
   long press cuts the power after the menu has opened. First read whether the
   core's state holds the battery RAM. PicoDrive's does not. If it does, going on
-  from an old state puts an old save back (the same commit; PC only, no cut tried on
-  the badge).
+  from an old state puts an old save back (the same commit; PC only). On the badge a
+  state of 75 to 141 KB took 343 to 654 ms to write, with `fsync()` and two
+  renames: not always inside the half second that a held power button leaves. So
+  write it by the way of `.new` and `.tmp` above, and a cut leaves the state of the
+  time before (888f6ad, NOTES.md, "The menu on the badge", not published; no cut was
+  tried on the badge).

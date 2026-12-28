@@ -322,6 +322,12 @@ SNES emulator (tanmatsu-snes 803052a). What differs:
   (annejan/tanmatsu-picodrive 9c53804, `main/settings.c`,
   `settings_region_for_file()`; two "(PAL)" files ran at 50 Hz that way on the
   badge, 10be2a7, NOTES.md, "The set on the badge").
+- **A line over the picture must fit the narrowest machine.** The Game Gear's
+  picture holds 20 letters of an 8x8 font, and "Going on where you left" was cut at
+  "you". The PC's tests compared the menu's pages and missed it; a picture of the
+  panel showed it. Check the lengths at build time, or look at one picture of each
+  machine (tanmatsu-picodrive 95bdcd8, NOTES.md, "The menu on the badge", not
+  published; on the badge).
 - **Keep checks for rare hardware out of the CPU loop.** Two ways from the C64
   emulator (PC only). Tape pulses are known ahead, so the timer chip's own skip
   stops at the next one and takes it on its exact cycle; without a tape nothing

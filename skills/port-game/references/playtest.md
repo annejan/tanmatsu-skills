@@ -298,7 +298,10 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   from its command line and drops the rest, `+quit` too
   (`MAX_CONSOLE_LINES`, `code/qcommon/common.c`): put a longer test in a
   .cfg file and `+exec` it (annejan/tanmatsu-quake3
-  NOTES.md, from build 2; on the badge). For a game without one, put key presses in the trigger
+  NOTES.md, from build 2; on the badge). A `wait` in that file holds back every later command,
+  also the game's own `map_restart` at the end of the warm-up: the match stands
+  still, and only the pictures show it. Put `set g_doWarmup 0` before the
+  map (tanmatsu-quake3 def1caa, `tools/slot-ta/slot2.cfg`, not published; PC only). For a game without a demo, put key presses in the trigger
   file: tanmatsu-dosbox reads `<seconds> <key> [down|up]` lines after the
   first two (`components/dosbox/port/dbp_tanmatsu.cpp`,
   `dbp_tanmatsu_key_script()`, 0591ef3). Time the keys from the moment the
@@ -361,17 +364,29 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
 - **Save and load twice in the same level, after shooting at the walls.**
   One save and one load pass where the second load hangs
   (`symptoms/4-hangs.md`; annejan/tanmatsu-halflife patch 0056).
+- **Test saving in several levels, the largest too.** Descent 3 saved in levels 1
+  and 6 and crashed in 8 and 10, each time (`storage-memory.md`, "fwrite() fills
+  the buffer, then fputc()"; tanmatsu-descent3 ff6fbc2, NOTES.md, not
+  published; on the badge).
 - **A test run must take its settings off the card again.** Dune II's
   mission run wrote `debug_skip_dialogs = 1` to the game's settings file,
   which the release build reads too, so the human would have played without
   the Mentat dialogs (annejan/tanmatsu-opendune f4a8248).
+- **Many test files cost more than the test, and the app must take them away.**
+  500 empty files took the app 69 s to make (139 ms each) and 24 s to remove (48 ms each).
+  `badgelink.sh fs delete` takes one file at a time, at half a second each
+  (`storage-memory.md`, "A switch file on the card"). So let the test remove them
+  at the end of its last job (tanmatsu-picodrive 41fab53, `make_many()` and `clear_many()`
+  in `main/main.c`, not published; on the badge).
 - **Test a first start without touching the owner's folder.** A build option
   names another player folder: `GAME_FOLDER=/openttd-test` gave a first start
   with no folder while `/sd/openttd` held the owner's games. CI checks that
   the release does not hold that name (annejan/tanmatsu-openttd 3cc71a3,
   `Makefile`, `.github/workflows/build.yml`; run 9, on the badge).
-  Badgelink cannot rename or delete, so without a card reader let a debug build
-  do it: a file `fresh.txt` gives the folders and caches that the app made
+  Without a card reader, `badgelink.sh fs mv` puts a folder aside and brings it
+  back (it moves a whole one: annejan/tanmatsu-themehospital NOTES.md, 2888174; on
+  the badge); the MCP tools have no rename and no delete. Or a debug build
+  does it: a file `fresh.txt` gives the folders and caches that the app made
   another name (`*.wasN`), and `restore.txt` brings them back. Build the way back
   before you use the first (tanmatsu-rct 4d501f7, `test_fresh_card()` and
   `test_restore_card()` in `port/app/rct_app.c`, not published; the first ran on the
@@ -381,6 +396,12 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   it is not part of the game, so a release would have failed at the owner's
   first start; the release build now brings it (annejan/tanmatsu-grim a34bd44,
   NOTES.md, round 8; PC only).
+- **And start once with an expansion's files beside the game's.** They can switch on
+  a menu entry that the port cannot serve. Quake III shows TEAM ARENA as soon as
+  `missionpack` has a pak file, and the released 0.2.1 ends there
+  (tanmatsu-quake3 8742632, `patches/0027-team-arena-is-not-a-mod-of-this-app.patch`,
+  not published; PC only). Red Alert had the same with `EXPAND2.MIX`
+  (`symptoms/3-crash-at-load.md`).
 - **No hands does not mean no human.** Keep the claim for the whole series.
   When the human is away, all badge work stops (`shared-badge.md`, rule 3).
 - **Run the script with the sound on, at a set volume, when a person is
@@ -411,7 +432,10 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
 - A test run must not use the player's own saves: give it its own
   folder. A tour wrote 26 saved games into the human's player, because
   the engine takes the last player (tanmatsu-jediknight
-  `jkp_config.players`, 6935ca4, not published; on the badge).
+  `jkp_config.players`, 6935ca4, not published; on the badge). One line in
+  the test's own file can name the folder: `D3_USER=<folder>`, read where the engine
+  asks for it (tanmatsu-descent3 30c90d0, `SDL_GetPrefPath()` in `d3_stubs.cpp`, not
+  published; on the badge).
 - A script that waits a number of pictures runs at another speed on the
   badge: a wait of 110 pictures was 3.6 s on the PC and 2.7 s there.
   Wait by the clock (tanmatsu-jediknight NOTES.md, 5127d00, not published; on the badge).

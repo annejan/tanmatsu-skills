@@ -175,6 +175,14 @@ on the badge).
   default (`CONFIG_APP_RETRIEVE_LEN_ELF_SHA`), not 64: a plugin check that
   compares the whole hash refuses every plugin. Compare `strlen()` of what
   the app got.
+- **Parts of which one is needed at a time can share one address.** Descent 3's 18
+  level scripts are overlays at the end of the plugin's area (`--no-check-sections`):
+  96 kB for one in place of all, 1.1 MB of PSRAM less in every level. The loader reads the level's
+  script in 32 to 36 ms and runs its constructors each time. Each script is in a namespace of its
+  own, so the link script finds its sections by name; shared templates stay
+  with the engine. Check the relocations: nothing but the script itself and
+  the table of scripts may name it (tanmatsu-descent3 5df4505, `plugin/link_plugin.py`,
+  `tools/overlayrefs.py`, not published; on the badge).
 - **The profiler:** run the port kit's `tools/profile_report.py` twice,
   once with `application.elf` and once with the plugin's ELF; each resolves
   its own addresses and shows the other's as `??`.
