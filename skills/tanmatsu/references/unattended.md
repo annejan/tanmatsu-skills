@@ -562,7 +562,7 @@ screen with its icons and clock, and a game's picture, both readable at
   that puts the power button's event into the input queue after some seconds: the
   app then leaves by its own function, and the launcher that answers is the result
   (tanmatsu-amiga 45e7ece, `test_leave_task()`, `make build RELEASE=1 TEST=1 LEAVE=20`, not
-  published; built, not yet run on the badge).
+  published; on the badge, twice: the launcher answered 20 s after the start).
 - A third build variant for the release's numbers: the release sdkconfig
   and defines plus only the trigger script (`RELEASE=1 RELEASE_TEST=1`),
   writing frame rates in windows of 5 s and the heap to a file on the card.
