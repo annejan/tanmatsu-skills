@@ -833,6 +833,15 @@ each sprite had a record in its object, in the engine's list and in the sprite
 store, and the largest object was in memory as stored and as decoded. With
 those gone the same model says 101 of 139 (PC only).
 
+**The screens between levels count too.** They can load everything while the finished
+level is still in memory. In Descent 3 a briefing loaded the pictures of all its pages at
+once, each twice, 9 MB: after small level 1 the badge had 2.0 MB free there, and by the PC's count level 8
+missed 4.5 MB. No flight, save or load by script had shown it. End every level by the
+state that its own script sets, walk through the results and the briefing, and
+write down the lowest free memory at each screen. Loading a page's pictures when it is
+shown left 3.9 MB or more at the end of each of the 17 levels (tanmatsu-descent3 4ac91e5, patch 0053, NOTES.md,
+not published; the 2.0 MB on the badge, the rest PC only).
+
 ### A vector that grows needs both sizes at once
 
 The old block and the new one are there together, and the new one is in one

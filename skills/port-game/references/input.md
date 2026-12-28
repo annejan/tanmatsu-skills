@@ -175,6 +175,14 @@ installed. tanmatsu-dosbox's image script unpacks `CTMOUSE.EXE` to
 `/FREEDOS/BIN` (`tools/t386/mkfreedos.py`, fa9c3fe); Wolfenstein 3D found
 the mouse after that (NOTES.md, playtest 2026-12-13; on the badge).
 
+**Walk every menu with Enter alone, and no mouse.** An engine that gives the focus to the item
+under the pointer has one in the top left corner from the start. In Quake III the first
+picture of CHOOSE LEVEL moved the focus from FIGHT to an invisible item that covers the screen, so
+Enter did nothing until an arrow key was pressed. Nobody with a mouse sees that. The repair: a
+pointer that has not moved takes no focus. To compare the menus of two builds, print the focus
+and the pointer at each menu's first picture and diff the logs (tanmatsu-quake3 324396c,
+patch 0029, not published; the fault on the badge, the repair on the PC).
+
 ## USB devices: components/badge_hid
 
 For a new port, look at `badgeteam/usb-input` first

@@ -614,7 +614,12 @@ screen with its icons and clock, and a game's picture, both readable at
   were lost while each later step waited for a scene that could not come
   (tanmatsu-lba2 NOTES.md, slot 3, not published; on the badge). The repair is a script word
   `need <scene>`, which goes to the script's end when the scene does not come (8d1fc12,
-  `components/lba2/port/lp_script.c`; run on the PC only).
+  `components/lba2/port/lp_script.c`; on the badge). Wait for lines that the port writes itself:
+  a log that drops an engine's line after three times stopped Descent 3's script, which had
+  run to its end on the PC (tanmatsu-descent3 NOTES.md, 2026-12-28; on the badge).
+- Check the script's size on the card in a step of its own before the start. An app without
+  its script stands in its menu, and looks the same as one that works or hangs: 4 minutes of a slot went
+  that way (tanmatsu-lba2 1825fbd, NOTES.md, slot 4, not published; on the badge).
 - Before you reset a release build that looks hung, add up the script's waits at their limits.
   A release build prints nothing, so a silent console proves nothing: that same run
   was reset as a hang, and its record showed 60 pictures a second until the reset

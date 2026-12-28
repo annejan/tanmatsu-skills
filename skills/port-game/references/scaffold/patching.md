@@ -130,6 +130,11 @@ that starts with a byte order mark (`'\U0000feff' does not name a type`).
 Strip the mark in the copy (annejan/tanmatsu-rr 1e1ad88: `nb_patch()` in
 `components/rednukem/CMakeLists.txt`; build only).
 
+**Make a patch with `git diff`, never by hand.** A hunk with a wrong line count made
+`patch -s` drop the hunks after it with no error: the build was green, and half of the fix was
+missing (tanmatsu-quake3 324396c, NOTES.md, not published; on the PC). After you apply a patch, compare the
+result with the tree it was made from.
+
 ## The LP core in a build
 
 An LP core program (`ulp_lp_core`) needs `ulp` and also `esp_driver_uart`
