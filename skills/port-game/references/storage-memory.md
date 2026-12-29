@@ -37,8 +37,8 @@ the text says otherwise. BSP facts are from badge-bsp 2.0.3,
    A debug build opens two more than the release build: the log and
    stdout. Quake II with a mission pack went past 10 that way, and the
    autosave and `config.cfg` were not written, with no message. A mount
-   with 20 fixed it (tanmatsu-quake2 `main/main.c`, `MAX_OPEN_FILES`,
-   07646db, branch `open-files`, not published; on the badge).
+   with 20 fixed it (annejan/tanmatsu-quake2 `main/main.c`, `MAX_OPEN_FILES`,
+   07646db; on the badge).
 5. Do not ask for hundreds without need. At mount the FAT layer allocates a
    table entry for each place. With `CONFIG_FATFS_USE_DYN_BUFFERS=y` (all six
    ports) each open file then gets a sector buffer (512 bytes on the SD card),
@@ -70,13 +70,13 @@ buffer, and 10.9 s (3 MB/s, inflate included) from a 128-byte aligned one
 Where all reads go through one file layer, put a few buffers there. Descent 3
 asks for 12.4 million single bytes in a level load; four aligned buffers of
 16 KB in `cfile/cfile.cpp` make 16,000 to 27,000 card reads of it
-(tanmatsu-descent3 ff11507, not published; PC only).
+(annejan/tanmatsu-descent3 ff11507; PC only).
 An engine that reads whole files into a buffer of its own needs no wrapper:
 take that buffer from `::aligned_alloc(128, ...)`, with the size rounded up
 to 128. GTA 3's longest stand-still while streaming went from 11.7 to 7.0 s.
 picolibc has the function in `stdlib.h`, not as `std::aligned_alloc()`
-(tanmatsu-gta, engine `rwcore/platform/FileHandle.hpp`, 2493666d and
-f58d2920, not published; build 18, on the badge).
+(annejan/tanmatsu-gta, engine `rwcore/platform/FileHandle.hpp`, 2493666d and
+f58d2920; build 18, on the badge).
 
 | The engine reads with | Use | Copy from |
 |---|---|---|
@@ -153,8 +153,8 @@ names, sorted, in PSRAM) and answer `fopen()` and `open()` for reading,
 `path_missing()`, f02202f; on the badge). Count `stat()` calls apart from
 opens, or this time shows in no counter: Little Big Adventure 2 asked 482 times
 before its first picture, about 6 s of a 7.1 s start. `strace` on the PC build found
-it (tanmatsu-lba2 2f1f811, `components/lba2/port/lp_files.c`, `lp_stat()`, not
-published; on the badge). With one listing for each folder the engine was ready after 4.86 s
+it (annejan/tanmatsu-lba2 2f1f811, `components/lba2/port/lp_files.c`, `lp_stat()`;
+on the badge). With one listing for each folder the engine was ready after 4.86 s
 (NOTES.md, 05673a8; the first figure is a debug build's, the second a release build's). Engine code that finds
 the case of each path part by reading folders does nothing useful on FatFS,
 which ignores case: Fallout CE's `compat_resolve_path()` cost 13 s at
@@ -250,8 +250,8 @@ the file's whole chain. Keep the files you stream from open
 takes the number), and give one thread all reads, with an urgent flag for
 what the game waits for: a reader thread next to the game's own reads made
 it slower while both opened files by turns. Reading the same 363 files
-went from 5910 to 1573 ms (tanmatsu-gta, engine
-`rwcore/platform/ReadAhead.cpp`, e64da338, `main/main.c`, not published;
+went from 5910 to 1573 ms (annejan/tanmatsu-gta, engine
+`rwcore/platform/ReadAhead.cpp`, e64da338, `main/main.c`;
 builds 27 to 30, on the badge).
 
 **Count the openings of a large file too.** Elite Force opened its pak again for each file read in pieces:
@@ -320,19 +320,19 @@ f0b20f3, `components/exult/port/u7_files.cc`; the 31 MB from NOTES.md; PC only).
 
 A fingerprint of the game folders that decides "search for games again" must
 hold the app's own hash too: a new version has engines for folders that were
-there before (tanmatsu-scummvm-engines beadc4c, `main/main.c`,
-`game_folders_changed()`, not published; not run on the badge).
+there before (tanmatsu-scummvm beadc4c, `main/main.c`,
+`game_folders_changed()`; not run on the badge).
 
 **Test the first start with the whole game on the card**, not only with the
 files of one level. Engines make lists of all levels at the first start.
 OpenRCT2 read and deciphered each of 139 parks whole, up to 1.4 MB each: 61
 s, once. The list needs only the first kilobyte, so the port now reads 16 KB
-of each: 12.5 s. It shows a bar while a list is made (tanmatsu-rct 2f9e5e5,
-`patch_engine.py`, SeaDecrypt.cpp, `rct_host_loading`, not published; on the
+of each: 12.5 s. It shows a bar while a list is made (annejan/tanmatsu-rct 2f9e5e5,
+`patch_engine.py`, SeaDecrypt.cpp, `rct_host_loading`; on the
 badge).
 
 Three more things that OpenRCT2's list of its own 2,144 objects taught
-(tanmatsu-rct, not published):
+(annejan/tanmatsu-rct):
 
 - **Open a level that was never opened before after each change of the data.**
   The card had the game's files in full and the engine's `object` folder still
@@ -363,7 +363,7 @@ time.
 **Count the opens for each file, also of a write.** Little Big Adventure 2 opens
 its settings file 913 times to write it once, one open for each key. That is about
 16 s at 18 ms an open, an estimate. Write such a file once, from memory
-(tanmatsu-lba2 18026af, `tools/hook.c`, `SCOUT.md`, not published; PC only).
+(annejan/tanmatsu-lba2 18026af, `tools/hook.c`, `SCOUT.md`; PC only).
 
 ## Paths, case, and where files live
 
@@ -371,8 +371,8 @@ its settings file 913 times to write it once, one open for each key. That is abo
   games, and the debug log. The app makes the folder at first start, so the
   user has a place to copy to.
 - **`tmpfile()` has no folder on ESP-IDF.** Descent 3's work
-  file is a named file in the game's folder there (tanmatsu-descent3 ff11507,
-  `lib/packedblock.h`, not published; build only).
+  file is a named file in the game's folder there (annejan/tanmatsu-descent3 ff11507,
+  `lib/packedblock.h`; build only).
 - **ESP-IDF's VFS has no current folder.** `chdir` fails ("Function not
   implemented") and a relative path does not open. An engine that changes
   to its base folder and opens `./` needs its path functions wrapped
@@ -700,14 +700,14 @@ internal RAM while the game task waits (tanmatsu-scummvm c52d5e8).
 The launcher's volume in NVS is flash too: Forsaken read it on the game task and died of an
 'Illegal instruction' with SP at 0x48... (the assert on the stack in
 `spi_flash_disable_interrupts_caches_and_other_cpu()`, ESP-IDF v6.0.2 `cache_utils.c:126`, is silent). Read such values in
-`app_main()` right after `nvs_flash_init()` and hand them over (tanmatsu-forsaken c742672, `f_launcher_volumes()`,
-not published; on the badge). Reading a constant from mapped flash is no such command, and is safe.
+`app_main()` right after `nvs_flash_init()` and hand them over (annejan/tanmatsu-forsaken c742672, `f_launcher_volumes()`;
+on the badge). Reading a constant from mapped flash is no such command, and is safe.
 
 **Look for such calls after each link.** Read `objdump -d` of the ELF as a graph of calls, start at the function of the
 task with the PSRAM stack, and stop the build at a way to `nvs_*`, `esp_partition_*`, `esp_flash_*`,
 `esp_ota_*` or `spi_flash_mmap*`: half a second for 3,583 functions. Calls through tables of pointers are not seen, the VFS
-among them, so it finds faults and proves nothing (tanmatsu-forsaken c7ed18d, `tools/check-flash-calls.py`, not
-published; PC only).
+among them, so it finds faults and proves nothing (annejan/tanmatsu-forsaken c7ed18d, `tools/check-flash-calls.py`;
+PC only).
 
 `CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL` sends every `malloc()` below its
 value to internal RAM. With 16384, a 3D demo's many small mesh arrays took
@@ -759,8 +759,8 @@ Three more places to look. An engine's `.bss`: doomgeneric's 225 KB
 (`visplanes` 85 KB, `openings` 40 KB, `ticdata` 20 KB) left 49 KB of
 internal RAM, and the app went back to the launcher before it mounted the
 card, with no log; with the `.bss` moved by a `linker.lf` and the 64 KB
-game stack in PSRAM it ran (tanmatsu-doom `shootout/doomgeneric`,
-4237296, not published; on the badge, by its NOTES.md). A heap that is
+game stack in PSRAM it ran (annejan/tanmatsu-doom `shootout/doomgeneric`,
+4237296; on the badge, by its NOTES.md). A heap that is
 free but in pieces: dump it by allocation site when a big block fails.
 Xash3D's zone header holds the file, line and pool of each block, and
 `multi_heap_walk` and `heap_caps_walk` visit them: 53 small sprite blocks
@@ -798,7 +798,7 @@ of GTA 3's 8180 textures are 8-bit, and the median one has no index above
   9474c5d7; versions 31 and 39, on the badge).
 - **Measure a 3D engine while the camera goes over the whole map.** Unreal's
   NyLeve took 22.7 MB at the spawn point and 31.8 MB at the peak of a tour
-  (tanmatsu-unreal, not published; on the PC). Its levels also hold a Brush
+  (annejan/tanmatsu-unreal; on the PC). Its levels also hold a Brush
   actor with polygons for each editor brush, which the game does not need.
 - **Watch the memory of a match over minutes, not only after the map
   load.** SurrealEngine never freed an actor before the level ended (its
@@ -854,8 +854,8 @@ were tried on the badge: the largest that fitted and the smallest that did not;
 between them is "unknown". For RollerCoaster Tycoon 2 that took 6 minutes for
 196 parks and said that 13 of the 139 Classic parks fitted, where six tries on
 the badge had said "half". `heaptrack` on one large park then names the call
-sites at the peak (tanmatsu-rct 7085b5e, `tools/host/park-memory.sh`,
-`heap-peak.c`, not published; the limits are from the badge, the table is PC
+sites at the peak (annejan/tanmatsu-rct 7085b5e, `tools/host/park-memory.sh`,
+`heap-peak.c`; the limits are from the badge, the table is PC
 only; blocks in pieces are not in the model). Walk the whole campaign in one run as well: a
 leak of a few MB a level does not show when each level is loaded alone ("Free memory falls by the same
 amount at each load", below). In an id Tech engine count hunk, zone, C heap and static tables in one number at
@@ -875,7 +875,7 @@ state that its own script sets, walk through the results and the briefing, and
 write down the lowest free memory at each screen. Loading a page's pictures when it is
 shown left 3.9 MB or more at the end of each of the 17 levels by that count. On the badge level 8 then
 left 4.7 MB at the results and 5.7 at the pages; the least of the run, 3.9, was while its
-saved game loaded (tanmatsu-descent3 551e816, patch 0053, NOTES.md, not published;
+saved game loaded (annejan/tanmatsu-descent3 551e816, patch 0053, NOTES.md;
 the 17 levels PC only).
 
 ### A vector that grows needs both sizes at once
@@ -884,7 +884,7 @@ The old block and the new one are there together, and the new one is in one
 piece. RollerCoaster Tycoon 2's list of sprites asked for 1.6 MB with 1.9 MB
 free in pieces, and the park did not load. For a table that only grows and is
 read by index, use pieces of a fixed size that never move: the load then got
-past that point (tanmatsu-rct 2a7b18a, `ImageListElements`, not published; on
+past that point (annejan/tanmatsu-rct 2a7b18a, `ImageListElements`; on
 the badge; the park still did not fit as a whole). Find such requests on the PC
 with gdb: `break malloc if $rdi >= 700000`, then `bt`. The sizes differ with
 the pointer width, the places do not. The same breakpoint on Quake III's wrapped `malloc()`
@@ -936,8 +936,8 @@ Jackrabbit 2. Find them in the disassembly: `lui t0` before `add sp,sp,t0`
 ### Cutting an engine that holds everything
 
 Descent 3 went from 79 to 17.6 MB in level 1 with these, all on the PC
-(tanmatsu-descent3 1de3c16, one commit a cut in `patches/`, the gain of each
-in `results/cuts.tsv`; not published). The check for each cut is in
+(annejan/tanmatsu-descent3 1de3c16, one commit a cut in `patches/`, the gain of each
+in `results/cuts.tsv`). The check for each cut is in
 `diagnostics.md`, "To see whether a memory cut loses anything".
 
 - **A table with the maximum of the campaign needs pages, not a smaller
@@ -1002,8 +1002,8 @@ from 13.0 to 2.5 s (annejan/tanmatsu-forsaken 118628b, `patches/engine.patch`, `
 old function behind a build switch and compare the whole tables, on the PC for all levels and once on the badge.
 
 **Compare internal memory with the last build that ran on the badge**, not with the last commit. Always-inline
-code had added 21 KB over several commits of Masagin, and no single one showed it (tanmatsu-masagin NOTES.md
-"Builds", d80a1e8, not published; on the badge).
+code had added 21 KB over several commits of Masagin, and no single one showed it (annejan/tanmatsu-masagin NOTES.md
+"Builds", d80a1e8; on the badge).
 
 ### Stack sizes that were needed
 
@@ -1118,8 +1118,8 @@ Record on the PC which files a run opens and pack only those: five files and
 1.6 MB in place of 38 MB, 25 s over badgelink (annejan/tanmatsu-jazz2 cc462a2,
 `SLOT.md`; on the badge). For archives, record how far each file
 is read, cut it after that byte and fill what is not needed with zeroes:
-Descent 3's 194 to 203 MB became 65 MB, 18.2 MB packed (tanmatsu-descent3
-ff11507, `tools/cardfolder.py`, `tools/slot.sh`, not published; PC only). Compare the
+Descent 3's 194 to 203 MB became 65 MB, 18.2 MB packed (annejan/tanmatsu-descent3
+ff11507, `tools/cardfolder.py`, `tools/slot.sh`; PC only). Compare the
 warnings of a run on the cut folder with those of a run on the whole data, not
 only the errors: two of its sound streams had lost their last bytes, where the
 header is, and the game tried to open them again in 78 of 429 frames, 110 ms
@@ -1132,8 +1132,8 @@ stops at its start without it. The test pack held the file, so every test
 passed, and the owner's card, filled by the README, showed only "stopped with
 an error" (annejan/tanmatsu-grim e2980c6). On the badge.
 Let a script make that folder from the README's own list, with an empty user
-folder: in tanmatsu-rct it also found a wrong file count and a folder that the
-README did not name (2a7b18a, `tools/host/readme-files-test.sh`, not published;
+folder: in annejan/tanmatsu-rct it also found a wrong file count and a folder that the
+README did not name (2a7b18a, `tools/host/readme-files-test.sh`;
 PC only).
 
 ## Sounds that are all read at level start (EDuke32 family)
@@ -1176,11 +1176,11 @@ badge).
   not for the first time, and read 13.5 MB in small pieces (counted on the PC). One pack with one open, a sorted table of
   name hashes, every file at a multiple of 512 bytes, whole files read with `read()` into memory aligned to 128
   bytes, and the 16 last used small files kept: from 18.2 to 1.4 s and from 36.3 to 5.1 s
-  (tanmatsu-forsaken 9897dfb, `f_pack.c`, `tools/mkpack.py`, not published; on the badge).
+  (annejan/tanmatsu-forsaken 9897dfb, `f_pack.c`, `tools/mkpack.py`; on the badge).
 
 ## Saves and second loads need memory too
 
-From RollerCoaster Tycoon 2 (tanmatsu-rct 6b517b8, not published; on the badge):
+From RollerCoaster Tycoon 2 (annejan/tanmatsu-rct 6b517b8; on the badge):
 
 - **A cache must give its memory back for a save or a load.** Every autosave
   failed in a busy park until the sprite cache was released during the save;
@@ -1204,8 +1204,8 @@ From RollerCoaster Tycoon 2 (tanmatsu-rct 6b517b8, not published; on the badge):
   came first, not textures. The tour of level 8 then read 23 MB in place of
   58 (PC count), and its card time went from 14.9 to 5.5 ms a frame on the badge.
   Count buffers that come later: the drawing test took free memory below the 4 MB
-  that was meant to stay (tanmatsu-descent3 ea6960b, c124ebc,
-  `d3_share_memory()`, not published).
+  that was meant to stay (annejan/tanmatsu-descent3 ea6960b, c124ebc,
+  `d3_share_memory()`).
 - A decoder that writes its first step to a worst-case buffer can often do
   both steps in one pass: an iterator over the run-length step removed a
   2.56 MB block (`RleBytes` in `patch_engine.py`).
@@ -1221,10 +1221,10 @@ cross-fade, `GsKit/base/video/GsEffectController.h:39`) and 300 to 350 KB for ea
 screen (`vorticon/ai/CPlayerLevel.cpp:1021`). To find such a leak, list the live heap blocks per
 call stack on the PC at the third and at the thirteenth round, and subtract. After the repair, run
 AddressSanitizer: something may still use the object that is now deleted (tanmatsu-keen 3baa875 and
-6e825e2, `tools/release-test.sh`, not published; on the badge: 11 loads in Keen 3 took 22 KB in all after the repair).
+6e825e2, `tools/release-test.sh`; on the badge: 11 loads in Keen 3 took 22 KB in all after the repair).
 Forsaken's missions each looked fine alone, at 19 to 29 MB; after 32 in a row the heap was 125 MB. One `free()` was
 missing in each of three loaders, 3.4 MB a level. So print the heap at each level's start in a walk through the whole
-campaign (tanmatsu-forsaken 9032019, `originalVerts` in `patches/engine.patch`, `HOST_CAMPAIGN`, not published; PC only).
+campaign (annejan/tanmatsu-forsaken 9032019, `originalVerts` in `patches/engine.patch`, `HOST_CAMPAIGN`; PC only).
 
 ## fwrite() fills the buffer, then fputc(): one byte behind it
 
@@ -1247,11 +1247,11 @@ source is not always: gcc turns a literal text in them into `fwrite()`.
   has 8192, and its saves crashed in two of four levels, the same two each time.
   A file from `funopen()` always has 128 bytes, and they lie at the end of the FILE's own block:
   the byte behind them is the head of the next heap block. An own file layer over `funopen()`
-  needs the repair at link time (tanmatsu-forsaken 4ba67e5, `components/forsaken/port/f_pack.c`,
-  `components/picolibc_put_fix/`, not published; read in the app's ELF, no crash seen).
+  needs the repair at link time (annejan/tanmatsu-forsaken 4ba67e5, `components/forsaken/port/f_pack.c`,
+  `components/picolibc_put_fix/`; read in the app's ELF, no crash seen).
 - **Repair in the source:** use only `fwrite()` on a file that gets both. Descent
-  3's file layer does (tanmatsu-descent3 2bdb455, `cf_WriteByte()` in
-  `cfile/cfile.cpp`, not published; the crash on the badge, the
+  3's file layer does (annejan/tanmatsu-descent3 2bdb455, `cf_WriteByte()` in
+  `cfile/cfile.cpp`; the crash on the badge, the
   repair not yet). Its `tools/rv/putc.sh` shows the fault without the game, in a
   simulator (`diagnostics.md`, "The badge's own object files in a simulator").
 - **Repair at link time**, for an engine with many such places: a component that
@@ -1330,36 +1330,36 @@ source is not always: gcc turns a literal text in them into `fwrite()`.
 | A crash or a hang where the game task reads flash or NVS | the task's stack is in PSRAM | helper task with an internal stack (tanmatsu-redalert 56ab0b2) |
 | An assert in `spi_flash_enable_interrupts_caches_and_other_cpu`, then an illegal instruction, when the game lists or reads files on `/int` | `/int` is internal flash: a read switches the cache off, and PSRAM with it, under a task whose stack is in PSRAM | `stat()`, list and read `/int` in a short task with its stack in internal RAM while the game task waits (tanmatsu-scummvm c52d5e8; on the badge) |
 | A log or `stdout.txt` on the card is 0 bytes after a crash | FAT writes the file size at `fsync()` or close | `fsync()` every 2 s and before restart (tanmatsu-duke3d: port/duke_tanmatsu.c, `game_messages_sync()`) |
-| A save is gone after the card was full. | The engine writes the save in place, or removes the old one before it knows that the write worked. | Write to a new name, call `fflush()` and look at its result and at `ferror()` before `fclose()`, then rename: picolibc's `fclose()` drops the error of its last flush, and a save of under 8 KB is written inside `fclose()`, so a full card gives an empty file and success. glibc reports it, so a PC test with `ulimit -f` and SIGXFSZ ignored shows only the in-place fault, not this one (two ports found it on one day by disassembly: tanmatsu-darkforces `FileStream::close`, 7ff00df; tanmatsu-pop `pop_patch(seg000)`, fdce3c8; neither published). | tanmatsu-darkforces NOTES.md, ce94b14, not published, `components/tfe/patch_tfe.py`; PC only |
-| The engine crashes on an archive that opens. | A copy to the card stopped half way. | At the start, check the directory and the end of each entry against the file size, and name the file in the error. | tanmatsu-darkforces NOTES.md, ce94b14, not published; PC only |
-| A quickload takes seconds, and the card is not reading game data. | The engine checks again and again for a folder that is not there, at 15 to 20 ms each time on the card: SDLPoP asked 111 times in one quickload, 2.1 s. | Remember the answers of `stat()` in the port layer. `strace -e trace=file` on a host build lists the calls. A second case: an engine that looks for a loose file before its archive walked the card 409 times in one load; with a block cache and no search for loose files the load went from 46.8 to 14.9 s (tanmatsu-kingdoms 69bd8ab and NOTES.md runs 3 and 4, not published; on the badge, together with other changes). | tanmatsu-pop `components/sdlpop/port/pop_files.c`, `stat_remembered()`, 6008123, not published; on the badge |
-| Game data must go to the card and AppFS is full. | The USB disk app cannot be started over badgelink either when it is only on the card and has no room in AppFS. | Then the data goes over badgelink: 66 MB took 14 minutes. Plan the claim for it, or free room in AppFS first (the human's call). | tanmatsu-darkforces NOTES.md, 200c6d1, not published; on the badge |
-| Level loads are slow in an engine that opens its archive for every asset and reads it with stdio. | Many small unaligned reads, each through FatFs. | One cache of aligned 16 KB blocks under the engine's own file class (6 MB of PSRAM): level loads 2 to 3 times faster, and it took out more patches than it added. | tanmatsu-darkforces `components/tfe/port/df_files.cpp`, c893009, not published; on the badge |
-| Streamed music stops for the rest of a level after one failed read. | FatFs keeps a read error in the open file: every later read fails too. | Close the file and open it again at the same place. Tested on the host with every 9th read failing. | tanmatsu-blood `tools/host/music/run.sh`, 515a2b1, not published; PC only |
-| The second battle, level or load fails for memory; the first one worked. | After a first load PSRAM is in pieces: a decoder that needs one large block finds it once. | Decode in small pieces (row by row here), or keep the block. Test a second load on the badge in every release. | tanmatsu-kingdoms c08effb and NOTES.md runs 5 to 10, not published; on the badge |
-| The first test on the badge waits for a long data copy. | Data that the test does not use goes to the card too. | Cut the archives down to the files that the test opens, and keep only the headers of sounds: 35 MB in place of about 150. | tanmatsu-jediknight `tools/host/trim_gob.py`, ae330f5, not published; on the badge |
-| Hundreds of small game files over badgelink take long: 283 files went at 17 to 20 KB/s, in 7 minutes. | Each file opens its own connection. | Ask again when an answer is lost: one timeout of a `stat` stopped the tool. One connection for a whole folder, and skip the files that are there with the same size, so that a second run goes on after a break. | tanmatsu-syndicate `tools/upload_tree.py`, c3fcee3, not published; the rate and the timeout: annejan/tanmatsu-abuse 31983e7, `tools/upload_tree.py`, on the badge |
-| (LP core) Does the LP core's memory fit beside the crash records? | `CONFIG_ULP_COPROC_RESERVE_MEM=24576` links next to `tpk_crashlog`'s records, which are RTC no-init data in the same LP RAM. | It does: a crash record survived with the LP core running. Read the section list of the ELF after a change of either. | tanmatsu-third-core NOTES.md, 2589f35, not published; on the badge |
+| A save is gone after the card was full. | The engine writes the save in place, or removes the old one before it knows that the write worked. | Write to a new name, call `fflush()` and look at its result and at `ferror()` before `fclose()`, then rename: picolibc's `fclose()` drops the error of its last flush, and a save of under 8 KB is written inside `fclose()`, so a full card gives an empty file and success. glibc reports it, so a PC test with `ulimit -f` and SIGXFSZ ignored shows only the in-place fault, not this one (two ports found it on one day by disassembly: annejan/tanmatsu-darkforces `FileStream::close`, 7ff00df; tanmatsu-pop `pop_patch(seg000)`, fdce3c8, not published). | annejan/tanmatsu-darkforces NOTES.md, ce94b14, `components/tfe/patch_tfe.py`; PC only |
+| The engine crashes on an archive that opens. | A copy to the card stopped half way. | At the start, check the directory and the end of each entry against the file size, and name the file in the error. | annejan/tanmatsu-darkforces NOTES.md, ce94b14; PC only |
+| A quickload takes seconds, and the card is not reading game data. | The engine checks again and again for a folder that is not there, at 15 to 20 ms each time on the card: SDLPoP asked 111 times in one quickload, 2.1 s. | Remember the answers of `stat()` in the port layer. `strace -e trace=file` on a host build lists the calls. A second case: an engine that looks for a loose file before its archive walked the card 409 times in one load; with a block cache and no search for loose files the load went from 46.8 to 14.9 s (annejan/tanmatsu-openkingdoms 69bd8ab and NOTES.md runs 3 and 4; on the badge, together with other changes). | tanmatsu-pop `components/sdlpop/port/pop_files.c`, `stat_remembered()`, 6008123, not published; on the badge |
+| Game data must go to the card and AppFS is full. | The USB disk app cannot be started over badgelink either when it is only on the card and has no room in AppFS. | Then the data goes over badgelink: 66 MB took 14 minutes. Plan the claim for it, or free room in AppFS first (the human's call). | annejan/tanmatsu-darkforces NOTES.md, 200c6d1; on the badge |
+| Level loads are slow in an engine that opens its archive for every asset and reads it with stdio. | Many small unaligned reads, each through FatFs. | One cache of aligned 16 KB blocks under the engine's own file class (6 MB of PSRAM): level loads 2 to 3 times faster, and it took out more patches than it added. | annejan/tanmatsu-darkforces `components/tfe/port/df_files.cpp`, c893009; on the badge |
+| Streamed music stops for the rest of a level after one failed read. | FatFs keeps a read error in the open file: every later read fails too. | Close the file and open it again at the same place. Tested on the host with every 9th read failing. | annejan/tanmatsu-blood `tools/host/music/run.sh`, 515a2b1; PC only |
+| The second battle, level or load fails for memory; the first one worked. | After a first load PSRAM is in pieces: a decoder that needs one large block finds it once. | Decode in small pieces (row by row here), or keep the block. Test a second load on the badge in every release. | annejan/tanmatsu-openkingdoms c08effb and NOTES.md runs 5 to 10; on the badge |
+| The first test on the badge waits for a long data copy. | Data that the test does not use goes to the card too. | Cut the archives down to the files that the test opens, and keep only the headers of sounds: 35 MB in place of about 150. | annejan/tanmatsu-jediknight `tools/host/trim_gob.py`, ae330f5; on the badge |
+| Hundreds of small game files over badgelink take long: 283 files went at 17 to 20 KB/s, in 7 minutes. | Each file opens its own connection. | Ask again when an answer is lost: one timeout of a `stat` stopped the tool. One connection for a whole folder, and skip the files that are there with the same size, so that a second run goes on after a break. | annejan/tanmatsu-syndicate `tools/upload_tree.py`, c3fcee3; the rate and the timeout: annejan/tanmatsu-abuse 31983e7, `tools/upload_tree.py`, on the badge |
+| (LP core) Does the LP core's memory fit beside the crash records? | `CONFIG_ULP_COPROC_RESERVE_MEM=24576` links next to `tpk_crashlog`'s records, which are RTC no-init data in the same LP RAM. | It does: a crash record survived with the LP core running. Read the section list of the ELF after a change of either. | annejan/tanmatsu-night-shift NOTES.md, 2589f35; on the badge |
 | A C++ engine cannot copy or compare files on the card: `copy_file()` always fails with EEXIST. | ESP-IDF's FAT driver leaves `st_ino` and `st_dev` at 0, so Boost's (and `std::filesystem`'s) `equivalent()` is true for any two files. | Give files an identity in a shim header (`fat_identity.h`). An `LD_PRELOAD` library that makes the PC answer as FAT does (case, inode numbers, rename, refused names) shows this without a badge: run it before the first badge run. | tanmatsu-settlers2 `host/test/fat_fs.c`, 8c0f093, not published; ESP-IDF `vfs_fat.c:712`; badge build 1 |
-| Saving large data is slow: 2.6 MB in 8.2 s. | `fwrite()` of large data is as slow as an unaligned `write()`: 0.3 MB/s. | Write whole aligned blocks with `write()`, as for reading. | tanmatsu-settlers2 NOTES.md, build 3, not published; on the badge |
+| Saving large data is slow: 2.6 MB in 8.2 s. | `fwrite()` of large data is as slow as an unaligned `write()`: 0.3 MB/s. | Write whole aligned blocks with `write()`, as for reading. | annejan/tanmatsu-settlers2 NOTES.md, build 3; on the badge |
 | Loading a map or a savegame is slow though the card reads fast. | A network engine gives every map and savegame from its own server to its own client: a copy to another folder and bzip2 in both directions (s25client). | Patch the copy and the double packing out for a local game. Time each step of loading with a large file, not with a small one. | tanmatsu-settlers2 `patches/memory.py`, 7fccb03, not published; on the badge |
-| Internal RAM runs out when the engine starts its own threads. | An engine's `std::thread` gets its stack from internal RAM by default. | `esp_pthread_set_cfg()` just before the engine starts, with `stack_alloc_caps = MALLOC_CAP_SPIRAM`, a size, a core and a name. It applies to threads made by the calling task. | tanmatsu-fodder `port/of_tanmatsu.cpp`, 7d00e1f, not published; on the badge |
-| The log fills with `E scandir: Failed to open directory`. | ESP-IDF 6's `scandir()` logs an error for every folder that does not exist, and an engine probes for many data folders. | `esp_log_level_set("scandir", ESP_LOG_NONE)`. | tanmatsu-fodder `port/of_tanmatsu.cpp`, 5749750, not published; on the badge |
-| A level takes 45 s to load from PAK files. | The engine opens the PAK file again for every file in it (uHexen2 `FS_OpenFile()`: 551 opens for one level). | A pool of open files and aligned big reads under `fopen`, `fclose`, `fread` with `--wrap`: 45 s became about 20 s; the frame rate did not change. | tanmatsu-hexen2 `components/hexen2/port/h2_files.c`, 434dd1a, not published; on the badge |
-| PSRAM runs out at "New game" (`bad_alloc`), with only megabytes of files open. | The engine gives each open file a buffer of the whole file's size (DXX-Rebirth `PHYSFSX_openReadBuffered()`, halving only when malloc fails): a 4.9 MB .pig and a 5.2 MB sound file. | `-Wl,--wrap=PHYSFS_setBuffer` with a 64 KB cap: 3.4 MB free in the menu became 9.3 MB. tanmatsu-descent has the same buffers. | tanmatsu-descent2 `components/dxx/port/dxx_tanmatsu.cpp`, 91934e3, not published; on the badge |
-| One allocation of megabytes fails while a small file loads. | Code written for a PC allocates the largest size and lets the operating system leave the pages out (OpenRCT2's chunk reader: 16 MB for every chunk), and a `std::vector` that grows by `emplace_back()` holds the old and the new block at each doubling. | Count the decoded size first; reserve the count. Massif on the PC shows it as the peak. | tanmatsu-rct `patch_engine.py` (SawyerChunkReader, S6Importer), run 2, 2459b9e, not published; on the badge |
-| A load fails on memory though the game in play fits. | The heap peak of the load holds things the load does not need: the sprite cache, the loading picture, a vector at twice its size. | Look at the peak of a load, not only at the heap in play; make caches at first use and give them back while a level loads. PC peak 25.2 to 20.0 MB; on the badge from "fails" to 4.2 MB lowest free. | tanmatsu-rct `rct_store_rest()`, 65c39b9, not published; on the badge |
-| A switch file on the card cannot be taken away. | The MCP tools have no file delete over badgelink. (`badgelink.sh fs delete` has one, at half a second a file: 151 took 79 s; annejan/tanmatsu-ultima7 b5c0903, NOTES.md; on the badge.) | Let the file's first character be the switch, not its existence; overwrite an index that must be made again with a few bytes. | tanmatsu-rct `rct_engine.cpp`, run 4, 2459b9e, not published; on the badge |
-| A level or park takes minutes to load (141 s). | Thousands of small reads and `stat` calls that cost nothing on the PC: on the badge's FAT a `stat` or an open in a folder of 260 files is tens of ms. Also a cache file made new at every start (18 MB written, 90 s), and an index checked by size and date of every file. | Count the PC build's system calls a file (`strace -f -y -e trace=read,lseek,openat,newfstatat`) before any profile. Keep the cache between starts with a list file written only after the cache is flushed; check an index by count and names from the directory read. 141.6 s became 19.8 s. | tanmatsu-rct `rct_store.cpp` `OpenKept`, `patch_engine.py` (FileScanner.cpp), 1d9bc19, not published; on the badge |
-| `Stack protection fault` or out of memory at the first save, in a game that loads and plays. | Saving is its own memory test: OpenRCT2 0.3.5.1 takes a 16 MB buffer for every chunk it writes, 6 MB more in the encoder, and has a 256 KB array on the stack. | Test a save early. Find large frames in the disassembly first (`objdump -d`, an `add sp,sp,t0` after a `lui t0`). Write chunks in pieces of 32 KB: save 2.5 s, load 5.2 s, 4.7 MB needed beside the park. | tanmatsu-rct 7b897ed, runs 7 and 9, not published; on the badge |
+| Internal RAM runs out when the engine starts its own threads. | An engine's `std::thread` gets its stack from internal RAM by default. | `esp_pthread_set_cfg()` just before the engine starts, with `stack_alloc_caps = MALLOC_CAP_SPIRAM`, a size, a core and a name. It applies to threads made by the calling task. | annejan/tanmatsu-fodder `port/of_tanmatsu.cpp`, 7d00e1f; on the badge |
+| The log fills with `E scandir: Failed to open directory`. | ESP-IDF 6's `scandir()` logs an error for every folder that does not exist, and an engine probes for many data folders. | `esp_log_level_set("scandir", ESP_LOG_NONE)`. | annejan/tanmatsu-fodder `port/of_tanmatsu.cpp`, 5749750; on the badge |
+| A level takes 45 s to load from PAK files. | The engine opens the PAK file again for every file in it (uHexen2 `FS_OpenFile()`: 551 opens for one level). | A pool of open files and aligned big reads under `fopen`, `fclose`, `fread` with `--wrap`: 45 s became about 20 s; the frame rate did not change. | annejan/tanmatsu-hexen2 `components/hexen2/port/h2_files.c`, 434dd1a; on the badge |
+| PSRAM runs out at "New game" (`bad_alloc`), with only megabytes of files open. | The engine gives each open file a buffer of the whole file's size (DXX-Rebirth `PHYSFSX_openReadBuffered()`, halving only when malloc fails): a 4.9 MB .pig and a 5.2 MB sound file. | `-Wl,--wrap=PHYSFS_setBuffer` with a 64 KB cap: 3.4 MB free in the menu became 9.3 MB. tanmatsu-descent has the same buffers. | annejan/tanmatsu-descent2 `components/dxx/port/dxx_tanmatsu.cpp`, 91934e3; on the badge |
+| One allocation of megabytes fails while a small file loads. | Code written for a PC allocates the largest size and lets the operating system leave the pages out (OpenRCT2's chunk reader: 16 MB for every chunk), and a `std::vector` that grows by `emplace_back()` holds the old and the new block at each doubling. | Count the decoded size first; reserve the count. Massif on the PC shows it as the peak. | annejan/tanmatsu-rct `patch_engine.py` (SawyerChunkReader, S6Importer), run 2, 2459b9e; on the badge |
+| A load fails on memory though the game in play fits. | The heap peak of the load holds things the load does not need: the sprite cache, the loading picture, a vector at twice its size. | Look at the peak of a load, not only at the heap in play; make caches at first use and give them back while a level loads. PC peak 25.2 to 20.0 MB; on the badge from "fails" to 4.2 MB lowest free. | annejan/tanmatsu-rct `rct_store_rest()`, 65c39b9; on the badge |
+| A switch file on the card cannot be taken away. | The MCP tools have no file delete over badgelink. (`badgelink.sh fs delete` has one, at half a second a file: 151 took 79 s; annejan/tanmatsu-ultima7 b5c0903, NOTES.md; on the badge.) | Let the file's first character be the switch, not its existence; overwrite an index that must be made again with a few bytes. | annejan/tanmatsu-rct `rct_engine.cpp`, run 4, 2459b9e; on the badge |
+| A level or park takes minutes to load (141 s). | Thousands of small reads and `stat` calls that cost nothing on the PC: on the badge's FAT a `stat` or an open in a folder of 260 files is tens of ms. Also a cache file made new at every start (18 MB written, 90 s), and an index checked by size and date of every file. | Count the PC build's system calls a file (`strace -f -y -e trace=read,lseek,openat,newfstatat`) before any profile. Keep the cache between starts with a list file written only after the cache is flushed; check an index by count and names from the directory read. 141.6 s became 19.8 s. | annejan/tanmatsu-rct `rct_store.cpp` `OpenKept`, `patch_engine.py` (FileScanner.cpp), 1d9bc19; on the badge |
+| `Stack protection fault` or out of memory at the first save, in a game that loads and plays. | Saving is its own memory test: OpenRCT2 0.3.5.1 takes a 16 MB buffer for every chunk it writes, 6 MB more in the encoder, and has a 256 KB array on the stack. | Test a save early. Find large frames in the disassembly first (`objdump -d`, an `add sp,sp,t0` after a `lui t0`). Write chunks in pieces of 32 KB: save 2.5 s, load 5.2 s, 4.7 MB needed beside the park. | annejan/tanmatsu-rct 7b897ed, runs 7 and 9; on the badge |
 
 ## Saves that survive a power cut, and do not stop the game
 
 - **Read what the engine does with a save of another version.** Forsaken printed "You will most likely
   crash..." and loaded it: the code that refused was commented out. Raise the save version with every
   change of what a number in the file means, refuse in the list before the level starts, and let
-  the player save over that slot (tanmatsu-forsaken 9032019, `SaveGameIsOld()` in `patches/engine.patch`, not
-  published; PC only). Test an update with the old version's files: `release.md`, "An update".
+  the player save over that slot (annejan/tanmatsu-forsaken 9032019, `SaveGameIsOld()` in `patches/engine.patch`;
+  PC only). Test an update with the old version's files: `release.md`, "An update".
 - A game that saves only at its exit loses everything on a badge that is
   switched off. Save after each race or level too, and make the folder first
   (annejan/tanmatsu-tuxracer 01cff1b; PC only).
@@ -1386,8 +1386,8 @@ source is not always: gcc turns a literal text in them into `fwrite()`.
   Settings for each game cannot go in that folder when one must be known before the
   load, such as the region: the system is known only after it. Name their file
   after the ROM's whole file name, ending included, or `Game.md` and `Game.zip`
-  share it (tanmatsu-picodrive be768c4, `main/main.c`, `run_game()`, not
-  published; PC only).
+  share it (annejan/tanmatsu-picodrive be768c4, `main/main.c`, `run_game()`;
+  PC only).
 - With the power button as the menu key, write the battery RAM and the state to go on
   from when it is pressed, beside the open menu, and not when the player leaves: a
   long press cuts the power after the menu has opened. First read whether the
@@ -1396,5 +1396,5 @@ source is not always: gcc turns a literal text in them into `fwrite()`.
   state of 75 to 141 KB took 343 to 654 ms to write, with `fsync()` and two
   renames: not always inside the half second that a held power button leaves. So
   write it by the way of `.new` and `.tmp` above, and a cut leaves the state of the
-  time before (888f6ad, NOTES.md, "The menu on the badge", not published; no cut was
+  time before (888f6ad, NOTES.md, "The menu on the badge"; no cut was
   tried on the badge).

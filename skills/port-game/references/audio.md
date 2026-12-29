@@ -179,8 +179,8 @@ Ogg track playing (one run). Log `uxTaskGetStackHighWaterMark()`.
 `load.c` (4.7.4) reads through a 16 KB buffer on the stack. On a task with 16 KB that
 is a stack protection fault at the first load, and a PC run does not show it. Compile
 a copy with a smaller `BUFLEN`, stop the configure when the text is not found, and
-build libraries with `-Werror=frame-larger-than=4096` (tanmatsu-pinball 5bae131,
-`components/libxmp/sources.cmake`, not published; on the badge).
+build libraries with `-Werror=frame-larger-than=4096` (annejan/tanmatsu-pinball 5bae131,
+`components/libxmp/sources.cmake`; on the badge).
 
 ## Feeding the mixer
 
@@ -219,7 +219,7 @@ shim that stores what was pushed, and the fill function reads from it.
   length, volumes); the other core only adds them up. Copy the pieces of streams,
   and finish before samples are freed. What the game asks ("is it still playing")
   then depends on no timing: Descent 3's state and sound were equal by hash
-  (tanmatsu-descent3 5be7e6b, `patches/0045-*`, `d3_mix.cpp`, not published; PC only.
+  (annejan/tanmatsu-descent3 5be7e6b, `patches/0045-*`, `d3_mix.cpp`; PC only.
   It also ran on the badge, where the sound went to no speaker).
 - **Never let a "sound finished" callback run game code on the audio
   task.** The engine calls it from inside the mixer. In Tomb Raider it
@@ -379,8 +379,8 @@ chip and a small MIDI player on that bank give the music with no GPL
 synth. The file: an index of 6-byte entries {patch, bank, 32-bit offset},
 then for each timbre a 16-bit length (14), a transpose byte, the
 modulator's registers 0x20 0x40 0x60 0x80 0xE0, the 0xC0 byte, and the
-carrier's 0x20 0x40 0x60 0x80 0xE0 (tanmatsu-themehospital
-`components/opl/opl_midi.c`, fb9ec27, not published; music on the badge
+carrier's 0x20 0x40 0x60 0x80 0xE0 (annejan/tanmatsu-themehospital
+`components/opl/opl_midi.c`, fb9ec27; music on the badge
 in builds 2 and 3).
 
 ymfm's YMF262 at its own 49716 Hz took 62-63% of a P4 core in a benchmark
@@ -417,8 +417,8 @@ badge).
   DISABLE_SDL2MIXER`**: without SDL_mixer the OPL music finds no driver.
   With upstream unchanged: a `config.h` for `opl.c` alone (`-iquote` for
   that source file) that `#undef`s it, and the port's driver under the
-  name `opl_sdl_driver` (tanmatsu-doom
-  `components/crispy/port/opl/config.h`, 913ae29, not published; not on
+  name `opl_sdl_driver` (annejan/tanmatsu-doom
+  `components/crispy/port/opl/config.h`, 913ae29; not on
   the badge yet).
 - **It writes each song to a file and reads it back.**
   `I_OPL_RegisterSong` writes to `M_TempFile()` (`$TMPDIR`, else `/tmp`)
@@ -436,7 +436,7 @@ badge).
   "Sound"; host only). A simulation for rv32 of NBlood's `opl3.cpp` gives
   335 million instructions a second for Nuked against 27 to 41 for
   DOSBox's: Nuked cannot run in real time next to a game on the P4
-  (tanmatsu-blood NOTES.md, d74e67e, not published; a simulation, no badge run).
+  (annejan/tanmatsu-blood NOTES.md, d74e67e; a simulation, no badge run).
 
 ## Music from files on the card
 
@@ -496,8 +496,8 @@ badge).
   data is IMA ADPCM WAV, MP3 and raw PCM: an ADPCM decoder of about 55
   lines and lieff/minimp3 (CC0; not the LGPL decoder of that name above)
   took FFmpeg's place, and the files stream from the card as shipped
-  (tanmatsu-gta `engine/openrw/rwengine/src/audio/SoftAudio.cpp`,
-  11c7ccfd, not published; host only). Count audio memory apart from the
+  (annejan/tanmatsu-gta `engine/openrw/rwengine/src/audio/SoftAudio.cpp`,
+  11c7ccfd; host only). Count audio memory apart from the
   engine's when you judge a candidate.
   Take minimp3 from lieff's own repository and compare its output with
   ffmpeg's. The copy in Genesis Plus GX has a changed loop over the short blocks
@@ -521,12 +521,12 @@ badge).
   table that is only `index * step`. Multiply instead: 47 streams of Descent 3
   came out identical. Indexes beyond the block's range occur (5 samples
   in one damaged stream): give those silence. Its 64 KB read buffer can be 4 KB
-  (tanmatsu-descent3 1de3c16, `patches/0028-*` and `0035-*`, not published; PC only).
+  (annejan/tanmatsu-descent3 1de3c16, `patches/0028-*` and `0035-*`; PC only).
 
 ### Several music files at once, beside a painter on the same core
 
 RollerCoaster Tycoon 2 plays up to six Vorbis files from the card with
-effects, while core 1 also paints (tanmatsu-rct 6b517b8, not published; on the badge, by the log: nobody
+effects, while core 1 also paints (annejan/tanmatsu-rct 6b517b8; on the badge, by the log: nobody
 has heard it):
 
 - **The reader task sits below the painters and rises only when a ring runs
@@ -554,8 +554,8 @@ has heard it):
   file's start that `size_t` wraps to a place past its end. The port gave
   that place back until the file was open, so the engine took the tune for
   finished and chose another at every update. A stream that is not open yet
-  must report a position that the engine can live with (tanmatsu-rct b487ac4,
-  `components/openrct2/patch_engine.py`, RideAudio.cpp, not published; on the
+  must report a position that the engine can live with (annejan/tanmatsu-rct b487ac4,
+  `components/openrct2/patch_engine.py`, RideAudio.cpp; on the
   badge 6 files asked for in a whole run after the fix, none refused).
 - **Keep the mixer in the app when the engine is a plugin**: the engine
   holds a number as its channel and calls a dozen C functions. The plugin
@@ -575,8 +575,8 @@ runs"; on the badge).
 after each texture, and between pieces of 64 KB of a long sample. Put the call where the
 data is read, not where it is drawn. In Descent 3 two scripted flights, 17 and 62 s, then
 had no gap. Four came in the first 10 s after a level's start. What still made gaps were reads
-without the call, such as lightmaps read by moving lights (tanmatsu-descent3 551e816,
-patch 0054, `d3_mix_more()`, not published; on the badge). With the call there too, 60 s of level 9 with a slowed card had none, against
+without the call, such as lightmaps read by moving lights (annejan/tanmatsu-descent3 551e816,
+patch 0054, `d3_mix_more()`; on the badge). With the call there too, 60 s of level 9 with a slowed card had none, against
 gaps of 147 and 45 ms before (72bfd10, patch 0057; PC only).
 
 ## Who keeps time: when the game and the codec disagree
@@ -628,8 +628,8 @@ the codec took 22031 to 22056 Hz with 0 or 1 send queue overflows per 10 s
 (on the badge; `NOTES.md`, accb8ea). One boot does not settle whether
 22050 Hz drifts from boot to boot as 32000 Hz did.
 Log the overflows in every port: a mixer's own "stream is empty" does not say that
-the speaker ran dry (tanmatsu-lba2 2f1f811, `components/lba2/port/lp_tanmatsu.c`,
-not published). On the badge it logged 0 in 160 s, while the mixer counted 2 gaps
+the speaker ran dry (annejan/tanmatsu-lba2 2f1f811, `components/lba2/port/lp_tanmatsu.c`).
+On the badge it logged 0 in 160 s, while the mixer counted 2 gaps
 (NOTES.md, 05673a8).
 
 **An audio-paced emulator needs room between its two thresholds.** The
@@ -671,7 +671,7 @@ the same anywhere).
 frame times that were limited to 0.1 s, so at 5 fps a scene took twice as
 long as its sound and the second half was silent. The scene's time now comes
 from the music's position, and its scenery loads before the music starts
-(tanmatsu-gta, engine `RWGame::tickWorld()`, 3bbea723, not published; build
+(annejan/tanmatsu-gta, engine `RWGame::tickWorld()`, 3bbea723; build
 14, on the badge; the human: "sound is going all the way now, great").
 
 **Mix at the game's own rate, and keep a small mixer in internal RAM.**
@@ -708,7 +708,7 @@ emulation got faster: see `choosing.md`, "A JIT on the P4".
 
 **Count a fade-in only on frames that came from the ring.** After a load the ring is empty. A fade that
 counts every frame the audio task asks for rises on silence, and the first real sound comes at full level: a
-step (annejan/tanmatsu-snes 4dd4f54, `components/snes/port/soundring.c`, `hosttest/parttest.c`, not published;
+step (annejan/tanmatsu-snes 4dd4f54, `components/snes/port/soundring.c`, `hosttest/parttest.c`;
 the fault shown on the PC, not by ear on the badge).
 
 **One task owns the channel.** BlinkenSisters had the music task and the
@@ -750,8 +750,8 @@ source track by cross-correlation at several times. A shift that grows is a
 decoder that drops samples: ScummVM's MS IMA ADPCM stream, fed one AVI chunk
 at a time, gave one sample too few for each block and was 84 ms early after
 170 s. With the port's own decoder the shift is the same from 10 to 180 s
-(annejan/tanmatsu-grim 40e5a07, `scout/film.inc.cpp`, NOTES.md "Round 7 on the PC",
-not published; PC only).
+(annejan/tanmatsu-grim 40e5a07, `scout/film.inc.cpp`, NOTES.md "Round 7 on the PC";
+PC only).
 
 ## What to ask the human to listen for
 
@@ -777,8 +777,8 @@ The P4's third core (the LP core, `ulp_lp_core`) can play a whole song while
 both HP cores draw: a sequencer, eight kinds of voices, filters and an echo
 at 22050 Hz stereo take 29% of it on average and 43% in the busiest block,
 with 0 gaps in three films of 130 s. The HP side only doubles the sample
-rate and feeds I2S (tanmatsu-third-core `lp/band.c`, `main/band_hp.c`, 2589f35,
-not published; on the badge, heard by a microphone only).
+rate and feeds I2S (annejan/tanmatsu-night-shift `lp/band.c`, `main/band_hp.c`, 2589f35;
+on the badge, heard by a microphone only).
 
 - `CONFIG_RTC_FAST_CLK_SRC_XTAL=y` gives the LP core 40.00 MHz with the
   launcher's bootloader.
@@ -804,10 +804,10 @@ offset: the level alone misleads (3 dB over an older baseline was the room).
 
 - Syndicate: the log spectrum in 40 bands against the host build's
   `sound.wav`. Use 30 s; a recording of 5 or 10 s matched a silent part
-  (tanmatsu-syndicate NOTES.md, not published; on the badge).
+  (annejan/tanmatsu-syndicate NOTES.md; on the badge).
 - Night Shift: the spectrogram from 450 to 3000 Hz, each band against its
   own mean of 3 s: r 0.32 to 0.46 against 0.08 for the empty room, and
-  pitch and tempo read from the same match (tanmatsu-third-core NOTES.md, 2589f35, not published; on the badge).
+  pitch and tempo read from the same match (annejan/tanmatsu-night-shift NOTES.md, 2589f35; on the badge).
 - Volume: at 60 the microphone heard nothing or was at the edge; 85 and 100
   worked.
 
@@ -830,7 +830,7 @@ by 16 millionths. That is the difference of two crystals, and it does not show w
   4-channel modules converted from MOD. A player for the 13 commands in use
   is 400 lines and costs 27 to 34 ms of mixing a second at 44100 Hz; the
   format is described in OpenMPT's `soundlib/Load_amf.cpp`
-  (tanmatsu-fodder `port/of_amf.cpp`, 86c1146, not published; on the badge).
+  (annejan/tanmatsu-fodder `port/of_amf.cpp`, 86c1146; on the badge).
 - libxmp (MIT) plays Impulse Tracker files: a tune of 18 channels cost 19.5 M
   PC instructions a second at 22,050 Hz, 27.0 M at 32,000 Hz
   (annejan/tanmatsu-tuxracer eb77ec4, `scout/xmpcost.c`, `SCOUT.md`; PC only).
@@ -842,7 +842,7 @@ by 16 millionths. That is the difference of two crystals, and it does not show w
   per 0.1 s and the strongest frequency per 0.5 s. The waveforms themselves
   do not correlate: a 0.7% pitch difference is enough. Compare left and
   right apart: a narrower stereo width looked like a 43 times louder
-  channel (tanmatsu-fodder `host/amf2raw.cpp`, 86c1146, not published; PC only).
+  channel (annejan/tanmatsu-fodder `host/amf2raw.cpp`, 86c1146; PC only).
 - Against a player with the same pitch the waveforms do correlate. Compare
   the song position at each tick, and the samples with interpolation off in
   both: Pinball Fantasies' new player then had 0.9995 or more against its
@@ -958,5 +958,5 @@ a whole core.
   3331975, `scout/apply-cuts11.py`).
 - A voice in the mix can be proved without ears. Correlate each entry of the voice
   archive with the recorded output: the right one gave 0.985, wrong ones under
-  0.35. Search the whole archive, not a guessed range (tanmatsu-lba2 890837b,
-  `tests/voice-check.py`, not published; PC only).
+  0.35. Search the whole archive, not a guessed range (annejan/tanmatsu-lba2 890837b,
+  `tests/voice-check.py`; PC only).

@@ -256,18 +256,18 @@ note on its first day. Put in:
 
 1. **List the sessions before the first badgelink command anyway.** The human can start a second port at any time. If the list is empty, send no asks.
 2. **Ask the human whether the badge is free.** The human may be playing another app, and badgelink only answers from the launcher in link mode.
-3. **Run `appfs usage` before the first install, and before you plan a night around a badge run.** On 2026-12-25 AppFS was full (0 pages free) with five ports and Graceloader, and a new demo had no way onto the badge with nobody there to say which app may go (tanmatsu-third-core NOTES.md, c7ad0e8). If your binary does not fit, install on the SD card, or ask the human what may go.
+3. **Run `appfs usage` before the first install, and before you plan a night around a badge run.** On 2026-12-25 AppFS was full (0 pages free) with five ports and Graceloader, and a new demo had no way onto the badge with nobody there to say which app may go (annejan/tanmatsu-night-shift NOTES.md, c7ad0e8). If your binary does not fit, install on the SD card, or ask the human what may go.
 4. **Tell the human when a long upload starts and when it ends.** The human cannot test during it.
 5. **Write the rule to your notes now**, so that it is there when a second session starts.
 
 An upload to AppFS that is cut off leaves the app gone: the old copy was
 deleted first. A person at the badge can start another app during an
 upload, claim or not. After any upload that did not end with "Done", list
-AppFS and install again (tanmatsu-kingdoms NOTES.md, a782672, not published; on the badge).
+AppFS and install again (annejan/tanmatsu-openkingdoms NOTES.md, a782672; on the badge).
 
 Keep the claim while the human plays, or tell the other sessions: after
 a release of the claim the human started the game, and another session's
-upload was cut off at 22% (tanmatsu-jediknight NOTES.md, 5127d00, not published; on the badge).
+upload was cut off at 22% (annejan/tanmatsu-jediknight NOTES.md, 5127d00; on the badge).
 
 ## Sub-sessions of one coordinator share one claim identity
 
@@ -344,5 +344,5 @@ whole time-out meanwhile: go on with PC work, and stage the next run's files
 in one folder with the steps written down (annejan/tanmatsu-openttd f529889).
 It can happen inside your own slot too: a `badge_listen` hung for 30 minutes
 in a slot of 10, and the claim ran out under it. Read `badge_status` before
-the next badge step (tanmatsu-rct 91722eb, NOTES.md, not published; on the
+the next badge step (annejan/tanmatsu-rct 91722eb, NOTES.md; on the
 badge).

@@ -144,8 +144,8 @@ game thread went from about 6 ms (commit message, 1a5d4ce) to 0.03 ms (log:
   page while core 0 goes on. Epic Pinball with the whole table in view went from 30
   to 39 pictures a second to 58 to 60, outside table changes and test pictures. Count
   on a PC first how often the shown page
-  changes in the next frame (tanmatsu-pinball 8e6578c, `show()` in
-  `components/pinball/port/pb_app.c`, not published; on the badge).
+  changes in the next frame (annejan/tanmatsu-pinball 8e6578c, `show()` in
+  `components/pinball/port/pb_app.c`; on the badge).
 
 ## The flip wait sets the frame-rate ceiling
 
@@ -625,7 +625,7 @@ modes as a choice.
 
 **Price larger textures before you halve them.** In Forsaken textures up to 256x256 in place of 128x128 cost
 0.3 to 0.4 ms a picture, about 1 %, and 2.1 to 2.5 MB, both with smaller copies for far away
-(tanmatsu-forsaken 9032019, `SCOUT.md`, "Speed", not published; in a simulator that was too kind to
+(annejan/tanmatsu-forsaken 9032019, `SCOUT.md`, "Speed"; in a simulator that was too kind to
 PSRAM, so take it as the least it costs).
 
 **Accept small video modes.** Films often ask for a mode of the film's own
@@ -750,8 +750,8 @@ for good after a switch, and now keeps one screen for every mode up to
   green than grey: 0.84, 0.75, 0.87 (annejan/nurd-and-new-2026
   `src/story.c`, the carbide's smoke, v3.0.1; on the PC).
   Many blended layers turn yellow when each is cut off to 565, because blue
-  loses most. Add a half before the cut (tanmatsu-descent3 d77f087, `over_c()` in
-  `d3_raster.cpp`, not published; PC only). Red and blue go in one multiplication, k from 0 to 64:
+  loses most. Add a half before the cut (annejan/tanmatsu-descent3 d77f087, `over_c()` in
+  `d3_raster.cpp`; PC only). Red and blue go in one multiplication, k from 0 to 64:
   `((d & 0xf81f) * (64 - k) + (s & 0xf81f) * k + 0x10010) >> 6 & 0xf81f`; green the
   same with 0x7e0 and 0x400 (annejan/tanmatsu-masagin `main/raster.c`, `mix()`).
 - **Many single edge pixels in one row: draw them as a row.** Write how much of each pixel is covered
@@ -788,8 +788,8 @@ ten cache lines). Ask the busy check with that same pointer (annejan/tanmatsu-pi
 
 An engine that can show more of the scene fills the panel 1:1, with no scaler and
 no black bars, and may cost little. Little Big Adventure 2's community port has
-such a mode: 800x480 costs 0 to 10% more than 640x480 (tanmatsu-lba2 18026af,
-`SCOUT.md`, not published; an estimate from a simulator on the PC).
+such a mode: 800x480 costs 0 to 10% more than 640x480 (annejan/tanmatsu-lba2 18026af,
+`SCOUT.md`; an estimate from a simulator on the PC).
 
 ## Sharp text over a scaled picture
 
@@ -829,8 +829,8 @@ the ones whose sum differs. A step in a list was then 47,045 pixels against 409,
 for the page. Let a build switch compare every picture drawn in parts with the
 page drawn anew (the same commit, `src/tpk_menu.c`, `show()`; PC only).
 On the badge PicoDrive's build of this menu took 2.8 to 6.3 ms a picture on average and
-10.9 ms at most, for a whole page (tanmatsu-picodrive 888f6ad, NOTES.md, "The
-menu on the badge", not published).
+10.9 ms at most, for a whole page (annejan/tanmatsu-picodrive 888f6ad, NOTES.md, "The
+menu on the badge").
 
 **Three rules for a list in a menu** (the same menu):
 
@@ -912,7 +912,7 @@ strip turned into one of the panel's three buffers: picture (x, y) is word
 of colour as the index of one table, a pixel is one lookup, and all 750 cells of
 16x32 take 7.6 ms. Cells that are empty now and were empty before are left alone. There
 is no PPA pass and no picture beside the panel's buffers in PSRAM
-(tanmatsu-unbroken 93b41ee, `src/line.c`, `colours()`, not published; on the badge, in a
+(annejan/tanmatsu-unbroken 93b41ee, `src/line.c`, `colours()`; on the badge, in a
 silent test build; the panel's buffer read back is the PC's picture).
 
 **Draw a picture for the refresh on which it will be seen, and hold it until
@@ -975,7 +975,7 @@ there is no second pass over PSRAM (the same, `main/draw.c`, `glowing_strips()`;
 changed**, because the copy takes the whole strip. Little Big Adventure 2 with it,
 without it and with it again: 38.6, 33.6 and 41.8 pictures a second on an island,
 but 25.7, 27.4 and about 24 in a harbour. Compare all three in one place, not in two scenes
-(tanmatsu-lba2 05673a8, NOTES.md, "Result, 2026-12-28", not published; on the badge, one run;
+(annejan/tanmatsu-lba2 05673a8, NOTES.md, "Result, 2026-12-28"; on the badge, one run;
 the cause is likely, not proved).
 
 ## Log the frame split from the first build
@@ -1006,7 +1006,7 @@ annejan/tanmatsu-forsaken aab734e, `components/forsaken/port/draw.c`, `run.c`).
 An engine with a fixed sideways view angle loses the top and bottom in a
 wide picture. Keep the focal length of the 320x200 picture and add the
 sides: 400x200 on the badge. The proof: the middle 320 columns are nearly
-the same as before (tanmatsu-jediknight 5ac39c9, not published; on the
+the same as before (annejan/tanmatsu-jediknight 5ac39c9; on the
 badge).
 
 ## An SDL2 engine can keep its renderer calls
@@ -1014,7 +1014,7 @@ badge).
 An engine that draws through `SDL_Renderer` (copies, fills, lines) does
 not need a rewrite to a frame buffer. Put the calls of a frame in a list
 and draw the list in bands that fit the cache, on both cores: the picture
-is the same (tanmatsu-kingdoms bb17e8a and bff9e36, not published; on the
+is the same (annejan/tanmatsu-openkingdoms bb17e8a and bff9e36; on the
 badge).
 
 **Turn the sprites, not the picture.** SuperTux made 60 pictures of 800x480 a
@@ -1027,7 +1027,7 @@ after prove it (annejan/tanmatsu-supertux `components/supertux/port/sx_draw.c`,
 
 ## The P4's other picture hardware, measured
 
-All from tanmatsu-third-core `main/hw.c` `hw_bench()`, 2589f35, not published; on
+All from annejan/tanmatsu-night-shift `main/hw.c` `hw_bench()`, 2589f35; on
 the badge, unless another source is named.
 
 - **PPA fill** beats a CPU fill from about 32000 pixels up, with the CPU's
@@ -1038,8 +1038,8 @@ the badge, unless another source is named.
   returns after 0.2 ms, so the core draws meanwhile. Settlers II measured
   the same copy at 6.7 ms against 12.6, and 8.4 ms while the CPU draws
   beside it; with a line fence so that drawing does not pass the copy, a
-  picture took 10 ms less (tanmatsu-settlers2
-  `port/terrain/badge/terr_dma.cpp`, build 3, not published; on the badge).
+  picture took 10 ms less (annejan/tanmatsu-settlers2
+  `port/terrain/badge/terr_dma.cpp`, build 3; on the badge).
 - **Hardware JPEG decoder:** 4.0 ms for 800x480, 0.95 ms for 256x256; the
   size of the file hardly matters. Textures and whole backgrounds can stay
   JPEG on the card.
@@ -1065,8 +1065,8 @@ thread to 78% and the game from 50 to 46 pictures a second at 320x200.
 Replacing the engine's draw function at link time (see
 `scaffold/patching.md`, "`--wrap` of a C++ member function") with one that
 hands the 8 bit pixels and a 256-entry RGB565 table to the platform layer
-gave 50.0, with the main thread at 27% (tanmatsu-fodder `port/of_surface.cpp`,
-5749750, not published; on the badge).
+gave 50.0, with the main thread at 27% (annejan/tanmatsu-fodder `port/of_surface.cpp`,
+5749750; on the badge).
 
 ## The VGA's 240-line mode counts 480 lines
 
@@ -1083,8 +1083,8 @@ OpenFodder ran 41 to 45 ticks a second instead of 50, with both cores 70%
 idle. Three picture buffers and no wait in the present call gave 50
 (`tpk_display.h`: "With three pictures the game always has one to draw
 into"). An idle CPU with a low frame rate means a wait, not work: look for
-it before any optimising (tanmatsu-fodder `port/of_tanmatsu.cpp` `ofp_present`,
-46c793f, not published; on the badge).
+it before any optimising (annejan/tanmatsu-fodder `port/of_tanmatsu.cpp` `ofp_present`,
+46c793f; on the badge).
 
 ## A resolution choice from the game's own menu, with numbers per mode
 
@@ -1092,8 +1092,8 @@ DXX-Rebirth's SDL 1.2 "Screen resolution" menu is fed by `SDL_ListModes()`
 and applies at once, so a resolution choice needs no menu work: curate the
 shim's list. Descent II, level 1, on the badge: 800x480 16 fps, 640x480
 20 fps, 400x240 41 fps, 320x240 and 320x200 45 fps; from about 46 fps the
-wait for the panel is the limit (tanmatsu-descent2 `components/dxx/port/sdl12_video.c`
-`SDL_ListModes()`, b695ab1, not published; on the badge).
+wait for the panel is the limit (annejan/tanmatsu-descent2 `components/dxx/port/sdl12_video.c`
+`SDL_ListModes()`, b695ab1; on the badge).
 
 - List only modes whose text is readable. The game has large fonts from
   640x480 up and small ones below, and does not scale them: 640x400 shows

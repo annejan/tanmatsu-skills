@@ -105,8 +105,8 @@ playtester (`playtest.md`), the release build (`release.md`).
   after all (tanmatsu-duke3d: `sdlog.c`, `sdlog_vprintf()`, `console`).
 - **`std::cout` does not follow.** It keeps the stream that `stdout` had at
   start-up, so the file on the card stays empty. Send a C++ engine's log
-  through `ESP_LOG` (tanmatsu-gta, engine `rwengine/src/core/Logger.cpp`,
-  build 9, not published; the empty file was seen on the badge).
+  through `ESP_LOG` (annejan/tanmatsu-gta, engine `rwengine/src/core/Logger.cpp`,
+  build 9; the empty file was seen on the badge).
 - **Sync the engine's own files too.** A `stdout.txt` that nobody closes is
   0 bytes after an exit or a crash. Let the heartbeat fsync it
   (tanmatsu-duke3d: `duke_tanmatsu.c`, `game_messages_sync()`). With picolibc,
@@ -140,10 +140,10 @@ playtester (`playtest.md`), the release build (`release.md`).
   split a long heartbeat into two lines (tanmatsu-dosbox NOTES.md, build 2,
   not published; on the badge).
   The cut takes the newline too, so the next log line joins the cut one
-  (tanmatsu-rct ce5124d, `port/app/rct_app.c`, not published; on the badge).
+  (annejan/tanmatsu-rct ce5124d, `port/app/rct_app.c`; on the badge).
   The kit's heartbeat has 400 bytes for its line and drops the rest without a word:
   keep `set_extra` under 200 bytes, and read one real line before a long run
-  (tanmatsu-lba2 2f1f811, NOTES.md, not published; on the badge).
+  (annejan/tanmatsu-lba2 2f1f811, NOTES.md; on the badge).
 - **Put the free PSRAM on every engine log line while a load runs out of
   memory.** A heartbeat every 2 s shows only that the load used it all.
   `heap_caps_get_free_size()` and `heap_caps_get_minimum_free_size()` read
@@ -184,8 +184,8 @@ playtester (`playtest.md`), the release build (`release.md`).
 On a shared badge, a crash record at an app's first start can be another
 app's: RTC memory is the same for every app. Heroes II's build 5 reported
 an assert on core 1 in `IDLE1` that no run of it seemed to make, and read
-it as another app's (tanmatsu-homm2 NOTES.md, build 5, ddac8b0, not
-published; on the badge). A later reading of the record against the 84
+it as another app's (annejan/tanmatsu-homm2 NOTES.md, build 5, ddac8b0;
+on the badge). A later reading of the record against the 84
 ELFs on disk says it was probably its own: only Heroes II's ELF fits the
 addresses. The assert is `assert(0)` in `esp_ipc_isr_release_other_cpu`
 (ESP-IDF v6.0.2 `esp_ipc_isr.c:141`), called from `do_switch` in
@@ -312,7 +312,7 @@ was known two minutes after the playtester's report (fix: 2d835f8).
   functions concerned in both disassemblies, with the addresses left out (the operation and
   the names it refers to). Eleven functions from `bsp_device_restart_to_launcher` to the
   CPU's reset were the same in the Amiga app's debug and release builds
-  (tanmatsu-picodrive NOTES.md, a0ca5e3, not published; PC).
+  (annejan/tanmatsu-picodrive NOTES.md, a0ca5e3; PC).
 - Seen once, not confirmed: the toolchain's ROM ELF did not match the chip.
   ROM addresses in a System Shock profile fitted only after subtracting 0x5e4.
 - **Read the profile's list "by caller (return address)" too.** It shows a
@@ -320,7 +320,7 @@ was known two minutes after the playtester's report (fix: 2d835f8).
   samples returned to one line of `BlitPixel` from `PaletteMap::operator[]`,
   which was defined in another file, and the plugin build has no LTO. Moved
   into the header: 18.0 to 16.0 million PC instructions a picture
-  (tanmatsu-rct ce5124d, `patch_engine.py`, Drawing.h, not published; the
+  (annejan/tanmatsu-rct ce5124d, `patch_engine.py`, Drawing.h; the
   profile is from the badge, the gain not timed there yet).
 - **A profile shows code in the chip's ROM as "??".** `memset`, `memcpy` and
   the soft `double` routines run there. The return address names the
@@ -352,8 +352,8 @@ not known. What it does:
 
 **See what the engine's quit saves before the power button uses it.** In Little Big
 Adventure 2 it was `exit(0)` and nothing was kept. Leave play by the way that Esc
-takes, which writes the current game (tanmatsu-lba2 890837b,
-`components/lba2/patches/04-power-button.patch`, not published; PC only).
+takes, which writes the current game (annejan/tanmatsu-lba2 890837b,
+`components/lba2/patches/04-power-button.patch`; PC only).
 
 **Do not let a C++ game's `atexit()` handlers run.** Descent 3's free all objects
 while their scripts are still attached, and one script then read in front of a
@@ -411,8 +411,8 @@ another build (`tools/testrun.py:9`).
 - **The detector's restart starts the same app again.** An app that runs a
   test at its start then loops for ever. Keep a flag in `RTC_NOINIT_ATTR`
   memory while the test runs, and leave for the launcher when the flag is
-  set at start-up (tanmatsu-unreal `main/main.c`, `run_magic`, not
-  published; found in review). A stall anywhere in the start makes the
+  set at start-up (annejan/tanmatsu-unreal `main/main.c`, `run_magic`;
+  found in review). A stall anywhere in the start makes the
   same loop. Quake III notes the restart itself: a shutdown handler
   (`esp_register_shutdown_handler()`) sets a word in `RTC_NOINIT_ATTR`
   memory when the watch task is the one that restarts, and the next start
@@ -450,8 +450,8 @@ another build (`tools/testrun.py:9`).
   (annejan/tanmatsu-halflife `components/xash3d/port/hl_cwd.c`, 4f9210b;
   build 3, on the badge). A long job without a picture must report too: OpenRCT2's
   list of objects took 17 minutes, and the detector ended the app after 240 s
-  at every start (tanmatsu-rct 63c5224, `rct_host_loading` in
-  `port/app/rct_app.c`, not published; on the badge). The next such job was a
+  at every start (annejan/tanmatsu-rct 63c5224, `rct_host_loading` in
+  `port/app/rct_app.c`; on the badge). The next such job was a
   park's first load, which copies its sprites to a cache: 200 s with one edition,
   and ended at 240 s with the other. Find them all by timing each phase of a
   first start on the badge with an empty cache, not with the cache of earlier
@@ -500,7 +500,7 @@ another build (`tools/testrun.py:9`).
   `std::min({a, b, c})`, which goes through a stack array on RISC-V.
   `addr2line -f` names the innermost inlined function, so sort by line, or
   sum by whole function with the symbols from `nm`, app and plugin in one
-  table (tanmatsu-descent3 d041801, `tools/badgeprofile.py`, not published; on
+  table (annejan/tanmatsu-descent3 d041801, `tools/badgeprofile.py`; on
   the badge). Do not name addresses in the ROM from the toolchain's ROM ELF: the
   badge's ROM can be another revision. Take the absolute symbols of
   `application.elf`, and the caller from the return address and the stack words of
@@ -509,9 +509,9 @@ another build (`tools/testrun.py:9`).
   And it can show an old place of a task: 10% of the samples of Unreal's
   drawing thread sat in `xTaskNotifyGive`, while a tick hook that counted
   `xTaskGetCurrentTaskHandle()` gave the display task 1%. Time each kind
-  of work with `esp_timer` as well (tanmatsu-gta
+  of work with `esp_timer` as well (annejan/tanmatsu-gta
   `components/openrw/port/rw_tanmatsu.cpp`, `start_profile()`, builds 37
-  and 40a, not published; annejan/tanmatsu-unreal NOTES.md; both on the
+  and 40a; annejan/tanmatsu-unreal NOTES.md; both on the
   badge).
 - **Samples in the P4's ROM have no names.** Addresses at 0x4fc0xxxx are
   in no ELF, and the nearest symbol of the ROM's linker script is some
@@ -621,8 +621,8 @@ a release build whose log is off: compile it out there
   frames the old way and 16 the new way by turns, leaves out the first 3 of
   each turn, and logs both means. By eye, over two runs, a second-core build
   looked 5% faster; its successor, measured this way, took 7 to 17% less
-  time in seven of eight blocks (tanmatsu-gta, engine `rwgame/RWGame.cpp`, `CompareFrames`,
-  fefc6740, not published; builds 23 and 24, on the badge). It also
+  time in seven of eight blocks (annejan/tanmatsu-gta, engine `rwgame/RWGame.cpp`, `CompareFrames`,
+  fefc6740; builds 23 and 24, on the badge). It also
   finds small gains: 2.2% over 22 windows for a change in the vertex stage
   (`RW_COMPARE`, build 45).
   Half-Life switches a cvar and logs the frames and the time at each
@@ -638,8 +638,8 @@ a release build whose log is off: compile it out there
   `CACHE_L1_CACHE_ACS_CNT_CTRL_REG` and 0xFFFF to
   `CACHE_L2_CACHE_ACS_CNT_CTRL_REG`. In GTA 3 pixels took 1.54 cycles an
   instruction: cut instructions. Physics took 2.83: cut misses
-  (tanmatsu-gta `components/openrw/port/rw_perf.cpp`, `make PERF=1`, not
-  published; build 21, on the badge). The PonyCamp demo's rasteriser took
+  (annejan/tanmatsu-gta `components/openrw/port/rw_perf.cpp`, `make PERF=1`;
+  build 21, on the badge). The PonyCamp demo's rasteriser took
   1.5 cycles an instruction too: fewer instructions paid, fewer misses did
   not (annejan/ponycamp-demo-2027 `src/meter.c`, b41b71b; on the
   badge).
@@ -650,8 +650,8 @@ a release build whose log is off: compile it out there
   instructions a frame (0.34 instructions a cycle), with 18,000 lines of
   code from the L2 cache and 4,000 lines from PSRAM. Count cycles,
   instructions and cache lines around the step on the badge before you
-  spend time on its instruction count (tanmatsu-gta
-  `components/openrw/port/rw_perf.cpp`, engine b37de2c4, not published;
+  spend time on its instruction count (annejan/tanmatsu-gta
+  `components/openrw/port/rw_perf.cpp`, engine b37de2c4;
   builds 54 and 54b, on the badge).
 - **See how busy each core is.** With
   `CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS` the run time of the `IDLE0` and
@@ -679,7 +679,7 @@ a release build whose log is off: compile it out there
 - **"Bad file" in a log can be memory running out.** OpenRCT2 logged "Bad image
   table" from a `catch (const std::exception&)` around the allocation of 2 MB.
   Read what the `try` covers, and load the same file on the PC, before you call it
-  bad (tanmatsu-rct abdd28c, NOTES.md, `ImageTable::Read`, not published; on the
+  bad (annejan/tanmatsu-rct abdd28c, NOTES.md, `ImageTable::Read`; on the
   badge).
 - **Measure again after every change, and date each published number.**
   esp_duke withdrew "about 58 fps at 320x200". A later change that forced
@@ -714,7 +714,7 @@ badge. This is why every exit and every crash must end in the launcher.
 5. After a crash the app can start by itself, and a scripted run then opens its
    own log anew: Descent 3's was empty, and only the system log still had the
    crash. Fetch that one too, and give a run's log a name that the next start does not use again
-   (tanmatsu-descent3 27824c4, NOTES.md, not published; on the badge).
+   (annejan/tanmatsu-descent3 27824c4, NOTES.md; on the badge).
 
 `grep` on this machine is ugrep, which prints the matches of several files
 in the order it finishes them, not in the order of the arguments. It made
@@ -733,7 +733,7 @@ time when the order matters.
 - **Give the host build the badge's configure flags too, in 32 bits.** An
   engine can compile without an optional library and still need it: without
   FreeType, ScummVM's `ultima8` gets `nullptr` for its TrueType fonts, and
-  Crusader stops in `TextWidget::InitGump` (tanmatsu-scummvm-engines
+  Crusader stops in `TextWidget::InitGump` (tanmatsu-scummvm
   `engines/ultima/ultima8/gfx/fonts/font_manager.cpp`; seen on the PC).
 - **Prove a speed-up on the host against the engine's own code.** System
   Shock: 198 million `fix_div` cases and 30 million `g3_vec_mag` cases, 0
@@ -766,19 +766,19 @@ time when the order matters.
 - **Run each new game or level set under the sanitizers before a person gets
   it.** The view of a whole table read 64 words past the video memory with Epic
   Pinball's tables. The pictures looked right, and the self test had no such case
-  (tanmatsu-pinball 68bcd5f, `pb_view_table()`, not published; PC only).
+  (annejan/tanmatsu-pinball 68bcd5f, `pb_view_table()`; PC only).
 - **Keep the last release as a host build, and play it against the new one with
   the same keys.** Equal pictures, sound and end state clear all the old games:
   twelve pinball tables, 45 s each, after a second engine's worth of changes
-  (tanmatsu-pinball 710f361, NOTES.md, not published; PC only).
+  (annejan/tanmatsu-pinball 710f361, NOTES.md; PC only).
 - **To prove that a second variant leaves the first alone**, build the first again
   and compare the files with `cmp -l`. Apart from build time and hashes each
   changed word must have a reason: 80 words in Descent 3's plugin, all from one
-  function that had moved (tanmatsu-descent3 c31b69c, NOTES.md, "The play build",
-  not published; PC only).
+  function that had moved (annejan/tanmatsu-descent3 c31b69c, NOTES.md, "The play build";
+  PC only).
 - **A test folder with silent samples proves nothing about sound.** Compare the
-  sound's hash with the real samples (tanmatsu-descent3 5be7e6b,
-  `tools/cardfolder.py --silent`, NOTES.md, not published; PC only).
+  sound's hash with the real samples (annejan/tanmatsu-descent3 5be7e6b,
+  `tools/cardfolder.py --silent`, NOTES.md; PC only).
 - **Test an emulated processor against a second one.** Random instructions
   on both, then compare registers, defined flags and memory: it found within
   a second that Fake86, as in pbf-table, differs from a 386 in SBB, DAA, DAS,
@@ -846,12 +846,12 @@ time when the order matters.
     script and log fixed path names (annejan/tanmatsu-grim fc42e0c,
     `scout/hook.cpp` `fixedBreak()`, `scout/sp.sh`; PC only). The size of the
     caller's environment changed the pictures too: start the program with
-    `env -i` (tanmatsu-grim, branch `nicer` 737d8b6, not published).
+    `env -i` (annejan/tanmatsu-grim 737d8b6).
   - Build the PC version once with `-ftrivial-auto-var-init=zero` and once with `=pattern`: a
     picture that differs comes from a local variable read before it is set. In Forsaken 139 of 13,154
     did, from a function that never set its output when a texture was missing. It does not cover the
-    heap: fill `malloc()` apart (tanmatsu-forsaken 9032019, `GetLevelTexturePath()` in
-    `patches/engine.patch`, not published; PC only).
+    heap: fill `malloc()` apart (annejan/tanmatsu-forsaken 9032019, `GetLevelTexturePath()` in
+    `patches/engine.patch`; PC only).
   - When the player ends elsewhere in the new build, write position, score and
     clock at each step in both builds, with the same keys at the same steps,
     and `cmp`. Then vary the picture times by a seed. OpenJazz's two builds
@@ -1014,8 +1014,8 @@ time when the order matters.
 - **Compare a software renderer with the GL one at fixed times of the
   engine's own benchmark flight.** The same camera path gives the same
   frames: with `RW_DUMP=<dir>` OpenRW's benchmark writes screenshots at 3,
-  8, 13, 18 and 23 s, and the two sets go side by side (tanmatsu-gta
-  `engine/openrw/rwgame/states/BenchmarkState.cpp`, not published; host).
+  8, 13, 18 and 23 s, and the two sets go side by side (annejan/tanmatsu-gta
+  `engine/openrw/rwgame/states/BenchmarkState.cpp`; host).
 - **Check a new decoder against FFmpeg on the game's own files before
   anyone listens.** GTA 3's IMA ADPCM came out at 67 to 72 dB PSNR and its
   MP3 bit-exact, but for a lost last frame of 26 ms (tanmatsu-gta
@@ -1046,8 +1046,8 @@ time when the order matters.
   46 and 47).
 - **Run the host build with AddressSanitizer and UBSan before the badge.**
   It found an out-of-bounds read in upstream OpenRW in the first minutes of
-  a new game: water heights, index 128 of 48 (tanmatsu-gta, engine
-  `GameData::getWaterIndexAt`, 2026-12-16, not published; on the PC).
+  a new game: water heights, index 128 of 48 (annejan/tanmatsu-gta, engine
+  `GameData::getWaterIndexAt`, 2026-12-16; on the PC).
   Add random keys and a virtual clock, and start in every level: this found
   what normal play did not. In REminiscence (2005) it found two reads past
   the end, one of them only after more than 100 runs; a run is half an hour
@@ -1072,7 +1072,7 @@ time when the order matters.
   AddressSanitizer stops at its first error. For all of them in one run compile with
   `-fsanitize=address,undefined -fsanitize-recover=all` and run with `ASAN_OPTIONS=halt_on_error=0`;
   the run option does nothing without the other. Forsaken's write to `Ships[255]`, far behind the table,
-  was found only with both sanitizers (tanmatsu-forsaken 9032019, `host/port/build.sh`, not published;
+  was found only with both sanitizers (annejan/tanmatsu-forsaken 9032019, `host/port/build.sh`;
   PC only). Let a test print its failures to stderr: `abort()` does not flush a stdout that goes to a pipe.
   Fly every attitude and fight for long, in each game of an engine: a flight
   with much roll and pitch found a read before a table in OpenTIE, and four
@@ -1115,7 +1115,7 @@ time when the order matters.
   --cache-sim=yes --D1=65536,2,64 --LL=262144,8,64`, with
   `--toggle-collect` on the tick and on the frame. In GTA 3 it showed that
   74% of a tick's misses came from loops over all map objects, which the
-  PC's time profile hides (tanmatsu-gta NOTES.md, build 10, not published;
+  PC's time profile hides (annejan/tanmatsu-gta NOTES.md, build 10;
   on the PC). In Tux Racer, with `--I1=16384,4,64` and `--LL=262144,8,128`,
   it named the same waiting write as the badge's profile, in ten seconds for
   60 pictures. Ignore what is in internal RAM on the badge. The plain counts
@@ -1140,8 +1140,8 @@ time when the order matters.
   NOTES.md; PC only).
 - **A profile without `perf`.** Let a perf event send a signal every million
   instructions, walk the frame pointers and name the addresses with
-  `addr2line` (tanmatsu-descent3 ff11507, `host/host_main.cpp`,
-  `tools/hostprofile.py`, not published; PC only).
+  `addr2line` (annejan/tanmatsu-descent3 ff11507, `host/host_main.cpp`,
+  `tools/hostprofile.py`; PC only).
 - **Fill the picture with noise before each frame.** Pixels that nobody draws
   then show (annejan/tanmatsu-jazz2 cc462a2, `host/host.cpp`, `J2_DIRTY`; PC only).
 - **Make sure that two compared runs had the same start.** Give each run an
@@ -1158,16 +1158,16 @@ time when the order matters.
   (annejan/tanmatsu-halflife NOTES.md, build 63; on the PC).
 - **Compare an inexact renderer change inside the game.** Link a scratch
   build that draws each scene with the old and the new rasteriser and
-  prints the PSNR (tanmatsu-gta, build 11, not published; on the PC).
+  prints the PSNR (annejan/tanmatsu-gta, build 11; on the PC).
 - **A picture that differs between two builds can be a blinking light.** Run
   each build several times before you blame the change, with a fixed frame
-  time: what two runs of the old build differ is noise (tanmatsu-unreal,
-  engine `Engine.cpp`, `BADGE_FRAME_TIME`, not published; on the PC).
+  time: what two runs of the old build differ is noise (annejan/tanmatsu-unreal,
+  engine `Engine.cpp`, `BADGE_FRAME_TIME`; on the PC).
 - **Compare speed over a fixed number of frames.** With a fixed frame time
   and a script that presses the keys, two builds do the same work. Without
   the fixed number, two runs of GTA 3 ended in different places, and a
-  rasteriser that cost 20% more looked equal (tanmatsu-gta `RW_FRAMES`,
-  `RW_FRAMETIME`, engine `rwgame/AutoPlay.cpp`, not published; on the PC, the
+  rasteriser that cost 20% more looked equal (annejan/tanmatsu-gta `RW_FRAMES`,
+  `RW_FRAMETIME`, engine `rwgame/AutoPlay.cpp`; on the PC, the
   script also on the badge).
 - **To move `double` code to `float`, keep the `double` code and check
   each `float` result against it over a long scripted run.** Count the
@@ -1178,7 +1178,7 @@ time when the order matters.
   on the PC).
 - **Build the prototype with `-m32`.** Pointers then have the P4's size, and
   an `LD_PRELOAD` library with a heap limit shows if a map fits
-  (tanmatsu-unreal, `badge/heapcap.c` in its engine, not published; on the
+  (annejan/tanmatsu-unreal, `badge/heapcap.c` in its engine; on the
   PC).
 - **Build the app's own sources as a headless 32-bit PC program too.**
   Quake III's `host/badge` compiles the app's sources, patches and port
@@ -1188,8 +1188,8 @@ time when the order matters.
   and it showed that 26 of the 30 maps load with 4 bots
   (annejan/tanmatsu-quake3 `host/badge`, 5fe2bd1; on the PC).
   Descent 3 compares such a program with the 64-bit one by a hash of the
-  game's state: equal in 868 and 934 frames (tanmatsu-descent3 ff11507,
-  `host/`, not published; PC only).
+  game's state: equal in 868 and 934 frames (annejan/tanmatsu-descent3 ff11507,
+  `host/`; PC only).
   Let CMake and the host's Makefile read one file of defines and wrapped
   functions, so that both build the same program (annejan/tanmatsu-tuxracer 01cff1b,
   `components/tuxracer/game_flags.mk`).
@@ -1213,8 +1213,8 @@ time when the order matters.
   6dddf364; on the PC).
 - **Test a save format with load, save again, compare the bytes.** In
   GTA 3 this also found a field that upstream never set: new script threads
-  now start with all fields set (tanmatsu-gta, engine
-  `rwengine/src/engine/SaveState.cpp`, c29d2f98, not published; build 56,
+  now start with all fields set (annejan/tanmatsu-gta, engine
+  `rwengine/src/engine/SaveState.cpp`, c29d2f98; build 56,
   on the PC and on the badge).
   Outlaws' engine had no saves. Its save is the changed state over a fresh load of the level, and one function for each
   module counts, writes and reads. The test, in 16 levels after 60 s of fights: save, load and save give the same
@@ -1279,7 +1279,7 @@ time when the order matters.
   prove that a change leaves the world as it was, take the hash on the
   badge before and after, not only on the PC. Descent 3 is the same: its state
   differed from the PC's in the first frame, and two badge runs were equal in all
-  934 (tanmatsu-descent3 c124ebc, NOTES.md, not published; on the badge). Work cut into steps must
+  934 (annejan/tanmatsu-descent3 c124ebc, NOTES.md; on the badge). Work cut into steps must
   keep the order of the dice (annejan/badger-repl `src/history.c`,
   `history_fill()`, 4ffca9a; on the badge).
 - **A desktop model only proves what it shares with the badge.** On the
@@ -1355,11 +1355,11 @@ badge).
   badge with the kit's example; found by annejan/tanmatsu-blood NOTES.md,
   run 7 against run 4, 6ac253c).
 - A memory limit on the PC build must also cover `posix_memalign`, or an
-  engine with its own allocator never meets it (tanmatsu-kingdoms NOTES.md, a782672, not published; PC only).
+  engine with its own allocator never meets it (annejan/tanmatsu-openkingdoms NOTES.md, a782672; PC only).
 - A 1 ms sleep looks like "ready" in a profiler that samples from the
   tick: the task wakes at that same tick. Read the sleep loop before you
-  call it a spin (tanmatsu-darkforces NOTES.md, run 6,
-  `frameLimiter_end()`, 529a315, not published; on the badge).
+  call it a spin (annejan/tanmatsu-darkforces NOTES.md, run 6,
+  `frameLimiter_end()`, 529a315; on the badge).
 - The kit's log and heartbeat tasks run on core 1 at priority 3 and 2. A
   busy task there silences the log just when it is needed. Put both on core
   0 above the game (`CONFIG_TPK_SDLOG_TASK_CORE`, `_PRIORITY`,
@@ -1423,8 +1423,7 @@ counts instructions. `memset` is in the LP ROM and must be supplied; the
 program is loaded 0x200 bytes into the LP RAM. The program then ran on the
 badge the first time. The simulator counted 18.5% load at one cycle for an
 instruction; the badge measured 29.3%, so about 1.6 cycles each
-(tanmatsu-third-core `desktop/lpsim.c`, `tools/lpsim.sh`, 2589f35, not published;
-on the badge).
+(annejan/tanmatsu-night-shift `desktop/lpsim.c`, `tools/lpsim.sh`, 2589f35; on the badge).
 
 ## A stand-in on the PC must keep the real part's contract
 
@@ -1463,13 +1462,13 @@ PC only).
 - **The size of a failed allocation names its owner.** 13,631,488 is 13 * 2^20:
   one buffer that doubles. The free memory in the log gave its rate, 4.5 KB an
   object, and that pointed at a list that waits for a flush which nobody calls
-  during the job. Give such a buffer a limit of its own (tanmatsu-rct e502cf4,
-  `kListPendingMost` in `rct_store.cpp`, NOTES.md, not published; the numbers
+  during the job. Give such a buffer a limit of its own (annejan/tanmatsu-rct e502cf4,
+  `kListPendingMost` in `rct_store.cpp`, NOTES.md; the numbers
   from the badge, the rest PC only).
 - **"The breakpoint never hit" proves nothing before gdb printed "Breakpoint 1
   at".** A batch gdb that sets `break __libc_malloc` before `run` on a dynamic
   program answers that it is not defined, and goes on. Read the first lines
-  (tanmatsu-rct c4cc1b1, NOTES.md, not published; PC only).
+  (annejan/tanmatsu-rct c4cc1b1, NOTES.md; PC only).
 
 ## A host scout of an SDL 1.2 game without a debugger
 
@@ -1483,16 +1482,16 @@ in the script (annejan/tanmatsu-ultima7 8b328d7, `tools/host/run.py`; PC
 only). Heap and frames where
 `ptrace_scope 1` refuses a gdb attach: an `LD_PRELOAD` library that counts
 `SDL_Flip`, prints `mallinfo2()` on SIGUSR1 and a backtrace for each
-allocation over 200 KB (tanmatsu-descent2 `tools/host-probe.c`, e387649,
-not published; PC only).
+allocation over 200 KB (annejan/tanmatsu-descent2 `tools/host-probe.c`, e387649;
+PC only).
 
 ## One input script for the PC and the badge
 
 One script format for the host build and the badge's debug build
 (`<ms> key|move|down|up|shot|end`) lets a walk through the menus be made
 on the PC in seconds a try and then run unchanged on the badge, with kept
-pictures (PPM on the card) as proof (tanmatsu-fodder `port/of_script.cpp`,
-e78b163, not published; on the badge).
+pictures (PPM on the card) as proof (annejan/tanmatsu-fodder `port/of_script.cpp`,
+e78b163; on the badge).
 A measuring run gains the same way: Outlaws' list of fixed views and walks shows a bad line or a missing file on the
 PC first, and three of the badge's pictures differed from the PC's by 12 to 77 of 96,000 pixels
 (annejan/tanmatsu-outlaws 5540e06, `tools/bench/measure.txt`, `ol_bench.cpp`; on the badge).
@@ -1563,8 +1562,8 @@ PC first, and three of the badge's pictures differed from the PC's by 12 to 77 o
   (0a1efe0; PC only).
   Descent 3's check hashes all objects and all polygons in each frame of a
   tour with fixed time steps, and keeps a picture at some views. Four things
-  got past it or spoilt it (tanmatsu-descent3 1de3c16, `tools/cmprun.py`,
-  `cmplog.sh`, `run32.sh`, not published; PC only):
+  got past it or spoilt it (annejan/tanmatsu-descent3 1de3c16, `tools/cmprun.py`,
+  `cmplog.sh`, `run32.sh`; PC only):
   - A refused sound leaves state and pictures equal. Compare the kinds of
     warnings in the two logs as well.
   - Script modules of another build do not load, and the game plays on without
@@ -1614,35 +1613,35 @@ PC first, and three of the badge's pictures differed from the PC's by 12 to 77 o
 - A game without demos in its data (Hexen II) still gets a timedemo: record
   one on the PC with a script of `+forward`, `wait`, `-forward` lines
   (`record bench demo1` first, `stop` last) and put the `.dem` on the card
-  (tanmatsu-hexen2 `SCOUT.md`, b1e0d3c, not published; on the badge).
+  (annejan/tanmatsu-hexen2 `SCOUT.md`, b1e0d3c; on the badge).
 - A trigger file on the card with seconds and engine arguments
   (`110 +exec test.cfg`) and a cfg with `wait` lines between commands
   (`map`, `+attack`, `timedemo`) covers a level load, play and the timedemo
   in one unattended run, and leaves by the power-button path
-  (tanmatsu-hexen2 `components/hexen2/port/h2_tanmatsu.c` `read_autorun()`,
-  9670860, not published; on the badge).
+  (annejan/tanmatsu-hexen2 `components/hexen2/port/h2_tanmatsu.c` `read_autorun()`,
+  9670860; on the badge).
 
 ## Log the stack's high-water mark in the heartbeat
 
 Descent II's level load used 244 KB of a 256 KB PSRAM stack that was enough
 for Descent 1: 12 KB left, seen only because the heartbeat logs the mark.
-Log it in every port and read it after the first level (tanmatsu-descent2 run 3
-log, `dxx_tanmatsu.cpp`, 91934e3, not published; on the badge).
+Log it in every port and read it after the first level (annejan/tanmatsu-descent2 run 3
+log, `dxx_tanmatsu.cpp`, 91934e3; on the badge).
 
 sdl12-compat on the PC overruns its own texture when an SDL 1.2 game
 changes from a small mode to a larger one in a window (valgrind: invalid
 write in `SDL_UpdateRects`), and glibc aborts with "corrupted double-linked
 list". It looks like a bug of the game: run valgrind before reading the
-game's code, and test low modes on the badge (tanmatsu-descent2 NOTES.md, 9237585,
-not published; PC only).
+game's code, and test low modes on the badge (annejan/tanmatsu-descent2 NOTES.md, 9237585;
+PC only).
 
 ## Build the patched tree for the PC too, and compare pixels
 
 **Force a new code path for every input.** A path for large files only is hardly
-tested by the few large files. In tanmatsu-rct two environment variables
+tested by the few large files. In annejan/tanmatsu-rct two environment variables
 (`RCT_OBJECT_FILE_FROM`, `RCT_RLE_PIECES_FROM`) lower the limit, so that every
 object goes through it; the sprite pack must then be the same to the byte
-(7085b5e, not published; PC only). And do not run a test that makes and removes
+(7085b5e; PC only). And do not run a test that makes and removes
 a folder of links while another test reads it: 47 of 196 loads failed that way.
 
 **A menu tested by a script of the player.** Run it on the PC through the badge's own
@@ -1651,14 +1650,14 @@ strict: the menu that still waits at the script's end fails, and so do steps lef
 over when the menu returns. Then put faults in on purpose. One of ten was not found,
 because the data was symmetric: slots 1 and 3 used, 2 and 4 empty, so Left and Right
 gave the same record (annejan/tanmatsu-port-kit 833b136, `components/tpk_menu/test/script.h`;
-tanmatsu-picodrive be768c4, `tools/host/test_menu.c`, not published; PC only).
+annejan/tanmatsu-picodrive be768c4, `tools/host/test_menu.c`; PC only).
 
 **Did the engine's code change at all?** Compare `objdump -s -r` of each object from
 both builds after `objcopy -g`: the debug sections hold the build folder's name.
 `objcopy -O binary` of an object that is not linked is no comparison, because its
 sections all lie at address 0 and cover each other: 204 of 619 KB were compared.
 Equal code is not equal timing, so the speed still comes from the badge
-(tanmatsu-picodrive be768c4, NOTES.md, "The common menu", not published; PC only).
+(annejan/tanmatsu-picodrive be768c4, NOTES.md, "The common menu"; PC only).
 
 Build the patched engine for the PC with upstream's own build, and compare
 screenshots with the unpatched build pixel by pixel after every patch. For
@@ -1666,11 +1665,11 @@ OpenRCT2 it found a `thread_local` crash, a wrong handle limit and a broken
 patch before any badge time was spent. Compare pixels, not files: two PNG
 files of one picture differed in metadata. First compare the program with itself. Descent 3
 drawn on two cores differs from its own second run, because the game changes lightmaps while
-the other core reads them; draw on one core for the comparison (tanmatsu-descent3 72bfd10,
-`D3_DRAW=6`, NOTES.md, not published; PC only). The limit of the comparison: the PC build linked
+the other core reads them; draw on one core for the comparison (annejan/tanmatsu-descent3 72bfd10,
+`D3_DRAW=6`, NOTES.md; PC only). The limit of the comparison: the PC build linked
 the real libzip, libpng and threads, so two faults passed it and showed
 only on the badge. Give the PC build the badge's stubs too
-(tanmatsu-rct `tools/host/build.sh`, 2459b9e, not published; PC only).
+(annejan/tanmatsu-rct `tools/host/build.sh`, 2459b9e; PC only).
 
 To count pixels that a renderer never draws, draw the view twice over two clear colours and count
 the pixels that differ. One "unused" colour is not enough, because the art can hold it
@@ -1692,13 +1691,13 @@ commands (`engine threads 1|2`, `convert 1|2`) around the same scripted
 scroll gave before and after on the same park, seconds apart. The scroll
 must move the view by a fixed step a picture (`engine scroll dx dy
 pictures`), not hold a key: a key scrolls by game ticks, so a slow picture
-scrolls further and costs more (tanmatsu-rct `port/plugin/rct_engine.cpp`,
-c070c5d, not published; on the badge).
+scrolls further and costs more (annejan/tanmatsu-rct `port/plugin/rct_engine.cpp`,
+c070c5d; on the badge).
 Keep the old path behind such a switch for one build. It also answers "is
 this slower than yesterday": the old drawing gave 7.5 to 8.8 pictures a
 second in the new build too, and yesterday's 10 to 13 came from another
-route (tanmatsu-rct db4610f, script commands `toolbars` and `rows`, NOTES.md
-run q1, not published; on the badge).
+route (annejan/tanmatsu-rct db4610f, script commands `toolbars` and `rows`, NOTES.md
+run q1; on the badge).
 
 Two shots of "the same view" taken seconds apart differ where the game
 animates: 14 pixels of a moving sign there. Look at the box of the
@@ -1745,7 +1744,7 @@ a save and load test while the badge is taken (annejan/tanmatsu-rr 3c36a86:
 in an empty park passed. 28 minutes in a park with 250 guests found that
 every autosave failed, file handles ran out and the music ran dry, all
 without a crash. Search the log for the engine's own error lines too
-(tanmatsu-rct 6b517b8, not published; on the badge).
+(annejan/tanmatsu-rct 6b517b8; on the badge).
 
 **A scripted scroll takes one step for each drawn picture.** The engine
 asked for input more often than it drew: 60 steps were gone in 17 ms, and
@@ -1833,8 +1832,8 @@ queues, tasks and the BSP play a list of keys and leans through Tux Racer's
 setting after a restart, messages, the raised keyboard task
 (annejan/tanmatsu-tuxracer 30ce318, `tools/host/badge_fake.c`; f653759,
 `test_keep.sh`; PC only). Descent 3 does the same, and logs the ship's speed and
-turn, so that a script shows what every key does in the game (tanmatsu-descent3
-c31b69c, `host/play_shim.cpp`, `host/ship.py`, `host/keys/`, not published; PC only).
+turn, so that a script shows what every key does in the game (annejan/tanmatsu-descent3
+c31b69c, `host/play_shim.cpp`, `host/ship.py`, `host/keys/`; PC only).
 PowerSlave's PC build runs all of the badge's sources with a clock of its own: each FreeRTOS task is a
 coroutine (`ucontext`), and `vTaskDelay()` moves the clock. All 20 levels, the film, the credits and every
 menu ran there first, and no run on the badge crashed (annejan/tanmatsu-powerslave 6fdfb57,
@@ -1920,8 +1919,8 @@ notes of the first release that no test covered the two together
   published; on the badge).
 - **A picture taken in play makes the sound gaps that the test then counts.** The game's own task writes it to
   the card and stands still for 0.2 to 0.6 s, and a ring of 65 ms runs dry: seven pictures in
-  play, seven steps in the count, and none elsewhere (tanmatsu-picodrive 579419e,
-  `docs/badge-runs/2026-12-28-menu-test-2.txt`, branch `menu`, not published; on the badge).
+  play, seven steps in the count, and none elsewhere (annejan/tanmatsu-picodrive 579419e,
+  `docs/badge-runs/2026-12-28-menu-test-2.txt`; on the badge).
   Make the picture a pause, with silence into the ring and its time out of the figures: four
   pictures then made no step (fb2350b, `2026-12-28-menu-test-3.txt`; on the badge). What stays is a state
   loaded into the running game: 32 to 88 ms of the game's task for 141 KB, one gap or none.
@@ -1929,11 +1928,11 @@ notes of the first release that no test covered the two together
   in scripted flights, and 12.5 and then 16.1 in one where the robots were awake (another place, with
   snow outside). In the PC's instruction count a walking robot costs at least 13 times a standing one, and
   there were 24. Measure a fight, or force the state so that it repeats: `D3SCOUT_WALK=8`
-  keeps them walking (tanmatsu-descent3 72bfd10, NOTES.md, patch 0056, not published; the speeds on
+  keeps them walking (annejan/tanmatsu-descent3 72bfd10, NOTES.md, patch 0056; the speeds on
   the badge, the cause and the switch PC only).
 - **Log each gap in the sound with its time and length, and each picture over 90 ms with the time of
   its parts and the KB read.** On one clock they name the cause of a gap without a second run
-  (tanmatsu-descent3 551e816, `port/play/d3_sound.c`, `port/plugin/d3_main.cpp`, not published; on
+  (annejan/tanmatsu-descent3 551e816, `port/play/d3_sound.c`, `port/plugin/d3_main.cpp`; on
   the badge).
 - **Before you name a cause for a count, follow the count line by line.** The totals of
   those jobs had said "at Save, at Load and at a start that goes on", in two reports. The
@@ -1955,8 +1954,8 @@ a minute. Level 8's state hashes equal the badge's, which no PC build managed.
 Most parts of a picture came within 5% of the badge's times, objects 11% low, with
 1.3 cycles for an instruction, 10 for a miss in the first cache and 187 for
 PSRAM. It gives the cost and the cache misses of each function without a badge
-(tanmatsu-descent3 08df721, `tools/rv/engine.sh`, `tools/rv/enginecost.py`, not
-published; compared with two badge runs).
+(annejan/tanmatsu-descent3 08df721, `tools/rv/engine.sh`, `tools/rv/enginecost.py`;
+compared with two badge runs).
 
 It works before there is an app: Masagin's renderer ran in it with a bare main of 46
 lines, and gave ms, cache misses and instructions by source line. With half of the work
@@ -1974,16 +1973,16 @@ gave 379 cycles for data from PSRAM and 1,872 for code from flash, beside a draw
 own work, game and triangles (1.8 ms off, rms); the drawing did not fit (8.7 ms). (Alone they are
 187 and 1,305: `scaffold/toolchain.md`, "Hot code runs faster from PSRAM".) That named 5 and 8 ms a picture
 of waiting for code. The next build, with that code in PSRAM and less work on light and corners, made
-56 and 41, 29 and 23, with sound added (tanmatsu-forsaken bb154e1 and c742672, `SCOUT.md`, "On the badge", not
-published; on the badge).
+56 and 41, 29 and 23, with sound added (annejan/tanmatsu-forsaken bb154e1 and c742672, `SCOUT.md`, "On the badge";
+on the badge).
 
 Such a simulator can check the heap too. Never give out a block twice, leave room between
 blocks, keep one state byte for each byte, and print each access outside a block
 with its callers. It sees faults in the badge's own C library, which the
 address sanitizer of a PC build never runs: that is how a write behind a file's
 buffer was found (`storage-memory.md`, "fwrite() fills the buffer, then
-fputc()"; tanmatsu-descent3 2bdb455, `heap_malloc()` in `tools/rv/rvsim.c`,
-`CHECK=1 tools/rv/play.sh`, not published; PC only).
+fputc()"; annejan/tanmatsu-descent3 2bdb455, `heap_malloc()` in `tools/rv/rvsim.c`,
+`CHECK=1 tools/rv/play.sh`; PC only).
 
 ## A tour of every scene, and a log that can answer
 
@@ -2018,12 +2017,12 @@ fputc()"; tanmatsu-descent3 2bdb455, `heap_malloc()` in `tools/rv/rvsim.c`,
   time in the scene.
 - Log every arrival of a USB device with its name, not only the first. After
   Descent 3's first flight by hand the log could not say which device was in
-  (tanmatsu-descent3 08df721, `work/play1/d3-log.txt`, not published; on the badge).
+  (annejan/tanmatsu-descent3 08df721, `work/play1/d3-log.txt`; on the badge).
 
-(tanmatsu-lba2 890837b, `components/lba2/port/lp_engine.cpp`, `lp_frame_begin()`,
-NOTES.md, not published; PC only, but for the last point)
+(annejan/tanmatsu-lba2 890837b, `components/lba2/port/lp_engine.cpp`, `lp_frame_begin()`,
+NOTES.md; PC only, but for the last point)
 
-From Forsaken (tanmatsu-forsaken 9032019, NOTES.md, not published; PC only):
+From Forsaken (annejan/tanmatsu-forsaken 9032019, NOTES.md; PC only):
 
 - **Ask the engine whether the tour's camera is inside the walls.** The middle of a room's box often is
   not: 11 of 48 rooms in one mission. From outside every room is in view, which gave 6,479 triangles in

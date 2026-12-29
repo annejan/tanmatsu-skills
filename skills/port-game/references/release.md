@@ -280,8 +280,8 @@ needs 57 (annejan/tanmatsu-jazz2 6d6d460, `main/main.c`, NOTES.md).
 
 Start the app once without each folder that the README calls optional. Little Big
 Adventure 2's documentation called the films optional, and the engine refused to
-start without them; the app now names the missing file (tanmatsu-lba2 890837b,
-`lp_missing_file()`, not published; PC only).
+start without them; the app now names the missing file (annejan/tanmatsu-lba2 890837b,
+`lp_missing_file()`; PC only).
 
 **Game data is never shipped.** Not in the repository, not in a GitHub
 release, not in the app repository entry (no `assets`). A free engine does
@@ -309,8 +309,8 @@ badge).
 3's engine finds its script modules through `d3-linux.hog`, 20.7 MB, of which 19.4 MB
 are x86 modules that a plugin with the scripts inside never loads. The same list with
 empty modules is 1.3 MB, small enough to go with the app. Give it a name of its own, so
-the player's file in the game folder cannot take its place (tanmatsu-descent3 93d15da,
-`tools/mkhog.py`, not published; the release build reached its menu with it on the
+the player's file in the game folder cannot take its place (annejan/tanmatsu-descent3 93d15da,
+`tools/mkhog.py`; the release build reached its menu with it on the
 badge).
 
 **When an engine's own data may not be in the app, look in its Android package.**
@@ -325,8 +325,8 @@ decides by a `version.txt`, the last file in the archive: a cut unpacking is
 done again, and a new version unpacks anew. It leaves the archive where the
 launcher put it, because the launcher looks after its assets. Unpacking 2,144
 files took 277 s on the badge, so show a bar. Give the archive no times and zero
-the padding, and the same input gives the same bytes (tanmatsu-rct f960662,
-`tools/make-openrct2-data.py`, `prepare_files` in `rct_app.c`, not published;
+the padding, and the same input gives the same bytes (annejan/tanmatsu-rct f960662,
+`tools/make-openrct2-data.py`, `prepare_files` in `rct_app.c`;
 the asset itself has not run on the badge).
 
 An engine with a list of search paths needs no change for the two folders.
@@ -586,7 +586,7 @@ The player's card holds saves and settings that the released version wrote.
   read, a fixed last word in the log and a watchdog of 90 s: then a state that stops the app does not hold up
   the others. All nine starts left by themselves with nobody at the keys. Seven of the nine loads said "a damaged
   state"; the copies were the same as the originals byte for byte, and why is still open. Compare them before you
-  blame the new version: a card reader can misread, and this one had that evening (tanmatsu-amiga d2b60f9, `docs/development.md`, branch `menu`, not published; on the badge).
+  blame the new version: a card reader can misread, and this one had that evening (tanmatsu-amiga d2b60f9, `docs/development.md`; on the badge).
 - **To prove that a repair changes nothing in play**, let the old and the new version fly by themselves for 20 s
   a level on the PC, with addresses that are not random, save, and compare the saves. First compare the old version with
   itself under other addresses: values that were never set differ there too (annejan/tanmatsu-forsaken 118628b,
@@ -657,7 +657,7 @@ The player's card holds saves and settings that the released version wrote.
    **A converter for the player's own files gets one command, and one run from an empty folder with the
    shop's file.** Forsaken's took a font from a path of one PC, and cut names at "/", which would have left out
    every file on Windows. Without a Windows PC: run it with `os.sep` and `os.path.relpath()` giving backslashes,
-   and compare the bytes (tanmatsu-forsaken f1c144b, `tools/mkcard.py`, `tools/mkdata.py`, not published; PC only).
+   and compare the bytes (annejan/tanmatsu-forsaken f1c144b, `tools/mkcard.py`, `tools/mkdata.py`; PC only).
    Try it with the file names in capitals too, as on a CD: a test for `oltaunt` in small letters let all of that
    archive in (annejan/tanmatsu-outlaws a01c470, `tools/pack.py`; PC only). Look at one converted picture of each kind:
    Pillow 13 reads an 8-bit BMP whose palette is black and white as one bit a pixel, without an error
@@ -669,7 +669,7 @@ The player's card holds saves and settings that the released version wrote.
 9. Install the local release build. The playtester says it plays. If they played an earlier build by hand, write
    down what differs (`git diff --stat A B`, submodules too) and run the PC's picture test on the new one, for
    the notes of step 12. That holds for one pair of builds: do it again after each later commit
-   (tanmatsu-amiga 268f220 changed the start questions after the hand test of 265a5f5; not published).
+   (tanmatsu-amiga 268f220 changed the start questions after the hand test of 265a5f5).
 10. Push `main`, without a tag. Wait for a green run of `reuse` and `build`: the
     first run of a new repository can fail on what only your PC had, and
     without a tag that costs no release (Tux Racer, step 6).

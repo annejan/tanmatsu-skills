@@ -163,8 +163,8 @@ Under about 150 distinct uses with one window and one streaming texture:
 write the stand-in. OpenFodder had about 140; its stand-in needs 6 platform
 functions, the same file runs in a headless PC build, and the first badge
 build linked without an engine change and ran a mission on its first start
-(tanmatsu-fodder `components/openfodder/shim/SDL.h`, `port/of_sdl.cpp`, 7d00e1f,
-not published; on the badge).
+(annejan/tanmatsu-fodder `components/openfodder/shim/SDL.h`, `port/of_sdl.cpp`, 7d00e1f;
+on the badge).
 
 What the stand-in must do that is easy to miss:
 
@@ -188,8 +188,8 @@ What the stand-in must do that is easy to miss:
 - An engine can wait for a key without any sleep, as Flashback's mission
   screens do. On a PC with a virtual clock that never ends, and on the badge
   it keeps a core busy. Count the looks at the input since the last sleep,
-  and sleep after many of them: 5 ms after 2000 there (tanmatsu-flashback
-  f6a9a15, `processEvents()` in `port/fb_stub.cpp`, not published; PC only).
+  and sleep after many of them: 5 ms after 2000 there (annejan/tanmatsu-flashback
+  f6a9a15, `processEvents()` in `port/fb_stub.cpp`; PC only).
 - Make the engine's command line in one function that the PC build and the
   badge build both call. `getopt_long()` takes a shortened option when only
   one matches: `--data=...`, copied from a sibling, was read as REminiscence's
@@ -204,11 +204,11 @@ source list, `DXX_BUILD_DESCENT=2`, the include folder and
 `D2X_REBIRTH_HOME`: all seven configure-time patches of the sibling still
 find their text. It is a second app, not a second engine in one app:
 `DXX_BUILD_DESCENT` is a compile-time constant and each game is 1.1 MB of
-code and 8.9 MB of static data (tanmatsu-descent2 `components/dxx/CMakeLists.txt`,
-`SCOUT.md`, e387649, not published; it links, not on the badge).
+code and 8.9 MB of static data (annejan/tanmatsu-descent2 `components/dxx/CMakeLists.txt`,
+`SCOUT.md`, e387649; it links, not on the badge).
 
 The port kit's display with three RGB565 pictures and
 `tpk_display_picture_busy()` took the place of tanmatsu-quake's own
 `display.c` with no change on the engine side: "0.0 ms waiting for the
-panel" in every log line (tanmatsu-hexen2 `components/hexen2/port/h2_vid.c`
-`present()`, 9670860, not published; on the badge).
+panel" in every log line (annejan/tanmatsu-hexen2 `components/hexen2/port/h2_vid.c`
+`present()`, 9670860; on the badge).

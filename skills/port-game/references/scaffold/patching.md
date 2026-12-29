@@ -66,7 +66,7 @@ Never edit a file under the submodule. Reason: `git -C components/<engine>/<upst
   13.2 fps standing still (annejan/tanmatsu-halflife
   `components/xash3d/port/hl_float_c.h`, edf1c69; on the badge).
 - **Before you remove a field as unused, search for `.name` and for
-  `->name`** (tanmatsu-unreal, not published; on the PC).
+  `->name`** (annejan/tanmatsu-unreal; on the PC).
 - **Replace a whole source file, never a header.** The Jin Yong port builds
   an overlay `.cc` in place of the upstream file of the same name. An
   overlaid header is a trap: quoted includes resolve from the including
@@ -101,29 +101,28 @@ For a frozen 1990s source release, the outside changes above stay simpler.
 
 Smaller tools, all in use: a `-D` rename (`-Dapp_main=sw_app_main`, because the game's entry has the name of ESP-IDF's); leaving a file out and supplying its symbols from `port/`; reading the source lists out of upstream's own CMake files, so that an update needs no change (tanmatsu-shockolate: `ss_read_list()`; tanmatsu-redalert: `vc_read_list()`).
 
-Three more, for patches applied at configure time. Make each patch a `CMAKE_CONFIGURE_DEPENDS` and let the copy's stamp name the list of copied parts, or a new patch does not reach the build until the build folder is deleted (annejan/tanmatsu-halflife `components/xash3d/upstream.cmake`). With a `file(GLOB)` of patches, name their folder there too, and look for the change in the built tree before a badge run: a patch that was not noticed cost Exult two runs (annejan/tanmatsu-ultima7 27f8de9, `components/exult/CMakeLists.txt`; on the badge). Fail the configure for a patched source that the build leaves out: Carmageddon's badge build compiled upstream's `displays.c` while the PC tree, which applies every patch, passed every check (annejan/tanmatsu-dethrace `components/dethrace/CMakeLists.txt`, c5b7015; NOTES.md, builds 42 and 43). And a GL engine runs on the host with no GPU, for memory and logic tests, behind a generated stub of its GL loader: one stub for each entry point, names that count up, compile, link and framebuffer status that succeed, and real values for the limits the engine divides by (`GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT`); the heap then has no driver in it (tanmatsu-gta `engine/openrw/rwcore/gl/gen_gl_stub.py`, d8b7fae4, not published; host).
+Three more, for patches applied at configure time. Make each patch a `CMAKE_CONFIGURE_DEPENDS` and let the copy's stamp name the list of copied parts, or a new patch does not reach the build until the build folder is deleted (annejan/tanmatsu-halflife `components/xash3d/upstream.cmake`). With a `file(GLOB)` of patches, name their folder there too, and look for the change in the built tree before a badge run: a patch that was not noticed cost Exult two runs (annejan/tanmatsu-ultima7 27f8de9, `components/exult/CMakeLists.txt`; on the badge). Fail the configure for a patched source that the build leaves out: Carmageddon's badge build compiled upstream's `displays.c` while the PC tree, which applies every patch, passed every check (annejan/tanmatsu-dethrace `components/dethrace/CMakeLists.txt`, c5b7015; NOTES.md, builds 42 and 43). And a GL engine runs on the host with no GPU, for memory and logic tests, behind a generated stub of its GL loader: one stub for each entry point, names that count up, compile, link and framebuffer status that succeed, and real values for the limits the engine divides by (`GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT`); the heap then has no driver in it (annejan/tanmatsu-gta `engine/openrw/rwcore/gl/gen_gl_stub.py`, d8b7fae4; host).
 
-An engine setting read with `getenv()` in a static initialiser misses the `setenv()` of the badge's game task: read it at first use (tanmatsu-gta, engine/openrw `ObjectRenderer.cpp`, 1fd0141d, not published; build only).
+An engine setting read with `getenv()` in a static initialiser misses the `setenv()` of the badge's game task: read it at first use (annejan/tanmatsu-gta, engine/openrw `ObjectRenderer.cpp`, 1fd0141d; build only).
 
-Give an engine its folders by `setenv()` before its `main`, when it has variables for them, and not by arguments: Little Big Adventure 2 takes an argument that it does not know for the name of a saved game (tanmatsu-lba2 890837b, `components/lba2/port/lp_engine.cpp`, `lp_run()`, not published; PC only).
+Give an engine its folders by `setenv()` before its `main`, when it has variables for them, and not by arguments: Little Big Adventure 2 takes an argument that it does not know for the name of a saved game (annejan/tanmatsu-lba2 890837b, `components/lba2/port/lp_engine.cpp`, `lp_run()`; PC only).
 
 A game module that is linked into the app, in place of a library that the engine loads, needs its `.bss` set to zero and its `.data` set back at each load: the module counts on a fresh library. Quake III links cgame, qagame and ui with `ld -r` and a linker script that gives each module one section for `.bss` (in PSRAM) and one for `.data`, with start and end symbols; the loader keeps a copy of the fresh `.data` (annejan/tanmatsu-quake3 `q3_module.ld.in`, `components/quake3/port/q3_sys.c`; on the PC).
 
-`-Wl,--wrap` works on a C++ function with the right ABI and no `extern "C"` tricks: declare the real and the wrapping function with their C++ types and give each its linker name, `__asm__("__real_<mangled name>")` and `__asm__("__wrap_<mangled name>")`. A member function takes `this` as its first argument. Take the mangled name from the riscv32 objects: `int32_t` is `l` there and `i` on x86-64 (tanmatsu-homm2 `components/fheroes2/port/fh_memory.cpp`, 0e7c04e, not published; links, not run on the badge).
+`-Wl,--wrap` works on a C++ function with the right ABI and no `extern "C"` tricks: declare the real and the wrapping function with their C++ types and give each its linker name, `__asm__("__real_<mangled name>")` and `__asm__("__wrap_<mangled name>")`. A member function takes `this` as its first argument. Take the mangled name from the riscv32 objects: `int32_t` is `l` there and `i` on x86-64 (annejan/tanmatsu-homm2 `components/fheroes2/port/fh_memory.cpp`, 0e7c04e; links, not run on the badge).
 
 Text patches that CMake's `string(REPLACE)` cannot hold (semicolons, brackets, texts of many lines) go in a Python script that `execute_process` runs at configure time. Give each patch the count of places it must match, and stop the build when the count is wrong: an engine update that moves the text is then an error, not a silent miss (annejan/tanmatsu-julius `components/julius/patch_engine.py`, `patch()`, and `components/julius/CMakeLists.txt`, 739913e). Such a script can also make the tree for the PC build, so that both builds compile the same code; a PC build without CMake cannot use `string(REPLACE)` patches (annejan/tanmatsu-ultima7 f0b20f3, `tools/prepare_engine.py`; PC and build only).
 
-A CMake patch function that takes pairs of old and new text must not read them through `set(args ${ARGN})`: that drops empty arguments, so a list with an empty replacement shifts by one and can still match. Walk `ARGV${i}` by number (tanmatsu-blood `components/nblood/CMakeLists.txt`, `nb_patch()`, d74e67e, not published; tanmatsu-homm2's `fh_patch` has the older form).
+A CMake patch function that takes pairs of old and new text must not read them through `set(args ${ARGN})`: that drops empty arguments, so a list with an empty replacement shifts by one and can still match. Walk `ARGV${i}` by number (annejan/tanmatsu-blood `components/nblood/CMakeLists.txt`, `nb_patch()`, d74e67e; tanmatsu-homm2's `fh_patch` has the older form).
 
 An `SDL_image` shim must keep a palette PNG as an 8-bit surface when the game changes the palette later. stb_image's loader cannot give the palette; its zlib decoder can be used with an own PNG reader (tanmatsu-pop `components/sdlpop/port/sdl2_image.c`, 3745375, not published; no badge run).
 
-An engine whose headers need patches: copy the whole tree into the build folder and compile the copy. Copies of single files do not see a patched header through a quoted include, which looks beside the including file first (tanmatsu-darkforces `components/tfe/patch_tfe.py`, ce94b14, not published).
+An engine whose headers need patches: copy the whole tree into the build folder and compile the copy. Copies of single files do not see a patched header through a quoted include, which looks beside the including file first (annejan/tanmatsu-darkforces `components/tfe/patch_tfe.py`, ce94b14).
 
 `idf_component_register` needs its include folders to exist. Make a folder
 for generated headers first with `file(MAKE_DIRECTORY ...)`, and not in the
 early expansion pass (`if(NOT CMAKE_BUILD_EARLY_EXPANSION)`)
-(tanmatsu-syndicate `components/freesynd/CMakeLists.txt`, c3fcee3, not
-published).
+(annejan/tanmatsu-syndicate `components/freesynd/CMakeLists.txt`, c3fcee3).
 
 A patch step that puts a line in front of a copied source file breaks a file
 that starts with a byte order mark (`'\U0000feff' does not name a type`).
@@ -137,7 +136,7 @@ the engine's (annejan/tanmatsu-outlaws ad42c7c, `components/outlaws/sources.cmak
 
 **Make a patch with `git diff`, never by hand.** A hunk with a wrong line count made
 `patch -s` drop the hunks after it with no error: the build was green, and half of the fix was
-missing (tanmatsu-quake3 324396c, NOTES.md, not published; on the PC). After you apply a patch, compare the
+missing (annejan/tanmatsu-quake3 324396c, NOTES.md; on the PC). After you apply a patch, compare the
 result with the tree it was made from.
 
 ## The LP core in a build
@@ -145,8 +144,7 @@ result with the tree it was made from.
 An LP core program (`ulp_lp_core`) needs `ulp` and also `esp_driver_uart`
 in the main component's `REQUIRES`: `ulp_lp_core_lp_uart_shared.h` includes
 `driver/uart_wakeup.h`, and without it the build stops with "BUG:
-component_requirements.py" (tanmatsu-third-core `main/CMakeLists.txt`, 2589f35, not
-published; a build fault, the program runs on the badge).
+component_requirements.py" (annejan/tanmatsu-night-shift `main/CMakeLists.txt`, 2589f35; a build fault, the program runs on the badge).
 
 ## `--wrap` of a C++ member function, and of `getcwd()`
 
@@ -156,18 +154,18 @@ published; a build fault, the program runs on the badge).
   `#define protected public` around the engine's header in that one port
   file. `--wrap` only catches calls from other translation units: check
   with `grep` that the function has no caller in its own file
-  (tanmatsu-fodder `port/of_surface.cpp`, 5749750, not published; on the badge).
+  (annejan/tanmatsu-fodder `port/of_surface.cpp`, 5749750; on the badge).
 - ESP-IDF has no working folder. An engine that calls `getcwd()` and builds
   every path from it runs unchanged with `-Wl,--wrap=getcwd` returning the
-  data folder on the card (tanmatsu-fodder `port/of_tanmatsu.cpp`, 7d00e1f,
-  not published; on the badge).
+  data folder on the card (annejan/tanmatsu-fodder `port/of_tanmatsu.cpp`, 7d00e1f;
+  on the badge).
 
 ## A C++ engine as a plugin in PSRAM
 
 An engine too large for the app slot can be a plugin on the card that a
 small loader app reads into PSRAM: OpenRCT2 is 5.2 MB on the card, loads in
-0.7 s, and the app is 14 AppFS pages (tanmatsu-rct
-`components/openrct2/plugin/plugin.ld`, `port/app/rct_plugin.c`, 2459b9e, not published;
+0.7 s, and the app is 14 AppFS pages (annejan/tanmatsu-rct
+`components/openrct2/plugin/plugin.ld`, `port/app/rct_plugin.c`, 2459b9e;
 on the badge).
 
 - **Exceptions work.** Keep `.eh_frame` and `.gcc_except_table` in the
@@ -191,8 +189,8 @@ on the badge).
   script in 32 to 36 ms and runs its constructors each time. Each script is in a namespace of its
   own, so the link script finds its sections by name; shared templates stay
   with the engine. Check the relocations: nothing but the script itself and
-  the table of scripts may name it (tanmatsu-descent3 5df4505, `plugin/link_plugin.py`,
-  `tools/overlayrefs.py`, not published; on the badge).
+  the table of scripts may name it (annejan/tanmatsu-descent3 5df4505, `plugin/link_plugin.py`,
+  `tools/overlayrefs.py`; on the badge).
 - **The profiler:** run the port kit's `tools/profile_report.py` twice,
   once with `application.elf` and once with the plugin's ELF; each resolves
   its own addresses and shows the other's as `??`.
@@ -210,7 +208,7 @@ exits; on the badge).
 **A library that upstream switches on for all engines, wanted by one plugin**
 (`USE_LUA`, `USE_FREETYPE2` in ScummVM): configure with it on, take the
 switch out of `config.mk` or `config.h`, and compile it into that plugin
-only (tanmatsu-scummvm-engines `components/scummvm/CMakeLists.txt`: `scummvm_lua`,
+only (tanmatsu-scummvm `components/scummvm/CMakeLists.txt`: `scummvm_lua`,
 `freetype_plugins`; built, not run on the badge).
 
 ## A patched clone in an ignored folder builds only on your machine
@@ -222,7 +220,7 @@ script that makes it: fetch each source at one commit (`git fetch --depth 1 orig
 folder under another name and rename it last: a fetch that breaks off leaves nothing that
 looks complete. Then build from a fresh clone of your repository in another folder. For
 Descent 3 that found headers that came from an old CMake folder and from the PC's
-`/usr/include` (tanmatsu-descent3 27824c4, `tools/getengine.sh`, NOTES.md, not published;
+`/usr/include` (annejan/tanmatsu-descent3 27824c4, `tools/getengine.sh`, NOTES.md;
 PC only).
 
 ## A fault found in a port made from a sibling is a fault to look for in the sibling
@@ -232,5 +230,5 @@ were in Descent 0.1.1 too, measured on the badge at 800x480: whole-file
 PhysicsFS buffers (PSRAM free 8.6 MB, 14.5 MB with the 64 KB cap); colour
 fonts read again each frame (menus at 4 to 6 fps, 18 to 23 with the
 check); the game stack (15.7 KB left of 256 KB after the load of level 1).
-Carry each fix back, as its own commit (tanmatsu-descent branch
-`fixes-0.1.2`, 0b7d2a7, not published; on the badge).
+Carry each fix back, as its own commit (tanmatsu-descent 0b7d2a7;
+on the badge).

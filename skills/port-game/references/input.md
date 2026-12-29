@@ -22,7 +22,7 @@ The key list is in badge-bsp: `targets/tanmatsu/badge_bsp_input.c`,
 - **The three space-bar keys share one SPACE scancode**, down while any of them is down. Each also sends its own NAVIGATION event: `SPACE_L`, `SPACE_M`, `SPACE_R`. To tell them apart, take them from the navigation events and ignore the scancode. The volume keys are navigation events too.
 - **Then the space bar of a USB keyboard is dead**, because the original `badge_hid` sends only the scancode. Found in review of Duke Nukem 3D (fcb608c). Two fixes exist: the newer `badge_hid` also sends `SPACE_M`, or the port counts the badge's own space keys and takes a SPACE scancode with none of them down as a USB space bar (tanmatsu-shadowwarrior: `components/shadowwarrior/port/sw_input.c`, `handle_scancode()`). Duke3D used that second fix too and dropped it for the newer `badge_hid` (e571d6a).
 - **The power button is an ACTION event.** The ports leave the game on it. An app with a list of games can go back to the list instead: tanmatsu-frotz asks on the panel's bottom row, drawn over the story in the panel buffer only, and redraws everything after a "no"; a "yes" restarts the app into the list. Users asked for it at the first badge test with several stories (tanmatsu-frotz bf877f8; on the badge).
-- **See what a quit saves before the power button uses it.** In Little Big Adventure 2 a quit request is `exit(0)` and saves nothing, and Esc saves the game. The button now leaves by the way of Esc (tanmatsu-lba2 2f1f811, `components/lba2/patches/04-game-loop.patch`, not published; PC only).
+- **See what a quit saves before the power button uses it.** In Little Big Adventure 2 a quit request is `exit(0)` and saves nothing, and Esc saves the game. The button now leaves by the way of Esc (annejan/tanmatsu-lba2 2f1f811, `components/lba2/patches/04-game-loop.patch`; PC only).
 
 ### Missing PC key and the mapping each port uses
 
@@ -147,7 +147,7 @@ record for the six ports.
 
   In a menu of Jazz Jackrabbit 2 that took 99 and 95% of the cores, the task got 0 us in 4 of 14 logged seconds at priority 0. At 7 it got 35 us or more in every second, at the same 32.3 pictures a second. Then 62 of 62 real presses reached the game, and a short press of the power button left it (annejan/tanmatsu-jazz2 f7fdcd0, `components/jazz2/port/j2_input.c`, NOTES.md, "The badge, slot 6: keys"; on the badge). Esc did nothing in Unreal before, and arrived after (annejan/tanmatsu-unreal `components/unreal/port/ue_input.cpp`, ee11535; versions 26 and 27, on the badge). Do it also when a core seems to have time left: Tux Racer leaves core 0 idle for about 1 ms a picture, and that changes with the course (annejan/tanmatsu-tuxracer 3b2a110, `tr_input.c`, `tr_input_start()`; raised on the badge, not compared).
 - **To tell a deaf task from one that hangs**, log each key where it arrives and where the game takes it, and once a second the loops of the input task and the running time of the BSP's (`vTaskGetInfo()`, with `CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS`). That names the cause with nobody at the keys (annejan/tanmatsu-jazz2 f7fdcd0, `log_input()`; on the badge). Count the BSP's events by type (scancode, navigation, text) before any filter: "0 keys came in" behind one cannot tell a lost key from one that nobody pressed (annejan/tanmatsu-descent3 981f65c, `d3_input_log()`; on the badge, with keys by script). A key that the BSP's own task never read is still not in that count.
-- **Keep the game task off the USB host tasks' core, or below them.** TaDOOM put its USB host tasks on core 0 (priorities 2 and 5), beside a game task at priority 5. To make sure that HID events come through, it lowered the game task to priority 1 and kept it on core 0 (nullislandspace/tanmatsu-tadoom c862160, `main/main.c`, `components/hidhost/src/hid_keyboard.c`). The six ports run the game at priority 5 on core 0 and the USB host tasks on core 1. The same goes for a renderer on core 1: the port kit's `usb_events` and `hid_events` run there at priority 2 (annejan/tanmatsu-port-kit c2030ba, `badge_hid_host.c:1007,1037`), so drawing at 4 leaves them only the gaps between pictures. Raise both above the drawing after `badge_hid_init()` (tanmatsu-descent3 c31b69c, `d3_input.c`, `usb_task()`, not published; found by reading, the effect not measured). An emulator whose machine fills core 1 needs these tasks on core 0: annejan/tanmatsu-amiga builds its copy with `BADGE_HID_CORE=0` (9e7e7fe, `components/badge_hid/CMakeLists.txt`). The kit fixes core 1; a choice in Kconfig is only in its local branch `menu` (2aa78db, not published, not yet on the badge).
+- **Keep the game task off the USB host tasks' core, or below them.** TaDOOM put its USB host tasks on core 0 (priorities 2 and 5), beside a game task at priority 5. To make sure that HID events come through, it lowered the game task to priority 1 and kept it on core 0 (nullislandspace/tanmatsu-tadoom c862160, `main/main.c`, `components/hidhost/src/hid_keyboard.c`). The six ports run the game at priority 5 on core 0 and the USB host tasks on core 1. The same goes for a renderer on core 1: the port kit's `usb_events` and `hid_events` run there at priority 2 (annejan/tanmatsu-port-kit c2030ba, `badge_hid_host.c:1007,1037`), so drawing at 4 leaves them only the gaps between pictures. Raise both above the drawing after `badge_hid_init()` (annejan/tanmatsu-descent3 c31b69c, `d3_input.c`, `usb_task()`; found by reading, the effect not measured). An emulator whose machine fills core 1 needs these tasks on core 0: annejan/tanmatsu-amiga builds its copy with `BADGE_HID_CORE=0` (9e7e7fe, `components/badge_hid/CMakeLists.txt`). The kit fixes core 1; a choice in Kconfig is only in its local branch `menu` (2aa78db, not published, not yet on the badge).
 - **With the radio up, ESP-Hosted's tasks run at priority 23.** Disc-O-Matsu runs its USB host tasks at 20, because its author expects transfers to time out below that (daandobber/DiscoMatsu `main/usb_msc_scsi.c:465-473`; the 23 is the author's reading of the boot log).
 - **A message screen waits for a new press.** Wait 500 ms, reset the queue, then accept presses only. The first version closed on the release of a key that was still held (tanmatsu-duke3d: `main/main.c`, `fatal_message()`, 9bae467; the bug is described in the commit message of fcb608c).
 
@@ -180,8 +180,8 @@ under the pointer has one in the top left corner from the start. In Quake III th
 picture of CHOOSE LEVEL moved the focus from FIGHT to an invisible item that covers the screen, so
 Enter did nothing until an arrow key was pressed. Nobody with a mouse sees that. The repair: a
 pointer that has not moved takes no focus. To compare the menus of two builds, print the focus
-and the pointer at each menu's first picture and diff the logs (tanmatsu-quake3 324396c,
-patch 0029, not published; the fault on the badge, the repair on the PC).
+and the pointer at each menu's first picture and diff the logs (annejan/tanmatsu-quake3 324396c,
+patch 0029; the fault on the badge, the repair on the PC).
 
 **Then walk every menu with the badge's keys alone and with a pad alone, once with an empty save folder and
 once with exactly one profile.** Descent 3 0.1.0 opened on a list of pilots with one line. The arrows stayed in
@@ -194,8 +194,8 @@ A pad has no letters: let a box that asks for a name take an empty one and fill 
 
 **Random walks through the menus look for dead ends.** Use only what the player has (arrows, Enter and Esc, or the
 pad), press Esc or B ten times at the end, log each menu and line, and compare what keys and pad reach. 290 walks of
-200 to 400 steps through Forsaken's 38 menus always came out (tanmatsu-forsaken 9032019, `PORT_SCRIPT` in
-`host/port/host.c`, NOTES.md, not published; PC only).
+200 to 400 steps through Forsaken's 38 menus always came out (annejan/tanmatsu-forsaken 9032019, `PORT_SCRIPT` in
+`host/port/host.c`, NOTES.md; PC only).
 
 ## USB devices: components/badge_hid
 
@@ -339,8 +339,7 @@ buttons (same commit, `sw_latch.h`, `tools/host/input_test.c`; PC only).
 
 **A tap can also stay down.** `badge_hid_take_state()` clears the presses but leaves `sequence` as it is. A reader that
 merges the presses into the held buttons and returns early on an unchanged `sequence` shows the button as down until
-the next report. Look once more after a press that is already over (tanmatsu-amiga 675ff70, `usb_hid.c`, `tapped`,
-branch `menu`, not published; PC only). Of some 45 ports read, only the Amiga ports had it.
+the next report. Look once more after a press that is already over (tanmatsu-amiga 675ff70, `usb_hid.c`, `tapped`; PC only). Of some 45 ports read, only the Amiga ports had it.
 
 **A stick used as a pointer takes its rest at plug-in.** An axis that rests off the middle gets a dead band of its
 rest and a little more. One rule then covers a worn stick and a trigger that rests at one end (same commit,
@@ -381,8 +380,8 @@ An engine's menus can use the game's buttons: Crispy Doom's accept with
 fire and go back with use (`src/doom/m_menu.c`, `joybfire`, `joybuse`).
 With fire on the right trigger and use on A, A went back in every menu.
 Send A and B as fire and use while the menu is up (`menuactive`)
-(tanmatsu-doom `components/crispy/port/i_input_tanmatsu.c`, `poll_pad()`,
-not published; from the code).
+(annejan/tanmatsu-doom `components/crispy/port/i_input_tanmatsu.c`, `poll_pad()`;
+from the code).
 
 **Bluetooth pads.** badgeteam/esp32-component-ble-hid-host brings up the
 C6 radio, ESP-Hosted and NimBLE, pairs, and hands over the report map and
@@ -556,7 +555,7 @@ From the common emulator menu (annejan/tanmatsu-port-kit 1f18a74,
   press (Home closed the menu at once), and the mouse's way since the last menu as a move.
 - **A list that opens on the item in use asks before a choice that restarts.** Enter twice
   is how a player leaves a list, and it threw the running game away (tanmatsu-amiga
-  81a5635, `other_game()` in `components/port/amenu.c`, branch `menu`, not published).
+  81a5635, `other_game()` in `components/port/amenu.c`).
 - **"The menu is wanted since" is written before "the menu is wanted".** In the other order a watchdog on the
   other core can read the new flag with the time of the menu before, and leave the app. A review found
   it, no test (annejan/tanmatsu-dosbox f242ab0, `want_menu()`).

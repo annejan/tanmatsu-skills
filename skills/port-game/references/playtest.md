@@ -346,28 +346,28 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
 - **Watch the run to the launcher's own boot**, not to the app's last
   line (`until` on the launcher's `Project name:` line). A read that
   stopped at "time is up" hid an `abort()` on every quit of one build
-  (tanmatsu-doom NOTES.md, build 10, not published; on the badge). And
+  (annejan/tanmatsu-doom NOTES.md, build 10; on the badge). And
   use one `console_read` long enough for the whole run: between two calls
   the lines are lost.
 - **Keys with nobody there.** `bsp_input_inject_event()` and a key script
   on the card test a picker, menus, the volume keys and the power button
-  in a debug build (tanmatsu-doom `main/key_script.c`, f894484, not
-  published; on the badge).
+  in a debug build (annejan/tanmatsu-doom `main/key_script.c`, f894484;
+  on the badge).
 - **A script of keys and clicks runs in the game task's input pump, not in
   a helper task.** A helper task that called the engine's load functions
   crashed in the C library's locks; one that only sent a key overflowed
   its 4096-byte stack ("Stack protection fault"). A table of timed steps
   that the pump works through reached Dune II's house selection with no
   crash. Mouse buttons go the way the port's own mouse code sends them
-  (tanmatsu-OpenDUNE `components/opendune/port/input_tanmatsu.c`, 7c6611c,
-  36bf44c and 0c61e87, not published; on the badge).
+  (annejan/tanmatsu-OpenDUNE `components/opendune/port/input_tanmatsu.c`, 7c6611c,
+  36bf44c and 0c61e87; on the badge).
 - **Save and load twice in the same level, after shooting at the walls.**
   One save and one load pass where the second load hangs
   (`symptoms/4-hangs.md`; annejan/tanmatsu-halflife patch 0056).
 - **Test saving in several levels, the largest too.** Descent 3 saved in levels 1
   and 6 and crashed in 8 and 10, each time (`storage-memory.md`, "fwrite() fills
-  the buffer, then fputc()"; tanmatsu-descent3 ff6fbc2, NOTES.md, not
-  published; on the badge).
+  the buffer, then fputc()"; annejan/tanmatsu-descent3 ff6fbc2, NOTES.md;
+  on the badge).
 - **A test run must take its settings off the card again.** Dune II's
   mission run wrote `debug_skip_dialogs = 1` to the game's settings file,
   which the release build reads too, so the human would have played without
@@ -376,8 +376,8 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   500 empty files took the app 69 s to make (139 ms each) and 24 s to remove (48 ms each).
   `badgelink.sh fs delete` takes one file at a time, at half a second each
   (`storage-memory.md`, "A switch file on the card"). So let the test remove them
-  at the end of its last job (tanmatsu-picodrive 41fab53, `make_many()` and `clear_many()`
-  in `main/main.c`, not published; on the badge).
+  at the end of its last job (annejan/tanmatsu-picodrive 41fab53, `make_many()` and `clear_many()`
+  in `main/main.c`; on the badge).
 - **Test a first start without touching the owner's folder.** A build option
   names another player folder: `GAME_FOLDER=/openttd-test` gave a first start
   with no folder while `/sd/openttd` held the owner's games. CI checks that
@@ -388,8 +388,8 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   the badge); the MCP tools have no rename and no delete. Or a debug build
   does it: a file `fresh.txt` gives the folders and caches that the app made
   another name (`*.wasN`), and `restore.txt` brings them back. Build the way back
-  before you use the first (tanmatsu-rct 4d501f7, `test_fresh_card()` and
-  `test_restore_card()` in `port/app/rct_app.c`, not published; the first ran on the
+  before you use the first (annejan/tanmatsu-rct 4d501f7, `test_fresh_card()` and
+  `test_restore_card()` in `port/app/rct_app.c`; the first ran on the
   badge, the second not yet).
 - **Start once from the files that the README names, and nothing else.** A test
   pack had put ScummVM's `grim-patch.lab` on the card. The engine needs it and
@@ -431,7 +431,7 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   steps goes through the BSP's input structures, with a stand-in for the machine; it
   prints what the menu asked for and writes its pictures. Two scripts of 60 and 70 steps
   then did on the badge what the replay had said, row for row (tanmatsu-amiga 81a5635,
-  `replay()` in `hosttest/amenutest.c`, branch `menu`, not published; on the badge).
+  `replay()` in `hosttest/amenutest.c`; on the badge).
   A run with no result is first a question about the script. Two of Descent's ended early and looked like
   a crash in save and load. On the PC the same script, one press short for three title cards, walked into
   Multiplayer: with a first wait of 7 s or less it never saved, with 9 s or more it did
@@ -447,7 +447,7 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   read it and starts at 100 (tanmatsu-quake3 3c530f7, NOTES.md, not published; read in the code).
 - **Put the volume back as the last step, and read it back.** A run at volume 0 leaves 0 in
   the app's settings on the card, and the owner hears nothing the next morning
-  (tanmatsu-picodrive c1d3515, NOTES.md, not published; on the badge).
+  (annejan/tanmatsu-picodrive c1d3515, NOTES.md; on the badge).
 - **A stack figure that the app logs anyway answers "does the new menu need more stack".**
   Read it before the first menu and after the deepest page: 3796 of 8192 bytes left both
   times (the same Amiga build, `stk_keys` in its figures line; on the badge).
@@ -457,18 +457,18 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   `tools/host/scripts/abort_firing.txt`, 14dddba; PC only).
 - A test run must not use the player's own saves: give it its own
   folder. A tour wrote 26 saved games into the human's player, because
-  the engine takes the last player (tanmatsu-jediknight
-  `jkp_config.players`, 6935ca4, not published; on the badge). One line in
+  the engine takes the last player (annejan/tanmatsu-jediknight
+  `jkp_config.players`, 6935ca4; on the badge). One line in
   the test's own file can name the folder: `D3_USER=<folder>`, read where the engine
-  asks for it (tanmatsu-descent3 30c90d0, `SDL_GetPrefPath()` in `d3_stubs.cpp`, not
-  published; on the badge).
+  asks for it (annejan/tanmatsu-descent3 30c90d0, `SDL_GetPrefPath()` in `d3_stubs.cpp`;
+  on the badge).
 - A script that waits a number of pictures runs at another speed on the
   badge: a wait of 110 pictures was 3.6 s on the PC and 2.7 s there.
-  Wait by the clock (tanmatsu-jediknight NOTES.md, 5127d00, not published; on the badge).
+  Wait by the clock (annejan/tanmatsu-jediknight NOTES.md, 5127d00; on the badge).
 - A test that quits after a number of turns stops a film early: a film's
-  turns are 5 ms and a level's 30 ms (tanmatsu-jediknight NOTES.md, df908e9, not published; on the badge).
+  turns are 5 ms and a level's 30 ms (annejan/tanmatsu-jediknight NOTES.md, df908e9; on the badge).
 - A script file on the card with the same format as the host build (move,
   click, key, text, shot, quit) brought a whole port up with nobody at the
   badge. The app must then leave by itself on an error, not wait for a key
-  (tanmatsu-syndicate `components/freesynd/port/fs_script.h`, 45318c5, not
-  published; on the badge).
+  (annejan/tanmatsu-syndicate `components/freesynd/port/fs_script.h`, 45318c5;
+  on the badge).

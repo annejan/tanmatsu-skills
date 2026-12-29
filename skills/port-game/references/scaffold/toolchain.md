@@ -26,7 +26,7 @@ Set engine options per source file with `set_source_files_properties(... COMPILE
 | The toolchain's libstdc++ has no atomic lock policy, so every `shared_ptr` makes a mutex | Internal RAM runs out with thousands of `shared_ptr`s, then a crash in a destructor (`symptoms/3-crash-at-load.md`) | `$<$<COMPILE_LANGUAGE:CXX>:-D_GLIBCXX_HAVE_ATOMIC_LOCK_POLICY>` for the component | tanmatsu-xcom NOTES.md, builds 1 and 2 |
 | `long double` is 128-bit soft float on riscv32 (80 bits on x86) | x86emu, under BRender's asm-to-C rasterisers, keeps the x87 stack in `long double`: an `__addtf3` or `__multf3` call for every stack operation of every triangle set-up | A patched copy of the header with `double` (the code sets 53-bit precision, so the results stay the same). Check: `riscv32-esp-elf-nm application.elf \| grep tf3` shows nothing | tanmatsu-dethrace: components/dethrace/CMakeLists.txt, the `x86emu.h` patch (4b1236d); `docs/engine-speed.md`, technique 1 |
 | x87 code converts to fixed point with a magic number: add 1.5 x 2^E, store as double, read the low word. In `float` the sum loses those bits | The x87 stack moved to `float` for speed | Keep the trick exact: mark the slot with the magic number instead of adding it, and build the stored bits from the float at the store. Any other operation on a marked slot does the real add and counts a "slow add"; on the host a race must count 0 | tanmatsu-dethrace: components/dethrace/port/dr_x87.h (4b1236d). On the badge: set-up 21% to 15% of a race |
-| The C library's headers declare what `libc.a` lacks (ESP-IDF 6.0.2, picolibc) | `glob()`, `globfree()` and `ftime()` compile and do not link, and `GLOB_ABORTED` is called `GLOB_ABEND`. `u_int8_t` and its family are unknown: `<stdlib.h>` does not bring in `<sys/types.h>` as glibc's does. `chdir()` always fails. `access()` is missing only in a link without ESP-IDF's vfs | `<sys/types.h>` in the forced header; own `glob()` and `ftime()` | tanmatsu-forsaken c742672, `components/forsaken/port/libc.c`, not published; build only |
+| The C library's headers declare what `libc.a` lacks (ESP-IDF 6.0.2, picolibc) | `glob()`, `globfree()` and `ftime()` compile and do not link, and `GLOB_ABORTED` is called `GLOB_ABEND`. `u_int8_t` and its family are unknown: `<stdlib.h>` does not bring in `<sys/types.h>` as glibc's does. `chdir()` always fails. `access()` is missing only in a link without ESP-IDF's vfs | `<sys/types.h>` in the forced header; own `glob()` and `ftime()` | annejan/tanmatsu-forsaken c742672, `components/forsaken/port/libc.c`; build only |
 | `funopen()` takes newlib's callbacks, not picolibc's | ESP-IDF's `stdio.h` puts its own declaration in place of picolibc's (`CONFIG_LIBC_PICOLIBC_NEWLIB_COMPATIBILITY`, on by default): `int (*)(void*, char*, int)` to read, not `_ssize_t (*)(void*, void*, size_t)` | Write the callbacks in that form. Or use `fopencookie()`, which the same header and glibc both have: one set of callbacks for the badge and the PC | ESP-IDF v6.0.2 `components/esp_libc/platform_include/stdio.h`; read in the code |
 
 Warnings: `-w` for upstream sources only. Upstream code is not the port's to fix, and the port's own files keep their warnings.
@@ -76,7 +76,7 @@ More, from others:
   the app's own code) in PSRAM, Half-Life's `c2a1` went from 13.2 to 15.1
   fps standing still, one run each (annejan/tanmatsu-halflife NOTES.md,
   builds 69 and 70). GTA 3 moved all of its engine's code and constants:
-  7.0 to 8.2 fps (tanmatsu-gta, engine 3f14932b, not published). Both on the
+  7.0 to 8.2 fps (annejan/tanmatsu-gta, engine 3f14932b). Both on the
   badge. The method:
   - Link the functions to run from an aligned array in PSRAM, and after the
     link move their bytes to a constant array in flash (`hot/fill_image.py`):
@@ -106,8 +106,8 @@ More, from others:
   console shows it. Keep the file layer in flash. A second case of the
   method: Blood (Build engine), 266 functions and 273 KB in PSRAM, 30.8 to
   36.4 fps in its slowest scene, one run each and together with one yield
-  a picture less (tanmatsu-blood `tools/hot_functions.py`, dcd8786, and
-  NOTES.md runs 4 and 6, not published; on the badge).
+  a picture less (annejan/tanmatsu-blood `tools/hot_functions.py`, dcd8786, and
+  NOTES.md runs 4 and 6; on the badge).
 - **Do not use `CONFIG_SPIRAM_XIP_FROM_PSRAM` in an AppFS app.** It copies
   the image from one contiguous range of physical flash
   (`esp_psram/xip_impl/mmu_psram_flash_v2.c`, `s_do_load_from_flash()`), and
@@ -123,12 +123,12 @@ More, from others:
   `std::clamp(int32_t, 0, 255)`, a template specialised for `int32_t` and
   called with `int` (a link error). A host build "without Boost" can also
   still find Boost in `/usr/include`; grep the `.inl` files too
-  (tanmatsu-gta, engine/openrw 4a12fdf4, not published; build only).
+  (annejan/tanmatsu-gta, engine/openrw 4a12fdf4; build only).
   Worse is a template with a general version: it takes the `int` call with
   no warning. Unreal's script numbers came out as 0, with a caught exception
   in each frame: 960 ms a frame, and 278 with the `int` versions added. Put a
   `static_assert` in the general version that refuses number types
-  (tanmatsu-unreal, engine `VM/ExpressionValue.h`, e8cb21c3, not published;
+  (annejan/tanmatsu-unreal, engine `VM/ExpressionValue.h`, e8cb21c3;
   on the badge).
   A virtual method is a third case: one declared with `int` does not override
   one declared with `int32_t`, so the class stays abstract. On a PC it
@@ -145,9 +145,9 @@ More, from others:
   `assert` in `esp_ipc_init` with no log line. With a `static` device, 384
   bytes, it boots. Check after the first link:
   `readelf -S app.elf | grep -E 'tdata|tbss'`, and keep it at a few hundred
-  bytes (tanmatsu-homm2 `components/fheroes2/CMakeLists.txt`, the
-  `engine/rand.cpp` patch, and NOTES.md, builds 1 to 4, 60f3cd6, not
-  published; on the badge).
+  bytes (annejan/tanmatsu-homm2 `components/fheroes2/CMakeLists.txt`, the
+  `engine/rand.cpp` patch, and NOTES.md, builds 1 to 4, 60f3cd6;
+  on the badge).
 - **The P4's vector instructions (PIE), on chip revision 1.x.**
   `esp.vmul.u16` gives 65535 when the product does not fit, where the
   manual for newer chips lets you think it wraps: mask before you multiply,
@@ -161,7 +161,7 @@ More, from others:
   on the badge).
 - **A vector loop that is 6 times faster is not a faster frame.** PonyCamp's light pass in PIE gave 32.57 to 32.44 ms: `symptoms/dead-ends.md`, the PIE row.
 - **PIE has no gather: it cannot load from a table for each lane.** A texture map or a palette lookup for each pixel gains nothing from it: the two hot loops of a tunnel, 42% of the heaviest scene, stayed in C (annejan/badger-repl `src/space.c`, `blocks()` and `put()`, 865731d; from the profile on the badge). Arithmetic on runs of neighbouring pixels does gain: PonyCamp's copy of a tile with a glow added took 2.0 to 2.1 ms a core in C and 1.7 ms in PIE, 8 pixels at a time, against 1.61 ms with no glow. That copy compares itself with C in 16000 random pixels at start and C draws if one differs; round each part down on its own in both, or the two are a step apart (annejan/ponycamp-demo-2027 `src/stage.c`, `stage_glow_test()`, e1e52d9; on the badge).
-- **PIE pays where the pixel is arithmetic only.** Unbroken's line has distance, clamp, multiply and maximum, 8 pixels at a time, with no texel fetch. Cover above colour in one 16-bit word makes `esp.vmax.u16` a blend that needs no order. The vectors gave the C code's result in 256,000 random pixels. After them the set-up was the cost, with 1 to 3 vectors a column: `symptoms/6-slow.md`, "many short segments" (tanmatsu-unbroken 93b41ee, `src/line.c`, `FULL` and `BARE`, not published; on the badge; the gain of the vectors was not measured apart).
+- **PIE pays where the pixel is arithmetic only.** Unbroken's line has distance, clamp, multiply and maximum, 8 pixels at a time, with no texel fetch. Cover above colour in one 16-bit word makes `esp.vmax.u16` a blend that needs no order. The vectors gave the C code's result in 256,000 random pixels. After them the set-up was the cost, with 1 to 3 vectors a column: `symptoms/6-slow.md`, "many short segments" (annejan/tanmatsu-unbroken 93b41ee, `src/line.c`, `FULL` and `BARE`; on the badge; the gain of the vectors was not measured apart).
 - **Do not store a vector and load it again a few instructions later while a DMA copies.** Masagin carried
   a running sum from one block of eight to the next through memory (`esp.vst.128.ip`, then
   `esp.vldbc.16.ip` three instructions later), and a person saw lines across the picture that neither the
@@ -188,16 +188,16 @@ More, from others:
   a `__shared_ptr` made inside libstdc++ with the mutex policy
   (`bits/fs_dir.h:471,586`), whose counts sit one word further; inlined
   copies then change the wrong word. Check with `nm` that no other object
-  has `_Lock_policy)1` (tanmatsu-gta `rwcore/platform/DirectoryList.cpp`,
-  not published; read from the headers). Seen on the badge since: fheroes2
+  has `_Lock_policy)1` (annejan/tanmatsu-gta `rwcore/platform/DirectoryList.cpp`;
+  read from the headers). Seen on the badge since: fheroes2
   with the define crashed at its first folder listing, `Load access fault`
-  in `xQueueSemaphoreTake` from `pthread_mutex_destroy` (tanmatsu-homm2
-  NOTES.md, build 4, 60f3cd6, not published).
+  in `xQueueSemaphoreTake` from `pthread_mutex_destroy` (annejan/tanmatsu-homm2
+  NOTES.md, build 4, 60f3cd6).
 
 - **`esp_pthread_set_cfg()` is stored for the calling task only** (a thread-specific key, ESP-IDF v6.0.2
   `components/pthread/pthread.c`, `esp_pthread_set_cfg()`): call it in the
-  task that creates the `std::thread`, not in `app_main` (tanmatsu-homm2
-  `components/fheroes2/port/fh_tanmatsu.cpp`, `gameTask()`, not published;
+  task that creates the `std::thread`, not in `app_main` (annejan/tanmatsu-homm2
+  `components/fheroes2/port/fh_tanmatsu.cpp`, `gameTask()`;
   read from the source, not seen to fail on the badge).
 - **`int*` passed for `int32_t*` is an error from GCC 14 on riscv32**, where
   `int32_t` is `long`. 1oom's `menu_make_enum()` calls do it:
@@ -242,8 +242,8 @@ entries:
 
 - **A float over 2^32 cast to `uint32_t` wraps on a PC and saturates on
   the P4.** A slow sine in a demo's music moved on the PC and stood still
-  on the badge. Cast to `int64_t` first (tanmatsu-decay NOTES.md, 1d6c211,
-  not published; on the badge).
+  on the badge. Cast to `int64_t` first (annejan/tanmatsu-decay NOTES.md, 1d6c211;
+  on the badge).
 - **Two C++ files must not each define their own `struct Tex`.** The linker
   keeps one copy of `std::map<unsigned, Tex>` for both, and the other file
   then reads the wrong layout, with no warning. Put helper types in an
@@ -253,16 +253,16 @@ entries:
   it, and ESP-IDF's `clock_gettime()` returns `EINVAL` for it: an engine
   that prefers it when it exists has a clock that never moves. Patch the
   engine to `CLOCK_MONOTONIC` (ESP-IDF v6.0.2
-  `components/esp_libc/src/time.c`, `clock_gettime()`; tanmatsu-blood NOTES.md, d74e67e, not published; from
+  `components/esp_libc/src/time.c`, `clock_gettime()`; annejan/tanmatsu-blood NOTES.md, d74e67e; from
   the code, no badge run).
 - **The P4's ROM has its own miniz, and its names win.** `esp32p4.rom.ld` gives 16 miniz functions fixed addresses (`tinfl_decompress = 0x4fc000f8`, `mz_adler32`, `mz_free`, the `tdefl_*` set). A linker-script assignment overrides a bundled `miniz.c`'s own definition, so a newer miniz's `mz_inflate` calls the ROM's `tinfl` with its own state struct: Half-Life crashed in `memcpy` on its first zip read. Rename the 16 names with `-Dname=<prefix>_name` for every unit that sees `miniz.h` (+14K). DOSBox uses the ROM's `tinfl` on purpose, with no bundled miniz (annejan/tanmatsu-halflife `components/xash3d/CMakeLists.txt`, 4f9210b; build 4, on the badge).
 - **A plain `add_library()` target inside an IDF component gets IDF's global defines (`ESP_PLATFORM`) and include folders**: do not add them by hand (annejan/tanmatsu-halflife `components/xash3d/CMakeLists.txt`, `xash_static_lib()`).
 - **Libraries made with `ld -r` and `objcopy -G` must lose their COMDAT groups too** (`objcopy -R .group`). Otherwise the final link keeps one library's copy of an inline C++ function and drops the other's: "defined in discarded section" (the same file).
 - **Link an overlay that takes the app's symbols through `--just-symbols` with `-Wl,--no-relax-gp`**, so that it reads none of the app's small data through the app's global pointer (annejan/tanmatsu-halflife `components/xash3d/overlay/link_overlay.py`).
 - **Take a static build's export list from `nm -D` of the host library.** Upstream's list can be incomplete: Xash3D's `filesystem/exports.txt` holds only `GetFSAPI`, and the engine then failed on `CreateInterface` (annejan/tanmatsu-halflife `tools/gen-exports.sh`, 885af27; on the badge).
-- **`-D__thread=` breaks the link with the C library**: "errno: TLS definition mismatches". To take thread-local storage out of an engine, change the engine's own declarations (tanmatsu-lba2 NOTES.md, 890837b, not published; build only).
+- **`-D__thread=` breaks the link with the C library**: "errno: TLS definition mismatches". To take thread-local storage out of an engine, change the engine's own declarations (annejan/tanmatsu-lba2 NOTES.md, 890837b; build only).
 - **With this compiler `int32_t` is `long`.** Tremor's `ogg_int32_t` must be `int` in `config_types.h`, or the decoder does not compile (annejan/tanmatsu-sc2 `components/uqm/port/config/ogg/config_types.h`; a compile error, on the PC).
-- **MicroPython inside an app goes through its `ports/embed`.** Your own modules come in with `USER_C_MODULES` in the `.mk` that includes `embed.mk`: only their names are taken there, and your own build compiles their C files. `mpconfigport.h` must be in the folder where make runs. At the core feature level it also needs `MICROPY_PY_SYS_PLATFORM`, and `MICROPY_ENABLE_EXTERNAL_IMPORT` and `MICROPY_PY_IO` at 0 as long as there are no files (badger-repl `desktop/micropython_embed.mk`, `src/py/mpconfigport.h`, MicroPython 1.29.0, not published; on the PC).
+- **MicroPython inside an app goes through its `ports/embed`.** Your own modules come in with `USER_C_MODULES` in the `.mk` that includes `embed.mk`: only their names are taken there, and your own build compiles their C files. `mpconfigport.h` must be in the folder where make runs. At the core feature level it also needs `MICROPY_PY_SYS_PLATFORM`, and `MICROPY_ENABLE_EXTERNAL_IMPORT` and `MICROPY_PY_IO` at 0 as long as there are no files (annejan/badger-repl `desktop/micropython_embed.mk`, `src/py/mpconfigport.h`, MicroPython 1.29.0; on the PC).
 - **Sanitizers and MicroPython want opposite settings.** AddressSanitizer needs all of MicroPython built with `-DMICROPY_NLR_SETJMP=1`, or a raised error gives a false stack overflow, and `ASAN_OPTIONS=detect_stack_use_after_return=0`, or it hangs. ThreadSanitizer needs the normal jump, or it stops with "can't find longjmp buf" (annejan/badger-repl NOTES.md, 2026-12-21; on the PC).
 - **MicroPython finds a module's names by a scan of its files, after it strips the comments.** A name that only C outside the scanned module files uses (`MP_QSTR_x`) must stand in real code of a scanned file. `mp_repl_continue_with_input()` wants the source without a newline at the end (annejan/badger-repl `src/py/modtime.c`, `src/repl.c`; on the badge).
 - **`module.name = x` on a built-in MicroPython module goes to the module's delegation function.** Its globals are in ROM, so a store and a del come to the function of `MP_REGISTER_MODULE_DELEGATION` too: `dest[0]` is `MP_OBJ_SENTINEL` and `dest[1]` the value, or NULL for a del. A Python object that C keeps (a function, a generator) needs `MP_REGISTER_ROOT_POINTER`, or the collector frees it. There is no `RecursionError`: it is a `RuntimeError`, "maximum recursion depth exceeded" (annejan/badger-repl `src/py/modbadger.c`, `src/py/modworld.c`, `src/repl.c`, 2949688; on the PC).
@@ -273,7 +273,7 @@ An engine that chooses its platform by compiler macros gets none from the
 ESP-IDF toolchain. uHexen2 needs `PLATFORM_UNIX=1` by hand, and
 `PLATFORM_BSD=1` because lwIP's `struct sockaddr` starts with `sa_len` (a
 compile-time assert in `common/net_sys.h:89` fails without it)
-(tanmatsu-hexen2 `components/hexen2/CMakeLists.txt`, 9670860, not published; a
+(annejan/tanmatsu-hexen2 `components/hexen2/CMakeLists.txt`, 9670860; a
 build fact).
 
 ## Replacing a libc call in an old C++ engine

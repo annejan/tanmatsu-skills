@@ -187,16 +187,16 @@ that, with no claim:
   which gives the clearest answer. The same mix backwards and a wrong track are the
   controls. Under a closed laptop lid, with levels of -46 to -60 dBFS that said nothing, a
   title tune stood at 52 sigma against 6 for the controls, and a voice line at 116
-  against 5 (tanmatsu-lba2 f726b92, NOTES.md, not published; on the badge). An 11 s
+  against 5 (annejan/tanmatsu-lba2 f726b92, NOTES.md; on the badge). An 11 s
   recording at volume 50 was enough, and the mix of another scene gave "not proven".
 - For a test beside a sleeping person make volume 0 real silence: zeros to the
   codec and the amplifier off, read from a file before the sound starts, and a log
   line that says so. The port kit's `tpk_audio_start` switches the amplifier on at
-  any volume (tanmatsu-rct 9c7e062, `components/openrct2/port/app/rct_audio.c`, not
-  published; the log line on the badge, nobody listened). Such a run cannot find a
+  any volume (annejan/tanmatsu-rct 9c7e062, `components/openrct2/port/app/rct_audio.c`;
+  the log line on the badge, nobody listened). Such a run cannot find a
   fault in the sound itself. Keep writing the zeros at the full rate: then the
   codec's place still is the clock of a film or a game, as with sound
-  (tanmatsu-unbroken 93b41ee, `sound_task()` in `main/main.c`, not published; on the badge).
+  (annejan/tanmatsu-unbroken 93b41ee, `sound_task()` in `main/main.c`; on the badge).
   By day start at volume 60, or say that the run is silent: the owner watched a silent
   one and turned the volume up by hand to hear anything (annejan/tanmatsu-powerslave 6fdfb57,
   NOTES.md; on the badge).
@@ -251,8 +251,8 @@ screen with its icons and clock, and a game's picture, both readable at
 
 - **A run of many steps keeps its place on the card.** Write the step in work to a file before it begins,
   start again by itself after a crash with the next step, and stop after a fixed number of crashes (12 here), so that a
-  broken build does not loop all night. Give each step a time limit too (tanmatsu-forsaken 4ba67e5,
-  `components/forsaken/port/run_at.c`, not published; PC only so far).
+  broken build does not loop all night. Give each step a time limit too (annejan/tanmatsu-forsaken 4ba67e5,
+  `components/forsaken/port/run_at.c`; PC only so far).
 - **Run all levels in one go, with a save and a load in each.** A level alone hides what the one before left behind:
   one of Forsaken's 32 missions has no file of trigger areas, the count of the mission before stayed, and a save
   there read from address 0 (same commit, `patches/engine.patch`, `trigarea.c`; PC only).
@@ -266,15 +266,15 @@ screen with its icons and clock, and a game's picture, both readable at
   run before did not finish, so delete it, log that, and go back to the
   launcher. One session's test task crashed three times in a night and a
   day and left a deaf badge each time; with the guard its next crash
-  ended in the launcher by itself (tanmatsu-OpenDUNE
-  `components/opendune/port/input_tanmatsu.c`, ccf8134, not published;
+  ended in the launcher by itself (annejan/tanmatsu-OpenDUNE
+  `components/opendune/port/input_tanmatsu.c`, ccf8134;
   on the badge, 2026-12-16). A task of the test must not return
   (`vTaskDelete(NULL)`) and must not call the engine: `port-game`,
   `references/playtest.md`, "Unattended runs".
 - **A silent console after a run is not always a hang.** The launcher may be
   running: `badge_recover` then says "another app or another BSP runs" and
-  writes nothing, and `badgelink_mode` works (tanmatsu-rct 77e2fcb, NOTES.md,
-  lessons, not published; twice on the badge, 2026-12-26).
+  writes nothing, and `badgelink_mode` works (annejan/tanmatsu-rct 77e2fcb, NOTES.md,
+  lessons; twice on the badge, 2026-12-26).
 - **An app that shows nothing and says nothing: first ask whether it started at all.** Before the first
   `badge_recover`, halt with `scripts/p4jtag.sh`, note `pc`, `ra`, `sp`, `mepc` and `mcause` of both cores
   (`targets esp32p4.hp.cpu0`, `reg pc`, then `cpu1`) and `resume`, with nothing changed. Name the addresses
@@ -342,8 +342,8 @@ screen with its icons and clock, and a game's picture, both readable at
   function, and that needs an app that finished its start. An Amiga release build hung
   before `app_main()` (`conventions/hardware.md`, the last page of a segment). Its code
   was mapped, so the check of 16 bytes passed, and two calls of 3.5 minutes each brought
-  nothing back. `rom_reset` brought the launcher back in 23 s (tanmatsu-picodrive
-  NOTES.md, a647a4e, not published; on the badge).
+  nothing back. `rom_reset` brought the launcher back in 23 s (annejan/tanmatsu-picodrive
+  NOTES.md, a647a4e; on the badge).
 - **A dead badge after an app's exit: first ask whose code runs.** Compare 16
   bytes at a code address with the `launcher.bin` of each launcher release (segments in
   the ESP image format). They matched v0.4.0 and none of four other releases, and core 0 stood in
@@ -356,12 +356,12 @@ screen with its icons and clock, and a game's picture, both readable at
   stays silent after JTAG says nothing about the app (read, not measured).
 - **A test record with several writers needs one lock, and the watchdog takes it with a timeout.** With
   `portMAX_DELAY`, a task that hangs in the card with the lock held stops the watchdog too
-  (annejan/tanmatsu-snes 4dd4f54, `components/snes/port/testplay.c`, `testplay_record()`, not published; read,
+  (annejan/tanmatsu-snes 4dd4f54, `components/snes/port/testplay.c`, `testplay_record()`; read,
   no such hang seen).
 - **Count the time of the test's own pictures apart**, in the picture's line of the record, so that a limit such as
   "late refreshes 0" is about the app. The 15 pictures of that test took 14.2 s of an 89 s run (same file; on the badge).
 - **Silence the test build itself.** An app that sets its own volume ignores the launcher's 0 at night. Keep the
-  setting in the record and give the speaker 0 (annejan/tanmatsu-snes a2cfb1f, `audio_set_volume()`, not published).
+  setting in the record and give the speaker 0 (annejan/tanmatsu-snes a2cfb1f, `audio_set_volume()`).
 - **An install or a run was queued behind a run that crashed.** The queued call
   hangs on a dead badge and keeps the slot. Do one step, read the log, look at the
   state of the badge, then do the next (session's notes, 2026-12-27).
@@ -494,8 +494,8 @@ screen with its icons and clock, and a game's picture, both readable at
   badge).
 - An app with a test script starts its clock before anything that waits
   for a key: a choice of games and an error screen both kept the badge
-  with nobody there (tanmatsu-blood `components/nblood/port/bl_autorun.cpp`,
-  412880c, not published; found in review, no badge run).
+  with nobody there (annejan/tanmatsu-blood `components/nblood/port/bl_autorun.cpp`,
+  412880c; found in review, no badge run).
 - With the camera dark, the app can save the panel's own frame buffer
   after the PPA: `esp_lcd_dpi_panel_get_frame_buffer()`, a cache
   invalidate, the picture turned upright, written as a PNG to the card.
@@ -511,8 +511,8 @@ screen with its icons and clock, and a game's picture, both readable at
   `write_memory` on the game's own key variable to press a key,
   `dump_image` of the game's surface for a picture (192 KB in 6 s),
   `resume`, `shutdown`; `badge_recover` ends the run. The local release
-  ELF fits the CI binary of the same code (tanmatsu-pop NOTES.md, 0.1.0,
-  00b5220, not published; on the badge).
+  ELF fits the CI binary of the same code (annejan/tanmatsu-pop NOTES.md, 0.1.0,
+  00b5220; on the badge).
 - Any key can reach an unmodified release the same way, through the app's own
   input path. Set a hardware breakpoint (`bp <address> 2 hw`) behind the `xQueueReceive()`
   of the app's event pump. At the stop, write a `bsp_input_event_t` into the task's
@@ -544,7 +544,7 @@ screen with its icons and clock, and a game's picture, both readable at
   while the apps' logs said pictures were shown. Check the camera with one
   picture of the launcher before a run that depends on it, and have the app
   write its own picture to the card as the fallback (tanmatsu-fodder,
-  tanmatsu-third-core, 2026-12-25; on the badge).
+  annejan/tanmatsu-night-shift, 2026-12-25; on the badge).
 - A picture written to the card from the present path (192 KB PPM) cost
   about 6 pictures of that 4 s heartbeat: do not read a frame rate from a
   heartbeat that holds a screenshot (tanmatsu-fodder log of 86c1146; on the
@@ -578,19 +578,19 @@ screen with its icons and clock, and a game's picture, both readable at
   mark, reset reason at the start, "quitting" at the end), and the app adds
   a line when the crash record says the run before crashed. With that, the
   install, two games, three exits and a 10-minute soak of a release build
-  took 27 minutes of badge time (tanmatsu-fodder `port/of_tanmatsu.cpp`
-  `testLine`, `main/main.c`, 240af7a, not published; on the badge).
+  took 27 minutes of badge time (annejan/tanmatsu-fodder `port/of_tanmatsu.cpp`
+  `testLine`, `main/main.c`, 240af7a; on the badge).
 - A call with a side effect inside `ESP_LOGI(...)` does not run in a build
   with the log compiled out: `ESP_LOGI(TAG, "%s", write_file() ? "" :
   "failed")` wrote the file in the debug build and nothing in the release
   build. Keep work out of log arguments, and test the release build for
-  what the debug build did (tanmatsu-fodder `ofp_present`, 93435b2, not
-  published; on the badge).
+  what the debug build did (annejan/tanmatsu-fodder `ofp_present`, 93435b2;
+  on the badge).
 - Look for the engine's own frame dump before you write one: a Quake-family
   `screenshot` command writes the 8-bit frame with its palette as PCX to
   the card, from a script, before any scaling. Six of them, fetched with
   `fs_download` and opened with Pillow, were the picture proof with no
-  camera (tanmatsu-hexen2 `tools/t1c.cfg`, NOTES.md build 3, 8b96ad9, not published;
+  camera (annejan/tanmatsu-hexen2 `tools/t1c.cfg`, NOTES.md build 3, 8b96ad9;
   on the badge).
 - A Quake-family command buffer is 8192 bytes, so a script of 11 KB (many
   `wait` lines) cannot be exec'ed whole; and a menu key adds its command
@@ -613,13 +613,13 @@ screen with its icons and clock, and a game's picture, both readable at
   launcher's choice of app stays in the RTC memory). A count in a file on
   the card ends the row, and each start writes how the exit before it went.
   50 restarts took 15 minutes of badge time and 6 tool calls
-  (tanmatsu-descent2 `components/dxx/port/autorun.c` `autorun_exit_loop()`, 370d1ce,
-  not published; on the badge).
+  (annejan/tanmatsu-descent2 `components/dxx/port/autorun.c` `autorun_exit_loop()`, 370d1ce;
+  on the badge).
 - A test that goes on over a restart of the app: carry what is left of the
   time limit in RTC memory (`RTC_NOINIT_ATTR` with a magic number), run
   `script.txt`, `script2.txt` and `script3.txt` in turn, one for each start,
-  and keep three generations of the log (tanmatsu-rct adb7be8,
-  `port/app/rct_autotest.c`, `rct_script.c`, `main/main.c`, not published; on
+  and keep three generations of the log (annejan/tanmatsu-rct adb7be8,
+  `port/app/rct_autotest.c`, `rct_script.c`, `main/main.c`; on
   the badge).
 - A release build without a script has no time limit either. With nobody at
   the badge only `badge_recover` with that build's own ELF ends it; it sent
@@ -629,8 +629,8 @@ screen with its icons and clock, and a game's picture, both readable at
   A restart over JTAG does not test the app's own way out either. Build a variant of the release
   that puts the power button's event into the input queue after some seconds: the
   app then leaves by its own function, and the launcher that answers is the result
-  (tanmatsu-amiga 45e7ece, `test_leave_task()`, `make build RELEASE=1 TEST=1 LEAVE=20`, not
-  published; on the badge, twice: the launcher answered 20 s after the start).
+  (tanmatsu-amiga 45e7ece, `test_leave_task()`, `make build RELEASE=1 TEST=1 LEAVE=20`;
+  on the badge, twice: the launcher answered 20 s after the start).
 - A third build variant for the release's numbers: the release sdkconfig
   and defines plus only the trigger script (`RELEASE=1 RELEASE_TEST=1`),
   writing frame rates in windows of 5 s and the heap to a file on the card.
@@ -656,28 +656,28 @@ screen with its icons and clock, and a game's picture, both readable at
   does not come. A key pressed 1.8 s after the title's mark did nothing, because the title
   still took 1.4 s to build; the game went into its own demo, and 18 minutes of the slot
   were lost while each later step waited for a scene that could not come
-  (tanmatsu-lba2 NOTES.md, slot 3, not published; on the badge). The repair is a script word
+  (annejan/tanmatsu-lba2 NOTES.md, slot 3; on the badge). The repair is a script word
   `need <scene>`, which goes to the script's end when the scene does not come (8d1fc12,
   `components/lba2/port/lp_script.c`; on the badge). Wait for lines that the port writes itself:
   a log that drops an engine's line after three times stopped Descent 3's script, which had
   run to its end on the PC (tanmatsu-descent3 NOTES.md, 2026-12-28; on the badge).
 - Check the script's size on the card in a step of its own before the start. An app without
   its script stands in its menu, and looks the same as one that works or hangs: 4 minutes of a slot went
-  that way (tanmatsu-lba2 1825fbd, NOTES.md, slot 4, not published; on the badge).
+  that way (annejan/tanmatsu-lba2 1825fbd, NOTES.md, slot 4; on the badge).
 - Before you reset a release build that looks hung, add up the script's waits at their limits.
   A release build prints nothing, so a silent console proves nothing: that same run
   was reset as a hang, and its record showed 60 pictures a second until the reset
   (tanmatsu-lba2 NOTES.md, slot 3; on the badge).
 - Give a test build its own save folder at compile time (`TEST=1`), so that a run by script
-  cannot touch the player's saves and settings (tanmatsu-lba2 f726b92, Makefile,
-  `lp_tanmatsu.h`, not published; on the badge). With its own slug and NVS namespace too it stands beside the store's app
+  cannot touch the player's saves and settings (annejan/tanmatsu-lba2 f726b92, Makefile,
+  `lp_tanmatsu.h`; on the badge). With its own slug and NVS namespace too it stands beside the store's app
   (annejan/tanmatsu-dosbox f242ab0, `make build TEST=1`, `test.dosbox`; on the badge). It proves nothing about an update (`port-game`,
   `references/release.md`, "An update"). And it is not enough when the test loads copies of the owner's states: a state
   can bring write permission with it. The Amiga's keeps each drive's write protection and its changed tracks, so one saved
   with disk writes on lets the port write into the disk image on the card. Refuse every write, delete and rename
   outside the test folder where files are opened (the linker's wrap of `fopen()`, `remove()` and `rename()`),
   and search for other ways, such as `open()` with `O_WRONLY` (tanmatsu-amiga d20128a,
-  `components/port/rofiles.c`, branch `menu`, not published; read in the code, the effect not seen).
+  `components/port/rofiles.c`; read in the code, the effect not seen).
 - To press a button with no finger, in a test build, send the BSP's own event to the queue of
   `bsp_input_get_queue()`. The app's whole path runs; only the button and its driver
   are left for a person. The power button's event opened ScummVM's menu 0.4 s later
@@ -708,7 +708,7 @@ screen with its icons and clock, and a game's picture, both readable at
   `esp_vfs_fat_spiflash_mount_rw_wl()` on `locfd`) and must never let it format:
   the launcher's app records are there. Three pictures of 800x480, packed as runs,
   took 0.7 MB, and nine filled the partition. Delete the last run's files at the start
-  (tanmatsu-unbroken 93b41ee, `main/main.c`, NOTES.md, not published; on the badge).
+  (annejan/tanmatsu-unbroken 93b41ee, `main/main.c`, NOTES.md; on the badge).
 - `console_read` with `until` is not a clock: it returned 28 s after the
   line it waited for, and once dropped lines in the middle. Time a phase by
   the app's own script and the host's `date`, and read the marks from the
@@ -718,19 +718,19 @@ screen with its icons and clock, and a game's picture, both readable at
   element counts, cash), tested window, scroll, build, save and load with
   nobody at the badge. Ask the engine where a button is (window class and
   widget number to a screen place) in place of fixed coordinates: the first
-  guessed place lay under another window (tanmatsu-rct
-  `components/openrct2/port/app/rct_script.c`, d352d8f, not published; on
+  guessed place lay under another window (annejan/tanmatsu-rct
+  `components/openrct2/port/app/rct_script.c`, d352d8f; on
   the badge). In a menu that also follows the pointer, put the pointer in a corner
   first. On the PC it lay over ScummVM's list and chose the line to save; on the
   badge it lay elsewhere, Enter chose "Return" and nothing was saved. Look at the pictures before you say
   that saving works (tanmatsu-scummvm b516c36,
-  `tools/testruns/lba-save.txt`, not published; the fault on the badge, the new script on the PC
+  `tools/testruns/lba-save.txt`; the fault on the badge, the new script on the PC
   only).
 - Testing an installed game whose folder holds the owner's own files: copy
   the settings and pilot files aside with `fs_download` first, keep the
   script's trigger, results and pictures in another folder (`make build
   AUTORUN_DIR=/sd/<own folder>`), compare checksums after, and put back
-  what changed (tanmatsu-descent 5a8fcb3, not published; on the badge:
+  what changed (tanmatsu-descent 5a8fcb3; on the badge:
   the pilot files had the same md5 after three runs).
 - An app that shows an error and waits for a key hangs a timed run. With
   the test trigger set, restart to the launcher instead (annejan/tanmatsu-grim d7ae643; on the badge: `badge_recover` was needed).
@@ -744,6 +744,6 @@ screen with its icons and clock, and a game's picture, both readable at
   the badge, the cause read from the log's order, not from registers).
 - One script file can test many games: a section for each game, and an index
   on the card that moves on before a game starts. A crash then costs one
-  game, not the run (tanmatsu-scummvm-engines dbce3e5,
-  `components/scummvm/port/autorun.cpp`, not published; not run on the badge
+  game, not the run (tanmatsu-scummvm dbce3e5,
+  `components/scummvm/port/autorun.cpp`; not run on the badge
   yet).

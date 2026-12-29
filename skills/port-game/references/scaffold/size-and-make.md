@@ -17,7 +17,7 @@ other parts. Other file names here are in `references/`, one folder up.
 - **Still too big: load the engines as plugins.** ScummVM's first version took 49 of the 50 pages with two engines. Version 0.2.0 builds each engine as a file `<engine>.plg`, linked to run at a fixed 4 MB area in PSRAM against the app's own symbols (`--just-symbols`). Loading one is a copy, a cache sync and its constructors: no relocation, no symbol table. The app with the core and every engine's detection is 2058 KB, 33 pages. Each plugin holds the SHA-256 of the app's ELF file, so a plugin from another build is refused (tanmatsu-scummvm 29b6eb8). The plugins ship as app repository assets.
 - **AppFS is the second limit, and all installed apps share it.** Its size is in the base `tanmatsu` skill. Four of the ports together took 6428K of it, so the six do not fit on one badge. The ports now install on the SD card, and the launcher copies them into AppFS at start (section "Makefile targets"). What else to do when it is full is in `references/shared-badge.md`.
 
-- **An engine that throws only to quit and for fatal errors builds without C++ exceptions, from outside.** fheroes2: a force-included header with `#define throw ::Thrower() =`, `#define try if (true)` and `#define catch(X) if (false)`, after `#include <bits/stdc++.h>` so that the library's own headers are read before the three words change meaning. The few places that catch what the C++ library throws (`std::stoi`) and the one bare `throw;` are changed in copies of their files. Exception tables and unwind code were 630 KB of the engine; the first link was 569 KB over the 3,276,800 limit, and with the header 2,804,496 bytes (tanmatsu-homm2 `components/fheroes2/port/fh_noexcept.h`, e5683aa, not published; links, not run on the badge).
+- **An engine that throws only to quit and for fatal errors builds without C++ exceptions, from outside.** fheroes2: a force-included header with `#define throw ::Thrower() =`, `#define try if (true)` and `#define catch(X) if (false)`, after `#include <bits/stdc++.h>` so that the library's own headers are read before the three words change meaning. The few places that catch what the C++ library throws (`std::stoi`) and the one bare `throw;` are changed in copies of their files. Exception tables and unwind code were 630 KB of the engine; the first link was 569 KB over the 3,276,800 limit, and with the header 2,804,496 bytes (annejan/tanmatsu-homm2 `components/fheroes2/port/fh_noexcept.h`, e5683aa; links, not run on the badge).
 - **Take the radio out of `main/CMakeLists.txt` when the game has no network.** With `esp-hosted-tanmatsu`, `tanmatsu-wifi` and `bt` no longer required, OpenJazz's app went from 1,939,184 to 1,561,120 bytes, 378 KB less (openjazzfortanmatsu 5d8d5ba, not published; build only). What linking them starts at boot is in `storage-memory.md`, "The radio shares the SD/MMC controller".
 - **Turn the run-time flags of games you do not ship into `(0)`.** Rednukem shares its code with other games through macros such as `REALITY` and `DEER`; defined as `(0)`, the linker drops their code and static data (annejan/tanmatsu-rr 1e1ad88: `components/rednukem/patches.cmake`; build only).
 
@@ -68,16 +68,16 @@ The copied `Makefile` still has `flash`, `flashmonitor`, `erase` and `monitor` w
 
 `std::format` links libstdc++'s `floating_to_chars.o`, 154 KB, even when no
 float is printed. Own definitions of `std::to_chars` for float, double and
-long double, made with `snprintf`, keep it out (tanmatsu-syndicate
-`components/freesynd/port/float_to_chars.cpp`, c3fcee3, not published; from
+long double, made with `snprintf`, keep it out (annejan/tanmatsu-syndicate
+`components/freesynd/port/float_to_chars.cpp`, c3fcee3; from
 the link map).
 
 A test build with its log on the card need not be large: the error texts of
 all of ESP-IDF take 58 KB. `CONFIG_LOG_DEFAULT_LEVEL_NONE`, with
 `LOG_LOCAL_LEVEL=3` for the own components and
 `esp_log_level_set("*", ESP_LOG_INFO)` at the start, keeps the own log in a
-build only 17 KB larger than the release (tanmatsu-third-core `sdkconfigs/test`,
-`main/CMakeLists.txt`, 9fddeb2, not published; on the badge).
+build only 17 KB larger than the release (annejan/tanmatsu-night-shift `sdkconfigs/test`,
+`main/CMakeLists.txt`, 9fddeb2; on the badge).
 
 ## After a cut, look at what stayed
 
@@ -95,12 +95,12 @@ build only 17 KB larger than the release (tanmatsu-third-core `sdkconfigs/test`,
 - CMake keeps the default of an `option()` or a `set(... CACHE)` from the
   first configure. A changed default, such as a new list of engines, is
   ignored in an old build folder without a message: give the value on the
-  command line (tanmatsu-scummvm-engines beadc4c, not published).
+  command line (tanmatsu-scummvm beadc4c).
 - **Ask what the app holds for one plugin only.** Follow the symbols of the
   app's library from the app's entry point, and then from each plugin's
   undefined symbols; take the sizes from the map. In ScummVM it was about
   215 KB, 3 AppFS pages. One film decoder (Indeo 3, mostly tables) was 82 KB:
   compile such a file in the plugin that needs it, and the app no longer
-  links it (tanmatsu-scummvm-engines 280d094,
-  `components/scummvm/CMakeLists.txt`, `indeo3_plugins`; the 215 KB from its
-  NOTES.md; not published; build only).
+  links it (tanmatsu-scummvm 280d094,
+  `components/scummvm/CMakeLists.txt`, `indeo3_plugins`; the 215 KB from the
+  port's notes, not published; build only).
