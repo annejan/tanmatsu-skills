@@ -94,7 +94,11 @@ More, from others:
   - Leave the C library's `mem*` and `str*` in flash. ESP-IDF calls them
     before the copy.
   - It costs the size of the code in PSRAM. Choose the functions from a
-    profile of the badge.
+    profile of the badge. Add those that run in most pictures, although a
+    profile shows little time for each: such code comes from flash again
+    every picture (tanmatsu-eliteforce `tools/calls.sh`,
+    `tools/add-functions.py`: 404 more functions, not published; not measured
+    apart from the other changes of that build).
 - **Code that runs from PSRAM must not hold anything that `--wrap`ped
   file calls use.** ESP-IDF opens the console with `open()` before the
   first constructor, so before the copy to PSRAM: the app dies with an

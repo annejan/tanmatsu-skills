@@ -103,7 +103,9 @@ reader. badgelink is gone while usbmsc runs, so install your app first,
 then `badgelink.sh start nl.nicolaielectronics.usbmsc`. **Only with a person at the badge:**
 the store's version (1.0.0, revision 2) leaves by F1 alone, also after an eject on the PC, and while it
 runs there is no console, no BadgeLink and no JTAG (seen on the badge, 2026-12-29). With nobody there, use
-`badgelink.sh --xfer-timeout 90 --chunk-timeout 3 fs upload` (the badge needs more than 10 s to make a file of 144 MB), or wait. A 97 MB CD image
+`badgelink.sh --xfer-timeout 90 --chunk-timeout 3 fs upload` (the badge needs more than 10 s to make a file of 144 MB), or wait. A version that
+returns to the launcher 4 s after an eject is proposed (Nicolai-Electronics/tanmatsu-usb-msc pull request 1;
+tested on the badge with nobody there: `udisksctl unmount`, then `power-off`; 665 kB/s writing). A 97 MB CD image
 took about 20 minutes over `fs upload` (the human: "why not via USB disk
 app? that would have been way faster"; tanmatsu-amiga NOTES.md, not
 published). After each `fs upload`, `fs stat` the file and compare the

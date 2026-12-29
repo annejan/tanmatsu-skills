@@ -979,7 +979,8 @@ it has in memory. The badge then reads it without unpacking. Elite Force's first
 instead of 1.7 s on the PC, and the block of 3 to 7 MB for unpacking a long sound was gone; of a sound
 only the length is needed at the start, the rest is read when it first plays (tanmatsu-eliteforce,
 `tools/pack.py`, `client/snd_mem.c`, not published; the times on the PC). On the badge the same level still
-took 21 s, so measure there what else a start does.
+took 21 s, and 13.5 s after the loading screen was drawn three times a second only and a checksum over the
+whole file was gone (4bb603d).
 
 ### Stack sizes that were needed
 

@@ -1425,6 +1425,13 @@ files as the card's FAT does, with one case for all names, or a fault in that
 code waits for the badge (annejan/tanmatsu-ultima7 45f7c25, `U7_ONE_CASE`,
 `tools/host/build.py`; PC only).
 
+**A budget in milliseconds that suits the PC can mean one step a picture on the badge.** Elite Force
+skips a scene by running game steps for 12 ms a picture. One step takes longer than that on the badge, so
+the skip was slower than the scene, and the tour's pictures showed only its dots. With 300 ms the scene was
+over in 15 s (tanmatsu-eliteforce 4bb603d, `SP_SKIP_BUDGET_MS`, not published; both on the badge). Look for
+such budgets where an engine skips, catches up or streams, and try them on the PC with 0. The log had said
+"loaded" for that level: look at the pictures before you call a level seen.
+
 ## Cut the power on the PC
 
 Count the writes and removals on the card's folder, stop the program at step N,
