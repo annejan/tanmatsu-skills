@@ -365,6 +365,12 @@ tanmatsu-dosbox ran a spike before it used a JIT (annejan/tanmatsu-dosbox
 `t386` branch has since run tab5-pc's JIT on the badge (step 7 of "Engine
 decision").
 
+**The JIT engine carries a SVGA game that the interpreter cannot.** Pirates! Gold (640x480, DOS, its own extender):
+DOSBox's interpreter gave 6.6 pictures a second with about 300 sound underruns in 10 s; the same files on a FreeDOS disk in
+tiny386 gave 14 in the title and 4 to 7 in a duel, the game's own pace, with 80 underruns once in 340 s and 3.6 MB of
+PSRAM free (tanmatsu-dosbox 0.3.0's source, debug build; on the badge, 2026-12-29). Its start takes about 40 s longer
+than on the PC, so take the times of a key script from the badge.
+
 - **Code written at run time runs from PSRAM and from internal RAM, at its
   own address.** The buffer is `heap_caps_aligned_calloc(128, 1, n,
   MALLOC_CAP_SPIRAM)`. This holds for the template's configuration: built

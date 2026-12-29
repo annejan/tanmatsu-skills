@@ -569,6 +569,10 @@ The player's card holds saves and settings that the released version wrote.
   the others. All nine starts left by themselves with nobody at the keys. Seven of the nine loads said "a damaged
   state"; the copies were the same as the originals byte for byte, and why is still open. Compare them before you
   blame the new version: a card reader can misread, and this one had that evening (tanmatsu-amiga d2b60f9, `docs/development.md`, branch `menu`, not published; on the badge).
+- **To prove that a repair changes nothing in play**, let the old and the new version fly by themselves for 20 s
+  a level on the PC, with addresses that are not random, save, and compare the saves. First compare the old version with
+  itself under other addresses: values that were never set differ there too (annejan/tanmatsu-forsaken 118628b,
+  NOTES.md "Repaired in 0.1.1"; PC only).
   What such a test may write is in the `tanmatsu` skill, `references/unattended.md`, "Give a test build its own save folder".
 
 ## AppFS room

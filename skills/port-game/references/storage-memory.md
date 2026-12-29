@@ -982,6 +982,13 @@ only the length is needed at the start, the rest is read when it first plays (ta
 took 21 s, and 13.5 s after the loading screen was drawn three times a second only and a checksum over the
 whole file was gone (4bb603d).
 
+**A long step at a load that is not the card can be a table over all pairs of places**: the enemies' ways,
+or what is seen from where, made by the engine at each load. Forsaken's search walked every way: 6.3 to 10.6 s
+on the badge for 225 to 246 places, 0.14 to 0.22 s on the PC, so the PC's time warns of nothing. Dijkstra from each
+place took 0.05 s on the badge and gave the same table bit for bit in all 32 missions; loads of a save went
+from 13.0 to 2.5 s (annejan/tanmatsu-forsaken 118628b, `patches/engine.patch`, `node.c`; on the badge). Keep the
+old function behind a build switch and compare the whole tables, on the PC for all levels and once on the badge.
+
 ### Stack sizes that were needed
 
 | Task | Stack | Why |
