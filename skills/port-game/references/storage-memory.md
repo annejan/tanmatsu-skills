@@ -1254,23 +1254,13 @@ source is not always: gcc turns a literal text in them into `fwrite()`.
   `cfile/cfile.cpp`; the crash on the badge, the
   repair not yet). Its `tools/rv/putc.sh` shows the fault without the game, in a
   simulator (`diagnostics.md`, "The badge's own object files in a simulator").
-- **Repair at link time**, for an engine with many such places: a component that
-  empties a full buffer before the byte goes in.
-
-  ```c
-  #include <stdio-bufio.h>
-  #include <stdio.h>
-  int __real___bufio_put(char c, FILE* f);
-  int __wrap___bufio_put(char c, FILE* f) {  // the caller holds the file's lock
-      struct __file_bufio* bf = (struct __file_bufio*)f;
-      if (bf->dir == __SWR && bf->len >= bf->size && __bufio_flush_locked(f) < 0) return _FDEV_ERR;
-      return __real___bufio_put(c, f);
-  }
-  ```
-
-  In the component's `CMakeLists.txt`: `target_link_libraries(${COMPONENT_LIB} INTERFACE
-  "-Wl,--wrap=__bufio_put" "-u __wrap___bufio_put")`, only with
-  `CONFIG_LIBC_PICOLIBC`. It works when `fdopen()` in the ELF's disassembly names
+- **Repair at link time**, for an engine with many such places: a function in the place of
+  `__bufio_put()` that empties a full buffer before the byte goes in. From port kit 4f01f36 on it is
+  the component `tpk_picolibc_fix`: set `CONFIG_TPK_PICOLIBC_FIX=y` (off by default) and run `make
+  reconfigure`. Switch it on when the engine writes its own saves, unless you have read that no file is
+  written both ways. Take out an own copy first, or the linker finds the function twice. A port with an
+  older pin, or without the kit, copies the component: one C file and the two link options in its
+  `CMakeLists.txt`, for picolibc only. It works when `fdopen()` in the ELF's disassembly names
   `__wrap___bufio_put`. In a simulator, with the toolchain's own `libc.a`,
   2,261 files of mixed writes gave heap errors without it and none with it,
   and the files were equal to the PC's. On the badge, in Commander Keen 3: 132
@@ -1352,6 +1342,13 @@ source is not always: gcc turns a literal text in them into `fwrite()`.
 | A switch file on the card cannot be taken away. | The MCP tools have no file delete over badgelink. (`badgelink.sh fs delete` has one, at half a second a file: 151 took 79 s; annejan/tanmatsu-ultima7 b5c0903, NOTES.md; on the badge.) | Let the file's first character be the switch, not its existence; overwrite an index that must be made again with a few bytes. | annejan/tanmatsu-rct `rct_engine.cpp`, run 4, 2459b9e; on the badge |
 | A level or park takes minutes to load (141 s). | Thousands of small reads and `stat` calls that cost nothing on the PC: on the badge's FAT a `stat` or an open in a folder of 260 files is tens of ms. Also a cache file made new at every start (18 MB written, 90 s), and an index checked by size and date of every file. | Count the PC build's system calls a file (`strace -f -y -e trace=read,lseek,openat,newfstatat`) before any profile. Keep the cache between starts with a list file written only after the cache is flushed; check an index by count and names from the directory read. 141.6 s became 19.8 s. | annejan/tanmatsu-rct `rct_store.cpp` `OpenKept`, `patch_engine.py` (FileScanner.cpp), 1d9bc19; on the badge |
 | `Stack protection fault` or out of memory at the first save, in a game that loads and plays. | Saving is its own memory test: OpenRCT2 0.3.5.1 takes a 16 MB buffer for every chunk it writes, 6 MB more in the encoder, and has a 256 KB array on the stack. | Test a save early. Find large frames in the disassembly first (`objdump -d`, an `add sp,sp,t0` after a `lui t0`). Write chunks in pieces of 32 KB: save 2.5 s, load 5.2 s, 4.7 MB needed beside the park. | annejan/tanmatsu-rct 7b897ed, runs 7 and 9; on the badge |
+
+A task that writes to the card holds its core while the card is busy: `sdmmc_wait_for_idle()` asks again and
+again and sleeps for the first time after 100 ms (ESP-IDF 6.0.2, `components/sdmmc/sdmmc_common.c`). Nothing of a
+lower priority runs on that core meanwhile. So let a task below the game and the drawing do the writing, also of
+a test script's lines: Liquid War's came from the input task, and single rounds took 75 to 85 ms. With
+a writer below all others, and the change in `symptoms/6-slow.md` for a worker that has not begun, the longest were 13
+and 29 ms (tanmatsu-liquidwar 7105f4c, `note_task()` in `badge/lw_badge.c`, NOTES.md, not published; on the badge).
 
 ## Saves that survive a power cut, and do not stop the game
 

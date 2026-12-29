@@ -434,6 +434,10 @@ For an app on the SD card: `make install-sd BIN=<file>` (tanmatsu-descent:
 `Makefile`, 3045db2), then `appfs delete <slug>` so that the launcher copies
 the new binary.
 
+**Name the released slug in a `make package` target.** Where a build without `RELEASE=1` has a test slug of its
+own, `dist/$(APP_SLUG)` puts the release binary in a folder with the test's name (tanmatsu-liquidwar 4eea759,
+`Makefile`, `DIST`, not published; PC only).
+
 Before the version is chosen and before the release is called done:
 
 - **Take the version from the store's main branch, not from the project.**
@@ -568,6 +572,9 @@ The player's card holds saves and settings that the released version wrote.
   `save_by_itself()`; on the badge).
 - **A save that points into a level by numbers needs a mark of the level's edition.** Take it from the parsed level, not from the
   file: an older pack tool of Outlaws left out the levels' comments, so the bytes differ in the same level (a01c470, `edition()` in `ol_level.cpp`; PC only).
+- **Something new can stand behind the end of a save's state, with a mark and a checksum of its own.** The format
+  number stays, and the old version reads the new file too when it takes only the bytes of state that the head
+  names. Outlaws 0.2.0 adds a picture that way (tanmatsu-outlaws 4d10916, `Behind` in `ol_save.cpp`, branch `story`, not published; PC only).
 - **Run a state test over every ROM at hand.** One ROM passes by luck: after a snes9x state load the first
   frame is drawn differently in two of nine free ROMs, with the released loader too, and the 399 after it are
   the same. The app does not show that frame. To see whether a 32-bit PC build has the badge's state

@@ -251,6 +251,12 @@ tanmatsu-descent: `components/dxx/port/usb_hid.c` (mouse and gamepad). It
 takes the `SDL_HAT_*` bits from an SDL header: replace them for an engine
 without SDL.
 
+**A USB hub with full-speed devices.** ESP's host library has no transaction translator, so Liquid War runs the port at
+full speed. `usb_host_config_t.fsls_only` gives `ESP_ERR_NOT_SUPPORTED` with ESP-IDF 6.0.2 and
+espressif/usb 1.7.0. Its way: `--wrap=hcd_port_command`, and set `USB_DWC_HS.hcfg_reg.fslssupp = 1`
+before each command, because a reset of the controller clears it (tanmatsu-liquidwar 9dd0c18,
+`badge/lw_usb.c`, not published; on the badge with a mouse straight in the port, a hub not tried yet).
+
 ### Stop it in this order
 
 1. Call `badge_hid_deinit()`. It refuses while a device is plugged in.
@@ -293,7 +299,7 @@ without a crash (tanmatsu-shadowwarrior a90043f, commit message).
 | tanmatsu-supaplex | 0e458a6 | fixed | yes | off | yes | none |
 | konsool-HID (the source) | 05bec01 | fixed (8d71594) | no | on | not checked | none |
 
-- **Every port copy names the gamepad buttons wrongly.** Its `gamepad_button_names` table has the row `{14, 1u << 6}`: usage 14 is L1, 15 R1, 7 L2, 8 R2, 20 L3 and 19 R3. Found in the seven ports above and in tanmatsu-scummvm, tanmatsu-amiga, tanmatsu-esp32ami and tanmatsu-snes (`components/badge_hid/src/badge_hid_drivers.c`, 2026-12-08). On a Stadia the stick clicks read as L1 and R1, the real L1 and R1 as L2 and R2, and the triggers as R3 and L3 (seen on the badge in konsool-HID before its fix). A, B, X, Y, Select, Start and the d-pad are right on a standard pad, so a game that uses only those needs no change. Only konsool-HID has the right tables (4ab163b, 1bb6239; see Gamepad).
+- **Every port copy names the gamepad buttons wrongly.** Its `gamepad_button_names` table has the row `{14, 1u << 6}`: usage 14 is L1, 15 R1, 7 L2, 8 R2, 20 L3 and 19 R3. Found in the seven ports above and in tanmatsu-scummvm, tanmatsu-amiga, tanmatsu-esp32ami and tanmatsu-snes (`components/badge_hid/src/badge_hid_drivers.c`, 2026-12-08). On a Stadia the stick clicks read as L1 and R1, the real L1 and R1 as L2 and R2, and the triggers as R3 and L3 (seen on the badge in konsool-HID before its fix). A, B, X, Y, Select, Start and the d-pad are right on a standard pad, so a game that uses only those needs no change. The right tables are in konsool-HID (4ab163b, 1bb6239; see Gamepad) and in the port kit's `tpk_badge_hid`.
 - konsool-HID had the unplug crash itself until 8d71594 (PR #9), which ports tanmatsu-lara's 655cd79, the queue fix of 4c9d616 and the release of the mouse buttons on unplug. Seen on the badge: a mouse unplug crashed it before, and mice and a gamepad plugged in and out worked after. In the app repository, `com.annejan.usb-hid-host` 1.0.0 has the crash; 1.1.0 has the fix.
 
 - The tanmatsu-descent and tanmatsu-duke3d copies were the same code until 198c234; only comments differed. tanmatsu-shockolate took the tanmatsu-descent copy in c20e453: the same `badge_hid_host.c` as tanmatsu-duke3d, one comment line different in `CMakeLists.txt`. tanmatsu-supaplex has the tanmatsu-descent code of 198c234 but for comments, and resets the queue as well. The header comment of `badge_hid_host.c` lists every change against the original. Since 8c62ae8 the tanmatsu-redalert copy is the tanmatsu-lara copy, byte for byte: the original with the unplug fix and the safe shutdown.
@@ -427,7 +433,10 @@ Pick the numbering per pad (`gamepad_numbering()`, `:86`): Sony's vendor
 054C with product 0268 is a DualShock 3; any other 054C product is
 PlayStation; a pad whose descriptor is DS4-shaped is PlayStation too. DS4-shaped
 means a hat, exactly 14 buttons with usages 1 to 14 in order, z, rz, rx and
-ry present, and no brake or accelerator. Every other pad is standard. Tested
+ry present, and no brake or accelerator. So is a plain DirectInput pad with 12 buttons (a Logitech F310 in
+its D mode): a hat, usages 1 to 12 in order, z and rz, and no rx, ry, brake or accelerator. The port kit
+has that rule from 8948448 on (from annejan/tanmatsu-ink 3953225; `test/test_numbering.c`, PC only); an older kit
+names nearly every button of such a pad wrongly. Every other pad is standard. Tested
 on the badge: a Stadia (konsool-HID, and tanmatsu-snes 803052a) and a cheap
 PlayStation clone whose vendor ID is not known. The DualShock 3 was tested
 only on a PC.
@@ -479,7 +488,9 @@ Descent:
   for the switch holds for the port's own settings page too: what is held
   when it opens or closes does nothing until it is let go
   (annejan/tanmatsu-xwing `components/game/port/sw_pad.c`,
-  `components/game/prepare.py`, a424bc0; PC only).
+  `components/game/prepare.py`, a424bc0; PC only). A mouse button needs it too: the click on
+  "start" fired the first shot in Outlaws, and a test with the mouse alone found it (tanmatsu-outlaws
+  4d10916, `controls()` in `port/ol_app.cpp`, branch `story`, not published; PC only).
 - **An engine can read analog sticks and still not bind them by default.**
   Look at the default bindings in the source, and ask for a race with the
   pad in the first playtest that has one (annejan/tanmatsu-wipeout-rewrite

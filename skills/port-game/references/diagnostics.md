@@ -132,16 +132,12 @@ playtester (`playtest.md`), the release build (`release.md`).
   message: "The calls left run once, when an allocation fails"). An engine
   that fails mallocs on purpose, as System Shock does at start, makes those
   walks often: log free sizes only there.
-- **Keep each log line under 256 characters with the port kit's log.**
-  `tpk_sdlog` formats a line into a 256-byte buffer and writes at most 255
-  characters of it to the card; the console still gets the whole line
-  (annejan/tanmatsu-port-kit `components/tpk_sdlog/src/tpk_sdlog.c:34,75-79`,
-  f4ace9c). tanmatsu-dosbox's heartbeat lost its end on the card this way:
-  split a long heartbeat into two lines (tanmatsu-dosbox NOTES.md, build 2,
-  not published; on the badge).
-  The cut takes the newline too, so the next log line joins the cut one
-  (annejan/tanmatsu-rct ce5124d, `port/app/rct_app.c`; on the badge).
-  The kit's heartbeat has 400 bytes for its line and drops the rest without a word:
+- **A long log line is whole on the card from port kit a015847 on**: up to 1023 characters; a longer
+  one ends in ` [cut]` and keeps its line end (`components/tpk_sdlog/src/tpk_sdlog.c`, `queue_line()`).
+  An older kit cuts at 255 and takes the line end too, so the next line is glued on and looks lost
+  (tanmatsu-dosbox NOTES.md, build 2, not published; annejan/tanmatsu-rct ce5124d,
+  `port/app/rct_app.c`; both on the badge). With such a pin, split long lines.
+  The kit's heartbeat line has 400 bytes, also in 3c4b4d4, and drops the rest without a word:
   keep `set_extra` under 200 bytes, and read one real line before a long run
   (annejan/tanmatsu-lba2 2f1f811, NOTES.md; on the badge).
 - **Put the free PSRAM on every engine log line while a load runs out of
@@ -485,12 +481,11 @@ another build (`tools/testrun.py:9`).
   interrupt entry code saves mepc but does not change it. The heartbeat
   writes the new words as little-endian 32-bit values and fsyncs. On the
   host, `addr2line` turns them into functions; count them per function.
-- **`tpk_profiler` reads the target task's control block until `tpk_profiler_stop()`.**
-  A game whose task returns before the app stops crashes it: the power
-  button stopped The Ur-Quan Masters' game task, and the profiler read a
-  task that was gone. Park the task (annejan/tanmatsu-sc2
-  `components/uqm/port/uqm_tanmatsu.c`, `uqm_tanmatsu_thread_ends()`,
-  4ea0ebb; on the badge).
+- **A profiled task may end before `tpk_profiler_stop()` from port kit 1bb031f on**: the samples end
+  with it. An older kit goes on reading the task's control block, which is free memory then: at the
+  power button The Ur-Quan Masters' game task ended first, and the app crashed. With such a pin,
+  park the task (annejan/tanmatsu-sc2 `components/uqm/port/uqm_tanmatsu.c`,
+  `uqm_tanmatsu_thread_ends()`, 4ea0ebb; on the badge).
 - **The profiler of the port kit (`tpk_profiler`) has three traps.** It
   takes only flash addresses from the stack, so code that runs from PSRAM
   or IRAM gives a pc and no callers: group the samples by the inlined
@@ -1121,6 +1116,8 @@ time when the order matters.
   60 pictures. Ignore what is in internal RAM on the badge. The plain counts
   agreed too: 18 % less for core 0 on the PC, 20 % less time on the badge
   (annejan/tanmatsu-tuxracer 1cb7632, NOTES.md; one course).
+  For a time: with `--LL=131072,8,128`, misses times 187 cycles plus the instructions gave 47 ms for a
+  round of Liquid War that took 48 to 60 on the badge (tanmatsu-liquidwar 05948b6, NOTES.md, not published).
   Read the misses of the code too: Jazz Jackrabbit 2's engine of 1.8 MB misses
   about 2,300 lines of code a picture, and from flash that is more waiting
   (about 8 ms) than all its data in PSRAM (about 5 ms) (annejan/tanmatsu-jazz2
@@ -1680,11 +1677,12 @@ process uses: on a non-PIE x86-64 program the image starts at 0x00400000,
 so "below 0x01000000 is a handle" took a real pointer for a handle
 (`rct_store.h`; PC only).
 
-The port kit's crash record did not catch a `Stack protection fault`: the
-badge went to the launcher and the next start found no record; only the
-console had the line. Read the console of a run that ended early, also
-when the next start reports nothing (tanmatsu-rct run 7, 2026-12-25; on the
-badge; open for `tpk_crashlog`).
+A `Stack protection fault` is in the port kit's crash record like any other panic. It is easy to miss:
+the start right after the crash writes the report and goes to the launcher, and the next start by hand
+renames that log to the old one (`log.old.txt` in the kit's example). Read the old log too; one more start and it is gone.
+"Code addresses on the stack" can be missing, because the words there belong to the array that did
+not fit; MEPC and RA name the function (annejan/tanmatsu-port-kit fb028e7, README.md, "A stack that
+overflows is in the crash record", with a record of Tyrian's; the example's test `stack`, 2779480; on the badge).
 
 **Measure a change with a switch in one run, not with two builds.** Script
 commands (`engine threads 1|2`, `convert 1|2`) around the same scripted
@@ -1894,7 +1892,8 @@ notes of the first release that no test covered the two together
   measures is on the card: it waits for the card's lock, and the game with
   it (0.5 s and 31 underruns). Note it when the other task is done (annejan/tanmatsu-picodrive
   NOTES.md, the run of 12:38; on the badge).
-- `tpk_heartbeat_note` cuts a line at about 256 characters (annejan/tanmatsu-picodrive NOTES.md, the same run; on the badge).
+- `tpk_heartbeat_note` takes a line of any length from port kit 91e977e on. An older kit cuts it at 240 characters, and the
+  result is often at the end: put it first there (annejan/tanmatsu-picodrive NOTES.md, the same run; on the badge).
 - Fix `time()` with `-Wl,--wrap=time` in a scripted host run: games take the
   random seed from it. A checksum over all pictures then proves that a
   faster renderer draws the same (annejan/tanmatsu-xwing 90d645a).
@@ -2015,6 +2014,10 @@ fputc()"; annejan/tanmatsu-descent3 2bdb455, `heap_malloc()` in `tools/rv/rvsim.
   longest turn of every scene and hid the camera cuts. Take the pictures' time
   out, count the first turns of a scene apart, and log each long turn with its
   time in the scene.
+- **Count, over all levels, the things that end up without a picture, and read their names.** Outlaws 0.1.0 had been
+  played and tested, and 28 kinds of things were not drawn, tables, chairs and statues among them: they name no file, and have
+  a picture under their own name (tanmatsu-outlaws 2403685, `ol_item()` in `ol_level.cpp`, `CHANGELOG.md`, branch `story`,
+  not published; PC only).
 - Log every arrival of a USB device with its name, not only the first. After
   Descent 3's first flight by hand the log could not say which device was in
   (annejan/tanmatsu-descent3 08df721, `work/play1/d3-log.txt`; on the badge).

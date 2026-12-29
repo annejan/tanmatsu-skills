@@ -78,7 +78,7 @@ Files to copy: `Makefile`, `CMakeLists.txt`, `.gitignore`, `esp_idf_project_conf
 ## Best copy of each shared piece
 
 **Or pin the port kit instead of copying.** annejan/tanmatsu-port-kit
-(https://github.com/annejan/tanmatsu-port-kit, 6017341) holds one copy of
+(https://github.com/annejan/tanmatsu-port-kit, 3c4b4d4) holds one copy of
 the display path (refresh flip, stride, mailbox), audio output, the ring
 that measures the codec's rate, badge_hid with the right button names, the
 SD log, the crash record and the profiler, as ESP-IDF components, each
@@ -97,7 +97,23 @@ only, with no L8 path, so an 8-bit engine converts on the CPU
 `CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY`,
 `CONFIG_SPIRAM_ALLOW_STACK_EXTERNAL_MEMORY` and
 `CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL`: add them from the audit table below
-(tanmatsu-dethrace `sdkconfigs/tanmatsu`). Tell the skill what else breaks. The table below
+(tanmatsu-dethrace `sdkconfigs/tanmatsu`). Tell the skill what else breaks.
+
+A port that pins a kit before 3c4b4d4 can still have these faults. Move the pin, run `make reconfigure`
+once, and play the build again; or do what the named place says for an older kit:
+
+| Repaired in | Fault in an older kit | Where |
+|---|---|---|
+| a015847 | a log line over 255 characters is cut, and the next one is glued on | `diagnostics.md`, "The SD log" |
+| 91e977e | `tpk_heartbeat_note()` cuts at 240 characters | `diagnostics.md` |
+| 8948448 | a DirectInput pad with 12 buttons has wrong names | `input.md`, "Button numbering" |
+| 1bb031f | the profiler reads a task that has ended | `diagnostics.md` |
+| 4f01f36 | no repair for picolibc's byte behind a full file buffer; with it, off by default | `storage-memory.md`, "fwrite() fills the buffer" |
+| c629704 | the amplifier is on at volume 0 | `tanmatsu` skill, `unattended.md` |
+
+The example's tests `faults` and `stack` ran on the badge (2779480); the pad's rule was tested on the PC only.
+
+The table below
 stays the source for what the kit does not have (the PPA L8 driver, USB
 glue, adlmidi, the "game data not found" screen).
 

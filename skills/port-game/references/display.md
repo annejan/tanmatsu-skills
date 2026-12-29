@@ -1051,6 +1051,10 @@ the badge, unless another source is named.
   4:3 inside a 16:9 frame, so the sides are cut off. Open the decoder before
   the engine starts, while there is internal memory (annejan/tanmatsu-grim 40e5a07,
   `tools/films.sh`, `components/scummvm/port/grim_port.c`; PC only).
+  Films are large, so make them optional: pass over a film whose file is shorter than its head says,
+  which a copy that stopped leaves. Load and save the level before its film, so that who leaves
+  in the film loses nothing (tanmatsu-outlaws 4d10916, `head()` in `ol_film.cpp`, `play_level()` in
+  `port/ol_app.cpp`, branch `story`, not published; PC only).
 - **Hardware JPEG encoder:** an 800x480 screenshot in 6 ms (30 to 146 KB).
   Write back and invalidate its output buffer before the call, or zeros from
   the cache wipe pieces of the file (ESP-IDF v6.0.2,

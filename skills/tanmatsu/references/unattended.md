@@ -191,8 +191,10 @@ that, with no claim:
   recording at volume 50 was enough, and the mix of another scene gave "not proven".
 - For a test beside a sleeping person make volume 0 real silence: zeros to the
   codec and the amplifier off, read from a file before the sound starts, and a log
-  line that says so. The port kit's `tpk_audio_start` switches the amplifier on at
-  any volume (annejan/tanmatsu-rct 9c7e062, `components/openrct2/port/app/rct_audio.c`;
+  line that says so. From port kit c629704 on `tpk_audio_start()` at volume 0 leaves the
+  amplifier off until `tpk_audio_set_volume()` gets more than 0 (the example's test `faults`
+  reads it back; on the badge). An older kit switches it on at any volume: switch it off after
+  the start (annejan/tanmatsu-rct 9c7e062, `components/openrct2/port/app/rct_audio.c`;
   the log line on the badge, nobody listened). Such a run cannot find a
   fault in the sound itself. Keep writing the zeros at the full rate: then the
   codec's place still is the clock of a film or a game, as with sound
