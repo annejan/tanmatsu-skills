@@ -18,15 +18,15 @@ schema are in the base `tanmatsu` skill and are not repeated here.
 | 2. Boot loop, or the badge is unreachable after a crash | `symptoms/2-boot-loop.md` | 11 |
 | 3. Starts, then crashes at the first load, intro or level | `symptoms/3-crash-at-load.md` | 28 |
 | 4. Hangs or stalls for seconds | `symptoms/4-hangs.md` | 24 |
-| 5. Wrong colours, garbled or missing picture | `symptoms/5-picture.md` | 38 |
-| 6. Slow | `symptoms/6-slow.md` | 117 |
+| 5. Wrong colours, garbled or missing picture | `symptoms/5-picture.md` | 45 |
+| 6. Slow | `symptoms/6-slow.md` | 119 |
 | 7. No sound, wrong sound, crackle | `symptoms/7-sound.md` | 16 |
-| 8. Keys stick or do nothing, mouse problems, USB unplug | `symptoms/8-input.md` | 20 |
-| 9. Install or upload fails | `symptoms/9-install.md` | 14 |
+| 8. Keys stick or do nothing, mouse problems, USB unplug | `symptoms/8-input.md` | 21 |
+| 9. Install or upload fails | `symptoms/9-install.md` | 15 |
 | 10. Log is empty or cut short | `symptoms/10-log.md` | 11 |
-| 11. Works in debug, not in release | `symptoms/11-release-only.md` | 5 |
+| 11. Works in debug, not in release | `symptoms/11-release-only.md` | 6 |
 | 12. Build or link fails on the first try | `symptoms/12-build.md` | 19 |
-| Dead ends | `symptoms/dead-ends.md` | 22 |
+| Dead ends | `symptoms/dead-ends.md` | 23 |
 
 ## How to read a row
 

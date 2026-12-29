@@ -1068,10 +1068,14 @@ other session during the upload (see `shared-badge.md`).
   `rsync`) read back wrong, and a second copy fixed it (tanmatsu-scummvm
   session, 2026-12-09). So compare by checksum after you unmount the card and
   mount it again, never by size only: ten files on the owner's card had the
-  right size and wrong bits, mostly one flipped bit in each wrong byte. A flaky
-  USB reader or port is the likely cause, not proven. Before any repair, mount
-  the card read-only and read a full copy of it twice (measured on the owner's
-  laptop, 2026-12-27). Make the list of checksums in plain `sha256sum` format, with
+  right size and wrong bits, mostly one flipped bit in each wrong byte (2026-12-27).
+  **Two equal reads prove nothing; only a read that equals the original does, after a new
+  mount.** The owner's USB reader (14cd:125c, `max_sectors_kb` 120) gave wrong data in transfers of
+  120 KB, and the same wrong data again for a while. Direct reads of 64 KB or less were right every
+  time: a bad piece of 120 KB in a 144 MB file 6 times out of 6, then 1.09 GB. So when a piece of about
+  120 KB differs, read it again with `dd iflag=direct bs=64k` before you blame the card
+  (measured on the owner's laptop, 2026-12-29). Before any repair, mount the card
+  read-only. Make the list of checksums in plain `sha256sum` format, with
   paths from the card's root: `sha256sum -c` then reads the card back after the new
   mount.
 - Plugins and other files the app needs to start also go by card reader.
@@ -1084,6 +1088,8 @@ other session during the upload (see `shared-badge.md`).
   compared on the laptop. A script that asks for names and sizes over the
   badge link is enough; the launcher has no CRC for files on the card
   (annejan/tanmatsu-wc1 7b1786c, `tools/compare_tree.py`; on the badge).
+  For the contents, let a debug build log the CRC-32 of each file when the test script asks for it
+  (tanmatsu-powerslave 6fdfb57, `log_checksums()` in `ps_autorun.cpp`, not published; on the badge).
 - **A big upload over the badge link needs longer time-outs.** 11.5 MB
   timed out at 63% with the default chunk time-out of 0.5 s;
   `--chunk-timeout 5 --xfer-timeout 30` finished it in under 6 minutes

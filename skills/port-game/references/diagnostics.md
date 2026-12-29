@@ -1063,6 +1063,12 @@ time when the order matters.
   NOTES.md). A line that a modern fork "cleaned up" is a
   suspect: compare it with the original source.
   Fix the seed, so that a finding comes back. Both PC only.
+  **Let the walk count what cannot be right, not only crash.** For a new collision code, Outlaws starts at random
+  places with random headings, jumps and pushes, and counts the ticks outside every sector, inside a
+  wall, and with a leap: 10 minutes of play from 60 places in each of 16 levels. A second program opens
+  every door from both sides, walks through, and prints only the doors that fail. A test player that hunts and
+  shoots belongs to it, under the sanitizers (tanmatsu-outlaws b9179a0, `roam()` and `doors()` in
+  `tools/host/host.cpp`, `ol_test_player()`, not published; PC only).
   AddressSanitizer stops at its first error. For all of them in one run compile with
   `-fsanitize=address,undefined -fsanitize-recover=all` and run with `ASAN_OPTIONS=halt_on_error=0`;
   the run option does nothing without the other. Forsaken's write to `Ships[255]`, far behind the table,
@@ -1578,6 +1584,12 @@ e78b163, not published; on the badge).
   script (kill, go to a column) act only while the engine is in a level: the
   pointer to the last level can be one to a dead stack frame (annejan/tanmatsu-supertux 27d572d,
   `port/sx_script.c`, `sx_test()` in `port/sx_engine.cpp`; PC only).
+- **Look for the game's own cheats before you write test code.** PowerSlave's cheat line takes `LEVEL n`,
+  and two scripts of 146 and 114 s went through 19 levels on the badge. `CREATURE n` puts a monster at the
+  start, which made the fights for AddressSanitizer on the PC. They showed that monsters without a target look at
+  sprite -1; the repair is one zeroed entry in front of the array. Type another letter before a cheat word: the
+  game's matcher drops the letter on which half a match fails (tanmatsu-powerslave 6fdfb57, NOTES.md,
+  `sprite_s` in `components/exhumed/patches.cmake`, not published).
 - **A copy of an engine's settings can change them.** The constructor of
   SuperTux's `PlayerKeymap` resets the global key table, so each copy of that type
   put the default keys back. Copy the plain values (same port,
@@ -1648,10 +1660,14 @@ patch before any badge time was spent. Compare pixels, not files: two PNG
 files of one picture differed in metadata. First compare the program with itself. Descent 3
 drawn on two cores differs from its own second run, because the game changes lightmaps while
 the other core reads them; draw on one core for the comparison (tanmatsu-descent3 72bfd10,
-`D3_DRAW=6`, NOTES.md, not published; PC only). Its limit: the PC build linked
+`D3_DRAW=6`, NOTES.md, not published; PC only). The limit of the comparison: the PC build linked
 the real libzip, libpng and threads, so two faults passed it and showed
 only on the badge. Give the PC build the badge's stubs too
 (tanmatsu-rct `tools/host/build.sh`, 2459b9e, not published; PC only).
+
+To count pixels that a renderer never draws, draw the view twice over two clear colours and count
+the pixels that differ. One "unused" colour is not enough, because the art can hold it
+(tanmatsu-outlaws ef15644, `undrawn()` in `tools/host/host.cpp`, not published; PC only).
 
 A handle kept in a pointer field needs a limit below the lowest address the
 process uses: on a non-PIE x86-64 program the image starts at 0x00400000,
@@ -1812,6 +1828,10 @@ setting after a restart, messages, the raised keyboard task
 `test_keep.sh`; PC only). Descent 3 does the same, and logs the ship's speed and
 turn, so that a script shows what every key does in the game (tanmatsu-descent3
 c31b69c, `host/play_shim.cpp`, `host/ship.py`, `host/keys/`, not published; PC only).
+PowerSlave's PC build runs all of the badge's sources with a clock of its own: each FreeRTOS task is a
+coroutine (`ucontext`), and `vTaskDelay()` moves the clock. All 20 levels, the film, the credits and every
+menu ran there first, and no run on the badge crashed (tanmatsu-powerslave 6fdfb57,
+`tools/host/host.cpp`, NOTES.md, not published).
 
 **Test a pad from its raw reports, with the port's own input code.** The kit's
 `badge_hid` and `hid-host` run on the PC as they are, over stand-ins for
@@ -1965,6 +1985,9 @@ fputc()"; tanmatsu-descent3 2bdb455, `heap_malloc()` in `tools/rv/rvsim.c`,
   hash the engine looks up, and explain each. The same for the engine's fixed tables: one script over all skins
   found the one with 54 surfaces for a table of 32, a white leg that the engine only warned about
   (tanmatsu-eliteforce 2e02fc1, `tools/pack.py`, not published).
+  Then play the same script from the pack and from the originals: results and sound must be equal in every level.
+  And do not leave out an archive by its name: the shouts of Outlaws' enemies are in `oltaunt.lab`, which looks like
+  multiplayer only (tanmatsu-outlaws b9179a0, NOTES.md, `tools/pack.py`, not published; PC only).
 - **A test must show that it tests.** The first comparison of fights gave the same health in every row: the command
   that places an enemy was not known, and later the enemy had no orders and stood still. Look at one picture
   before the numbers, and give a test enemy the campaign's own script (same source, NOTES.md; PC only).

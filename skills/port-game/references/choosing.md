@@ -122,7 +122,7 @@ reverted).
 | The engine cannot save, or restores only a part | Saving must be written. Nobody may have missed it. | OpenRW's `SaveGame::writeGame()` was a stub, and its reader of the PC format restores a part only. The port saves where the game's own script asks for it (the door of the hideout): then the state to keep is small, about 58 KB, and the script puts the player back (tanmatsu-gta, engine `rwengine/src/engine/SaveState.cpp`, c29d2f98, not published; build 56, on the badge). |
 | A build system with a configure step | The configure result must be written by hand for the cross build. | DXX-Rebirth (SCons). Solved by a native build first. |
 | The data that the engine reads is not the edition in the shops | The human has to find the right one. | Shockolate needs the DOS CD data; the floppy version does not work (README). Shadow Warrior: the `SW.GRP` in the root of the Redux release is changed and is not the original (README). A re-release can hold the game more than once: Steam's Little Big Adventure has the files of 1994 in `DotEmu/original`, with the MIDI music that the port plays, beside new ones with MP3 (tanmatsu-scummvm b516c36, README, not published; the 1994 files on the badge). |
-| A re-release holds the same game several times. | 1.7 GB on the disk, and the copy that starts has formats the port does not play. | Little Big Adventure on Steam: the 1994 files in it have MIDI and VOC and are the whole game in 165 MB; the new ones have MP3 (tanmatsu-scummvm README). |
+| A re-release holds the same game several times. | 1.7 GB on the disk, and the copy that starts has formats the port does not play. | Little Big Adventure on Steam: the 1994 files in it have MIDI and VOC and are the whole game in 165 MB; the new ones have MP3 (tanmatsu-scummvm README). The Outlaws remaster on Steam has the 8-bit game beside its new art: 197 MB of 7.4 GB (tanmatsu-outlaws 5177b9c, `SCOUT.md`, not published). |
 | The data is a remaster, newer than the engine's source. | Less than it looks: the level files may be the old ones, but with types that the engine does not know, which index its tables out of range. When you leave such a thing out, keep its place in the table: files name things by number. | Forsaken Remastered (GOG 1.4.1): the loaders of the 1998 source read all 63 level files to their end. New enemy and pickup types have no code; sprite lists, level lists and menu fonts need a converter. Skipping the enemies moved every later one up a place, and events woke the wrong one (98 of 105 in one mission). Test each level with address checks (tanmatsu-forsaken 9032019, `KeepMissingEnemy()` in `patches/engine.patch`, `tools/mkdata.py`, not published; PC only, two of the missions also on the badge). |
 
 ## Engine decision
@@ -157,6 +157,9 @@ reverted).
    all. Prove it with hashes of picture, colours and sound for each frame, with
    keys by chance: 120,000 frames of each of four tables were the same. Start a new game
    often, or most of the frames compared are the demo (45bb7b7, `compare.go`; PC only).
+   **With no source port, look for a remake on any engine.** OutlawsVR (Unreal, MIT) gave Outlaws' file formats, the
+   rules of the level scripts and the numbers of the player's body; its engine code was of no use
+   (tanmatsu-outlaws b9179a0, `SCOUT.md`, not published; PC only).
 4. **Replace the platform library, do not port it.** None of the six ports built SDL or
    OpenAL for the badge. Each wrote only the functions that its engine
    calls. For SDL 1.2 the headers come from sdl12-compat (Zlib) and only the

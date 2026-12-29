@@ -814,7 +814,9 @@ another size only letter edges differ. Keep the advances in eighths of a pixel:
 rounded for each letter, a title came out 5 pixels short over 13 letters. Build
 pax-gfx on the PC with `-funsigned-char`, or it loses every character above 127
 (tanmatsu-port-kit 833b136, branch `menu`, `components/tpk_menu/tools/make_font.c`,
-not published; PC only).
+not published; PC only). DOSBox's release build got smaller with this menu, a list and
+error pages in place of its pax-gfx pages: 2,716,240 to 2,667,024 bytes (tanmatsu-dosbox f242ab0, branch
+`menu`, not published).
 
 **Draw only what changed, with pictures that take turns.** With two or three
 buffers each picture is some steps behind, so "what the last page showed" is the wrong

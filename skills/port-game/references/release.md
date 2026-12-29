@@ -189,7 +189,9 @@ The look of a GPL app can go into an MIT component as numbers (colours, heights,
 margins) in code written anew. Its font and icons need a check of their own:
 pax-gfx's Saira is OFL-1.1, and the copy in pax-gfx does not say so. That notice then
 goes into the licence file of every app with the component (tanmatsu-port-kit
-833b136, README, "Where each file comes from", not published).
+833b136, README, "Where each file comes from", not published). The app needs
+`LICENSES/OFL-1.1.txt` too. Only `reuse --include-submodules lint` says that it is
+missing; plain `reuse lint` passes (tanmatsu-dosbox f242ab0, branch `menu`, not published; tried without the file).
 
 | `path` | `precedence` | Licence |
 |---|---|---|

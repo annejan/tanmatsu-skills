@@ -528,6 +528,14 @@ Buttons that show only under the pointer work that way too, as in Team Arena's
 menus (tanmatsu-quake3 b5a3ebe, `patches/team-arena/0109-menus-in-less-memory-and-by-keys.patch`,
 `Menu_PointerKey()`, not published; PC only).
 
+**Menus that read raw keys get pad and mouse in one place**: while no game is in play, turn each button into
+the press and the release of a key. Then all menus, maps and questions work without a change to them. Take "in play"
+from the game's main loop, cleared before each menu, and not from an event handler: Build's renderer calls
+`faketimerhandler()` in menus as well. PowerSlave went by script through its menus, a new game and the way
+out with the pad alone, and through menus and a load with the mouse; the events went in behind the USB driver
+(tanmatsu-powerslave 6fdfb57, `take_buttons()` in `components/exhumed/port/ps_layer.cpp`, `psPlaying`, not
+published; on the badge).
+
 ## Menus over a running game: rules a second reader found
 
 From the common emulator menu (tanmatsu-port-kit 1f18a74, branch `menu`,
@@ -544,6 +552,17 @@ From the common emulator menu (tanmatsu-port-kit 1f18a74, branch `menu`,
 - **A list that opens on the item in use asks before a choice that restarts.** Enter twice
   is how a player leaves a list, and it threw the running game away (tanmatsu-amiga
   81a5635, `other_game()` in `components/port/amenu.c`, branch `menu`, not published).
+- **"The menu is wanted since" is written before "the menu is wanted".** In the other order a watchdog on the
+  other core can read the new flag with the time of the menu before, and leave the app. A review found
+  it, no test (tanmatsu-dosbox f242ab0, `want_menu()`, branch `menu`, not published).
+- **A list that is cut at N entries holds the first N in the card's order, not in the sorted one.** A
+  newer file can be missing while older ones show, so say on the page that there are more. A test script picks
+  a row by its letter, not by its number (the same, `gamelist.c`).
+- **Ask on the PC if the game goes on well after minutes in the menu.** Let the host runner stand still for 120 to
+  180 s in a scene with music, and compare every picture and the sound with a run without the pause. An
+  engine that is called for each picture stands still by itself; one with tasks of its own needs them
+  parked, and the parked time taken out of its one clock (tanmatsu-dosbox 4f094b4,
+  `hosttest/harness.cpp`, `T386_STILL` in `tools/t386/hostrun.c`, not published; PC only).
 
 And from Descent 3's windows in flight (annejan/tanmatsu-descent3 7e0de1c, 0.1.2; by the badge's keys
 on the badge, by pad on the PC):

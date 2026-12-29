@@ -197,6 +197,9 @@ that, with no claim:
   fault in the sound itself. Keep writing the zeros at the full rate: then the
   codec's place still is the clock of a film or a game, as with sound
   (tanmatsu-unbroken 93b41ee, `sound_task()` in `main/main.c`, not published; on the badge).
+  By day start at volume 60, or say that the run is silent: the owner watched a silent
+  one and turned the volume up by hand to hear anything (tanmatsu-powerslave 6fdfb57,
+  NOTES.md, not published; on the badge).
 - To know that a recording is the app and not the room, see port-game
   `references/audio.md`, "Is a recording the game or the room?".
 - `badge_listen` records the microphone for 1 to 30 s and returns, for
