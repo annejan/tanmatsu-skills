@@ -989,6 +989,10 @@ place took 0.05 s on the badge and gave the same table bit for bit in all 32 mis
 from 13.0 to 2.5 s (annejan/tanmatsu-forsaken 118628b, `patches/engine.patch`, `node.c`; on the badge). Keep the
 old function behind a build switch and compare the whole tables, on the PC for all levels and once on the badge.
 
+**Compare internal memory with the last build that ran on the badge**, not with the last commit. Always-inline
+code had added 21 KB over several commits of Masagin, and no single one showed it (tanmatsu-masagin NOTES.md
+"Builds", d80a1e8, not published; on the badge).
+
 ### Stack sizes that were needed
 
 | Task | Stack | Why |

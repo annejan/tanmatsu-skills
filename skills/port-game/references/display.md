@@ -759,7 +759,17 @@ for good after a switch, and now keeps one screen for every mode up to
   one edge in two blocks of eight on, and loses for long full runs, which are a plain copy. Decide by
   the height of the edges, not by their number: a round shape has many tiny edges in one row. One
   scene went from 62 to 52 ms (tanmatsu-masagin b5c351f, `main/raster.c`, `rows_by_part()`,
-  `narrow()`, not published; in the simulator only).
+  `narrow()`, not published; that number in the simulator, the whole on the badge, below).
+- **Count what the drawing program exported before you make triangles faster.** Masagin's gradients came
+  as slivers: 17,109 triangles were 3,763 areas with one plane of colour within 1/255; in the worst
+  shape 1,520 were about 115. They are joined into convex areas while the show is opened (1.2 s of one core),
+  and drawn past the shape's edge where its own outline masks them (`patches_make()`). Keep the box around all that wrote a mask
+  too, with a flag for each strip: shapes under an empty part of it were still drawn. With these two, the edge rows
+  above, opaque shapes painted only where they show and the timer flip below, the whole show went from 34.8 to 39.95
+  pictures a second and its slowest scene from 17.1 to 25.5 (tanmatsu-masagin 4dfc4d4, `main/raster.c`,
+  NOTES.md "Builds", not published; on the badge, all parts together). In the simulator the joined areas
+  were the largest part. Stepping in whole numbers for float gained nothing, nor did
+  `-fsched-pressure`, `-fira-loop-pressure` and `-fno-tree-loop-distribute-patterns` (0.2%).
 - **A flying camera sees through a wall with the corners of its near
   plane.** With the near plane at 0.25 m and a view 90 degrees wide the
   corners reach a wall at 0.32 m. Keep the eye 0.43 m off every surface
@@ -907,9 +917,17 @@ pictures were late, at 60 and mostly 30 a second (`main/panel.c`, `film_pace()` 
 a film, not a game: holding a picture adds delay after a key.
 Do not let the longest picture decide how long the next ones are held. After one of 220 ms
 Masagin held each for up to 14 refreshes and gave back one at a time: seven seconds at 4 to 7
-pictures a second, where drawing took 30 to 70 ms. It now takes the second longest of the last four
-(annejan/tanmatsu-masagin 1735764, `main/main.c`, `pace_next()`; the fault on the badge, the
-repair checked only by a model on the PC).
+pictures a second, where drawing took 30 to 70 ms. First it took the second longest of the last four
+(annejan/tanmatsu-masagin 1735764, `main/main.c`, `pace_next()`); now it goes by the mean, and no picture
+counts for more than five refreshes. Without that limit one picture of 1.7 s held each next one for 103
+refreshes (4dfc4d4 and 1596e8a, not published; on the badge, the limit in a run of ten seconds only).
+
+**With three buffers, a finished picture waits for its refresh by a timer**, and the drawing task begins the next
+at once. A drawing task that waits gives the third buffer away. The timer's callback starts again 0.5 ms later when the
+refresh before has not begun, and counts late flips: 0 in the whole show (4dfc4d4, `main/panel.c`, `flip_now()`; on the badge).
+
+**A loading bar beside a job of low priority takes that job's time.** At the full rate loading took 3.7 s, at ten bars
+a second 3.0 (1596e8a, `main/main.c`; on the badge).
 
 The next picture's script can then run on one core while both draw this one, because its time is settled
 one picture ahead. Compare by the refresh that was planned, not by the clock, which differs by

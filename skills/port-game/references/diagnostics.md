@@ -1432,6 +1432,13 @@ over in 15 s (tanmatsu-eliteforce 4bb603d, `SP_SKIP_BUDGET_MS`, not published; b
 such budgets where an engine skips, catches up or streams, and try them on the PC with 0. The log had said
 "loaded" for that level: look at the pictures before you call a level seen.
 
+**Test vector code for its edges, and test the test.** A vector loop that counts down before it looks runs 2^32
+times for a count of zero, where the C twin does nothing, so no PC run shows it: 14 of 106,561 of Masagin's pictures
+crashed in the simulator. Let the C twin stop the PC's program at a count under one, and draw the scenes densely on
+the PC after each change (`main/raster.c`, `first_block()`). Then break each vector function on purpose
+once: one test copied only zeros, and passed with a function that never read its source (`main/vec.h`,
+`vec_test_each()`; tanmatsu-masagin 1596e8a, not published; the repaired code ran on the badge).
+
 ## Cut the power on the PC
 
 Count the writes and removals on the card's folder, stop the program at step N,
