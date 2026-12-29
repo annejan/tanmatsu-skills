@@ -5,7 +5,7 @@ other parts. Other file names here are in `references/`, one folder up.
 
 ## Pitfalls
 
-- **Strudel's 48 kHz is broken, not a pattern to copy** — unbracketed `bsp_audio_set_rate(48000)` at `tanmatsu-strudel/main/app_audio.c:458` returns `ESP_ERR_INVALID_STATE`, leaving playback ~8.9% slow. See Audio.
+- **An unbracketed `bsp_audio_set_rate()` fails and playback goes on at 44100** — it returns `ESP_ERR_INVALID_STATE` on the running channel. Strudel asked for 48000 this way and played ~8% slow and ~1.5 semitones flat until annejan/tanmatsu-live 743e067, which brackets the call `main/app_audio.c:629-634` (checked on a PC, not yet on the badge). Older checkouts still have the bug: do not copy from them. See Audio.
 - **`bsp_display_blit`'s header lies in badge-bsp 0.9.9 to 1.4.0** (`width, height` vs actual `x_end, y_end`) `…/badge-bsp/bsp/display.h:108` vs `…/targets/tanmatsu/badge_bsp_display.c:222-225` — full-frame blits hide it, partial blits break. 1.5.0 and later have the right names; the arguments are end coordinates in every version.
 - **From badge-bsp 2.0.1 `bsp_display_blit` returns while the transfer runs** — keep the buffer valid and call `bsp_display_wait()` before you touch it `…/badge-bsp/bsp/display.h:110-125` (2.0.3). See Display.
 - **`bsp_audio_set_volume` >100 is UB in badge-bsp 0.9.9 to 1.4.0** (float→uint8_t overflow above ~141.7%) `…/targets/tanmatsu/badge_bsp_audio.c:90-93`. 2.0.3 clamps in the codec driver, but over 100 it leaves the range the BSP scales to avoid clipping `:15-16,99-101` (2.0.3).
