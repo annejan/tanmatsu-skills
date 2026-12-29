@@ -754,6 +754,12 @@ for good after a switch, and now keeps one screen for every mode up to
   `d3_raster.cpp`, not published; PC only). Red and blue go in one multiplication, k from 0 to 64:
   `((d & 0xf81f) * (64 - k) + (s & 0xf81f) * k + 0x10010) >> 6 & 0xf81f`; green the
   same with 0x7e0 and 0x400 (annejan/tanmatsu-masagin `main/raster.c`, `mix()`).
+- **Many single edge pixels in one row: draw them as a row.** Write how much of each pixel is covered
+  to a row of amounts, then mix the whole row by eight. Compared with one by one it wins from about
+  one edge in two blocks of eight on, and loses for long full runs, which are a plain copy. Decide by
+  the height of the edges, not by their number: a round shape has many tiny edges in one row. One
+  scene went from 62 to 52 ms (tanmatsu-masagin b5c351f, `main/raster.c`, `rows_by_part()`,
+  `narrow()`, not published; in the simulator only).
 - **A flying camera sees through a wall with the corners of its near
   plane.** With the near plane at 0.25 m and a view 90 degrees wide the
   corners reach a wall at 0.32 m. Keep the eye 0.43 m off every surface
@@ -965,7 +971,7 @@ Compile it out of release builds. tanmatsu-duke3d: `port/sdl12_video.c`,
 copied from a sibling can be too short: Descent 3's list holds 2,600, and Forsaken needs up to 3,190
 from inside its rooms (3,166 seen on the badge, with a list of 4,500 and none lost). Measure it from places
 where a player can be: a camera outside the walls asked for 9,200 (`diagnostics.md`, "A tour of every scene";
-tanmatsu-forsaken aab734e, `components/forsaken/port/draw.c`, `run.c`, not published).
+annejan/tanmatsu-forsaken aab734e, `components/forsaken/port/draw.c`, `run.c`).
 
 ## A wide view without loss at the top and bottom
 

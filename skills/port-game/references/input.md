@@ -545,6 +545,18 @@ From the common emulator menu (tanmatsu-port-kit 1f18a74, branch `menu`,
   is how a player leaves a list, and it threw the running game away (tanmatsu-amiga
   81a5635, `other_game()` in `components/port/amenu.c`, branch `menu`, not published).
 
+And from Descent 3's windows in flight (annejan/tanmatsu-descent3 7e0de1c, 0.1.2; by the badge's keys
+on the badge, by pad on the PC):
+
+- **A window that has only a key of its own cannot be reached by pad.** Give Esc and Start one
+  small menu that leads to all of them, and keep the old keys (`FlightMenu()` in
+  `Descent3/gamesequence.cpp`). It is shorter than more button combinations.
+- **A screen that reads the stick itself needs its own "back".** Descent 3's port turns the pad
+  into keys only while nobody reads the stick, so on the automap the way in worked and the way
+  out did not. Let the engine tell the port that the screen is open (`D3_map_open`).
+- **"Is Esc down" in the parent window closes it with the press that closed the child.** Keep a
+  button's key down until the button is up, and let a window wait until the key was up once.
+
 ## Tilt steering
 
 Tux Racer steers with the badge's accelerometer, and the owner played it that

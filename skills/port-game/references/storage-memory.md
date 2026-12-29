@@ -972,6 +972,15 @@ From two other scouts (tanmatsu-forsaken 9032019, tanmatsu-eliteforce 78ab77f, n
 - **Tables that only the menu needs can leave memory in play** when the menu is a module of its own: 1.4 MB there.
   On the badge it must then be a file that the app loads.
 
+### Textures and sounds as they lie in memory
+
+A PC build with the port's own drawing code and 32-bit structures can load a level and write out what
+it has in memory. The badge then reads it without unpacking. Elite Force's first level started in 0.4 s
+instead of 1.7 s on the PC, and the block of 3 to 7 MB for unpacking a long sound was gone; of a sound
+only the length is needed at the start, the rest is read when it first plays (tanmatsu-eliteforce,
+`tools/pack.py`, `client/snd_mem.c`, not published; the times on the PC). On the badge the same level still
+took 21 s, so measure there what else a start does.
+
 ### Stack sizes that were needed
 
 | Task | Stack | Why |

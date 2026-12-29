@@ -362,6 +362,11 @@ table. On the badge let `exit()` go straight to the launcher, and save before it
 the fault on the PC only). First read what those handlers and the static destructors
 write: Descent 3's settings file was among it (`symptoms/8-input.md`, "Settings are never saved").
 
+**Test the settings over two starts.** One start never shows that they are lost. Change one on
+each page, start again, and compare the pages and the file. With the code of Descent 3 0.1.1, 3 of
+5 pages differed; 0.1.2 kept all six values over a restart on the badge (annejan/tanmatsu-descent3
+f6a8a6a, `tools/settings.sh`).
+
 ## Build stamp
 
 Log something at the start that changes at every link. `__DATE__ " " __TIME__`
@@ -523,6 +528,11 @@ another build (`tools/testrun.py:9`).
 - **Do not log inside the callback of `heap_caps_walk()`.** The heap is
   locked, and the app crashes. Collect in the callback, print after
   (annejan/tanmatsu-halflife NOTES.md, build 72).
+- **A step that takes seconds on the badge can hide in a PC run as a quarter of a second.** Time
+  the same function in a slow and a quick level and compare the two. Forsaken's `Nodeload()` took
+  261 ms on the PC in `ramqan` and 3 ms in others with files of like size: a search for the
+  shortest way between all places that walks every way again. On the badge that was 11 s without a
+  picture (annejan/tanmatsu-forsaken NOTES.md, "Why three missions load slowly"; the 11 s on the badge).
 
 ## Late refreshes: interrupts off, or slow memory?
 
@@ -1805,6 +1815,15 @@ and compare the scrolled picture (annejan/tanmatsu-abuse b98888a, `host/test_pad
 - Redneck Rampage saves and loads by pad, and pulls the pad out with the
   stick held, with pictures as proof (annejan/tanmatsu-rr
   `tools/host/rn_host.c`, `prepare.py`, 259048e).
+
+**Test the port's buttons on the badge with made-up USB reports, when nobody will play a small
+fix.** The script is in a test build. Its bytes go through `badge_hid`'s own decoder, not to the
+port's functions behind it, or a swapped button would stay hidden. The app then compares what the
+engine saw, writes "18 good, 0 bad" and leaves by itself; a watchdog ends it when it hangs. Play
+the same script on the PC first: that finds the faults of the script. X-Wing and TIE Fighter 0.1.1
+were released on such a run, and their texts say that nobody played them by hand
+(annejan/tanmatsu-xwing 72501da, `components/game/port/sw_usb_test.c`, `tools/scripts/`; on the
+badge). It does not test the USB host or a real device.
 
 A scripted run that reads the USB console leaves the USB host off. Say in the
 notes of the first release that no test covered the two together
