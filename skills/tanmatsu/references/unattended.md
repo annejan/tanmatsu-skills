@@ -198,8 +198,8 @@ that, with no claim:
   codec's place still is the clock of a film or a game, as with sound
   (tanmatsu-unbroken 93b41ee, `sound_task()` in `main/main.c`, not published; on the badge).
   By day start at volume 60, or say that the run is silent: the owner watched a silent
-  one and turned the volume up by hand to hear anything (tanmatsu-powerslave 6fdfb57,
-  NOTES.md, not published; on the badge).
+  one and turned the volume up by hand to hear anything (annejan/tanmatsu-powerslave 6fdfb57,
+  NOTES.md; on the badge).
 - To know that a recording is the app and not the room, see port-game
   `references/audio.md`, "Is a recording the game or the room?".
 - `badge_listen` records the microphone for 1 to 30 s and returns, for
@@ -670,7 +670,8 @@ screen with its icons and clock, and a game's picture, both readable at
   (tanmatsu-lba2 NOTES.md, slot 3; on the badge).
 - Give a test build its own save folder at compile time (`TEST=1`), so that a run by script
   cannot touch the player's saves and settings (tanmatsu-lba2 f726b92, Makefile,
-  `lp_tanmatsu.h`, not published; on the badge). It proves nothing about an update (`port-game`,
+  `lp_tanmatsu.h`, not published; on the badge). With its own slug and NVS namespace too it stands beside the store's app
+  (annejan/tanmatsu-dosbox f242ab0, `make build TEST=1`, `test.dosbox`; on the badge). It proves nothing about an update (`port-game`,
   `references/release.md`, "An update"). And it is not enough when the test loads copies of the owner's states: a state
   can bring write permission with it. The Amiga's keeps each drive's write protection and its changed tracks, so one saved
   with disk writes on lets the port write into the disk image on the card. Refuse every write, delete and rename
@@ -689,7 +690,11 @@ screen with its icons and clock, and a game's picture, both readable at
   published; on the badge).
 - A test picture written to the card holds up every other read of it, streamed music too: 614 KB took
   about 1 s. Take sound and speed figures from the windows without a picture
-  (tanmatsu-scummvm, NOTES.md, 2026-12-28, not published; on the badge).
+  (tanmatsu-scummvm, NOTES.md, 2026-12-28, not published; on the badge). DOSBox's pictures of its menu took 1.2 to
+  5.9 s each: measure first, then take the picture, and start a new window after it. Fetch the small record of the run
+  before the pictures: it says if the run passed (annejan/tanmatsu-dosbox 83a9d58, `tools/badgetest`; on the badge).
+- To time how fast a page shows, look from the press on and release the key later. A script that held the key for
+  60 ms and then looked read 59 or 60 ms for every step (the same, `testplay.c`, the `t:` word; on the badge).
 - A key script must ask the game for its keys, or read the settings on the
   card. A config from earlier had other keys, so a test of OpenJazz neither
   jumped nor fired, and nobody noticed (session's notes, 2026-12-27, not

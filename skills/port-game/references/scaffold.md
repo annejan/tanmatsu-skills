@@ -152,7 +152,7 @@ LICENSE  LICENSES/  REUSE.toml  .github/workflows/build.yml
 
 Pin `badgeteam/badge-bsp: "=2.0.3"` and `robotman2412/pax-gfx: "=2.2.2"` in `main/idf_component.yml`, and put `"bsp_version": 2` directly below `revision` in the application entry of `metadata/metadata.json`. Reason: the app repository reads the key as "the major BSP version used to build this application, used to indicate support for newer hardware such as the updated Tanmatsu display". The template pins `=2.0.3` upstream, but an old checkout of it seen here still pinned `=1.1.0`: check the pin after every copy. OpenLara started on BSP 1.6.4 and moved to 2.0.3 in its first hour (tanmatsu-lara e42255d: nine files, its hand-made SD mount removed).
 
-After every change to `idf_component.yml` read the diff of `dependencies.lock`: when DOSBox dropped pax-gfx, the component manager solved the whole list again and moved `espressif/usb` from 1.6.1 to 1.7.0 (tanmatsu-dosbox f242ab0, branch `menu`, not published).
+After every change to `idf_component.yml` read the diff of `dependencies.lock`: when DOSBox dropped pax-gfx, the component manager solved the whole list again and moved `espressif/usb` from 1.6.1 to 1.7.0 (annejan/tanmatsu-dosbox f242ab0). pax-gfx 2.2.3 is out since 2026-12-28, with changes to text and drawing, and repairs for pgui text boxes, thick lines and range setters (robotman2412/pax-graphics v2.2.3). Our ports pin 2.2.2, and nobody has tried 2.2.3 yet.
 
 ## An SDL stand-in in place of SDL
 

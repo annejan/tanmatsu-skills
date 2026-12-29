@@ -813,10 +813,14 @@ result equals pax-gfx to the pixel (0 of 307,200 differ in a page of rows); at
 another size only letter edges differ. Keep the advances in eighths of a pixel:
 rounded for each letter, a title came out 5 pixels short over 13 letters. Build
 pax-gfx on the PC with `-funsigned-char`, or it loses every character above 127
-(tanmatsu-port-kit 833b136, branch `menu`, `components/tpk_menu/tools/make_font.c`,
-not published; PC only). DOSBox's release build got smaller with this menu, a list and
-error pages in place of its pax-gfx pages: 2,716,240 to 2,667,024 bytes (tanmatsu-dosbox f242ab0, branch
-`menu`, not published).
+(annejan/tanmatsu-port-kit 833b136, `components/tpk_menu/tools/make_font.c`;
+PC only). DOSBox's release build got smaller with this menu, a list and
+error pages in place of its pax-gfx pages: 2,716,240 to 2,667,024 bytes (annejan/tanmatsu-dosbox f242ab0).
+
+**A menu needs no picture of its own.** With three pictures the engine lends the menu one that the panel does not
+show. With one, the menu draws over it while the engine is parked, and the engine draws all of it again after.
+In DOSBox the free PSRAM was the same before and after the menu, 8.5 MB and 1.2 MB in its two engines
+(annejan/tanmatsu-dosbox f242ab0, `components/dosmenu/pages.c`, `dbp_video.cpp`, NOTES.md; on the badge).
 
 **Draw only what changed, with pictures that take turns.** With two or three
 buffers each picture is some steps behind, so "what the last page showed" is the wrong
@@ -828,8 +832,7 @@ On the badge PicoDrive's build of this menu took 2.8 to 6.3 ms a picture on aver
 10.9 ms at most, for a whole page (tanmatsu-picodrive 888f6ad, NOTES.md, "The
 menu on the badge", not published).
 
-**Three rules for a list in a menu** (the same menu, whose code is only in the
-kit's local branch `menu`, not in its `master`; not published):
+**Three rules for a list in a menu** (the same menu):
 
 - Repeat a held key by time, not by pictures: after 350 ms, every 90 ms, and every
   35 ms from 1.2 s on. Down held for 3 s then went 61 rows on the PC and on

@@ -533,13 +533,18 @@ the press and the release of a key. Then all menus, maps and questions work with
 from the game's main loop, cleared before each menu, and not from an event handler: Build's renderer calls
 `faketimerhandler()` in menus as well. PowerSlave went by script through its menus, a new game and the way
 out with the pad alone, and through menus and a load with the mouse; the events went in behind the USB driver
-(tanmatsu-powerslave 6fdfb57, `take_buttons()` in `components/exhumed/port/ps_layer.cpp`, `psPlaying`, not
-published; on the badge).
+(annejan/tanmatsu-powerslave 6fdfb57, `take_buttons()` in `components/exhumed/port/ps_layer.cpp`, `psPlaying`; on
+the badge).
+
+**Say on the screen how a scene is skipped, in its first seconds.** Elite Force's key worked and was in the guide, and
+the owner still did not find out how to skip a start of 100 s. The line now names the keys as they are bound. A
+mouse button also fires, so it asks for a second click, or a player who still shoots loses the story
+(tanmatsu-eliteforce 5ad69d3, `SP_DrawSceneHint()` in `patches/bridge.patch`, not published; the fault on the badge, the line PC only).
 
 ## Menus over a running game: rules a second reader found
 
-From the common emulator menu (tanmatsu-port-kit 1f18a74, branch `menu`,
-`components/tpk_menu`, not published; each has a PC test that fails with the fault put back):
+From the common emulator menu (annejan/tanmatsu-port-kit 1f18a74,
+`components/tpk_menu`; each has a PC test that fails with the fault put back):
 
 - **A click while no pointer shows must choose nothing.** The menu kept the pointer's
   old place, at first the middle of the panel, so a left click right after the menu
@@ -554,15 +559,16 @@ From the common emulator menu (tanmatsu-port-kit 1f18a74, branch `menu`,
   81a5635, `other_game()` in `components/port/amenu.c`, branch `menu`, not published).
 - **"The menu is wanted since" is written before "the menu is wanted".** In the other order a watchdog on the
   other core can read the new flag with the time of the menu before, and leave the app. A review found
-  it, no test (tanmatsu-dosbox f242ab0, `want_menu()`, branch `menu`, not published).
+  it, no test (annejan/tanmatsu-dosbox f242ab0, `want_menu()`).
 - **A list that is cut at N entries holds the first N in the card's order, not in the sorted one.** A
   newer file can be missing while older ones show, so say on the page that there are more. A test script picks
   a row by its letter, not by its number (the same, `gamelist.c`).
 - **Ask on the PC if the game goes on well after minutes in the menu.** Let the host runner stand still for 120 to
   180 s in a scene with music, and compare every picture and the sound with a run without the pause. An
   engine that is called for each picture stands still by itself; one with tasks of its own needs them
-  parked, and the parked time taken out of its one clock (tanmatsu-dosbox 4f094b4,
-  `hosttest/harness.cpp`, `T386_STILL` in `tools/t386/hostrun.c`, not published; PC only).
+  parked, and the parked time taken out of its one clock (annejan/tanmatsu-dosbox 4f094b4,
+  `hosttest/harness.cpp`, `T386_STILL` in `tools/t386/hostrun.c`). The badge agreed: after 183 s DOSBox Pure ran at 70.6
+  frames a second (70.5 before), and after 122 s tiny386 took 698 timer interrupts in the first second (700 before; 83a9d58, NOTES.md).
 
 And from Descent 3's windows in flight (annejan/tanmatsu-descent3 7e0de1c, 0.1.2; by the badge's keys
 on the badge, by pad on the PC):

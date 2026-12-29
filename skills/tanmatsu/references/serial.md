@@ -129,7 +129,12 @@ With the `tanmatsu` MCP server (this repository's `mcp/tanmatsu_mcp.py`),
 id, up to five times. The server shares the learned port between projects
 (`~/.local/state/tanmatsu-badge/p4port/`, the newest learning wins), so
 only the first project on a machine has to learn it. With the scripts
-alone, each project folder learns it for itself.
+alone, each project folder learns it for itself: `p4port.sh --learn` writes
+into `./build` of the folder where it runs, and a tool called for another
+project does not see that. So after a move to another USB port (another
+laptop port, a hub) call `console_find` in BadgeLink mode, or run the script
+with `P4PORT_DIR=~/.local/state/tanmatsu-badge/p4port`; until then the tools
+find no console.
 
 ## JTAG over USB-C
 

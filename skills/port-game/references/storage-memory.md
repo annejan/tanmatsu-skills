@@ -1089,7 +1089,10 @@ other session during the upload (see `shared-badge.md`).
   badge link is enough; the launcher has no CRC for files on the card
   (annejan/tanmatsu-wc1 7b1786c, `tools/compare_tree.py`; on the badge).
   For the contents, let a debug build log the CRC-32 of each file when the test script asks for it
-  (tanmatsu-powerslave 6fdfb57, `log_checksums()` in `ps_autorun.cpp`, not published; on the badge).
+  (annejan/tanmatsu-powerslave 6fdfb57, `log_checksums()` in `ps_autorun.cpp`; on the badge).
+- **A later version can bring its new files in a second small archive that is read first**, in place of the whole one again.
+  Outlaws gave the same results and sound from the two as from the original archives, in 16 levels
+  (annejan/tanmatsu-outlaws 5540e06, `tools/pack.py --without`, `ol_files.cpp`, NOTES.md; PC only).
 - **A big upload over the badge link needs longer time-outs.** 11.5 MB
   timed out at 63% with the default chunk time-out of 0.5 s;
   `--chunk-timeout 5 --xfer-timeout 30` finished it in under 6 minutes

@@ -30,6 +30,9 @@ The fragment is the same file in all six, Supaplex included.
 | Compile definition | none | `DUKE_RELEASE`, `SW_RELEASE`, `DXX_RELEASE`, `SHOCK_RELEASE`, `VC_RELEASE` or `SUPAPLEX_RELEASE` |
 | Build folder, generated config | `build/<device>`, `sdkconfig_<device>` | `build/<device>-release`, `sdkconfig_<device>-release` |
 
+- **Build both after each new include.** One build can find a header through another component, and the other
+  not: `esp_app_desc.h` needs `esp_app_format` in the component's own `PRIV_REQUIRES`, and PC tests with stubs do not
+  see it (annejan/tanmatsu-outlaws f78d83b; build only).
 - **The definition removes the port's debugging aids.** In Duke3D: the SD
   log, the crash report (`--wrap=esp_panic_handler`) and the statistics
   (tanmatsu-duke3d: `components/duke3d/port/crashlog.h`, the stubs under
@@ -188,10 +191,10 @@ entry win.
 The look of a GPL app can go into an MIT component as numbers (colours, heights,
 margins) in code written anew. Its font and icons need a check of their own:
 pax-gfx's Saira is OFL-1.1, and the copy in pax-gfx does not say so. That notice then
-goes into the licence file of every app with the component (tanmatsu-port-kit
-833b136, README, "Where each file comes from", not published). The app needs
+goes into the licence file of every app with the component (annejan/tanmatsu-port-kit
+833b136, README, "Where each file comes from"). The app needs
 `LICENSES/OFL-1.1.txt` too. Only `reuse --include-submodules lint` says that it is
-missing; plain `reuse lint` passes (tanmatsu-dosbox f242ab0, branch `menu`, not published; tried without the file).
+missing; plain `reuse lint` passes (annejan/tanmatsu-dosbox f242ab0; tried without the file).
 
 | `path` | `precedence` | Licence |
 |---|---|---|
@@ -560,6 +563,11 @@ The player's card holds saves and settings that the released version wrote.
   stands still passes for nothing. Say what the test leaves out: there the file names, which `main.c` makes.
   Where the state reader builds for the badge only, compare its source with the tag's, and say that no file
   was read (annejan/tanmatsu-picodrive dd68fb1, `tools/host/test_compat.sh`; PC only).
+- **What does the automatic save do to a file that this version cannot read?** Outlaws' wrote over it. Now that file
+  gets another name first, and the list calls it "of another version", never "empty" (annejan/tanmatsu-outlaws ba88e99,
+  `save_by_itself()`; on the badge).
+- **A save that points into a level by numbers needs a mark of the level's edition.** Take it from the parsed level, not from the
+  file: an older pack tool of Outlaws left out the levels' comments, so the bytes differ in the same level (a01c470, `edition()` in `ol_level.cpp`; PC only).
 - **Run a state test over every ROM at hand.** One ROM passes by luck: after a snes9x state load the first
   frame is drawn differently in two of nine free ROMs, with the released loader too, and the 399 after it are
   the same. The app does not show that frame. To see whether a 32-bit PC build has the badge's state
@@ -650,6 +658,10 @@ The player's card holds saves and settings that the released version wrote.
    shop's file.** Forsaken's took a font from a path of one PC, and cut names at "/", which would have left out
    every file on Windows. Without a Windows PC: run it with `os.sep` and `os.path.relpath()` giving backslashes,
    and compare the bytes (tanmatsu-forsaken f1c144b, `tools/mkcard.py`, `tools/mkdata.py`, not published; PC only).
+   Try it with the file names in capitals too, as on a CD: a test for `oltaunt` in small letters let all of that
+   archive in (annejan/tanmatsu-outlaws a01c470, `tools/pack.py`; PC only). Look at one converted picture of each kind:
+   Pillow 13 reads an 8-bit BMP whose palette is black and white as one bit a pixel, without an error
+   (tanmatsu-liquidwar ece4857, `opened()` in `tools/make-pack.py`, not published; PC only).
 7. `make build RELEASE=1` links for `tanmatsu`, under 0x200000 bytes (or
    the port's own `ota_0`).
 8. The release build goes to the launcher after a panic: the wrapper in

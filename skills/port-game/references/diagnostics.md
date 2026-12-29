@@ -1067,8 +1067,8 @@ time when the order matters.
   places with random headings, jumps and pushes, and counts the ticks outside every sector, inside a
   wall, and with a leap: 10 minutes of play from 60 places in each of 16 levels. A second program opens
   every door from both sides, walks through, and prints only the doors that fail. A test player that hunts and
-  shoots belongs to it, under the sanitizers (tanmatsu-outlaws b9179a0, `roam()` and `doors()` in
-  `tools/host/host.cpp`, `ol_test_player()`, not published; PC only).
+  shoots belongs to it, under the sanitizers (annejan/tanmatsu-outlaws b9179a0, `roam()` and `doors()` in
+  `tools/host/host.cpp`, `ol_test_player()`; PC only).
   AddressSanitizer stops at its first error. For all of them in one run compile with
   `-fsanitize=address,undefined -fsanitize-recover=all` and run with `ASAN_OPTIONS=halt_on_error=0`;
   the run option does nothing without the other. Forsaken's write to `Ships[255]`, far behind the table,
@@ -1216,6 +1216,10 @@ time when the order matters.
   now start with all fields set (tanmatsu-gta, engine
   `rwengine/src/engine/SaveState.cpp`, c29d2f98, not published; build 56,
   on the PC and on the badge).
+  Outlaws' engine had no saves. Its save is the changed state over a fresh load of the level, and one function for each
+  module counts, writes and reads. The test, in 16 levels after 60 s of fights: save, load and save give the same
+  bytes, and so do 20 s of play after two loads. Files with changed bytes and a right checksum go through the sanitizers too
+  (annejan/tanmatsu-outlaws 5540e06, `ol_state.h`, `ol_save.cpp`, NOTES.md; the test PC only, saving and loading by hand on the badge).
 - **A key script with fixed time steps runs on the PC and on the badge.**
   With pictures saved on the card it proves the badge's renderer against
   the PC's without a human (annejan/tanmatsu-wipeout-rewrite
@@ -1489,6 +1493,9 @@ One script format for the host build and the badge's debug build
 on the PC in seconds a try and then run unchanged on the badge, with kept
 pictures (PPM on the card) as proof (tanmatsu-fodder `port/of_script.cpp`,
 e78b163, not published; on the badge).
+A measuring run gains the same way: Outlaws' list of fixed views and walks shows a bad line or a missing file on the
+PC first, and three of the badge's pictures differed from the PC's by 12 to 77 of 96,000 pixels
+(annejan/tanmatsu-outlaws 5540e06, `tools/bench/measure.txt`, `ol_bench.cpp`; on the badge).
 
 - **Let the script walk the menus too.** Key names, waits and pictures found
   what a race test does not: buttons behind a box, and results lost because
@@ -1588,8 +1595,8 @@ e78b163, not published; on the badge).
   and two scripts of 146 and 114 s went through 19 levels on the badge. `CREATURE n` puts a monster at the
   start, which made the fights for AddressSanitizer on the PC. They showed that monsters without a target look at
   sprite -1; the repair is one zeroed entry in front of the array. Type another letter before a cheat word: the
-  game's matcher drops the letter on which half a match fails (tanmatsu-powerslave 6fdfb57, NOTES.md,
-  `sprite_s` in `components/exhumed/patches.cmake`, not published).
+  game's matcher drops the letter on which half a match fails (annejan/tanmatsu-powerslave 6fdfb57, NOTES.md,
+  `sprite_s` in `components/exhumed/patches.cmake`).
 - **A copy of an engine's settings can change them.** The constructor of
   SuperTux's `PlayerKeymap` resets the global key table, so each copy of that type
   put the default keys back. Copy the plain values (same port,
@@ -1643,7 +1650,7 @@ event structures, with a clock that moves only when the menu waits. Two rules ma
 strict: the menu that still waits at the script's end fails, and so do steps left
 over when the menu returns. Then put faults in on purpose. One of ten was not found,
 because the data was symmetric: slots 1 and 3 used, 2 and 4 empty, so Left and Right
-gave the same record (tanmatsu-port-kit 833b136, `components/tpk_menu/test/script.h`;
+gave the same record (annejan/tanmatsu-port-kit 833b136, `components/tpk_menu/test/script.h`;
 tanmatsu-picodrive be768c4, `tools/host/test_menu.c`, not published; PC only).
 
 **Did the engine's code change at all?** Compare `objdump -s -r` of each object from
@@ -1667,7 +1674,7 @@ only on the badge. Give the PC build the badge's stubs too
 
 To count pixels that a renderer never draws, draw the view twice over two clear colours and count
 the pixels that differ. One "unused" colour is not enough, because the art can hold it
-(tanmatsu-outlaws ef15644, `undrawn()` in `tools/host/host.cpp`, not published; PC only).
+(annejan/tanmatsu-outlaws ef15644, `undrawn()` in `tools/host/host.cpp`; PC only).
 
 A handle kept in a pointer field needs a limit below the lowest address the
 process uses: on a non-PIE x86-64 program the image starts at 0x00400000,
@@ -1830,8 +1837,12 @@ turn, so that a script shows what every key does in the game (tanmatsu-descent3
 c31b69c, `host/play_shim.cpp`, `host/ship.py`, `host/keys/`, not published; PC only).
 PowerSlave's PC build runs all of the badge's sources with a clock of its own: each FreeRTOS task is a
 coroutine (`ucontext`), and `vTaskDelay()` moves the clock. All 20 levels, the film, the credits and every
-menu ran there first, and no run on the badge crashed (tanmatsu-powerslave 6fdfb57,
-`tools/host/host.cpp`, NOTES.md, not published).
+menu ran there first, and no run on the badge crashed (annejan/tanmatsu-powerslave 6fdfb57,
+`tools/host/host.cpp`, NOTES.md).
+Outlaws runs the real files for app, input, video, sound and menu over a false queue, clock and panel, and plays every
+scenario twice, by keys and by pad. That found four faults: a space bar that fired and jumped (`input.md`), a menu
+opened again within 250 ms and drawn on an empty page, a button that closed the menu and also acted in the game, and
+a volume number that did not change (annejan/tanmatsu-outlaws 2023306, `tools/host/badge/badge_test.cpp`; PC only).
 
 **Test a pad from its raw reports, with the port's own input code.** The kit's
 `badge_hid` and `hid-host` run on the PC as they are, over stand-ins for
@@ -1987,7 +1998,7 @@ fputc()"; tanmatsu-descent3 2bdb455, `heap_malloc()` in `tools/rv/rvsim.c`,
   (tanmatsu-eliteforce 2e02fc1, `tools/pack.py`, not published).
   Then play the same script from the pack and from the originals: results and sound must be equal in every level.
   And do not leave out an archive by its name: the shouts of Outlaws' enemies are in `oltaunt.lab`, which looks like
-  multiplayer only (tanmatsu-outlaws b9179a0, NOTES.md, `tools/pack.py`, not published; PC only).
+  multiplayer only (annejan/tanmatsu-outlaws b9179a0, NOTES.md, `tools/pack.py`; PC only).
 - **A test must show that it tests.** The first comparison of fights gave the same health in every row: the command
   that places an enemy was not known, and later the enemy had no orders and stood still. Look at one picture
   before the numbers, and give a test enemy the campaign's own script (same source, NOTES.md; PC only).

@@ -133,7 +133,7 @@ Strip the mark in the copy (annejan/tanmatsu-rr 1e1ad88: `nb_patch()` in
 **An engine can lend a few functions without the rest.** Outlaws takes only wall clipping, wall sorting, camera and
 light from The Force Engine: 8 unchanged files, built with `-ffunction-sections -fdata-sections`. `--gc-sections`
 then drops the functions that would need its level, memory and game code, and an own `profiler.h` stands in for
-the engine's (tanmatsu-outlaws ad42c7c, `components/outlaws/sources.cmake`, `shim/`, not published; PC only).
+the engine's (annejan/tanmatsu-outlaws ad42c7c, `components/outlaws/sources.cmake`, `shim/`; played on the badge).
 
 **Make a patch with `git diff`, never by hand.** A hunk with a wrong line count made
 `patch -s` drop the hunks after it with no error: the build was green, and half of the fix was
