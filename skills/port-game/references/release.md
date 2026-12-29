@@ -405,7 +405,7 @@ Validator rules that failed a port:
 | Rule | What happened |
 |---|---|
 | `description` matches `^[A-Za-z0-9_\- .!@#$%^&*()/\\]+$`: no comma, colon, semicolon or apostrophe | Four repositories needed a fix commit: tanmatsu-redalert 52c90eb, tanmatsu-descent d123826, tanmatsu-shadowwarrior 2b9aba5, tanmatsu-fallout 1cc2116. OpenLara hit it before its first pull request |
-| `description` has at most 256 characters | Red Alert's rewrites measured 251 (bad characters), 261 and 257 before 250 passed |
+| `description` has at most 256 characters | Red Alert's rewrites measured 251 (bad characters), 261 and 257 before 250 passed. Check again at each update, before the tag: one sentence added for Outlaws 0.2.0 broke both rules (annejan/tanmatsu-outlaws 431f3d8) |
 | `validate.js` opens `schema.json` by a relative name | Run from another folder it stops with `syscall: 'open', path: 'schema.json'` |
 | `validate.sh` checks every app | A comma in another app on `main` failed the check of every open pull request |
 
@@ -435,8 +435,8 @@ For an app on the SD card: `make install-sd BIN=<file>` (tanmatsu-descent:
 the new binary.
 
 **Name the released slug in a `make package` target.** Where a build without `RELEASE=1` has a test slug of its
-own, `dist/$(APP_SLUG)` puts the release binary in a folder with the test's name (tanmatsu-liquidwar 4eea759,
-`Makefile`, `DIST`, not published; PC only).
+own, `dist/$(APP_SLUG)` puts the release binary in a folder with the test's name (annejan/tanmatsu-liquidwar 4eea759,
+`Makefile`, `DIST`; PC only).
 
 Before the version is chosen and before the release is called done:
 
@@ -574,7 +574,7 @@ The player's card holds saves and settings that the released version wrote.
   file: an older pack tool of Outlaws left out the levels' comments, so the bytes differ in the same level (a01c470, `edition()` in `ol_level.cpp`; PC only).
 - **Something new can stand behind the end of a save's state, with a mark and a checksum of its own.** The format
   number stays, and the old version reads the new file too when it takes only the bytes of state that the head
-  names. Outlaws 0.2.0 adds a picture that way (tanmatsu-outlaws 4d10916, `Behind` in `ol_save.cpp`, branch `story`, not published; PC only).
+  names. Outlaws 0.2.0 adds a picture that way (annejan/tanmatsu-outlaws 4d10916, `Behind` in `ol_save.cpp`; PC only).
 - **Run a state test over every ROM at hand.** One ROM passes by luck: after a snes9x state load the first
   frame is drawn differently in two of nine free ROMs, with the released loader too, and the 399 after it are
   the same. The app does not show that frame. To see whether a 32-bit PC build has the badge's state
@@ -668,7 +668,7 @@ The player's card holds saves and settings that the released version wrote.
    Try it with the file names in capitals too, as on a CD: a test for `oltaunt` in small letters let all of that
    archive in (annejan/tanmatsu-outlaws a01c470, `tools/pack.py`; PC only). Look at one converted picture of each kind:
    Pillow 13 reads an 8-bit BMP whose palette is black and white as one bit a pixel, without an error
-   (tanmatsu-liquidwar ece4857, `opened()` in `tools/make-pack.py`, not published; PC only).
+   (annejan/tanmatsu-liquidwar ece4857, `opened()` in `tools/make-pack.py`; PC only).
 7. `make build RELEASE=1` links for `tanmatsu`, under 0x200000 bytes (or
    the port's own `ota_0`).
 8. The release build goes to the launcher after a panic: the wrapper in

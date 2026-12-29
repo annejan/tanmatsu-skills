@@ -1348,7 +1348,7 @@ again and sleeps for the first time after 100 ms (ESP-IDF 6.0.2, `components/sdm
 lower priority runs on that core meanwhile. So let a task below the game and the drawing do the writing, also of
 a test script's lines: Liquid War's came from the input task, and single rounds took 75 to 85 ms. With
 a writer below all others, and the change in `symptoms/6-slow.md` for a worker that has not begun, the longest were 13
-and 29 ms (tanmatsu-liquidwar 7105f4c, `note_task()` in `badge/lw_badge.c`, NOTES.md, not published; on the badge).
+and 29 ms (annejan/tanmatsu-liquidwar 7105f4c, `note_task()` in `badge/lw_badge.c`, NOTES.md; on the badge).
 
 ## Saves that survive a power cut, and do not stop the game
 

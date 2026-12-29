@@ -254,8 +254,8 @@ without SDL.
 **A USB hub with full-speed devices.** ESP's host library has no transaction translator, so Liquid War runs the port at
 full speed. `usb_host_config_t.fsls_only` gives `ESP_ERR_NOT_SUPPORTED` with ESP-IDF 6.0.2 and
 espressif/usb 1.7.0. Its way: `--wrap=hcd_port_command`, and set `USB_DWC_HS.hcfg_reg.fslssupp = 1`
-before each command, because a reset of the controller clears it (tanmatsu-liquidwar 9dd0c18,
-`badge/lw_usb.c`, not published; on the badge with a mouse straight in the port, a hub not tried yet).
+before each command, because a reset of the controller clears it (annejan/tanmatsu-liquidwar 9dd0c18,
+`badge/lw_usb.c`; on the badge with a mouse straight in the port, a hub not tried yet).
 
 ### Stop it in this order
 
@@ -489,8 +489,8 @@ Descent:
   when it opens or closes does nothing until it is let go
   (annejan/tanmatsu-xwing `components/game/port/sw_pad.c`,
   `components/game/prepare.py`, a424bc0; PC only). A mouse button needs it too: the click on
-  "start" fired the first shot in Outlaws, and a test with the mouse alone found it (tanmatsu-outlaws
-  4d10916, `controls()` in `port/ol_app.cpp`, branch `story`, not published; PC only).
+  "start" fired the first shot in Outlaws, and a test with the mouse alone found it (annejan/tanmatsu-outlaws
+  4d10916, `controls()` in `port/ol_app.cpp`; PC only).
 - **An engine can read analog sticks and still not bind them by default.**
   Look at the default bindings in the source, and ask for a race with the
   pad in the first playtest that has one (annejan/tanmatsu-wipeout-rewrite

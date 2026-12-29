@@ -1117,7 +1117,7 @@ time when the order matters.
   agreed too: 18 % less for core 0 on the PC, 20 % less time on the badge
   (annejan/tanmatsu-tuxracer 1cb7632, NOTES.md; one course).
   For a time: with `--LL=131072,8,128`, misses times 187 cycles plus the instructions gave 47 ms for a
-  round of Liquid War that took 48 to 60 on the badge (tanmatsu-liquidwar 05948b6, NOTES.md, not published).
+  round of Liquid War that took 48 to 60 on the badge (annejan/tanmatsu-liquidwar 05948b6, NOTES.md).
   Read the misses of the code too: Jazz Jackrabbit 2's engine of 1.8 MB misses
   about 2,300 lines of code a picture, and from flash that is more waiting
   (about 8 ms) than all its data in PSRAM (about 5 ms) (annejan/tanmatsu-jazz2
@@ -1160,6 +1160,18 @@ time when the order matters.
   each build several times before you blame the change, with a fixed frame
   time: what two runs of the old build differ is noise (annejan/tanmatsu-unreal,
   engine `Engine.cpp`, `BADGE_FRAME_TIME`; on the PC).
+- **A step that leaves work out needs a switch that leaves it in.** Elite Force's renderer skips triangles
+  behind far tiles. A PC build option draws every band with and without the skip in the same run and compares
+  the pixels: 445 pictures were wrong over 66 maps, and 0 after the repair. Two runs compared would not have
+  shown it, for half of the pictures of one and the same program differ from run to run (tanmatsu-eliteforce
+  32da9eb, `SGL_CHECK` in `components/softgl/raster.c`, not published; PC only. The repaired page was then
+  seen on the badge).
+- **Choose a test's level by its name, and print the name.** A test that chose map 9 played another map once
+  the list was sorted anew, and still gave a good-looking result. What showed it was the control run, which no
+  longer agreed with the one before (annejan/tanmatsu-liquidwar NOTES.md; PC only).
+- **Copy a build folder with `cp -a`, not `cp -r`.** `cp -r` makes the objects newer than your last edit, and
+  nothing is built again. Look for a string of the new code in the result (tanmatsu-eliteforce NOTES.md, not
+  published; PC only).
 - **Compare speed over a fixed number of frames.** With a fixed frame time
   and a script that presses the keys, two builds do the same work. Without
   the fixed number, two runs of GTA 3 ended in different places, and a
@@ -2016,8 +2028,7 @@ fputc()"; annejan/tanmatsu-descent3 2bdb455, `heap_malloc()` in `tools/rv/rvsim.
   time in the scene.
 - **Count, over all levels, the things that end up without a picture, and read their names.** Outlaws 0.1.0 had been
   played and tested, and 28 kinds of things were not drawn, tables, chairs and statues among them: they name no file, and have
-  a picture under their own name (tanmatsu-outlaws 2403685, `ol_item()` in `ol_level.cpp`, `CHANGELOG.md`, branch `story`,
-  not published; PC only).
+  a picture under their own name (annejan/tanmatsu-outlaws 2403685, `ol_item()` in `ol_level.cpp`, `CHANGELOG.md`; PC only).
 - Log every arrival of a USB device with its name, not only the first. After
   Descent 3's first flight by hand the log could not say which device was in
   (annejan/tanmatsu-descent3 08df721, `work/play1/d3-log.txt`; on the badge).

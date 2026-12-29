@@ -1053,8 +1053,8 @@ the badge, unless another source is named.
   `tools/films.sh`, `components/scummvm/port/grim_port.c`; PC only).
   Films are large, so make them optional: pass over a film whose file is shorter than its head says,
   which a copy that stopped leaves. Load and save the level before its film, so that who leaves
-  in the film loses nothing (tanmatsu-outlaws 4d10916, `head()` in `ol_film.cpp`, `play_level()` in
-  `port/ol_app.cpp`, branch `story`, not published; PC only).
+  in the film loses nothing (annejan/tanmatsu-outlaws 4d10916, `head()` in `ol_film.cpp`, `play_level()` in
+  `port/ol_app.cpp`; PC only).
 - **Hardware JPEG encoder:** an 800x480 screenshot in 6 ms (30 to 146 KB).
   Write back and invalidate its output buffer before the call, or zeros from
   the cache wipe pieces of the file (ESP-IDF v6.0.2,
