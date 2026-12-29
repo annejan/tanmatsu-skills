@@ -1443,7 +1443,7 @@ times for a count of zero, where the C twin does nothing, so no PC run shows it:
 crashed in the simulator. Let the C twin stop the PC's program at a count under one, and draw the scenes densely on
 the PC after each change (`main/raster.c`, `first_block()`). Then break each vector function on purpose
 once: one test copied only zeros, and passed with a function that never read its source (`main/vec.h`,
-`vec_test_each()`; tanmatsu-masagin 1596e8a, not published; the repaired code ran on the badge).
+`vec_test_each()`; tanmatsu-masagin 1596e8a; the repaired code ran on the badge).
 
 ## Cut the power on the PC
 

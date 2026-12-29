@@ -496,7 +496,7 @@ not the triangles, and signed areas summed along a row give smooth edges without
 **Write down the bar before the measurement, with the action for each outcome.**
 For Descent 3: 20 pictures a second is worth playing, under 15 is a stop, between
 them one more round on core 0. Level 8 made 18.4, and the next step was already
-decided (tanmatsu-descent3 c31b69c, NOTES.md, not published; on the badge).
+decided (annejan/tanmatsu-descent3 c31b69c, NOTES.md; on the badge).
 
 **A build that measures is not one that plays. List what it leaves out when you
 make it.** Descent 3's lacked the scripts of all but two levels, the menus at

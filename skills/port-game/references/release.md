@@ -164,7 +164,7 @@ reads a crash address of the release (tanmatsu-scummvm, branch `more-engines`,
 **Try a new CI job in the runner's image before the repository exists**:
 `docker run` with `mirror.gcr.io/library/ubuntu:24.04` and the checkout mounted.
 It found that a made index held the container's own paths (tanmatsu-rct
-c4cc1b1, NOTES.md, not published; not run on GitHub yet).
+c4cc1b1, NOTES.md).
 Follow the README there too, with only the packages that it names. Masagin's own script stopped
 with 97 failures, because the README did not name PyOpenGL and GLU (annejan/tanmatsu-masagin e096fdd,
 NOTES.md, "for 0.1.0"; PC).
