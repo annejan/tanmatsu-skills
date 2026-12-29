@@ -339,6 +339,12 @@ screen with its icons and clock, and a game's picture, both readable at
   Better, let a test build find its own way back: `CONFIG_ESP_SYSTEM_PANIC_PRINT_REBOOT`
   and a panic wrapper that clears the start selection (port-game,
   `references/diagnostics.md`, "The crash record").
+- **The first app start after `rom_reset` can come back to the launcher.** Twice in
+  two tries the next `start` reset the badge into the launcher and the app never ran
+  (its log stayed empty); a second `start` worked, and so did every start without a
+  `rom_reset` before it (2026-12-29, launcher v0.4.0; the cause was not looked for).
+  A script that starts an app after a recovery must check the app's own first log line,
+  not only that the start command said yes.
 - **`badge_recover` said "the launcher did not answer": do not send the same call
   again, use `rom_reset: true`.** Without it the call runs the app's own restart
   function, and that needs an app that finished its start. An Amiga release build hung

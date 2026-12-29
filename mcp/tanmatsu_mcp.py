@@ -1004,7 +1004,8 @@ def rom_reset(args):
         raise Refused(f"not recovered: OpenOCD did not get that far.\n{out[-1500:]}")
     seen = "\n".join(line.replace("RECOVER seen ", "  ") for line in out.splitlines() if "RECOVER seen" in line)
     head = (f"start selection cleared (8 bytes at 0x{RETAIN_CUSTOM:08x}), cpu0 sent to the ROM's software_reset "
-            f"(0x{ROM_RESET:08x}). Before that:\n{seen}\nKeep these lines: they say where the app hung")
+            f"(0x{ROM_RESET:08x}). Before that:\n{seen}\nKeep these lines: they say where the app hung.\n"
+            "The next app_start may come back to the launcher instead of the app (seen twice in two): start it again")
     time.sleep(5)  # the chip restarts and the launcher boots
     if args.get("stay_debug"):
         return f"{head}\nUSB: {usb_mode()}"
