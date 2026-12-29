@@ -178,7 +178,7 @@ information (annejan/tanmatsu-julius `tools/reuse-check.sh`, 10a683a).
 Each licence in use has its text in `LICENSES/<SPDX-id>.txt`
 (`reuse download <id>` fetches a standard one). A licence with no SPDX id is
 `LICENSES/LicenseRef-<name>.txt`. The port's own files carry SPDX headers.
-`REUSE.toml` covers the rest. `metadata/LICENSE` goes to the app repository.
+`REUSE.toml` covers the rest. `metadata/LICENSE` goes to the app repository, at each update too: an update that copied only `metadata.json` and the program left the old text there (app-repository #422).
 
 `REUSE.toml` entries go from the whole to the part, because the last entry
 that matches a file counts (tanmatsu-shadowwarrior: `REUSE.toml`, the comment
