@@ -706,6 +706,11 @@ stayed is a fade out and in at a gap, with the pitch untouched
 the badge). The gaps went when the
 emulation got faster: see `choosing.md`, "A JIT on the P4".
 
+**Count a fade-in only on frames that came from the ring.** After a load the ring is empty. A fade that
+counts every frame the audio task asks for rises on silence, and the first real sound comes at full level: a
+step (annejan/tanmatsu-snes 4dd4f54, `components/snes/port/soundring.c`, `hosttest/parttest.c`, not published;
+the fault shown on the PC, not by ear on the badge).
+
 **One task owns the channel.** BlinkenSisters had the music task and the
 game task both write to I2S; they chopped each other up, and effects blocked
 the game for up to 200 ms. One mixer task with up to eight voices fixed it

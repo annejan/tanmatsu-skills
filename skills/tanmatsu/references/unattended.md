@@ -351,6 +351,14 @@ screen with its icons and clock, and a game's picture, both readable at
   (`esp32p4_wdt_disable` in `target/esp32p4.cfg`, called from the `halted` event in
   `esp_common.cfg`, v0.12.0-esp32-20260424), until code arms one again. A chip that
   stays silent after JTAG says nothing about the app (read, not measured).
+- **A test record with several writers needs one lock, and the watchdog takes it with a timeout.** With
+  `portMAX_DELAY`, a task that hangs in the card with the lock held stops the watchdog too
+  (annejan/tanmatsu-snes 4dd4f54, `components/snes/port/testplay.c`, `testplay_record()`, not published; read,
+  no such hang seen).
+- **Count the time of the test's own pictures apart**, in the picture's line of the record, so that a limit such as
+  "late refreshes 0" is about the app. The 15 pictures of that test took 14.2 s of an 89 s run (same file; on the badge).
+- **Silence the test build itself.** An app that sets its own volume ignores the launcher's 0 at night. Keep the
+  setting in the record and give the speaker 0 (annejan/tanmatsu-snes a2cfb1f, `audio_set_volume()`, not published).
 - **An install or a run was queued behind a run that crashed.** The queued call
   hangs on a dead badge and keeps the slot. Do one step, read the log, look at the
   state of the badge, then do the next (session's notes, 2026-12-27).

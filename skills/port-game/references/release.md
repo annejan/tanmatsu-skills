@@ -558,6 +558,14 @@ The player's card holds saves and settings that the released version wrote.
   stands still passes for nothing. Say what the test leaves out: there the file names, which `main.c` makes.
   Where the state reader builds for the badge only, compare its source with the tag's, and say that no file
   was read (annejan/tanmatsu-picodrive dd68fb1, `tools/host/test_compat.sh`; PC only).
+- **Run a state test over every ROM at hand.** One ROM passes by luck: after a snes9x state load the first
+  frame is drawn differently in two of nine free ROMs, with the released loader too, and the 399 after it are
+  the same. The app does not show that frame. To see whether a 32-bit PC build has the badge's state
+  layout, compare the structures' sizes: `riscv32-esp-elf-nm -S application.elf` against `nm -S` of a build with
+  `-m32 -malign-double`. Sizes are not offsets, so load a state written on the badge too
+  (annejan/tanmatsu-snes 4dd4f54, `hosttest/statetest.c`, NOTES.md, not published; PC only).
+- **`program | tail -n 1` in a test script loses the program's exit status**: one printed "all tests on the PC: ok"
+  under two FAILED lines. Write to a file, test the status, then print the last line (same commit, `hosttest/run.sh`).
 - **A test build with a folder of its own proves the menu, not the update**: it never reads what
   the released version left. Put copies of real saves in that folder, or plan one start of the release build on a
   card with old saves before the store request, and write down what was not done. PicoDrive 0.2.0 loaded copies
