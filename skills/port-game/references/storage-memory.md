@@ -263,6 +263,12 @@ fell from 8228 (1353 ms) to 2039 (376 ms). Empty the cache on every call
 that can create a path (annejan/tanmatsu-halflife
 `components/xash3d/port/hl_cwd.c`, fe6f65a; builds 24 and 25, on the
 badge).
+Failed `fopen()` calls are in no timer for reading: a preloaded library on the PC that prints each one showed up to 5,800
+for one mission of Elite Force. Listing the folders beside the paks once left 0 to 8. On the badge that saved 0.3 to 0.45 s
+a load, about a quarter of the time that was neither card nor unpacking, so measure after such a repair before you call it
+the cause (tanmatsu-eliteforce c4297ca, `FS_FolderIsThere()`, not published; on the badge). In the same build two others gave
+more: comparing curves only where their boxes meet took 4.7 s off one mission, and a save's picture of 12 KB for 262 KB took 0.7 to 1 s
+off every start.
 
 ### Count the bytes read, not only the instructions
 

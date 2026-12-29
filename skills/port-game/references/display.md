@@ -957,6 +957,11 @@ second and by eye, not by the mean only (6640403, `SCOUT.md`; on the badge, othe
 renderer got faster between the two runs). Where only some scenes can pay, switch at a cut, and fade
 elsewhere (`main/glow_when.h`).
 
+**id Tech 3 cuts shadows and marks out of the map again in every picture.** Keep the polygons while the
+place stays the same, and make none for figures out of view: `R_BoxSurfaces_r` went from 2,142 to 711 lines of cache a
+picture on the PC (tanmatsu-eliteforce c4297ca, `tr_marks.c` in `patches/engine.patch`, not published). With five other
+repairs of that build the slowest mission went from 9.0 to 12.0 pictures a second on the badge.
+
 **A blur over strips needs its neighbours.** Let the two cores start at the two ends of the
 picture and meet: each then has both neighbour strips itself, but for the place where they meet, and
 there is no second pass over PSRAM (the same, `main/draw.c`, `glowing_strips()`; on the badge).

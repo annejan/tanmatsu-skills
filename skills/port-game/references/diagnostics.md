@@ -1956,6 +1956,11 @@ fputc()"; tanmatsu-descent3 2bdb455, `heap_malloc()` in `tools/rv/rvsim.c`,
 
 ## A tour of every scene, and a log that can answer
 
+- **Play every level in one session too.** Each of Elite Force's 66 missions was right alone; one after
+  the other showed a sound table that was full after about 21, and a write past a string that broke the
+  heap in one mission, both faults of the original game. A guard of 16 bytes behind each block of the
+  engine's heap, looked at when the block is freed, names the block (tanmatsu-eliteforce c4297ca, `host/stats.c`,
+  NOTES.md, not published; PC only).
 - Let the engine's own console go through every scene under the address
   sanitizer. Little Big Adventure 2 asked for cubes 1 to 222 in 519 s of game time
   with no player: no error, 220 loaded. Its longest times are the sanitizer's, not
