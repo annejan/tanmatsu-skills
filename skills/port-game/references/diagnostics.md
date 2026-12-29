@@ -1956,6 +1956,18 @@ fputc()"; tanmatsu-descent3 2bdb455, `heap_malloc()` in `tools/rv/rvsim.c`,
 
 ## A tour of every scene, and a log that can answer
 
+- **Take every exit of every level by its own trigger.** Read the triggers from the map files, fire each
+  from a fresh start, and compare the player before and after. For Elite Force that is two minutes on a PC for 168
+  changes. It found a crash and three dead ends that loading the maps by name had not
+  (tanmatsu-eliteforce d38c677, NOTES.md, not published; PC only).
+- **Compare the packed data with the original, not with what a run opened.** A run of 9 s in each mission does not open what
+  a player meets later. List every file of the original paks that is not in yours, converted ones by the
+  hash the engine looks up, and explain each. The same for the engine's fixed tables: one script over all skins
+  found the one with 54 surfaces for a table of 32, a white leg that the engine only warned about
+  (tanmatsu-eliteforce 2e02fc1, `tools/pack.py`, not published).
+- **A test must show that it tests.** The first comparison of fights gave the same health in every row: the command
+  that places an enemy was not known, and later the enemy had no orders and stood still. Look at one picture
+  before the numbers, and give a test enemy the campaign's own script (same source, NOTES.md; PC only).
 - **Play every level in one session too.** Each of Elite Force's 66 missions was right alone; one after
   the other showed a sound table that was full after about 21, and a write past a string that broke the
   heap in one mission, both faults of the original game. A guard of 16 bytes behind each block of the

@@ -254,6 +254,11 @@ went from 5910 to 1573 ms (tanmatsu-gta, engine
 `rwcore/platform/ReadAhead.cpp`, e64da338, `main/main.c`, not published;
 builds 27 to 30, on the badge).
 
+**Count the openings of a large file too.** Elite Force opened its pak again for each file read in pieces:
+about 20 ms each for paks of 45 to 560 MB, in no timer around the reads. `strace` on the PC shows them, 47 in one
+load. One spare handle for each pak took 114 to 221 ms of a load to 25 to 42 ms, and loads became 0.3 to 0.9 s shorter
+(tanmatsu-eliteforce 2e02fc1, `FS_KeepHandle()`, not published; on the badge).
+
 **Remember missing folders, not only missing files.** An engine that
 looks for every resource as a loose file before its package makes one
 `stat` for each, nearly all for a path that is not there, and each is a
@@ -679,6 +684,7 @@ largest block once, when you need it, not in the heartbeat (`diagnostics.md`,
 | The game task's stack | `xTaskCreatePinnedToCoreWithCaps(..., MALLOC_CAP_SPIRAM \| MALLOC_CAP_8BIT)`, or `stack_alloc_caps` in `esp_pthread_cfg_t` | tanmatsu-duke3d: port/duke_tanmatsu.c, `duke_tanmatsu_start()`; tanmatsu-lara: main/main.cpp |
 | Every malloc of more than 512 bytes | `CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=512` | sdkconfigs/tanmatsu of Red Alert, System Shock, Descent and Duke3D. Shadow Warrior uses 128. OpenLara does not set it and keeps the default, 16384. |
 | The engine's own cache or zone | cap it. Duke3D: 12 MiB where upstream takes the size of all art files. Shadow Warrior: 14 MiB where upstream asks for 32 MiB and then 64 KB less until malloc works, which takes all PSRAM. | `DUKE_CACHE_SIZE`, `SW_CACHE_SIZE` in each component's CMakeLists.txt |
+| A pool sized for the worst level | every level pays for it. Give it the size a common level needs and let it go on in pieces of the heap: the lowest free PSRAM of Elite Force's tour went from 1.30 to 2.09 MB (on the badge). | tanmatsu-eliteforce d38c677, NOTES.md, not published |
 | Pictures, read windows, the log ring | `heap_caps_aligned_alloc()` or `heap_caps_malloc()` with `MALLOC_CAP_SPIRAM` | port/display.c, port/sdlog.c |
 
 A task with its stack in PSRAM must not read or write flash: the cache is off
