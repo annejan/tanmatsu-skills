@@ -372,7 +372,7 @@ buttons (same commit, `sw_latch.h`, `tools/host/input_test.c`; PC only).
 looks; keys wait in a queue, the pad is a state. From port kit 0.3.1 `badge_hid_look()` gives a menu one change for each
 look, and `tpk_menu` uses it. A port that writes `tpk_menu_port_usb()` itself calls it there in place of
 `badge_hid_take_state(&state, true, true)`, and keeps the old call in the game (annejan/tanmatsu-port-kit v0.3.1,
-CHANGELOG.md, `test_look.c`; the fault on the badge, the repair PC only).
+CHANGELOG.md, `test_look.c`; on the badge, the repair by hand with a gamepad and a mouse).
 
 **A tap can also stay down.** `badge_hid_take_state()` clears the presses but leaves `sequence` as it is. A reader that
 merges the presses into the held buttons and returns early on an unchanged `sequence` shows the button as down until
