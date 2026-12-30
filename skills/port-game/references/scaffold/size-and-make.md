@@ -83,7 +83,7 @@ In such a build the port kit's components are silent too:
 `LOG_LOCAL_LEVEL` is not set. In Rise of the Triad the heartbeat was started and
 not one line of it came. Set `LOG_LOCAL_LEVEL` for the `tpk_*` components that
 you want to read as well, or log the memory and sound figures from the port's
-own component (tanmatsu-rott 5d643fa, not published, `tr_health()` in
+own component (annejan/tanmatsu-rott 5d643fa, `tr_health()` in
 `port/badge/tr_tanmatsu.c`; on the badge).
 
 ## After a cut, look at what stayed

@@ -705,7 +705,7 @@ screen with its icons and clock, and a game's picture, both readable at
   Neverhood's mixer waiting for 0.7 to 0.84 s, the pieces for 87 ms at most, less than the 93 ms of sound that
   was ready. The picture itself then takes longer, 1.7 to 2.3 s where it took 1.1 s, so give the script's next
   step more time. Without streamed sound one call is better (skill `port-game`, `playtest.md`). Let the mixer count
-  its late blocks during a picture apart from the others (tanmatsu-scummvm 3c57bbb, not published,
+  its late blocks during a picture apart from the others (tanmatsu-scummvm 3c57bbb,
   `components/scummvm/port/tanmatsu_graphics.cpp`, `saveShown()`, `tanmatsu_mixer.cpp`; on the badge).
 - To time how fast a page shows, look from the press on and release the key later. A script that held the key for
   60 ms and then looked read 59 or 60 ms for every step (the same, `testplay.c`, the `t:` word; on the badge).
@@ -746,14 +746,14 @@ screen with its icons and clock, and a game's picture, both readable at
   first save of Kyrandia 3's script missed about one time in three. Then look
   for the save file itself, not for the picture of the menu: two runs on the
   badge wrote none, once for the talk and once for a fault of the port
-  (tanmatsu-scummvm d671ddc, not published, `tools/testruns/kyra3.txt`,
+  (tanmatsu-scummvm d671ddc, `tools/testruns/kyra3.txt`,
   `saves.txt`; on the badge).
   "This game cannot be saved at this time" can also come from a switch, and then no other moment helps.
   ScummVM's Sierra engine has `gmm_save_enabled` off by default, and some games never save from that menu. Read
   the engine's `canSaveGameStateCurrently()` and all that it calls before you change the script's times
   (upstream's `engines/sci/metaengine.cpp` and `engine/features.cpp`, `canSaveFromGMM()`; on the badge Space
-  Quest 5 refused with the switch off, tanmatsu-scummvm f44cd3a, and saved with it on, 9f2dc53, both not
-  published). A third cause, the place in the main loop, is in skill `port-game`, `symptoms/8-input.md`.
+  Quest 5 refused with the switch off, tanmatsu-scummvm f44cd3a, and saved with it on,
+  9f2dc53). A third cause, the place in the main loop, is in skill `port-game`, `symptoms/8-input.md`.
 - Testing an installed game whose folder holds the owner's own files: copy
   the settings and pilot files aside with `fs_download` first, keep the
   script's trigger, results and pictures in another folder (`make build

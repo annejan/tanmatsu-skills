@@ -63,7 +63,7 @@ More, from others:
   To keep an engine's `dynamic_cast`, set `CONFIG_COMPILER_CXX_RTTI=y` for the
   whole app. `-frtti` on the component alone compiles, but the app still links
   the libstdc++ built without RTTI, and the link then misses type information,
-  that of the exceptions too (tanmatsu-blakestone, not published,
+  that of the exceptions too (annejan/tanmatsu-blakestone,
   `sdkconfigs/tanmatsu`; build only).
 - **newlib's `math.h` declares a function `infinity()`.** An old engine with a
   constant of that name does not compile. Rename it in a header that comes
@@ -236,7 +236,7 @@ entries:
 - **Bring your own scheme.** ESP-IDF's `extram_bss` scheme is defined in `components/esp_wifi/linker.lf`. A component mapping that names it only works when Wi-Fi is in the build (tanmatsu-redalert: components/vanillaconquer/linker.lf, 7c39908).
 - **Register it**: `LDFRAGMENTS linker.lf` in `idf_component_register`, and `CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=y`.
 - **List the port's own files as `(default)`.** The `*` line also takes the port layer in the same archive. Descent's fragment had moved the audio task's output block to PSRAM against the comment in `audio.c`; a reader from another session found it, no symptom was seen (tanmatsu-descent: components/dxx/linker.lf, 468a499). Keep internal: the audio block, the display state, input, log and crash state. Full lists: tanmatsu-duke3d and tanmatsu-shadowwarrior, `linker.lf`.
-- **`<file> (noflash_text)` moves the code only.** That scheme has one line, `text -> iram0_text`. The file's `.bss` then follows the archive's `*` line, so to PSRAM, without a message. For a file whose code and data must both be internal, write a scheme of your own with `text -> iram0_text`, `bss -> dram0_bss` and `common -> dram0_bss`. Check with `nm`: 0x4ff... is internal, 0x48... is PSRAM (tanmatsu-blakestone a0acf89, not published, `components/bstone/linker.lf`, `bs_fast`; ESP-IDF v6.0.2 `components/esp_system/app.lf:45`; build only).
+- **`<file> (noflash_text)` moves the code only.** That scheme has one line, `text -> iram0_text`. The file's `.bss` then follows the archive's `*` line, so to PSRAM, without a message. For a file whose code and data must both be internal, write a scheme of your own with `text -> iram0_text`, `bss -> dram0_bss` and `common -> dram0_bss`. Check with `nm`: 0x4ff... is internal, 0x48... is PSRAM (annejan/tanmatsu-blakestone a0acf89, `components/bstone/linker.lf`, `bs_fast`; ESP-IDF v6.0.2 `components/esp_system/app.lf:45`; build only).
 - **An entry names one source file without its ending**: `audio` is `port/audio.c`, not `port/sw_audio.c`. ldgen matches the entry as `<name>.*.o`, `<name>.o`, `<name>.*.obj` or `<name>.obj` (ESP-IDF v6.0.2 `tools/ldgen/ldgen/entity.py:194-197`), so an object that the build makes itself, such as tanmatsu-dethrace's renamed `c1_work.c.obj`, is listed as `c1_work` (`components/dethrace/linker.lf`, 4a584ac).
 - **The published fragments of tanmatsu-redalert and tanmatsu-shockolate have no exceptions.** Do not copy those two.
 - **A `[sections]` entry takes no wildcard inside a name**, only a trailing `+`, which matches the name and `name.*`; a symbol entry with a dot in it (GCC's `.isra.0` and `.part.0` clones) does not parse. For C++ templates and those clones, list the exact section names from `objdump -h` (ESP-IDF 6.0.2 `tools/ldgen/ldgen/fragments.py`; tanmatsu-themehospital `components/opl/linker.lf`).
@@ -266,12 +266,21 @@ entries:
   a PC build does not show it). Define it in the port with `usleep()`
   (annejan/tanmatsu-descent `components/dxx/port/dxx_tanmatsu.cpp`), or rename
   it for the one file with `-Dnanosleep=<x>_nanosleep` and wait with
-  `vTaskDelay()` (tanmatsu-hocus 8fecf3f, not published,
+  `vTaskDelay()` (annejan/tanmatsu-hocus 8fecf3f,
   `components/hocus/CMakeLists.txt`; a build fact).
 - **The P4's ROM has its own miniz, and its names win.** `esp32p4.rom.ld` gives 16 miniz functions fixed addresses (`tinfl_decompress = 0x4fc000f8`, `mz_adler32`, `mz_free`, the `tdefl_*` set). A linker-script assignment overrides a bundled `miniz.c`'s own definition, so a newer miniz's `mz_inflate` calls the ROM's `tinfl` with its own state struct: Half-Life crashed in `memcpy` on its first zip read. Rename the 16 names with `-Dname=<prefix>_name` for every unit that sees `miniz.h` (+14K). DOSBox uses the ROM's `tinfl` on purpose, with no bundled miniz (annejan/tanmatsu-halflife `components/xash3d/CMakeLists.txt`, 4f9210b; build 4, on the badge).
 - **A plain `add_library()` target inside an IDF component gets IDF's global defines (`ESP_PLATFORM`) and include folders**: do not add them by hand (annejan/tanmatsu-halflife `components/xash3d/CMakeLists.txt`, `xash_static_lib()`).
 - **Libraries made with `ld -r` and `objcopy -G` must lose their COMDAT groups too** (`objcopy -R .group`). Otherwise the final link keeps one library's copy of an inline C++ function and drops the other's: "defined in discarded section" (the same file).
 - **Link an overlay that takes the app's symbols through `--just-symbols` with `-Wl,--no-relax-gp`**, so that it reads none of the app's small data through the app's global pointer (annejan/tanmatsu-halflife `components/xash3d/overlay/link_overlay.py`).
+- **Give a plugin of someone else's code names of the C library only.** `--just-symbols=<app>` offers every name of the
+  app, so a call into the engine links without a word. Take the names that the module needs from `nm`, look up the archive
+  of each in the app's map file, write only those of the C and C++ library, the compiler's helpers and the ROM into the
+  linker script, and stop at any other. Engine and module then meet only in the tables of functions that both hand over,
+  as with the original's DLLs, and both may have a `q_math` or a `Com_Printf` of their own. Elite Force's game and menus
+  are two such files: 88 and 34 names, 653 and 316 KB, loaded in 111 and 25 ms; five missions and a saved game ran.
+  Try it on the PC first: the app's ELF, the ROM's and the plugin at their real addresses in the simulator of
+  `diagnostics.md`, "The badge's own object files", with only `malloc()` and the engine's table made by hand
+  (tanmatsu-eliteforce 45f9a83, `components/modules/link_module.py`, `tools/modules/harness.c`, not published; on the badge).
 - **Take a static build's export list from `nm -D` of the host library.** Upstream's list can be incomplete: Xash3D's `filesystem/exports.txt` holds only `GetFSAPI`, and the engine then failed on `CreateInterface` (annejan/tanmatsu-halflife `tools/gen-exports.sh`, 885af27; on the badge).
 - **`-D__thread=` breaks the link with the C library**: "errno: TLS definition mismatches". To take thread-local storage out of an engine, change the engine's own declarations (annejan/tanmatsu-lba2 NOTES.md, 890837b; build only).
 - **With this compiler `int32_t` is `long`.** Tremor's `ogg_int32_t` must be `int` in `config_types.h`, or the decoder does not compile (annejan/tanmatsu-sc2 `components/uqm/port/config/ogg/config_types.h`; a compile error, on the PC).

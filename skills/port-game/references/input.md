@@ -79,14 +79,14 @@ engine's key map**: arrows, Shift, Ctrl, Alt, Home, Page Up. Do it for each game
 of a multi-game engine. A script that puts keys into the engine's own queue does
 not find a missing one. Crusader ran on the badge by script in four runs, while
 the port's keyboard code made the arrows move the pointer and never sent Shift
-(run) and Ctrl (jump, roll, crouch) as keys (tanmatsu-scummvm 2d9db5a, not
-published, `port/tanmatsu_events.cpp`, `kArrowKeyGames`, `held_key()`; found in
+(run) and Ctrl (jump, roll, crouch) as keys (tanmatsu-scummvm 2d9db5a,
+`port/tanmatsu_events.cpp`, `kArrowKeyGames`, `held_key()`; found in
 the code, the repair not on the badge yet).
 
 In ScummVM an event from `EventManager::pushEvent()` is never mapped: its source answers no to
 `allowMapping()`. A test that pushes gamepad buttons that way sees nothing happen. Put them into the
 backend's own event queue, or call `Keymapper::mapEvent()` and push what it gives (tanmatsu-scummvm da84545,
-not published, `port/tanmatsu_events.cpp`, `queuePad()`; upstream's `common/events.h`,
+`port/tanmatsu_events.cpp`, `queuePad()`; upstream's `common/events.h`,
 `ArtificialEventSource`; on the badge with a made-up pad, no real one).
 
 ### What the ports do with the keys that exist
@@ -118,7 +118,7 @@ the number aloud.
 
    OpenJazz on the badge ignores a second press of the same key within 100 ms, because the BSP reports many keys twice, as a navigation key and as a scancode. This also drops a real double tap faster than that (daandobber/openjazzfortanmatsu `main/main.cpp`, `push_key()`, fe09314). Filter by the key's state instead: a press of a key that is down, or a release of one that is up, is the other report (openjazzfortanmatsu 9331e83, not published; PC only).
 6. **For buttons that the game reads once a frame, read the key's level.** `bsp_input_read_scancode()` returns whether a key is down now, from the coprocessor's keyboard state (badge-bsp 2.0.3 `targets/tanmatsu/badge_bsp_input.c:606-620`). It sees no repeats, but it misses a tap that starts and ends between two reads. The Game Boy emulators on the badge switched to it once a timed auto-release broke variable-height jumps (Irak4t0n/HowBoyMatsu `DEVLOG.md:329-358`; Irak4t0n/HowBoyAdvance `main/main.c:399-423`). Keep the events for menus and text.
-7. **The BSP's scancodes are PC set 1** (Esc 0x01, A 0x1E, a release is the code with 0x80 set, extended keys as 0xE0xx; `bsp/input.h`). A DOS engine that reads port 0x60 takes one-byte codes as they are. Give an extended key as two bytes: 0xE0, then the low byte. Nicolai-Electronics/tanmatsu-xtulator passes the codes to its emulated keyboard controller (`main/xtulator/main.c:141-146`). It stores the code in a `uint8_t` (`main/xtulator/modules/video/sdlconsole.c:44,162`), so the 0xE0 is lost and the grey arrows arrive as keypad arrows. The volume keys send a scancode as well as a navigation event, 0xE030 for up and 0xE02E for down, and `scancode & 0x7F` makes the letters B and C of them. Such a game needs a list of the 0xE0 keys that may pass as their twin: Enter, Ctrl, `/`, Alt, the arrows and the navigation block (tanmatsu-duke2 446cad5, not published, `has_twin()` in `components/duke2/port/dk_input.c`; found by reading, no volume key pressed on the badge).
+7. **The BSP's scancodes are PC set 1** (Esc 0x01, A 0x1E, a release is the code with 0x80 set, extended keys as 0xE0xx; `bsp/input.h`). A DOS engine that reads port 0x60 takes one-byte codes as they are. Give an extended key as two bytes: 0xE0, then the low byte. Nicolai-Electronics/tanmatsu-xtulator passes the codes to its emulated keyboard controller (`main/xtulator/main.c:141-146`). It stores the code in a `uint8_t` (`main/xtulator/modules/video/sdlconsole.c:44,162`), so the 0xE0 is lost and the grey arrows arrive as keypad arrows. The volume keys send a scancode as well as a navigation event, 0xE030 for up and 0xE02E for down, and `scancode & 0x7F` makes the letters B and C of them. Such a game needs a list of the 0xE0 keys that may pass as their twin: Enter, Ctrl, `/`, Alt, the arrows and the navigation block (annejan/tanmatsu-duke2 446cad5, `has_twin()` in `components/duke2/port/dk_input.c`; found by reading, no volume key pressed on the badge).
 
 8. **Let F2 save and F3 load, or say on the screen where they do not.** The human tries them, because the sibling ports have them: in Tyrian 0.1.0 "F2 doesn't seem to do anything just like F3". Since 0.1.1 they work between levels, and a level shows a hint (annejan/tanmatsu-tyrian 098c512; the report from the badge, the change on the PC only).
 9. **Test the function keys with the run key held.** In the Duke Nukem 3D family, F1 to F10 with Shift, Alt or the logo key are the taunts of a network game and skip save and load (`G_HandleLocalKeys()`). A script that presses one key at a time does not find it. Leave the taunts to network games (annejan/tanmatsu-rr `components/rednukem/patches.cmake`, 259048e; PC only, no player reported it).
@@ -208,7 +208,7 @@ A pad has no letters: let a box that asks for a name take an empty one and fill 
 "Level 8, slot 2" (the same patch 0059; this part on the PC only).
 Menus of DOS games also ask for Page up and Page down, which the badge has only where the port gives them an
 Fn key, and for Y as "yes". Hocus Pocus takes Enter, which is also button A, as a yes and to turn a page, and
-its help line says LEFT/RIGHT in place of PGUP/PGDN (tanmatsu-hocus 8fecf3f, not published, `frontend()` in
+its help line says LEFT/RIGHT in place of PGUP/PGDN (annejan/tanmatsu-hocus 8fecf3f, `frontend()` in
 `components/hocus/change_engine.py`; walked by keys alone and by pad alone on the PC).
 
 **Random walks through the menus look for dead ends.** Use only what the player has (arrows, Enter and Esc, or the

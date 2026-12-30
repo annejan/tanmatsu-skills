@@ -460,8 +460,8 @@ badge).
   it reads and unpacks, and the mixer reads the music from the same archive under the same lock: one block took
   297 ms on the badge, with 93 ms of sound ready. Give the streams a second open file and a lock of their own.
   The same place then took 113 ms, the only gap left in 144 s, and the average block went from 2.7 to 0.8 ms.
-  Count the files: up to seven archives opened twice are 14 of the mount's 24 (tanmatsu-scummvm a697b89, not
-  published, `components/scummvm/CMakeLists.txt`, the patches of `engines/neverhood/blbarchive.cpp`; the free
+  Count the files: up to seven archives opened twice are 14 of the mount's 24 (tanmatsu-scummvm a697b89,
+  `components/scummvm/CMakeLists.txt`, the patches of `engines/neverhood/blbarchive.cpp`; the free
   demo, on the badge).
 - **An engine that feeds its music from the game's thread goes silent at each
   load.** Call its own sound update from the places that a load passes (each
@@ -527,7 +527,7 @@ badge).
   file of the game and the one of the scene in memory, 7 MB and up to 12 MB. Log the heap for each scene
   first. Then leave the pack open as a file and read a line when it starts, as that engine does with its
   sound effects already: the peak on the PC went from 38.8 to 22.0 MB. On the badge 8.3 MB was free at the
-  lowest (tanmatsu-scummvm 49518f6, not published, `components/scummvm/CMakeLists.txt`, the patches of
+  lowest (tanmatsu-scummvm 49518f6, `components/scummvm/CMakeLists.txt`, the patches of
   `engines/toon/audio.cpp`; the run with f44cd3a).
 - **libxmp plays a tracker song straight from the game's package file.**
   `xmp_load_module_from_callbacks()` takes read, seek and tell over the
@@ -677,6 +677,9 @@ release straight from its cue/bin image: parse the `.cue`, take each
 track's offset as frames x 2352 bytes, and stream the raw 44.1 kHz PCM
 through a 75 KB PSRAM ring filled by a task on core 1 (`main/cd_cue.c`). No
 decoder, no conversion of the human's files.
+When the mixer comes too late, such a ring plays old sound again. Count how far the engine has mixed
+(`SNDDMA_Submit()`) and how far the task has played, play silence beyond that, and log both (tanmatsu-rtcw f9985f5,
+`fill()` in `components/engine/port/ef_snd.c`, not published; the counters on the badge, a late block not seen there yet).
 GOG's DOS games name the image `.gog` and the cue sheet `.inst`; a track
 starts at `((minute * 60 + second) * 75 + frame) * 2352` bytes (annejan/tanmatsu-rr 1e1ad88:
 `tools/cdtracks.py`; PC only).
@@ -921,8 +924,8 @@ a whole core.
   Blake Stone's floor statistics took 28.5 s. Take all rounds that only add to
   the counter in one step: 10,215 rounds and the same 62 rates (counted on the
   PC). The statistics then took 5.9 s, and the longest start of their 44 effects
-  was 1.6 ms. Or start the chip once and keep it (tanmatsu-blakestone 20d11f4,
-  not published, `components/bstone/patches.cmake`, the patch of
+  was 1.6 ms. Or start the chip once and keep it (annejan/tanmatsu-blakestone 20d11f4,
+  `components/bstone/patches.cmake`, the patch of
   `dosbox/dbopl.cpp`; on the badge; the half second is worked out from the
   statistics).
 - An OPL2 driver on an OPL3 emulator: do not write register 0x105. In OPL3
@@ -943,7 +946,7 @@ a whole core.
   samples on the PC the sound stayed the same bit for bit. All of it together
   took Duke Nukem II's sound, in the same demo, from a median of 484 and at most
   717 ms a second to 166 and 225. tanmatsu-titus still has the old lines
-  (tanmatsu-duke2 d5476a6, not published, `components/duke2/opl2/adlibemu.c`; on
+  (annejan/tanmatsu-duke2 d5476a6, `components/duke2/opl2/adlibemu.c`; on
   the badge).
 - **An OPL emulator that works out every operator again for each sample can be 4
   times faster with the same samples.** Between two steps of the envelopes only
@@ -954,7 +957,7 @@ a whole core.
   2.6 ms; on the PC the gain was only 2.4 times. 24 million samples with random
   settings are equal to the old emulator's. Look at the most expensive sound
   option too, not only at the default: the Sound Blaster Pro is two chips, and
-  took 131 to 169 ms with the new code (tanmatsu-hocus 8cb61df, not published,
+  took 131 to 169 ms with the new code (annejan/tanmatsu-hocus 8cb61df,
   `components/hocus/port/hp_opl.c`, `add_music()` in `hp_sound.c`,
   `host/test_opl.c`; MIT; on the badge).
 - Four OPL emulators on Flashback's music, PC instructions for a second of
@@ -994,7 +997,7 @@ a whole core.
   at full volume. A limiter finds the peak of each block of 256 frames, lowers
   the gain at once so that the peak fits in 16 bits, and brings it back by 1/32
   of the difference a block, in about half a second. It costs one more pass over
-  the block (tanmatsu-rott 763091e, not published, `limit()` in
+  the block (annejan/tanmatsu-rott 763091e, `limit()` in
   `components/rott/port/tr_mixer.c`; the films on the PC only).
 
 ## Sound that nobody hears

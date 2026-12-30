@@ -368,7 +368,7 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   itself every few seconds wherever the rule says yes, then load each save in a new process and compare the
   pictures. Start in the title menu, not in the first level. Ten Sierra games gave 6 to 22 saves each, and the
   only bad ones came from the title menu of King's Quest VII: they end in a script error at the load
-  (tanmatsu-scummvm f44cd3a, not published, `components/scummvm/port/sci_saving.inc`, NOTES.md; PC only).
+  (tanmatsu-scummvm f44cd3a, `components/scummvm/port/sci_saving.inc`, NOTES.md (not published); PC only).
 - **Test saving in several levels, the largest too.** Descent 3 saved in levels 1
   and 6 and crashed in 8 and 10, each time (`storage-memory.md`, "fwrite() fills
   the buffer, then fputc()"; annejan/tanmatsu-descent3 ff6fbc2, NOTES.md;
@@ -460,6 +460,11 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   the badge). Look for it before the slot, in every path that starts the app. A debug build
   that reads a volume file says nothing about the release build: Quake III's release does not
   read it and starts at 100 (tanmatsu-quake3 3c530f7, NOTES.md, not published; read in the code).
+- **A silent run may measure a game without its mixer.** At volume 0 Return to Castle Wolfenstein's sound task stood
+  still, so four builds were measured with nothing mixed and no sound read from the card. Let a script mix as in play, and
+  log how far ahead the mixer was and how many blocks came too late: none of 3,680, at medians from 11 to 28
+  pictures a second (tanmatsu-rtcw f9985f5, `fill()` and `ef_sound_report()` in `components/engine/port/ef_snd.c`, not
+  published; on the badge).
 - **Put the volume back as the last step, and read it back.** A run at volume 0 leaves 0 in
   the app's settings on the card, and the owner hears nothing the next morning
   (annejan/tanmatsu-picodrive c1d3515, NOTES.md; on the badge).
@@ -475,7 +480,7 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   end this game?" in Comm-bat ends the game and leaves `quitactive` set, and the
   pause key asks for it in every game (`rt_main.c`; read in the code). The port
   clears it with the answer, and a script ends a Comm-bat game and then starts
-  and walks a normal one (tanmatsu-rott 5d643fa, not published,
+  and walks a normal one (annejan/tanmatsu-rott 5d643fa,
   `components/rott/patches.cmake`, `tests/rest.txt`; PC only).
 - A test run must not use the player's own saves: give it its own
   folder. A tour wrote 26 saved games into the human's player, because
@@ -487,6 +492,10 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
 - A script that waits a number of pictures runs at another speed on the
   badge: a wait of 110 pictures was 3.6 s on the PC and 2.7 s there.
   Wait by the clock (annejan/tanmatsu-jediknight NOTES.md, 5127d00; on the badge).
+  By the clock, several lines can fall in one picture: a screenshot took longer than the time between the lines, so a
+  key went down and up and the check ran before the menu had seen it, a false alarm. Stop the script's clock while a
+  picture is written, and let two pictures pass after each key (tanmatsu-rtcw f9985f5, `settle` in
+  `components/engine/port/ef_tour.c`, NOTES.md, not published; on the badge).
 - A test that quits after a number of turns stops a film early: a film's
   turns are 5 ms and a level's 30 ms (annejan/tanmatsu-jediknight NOTES.md, df908e9; on the badge).
 - A script file on the card with the same format as the host build (move,

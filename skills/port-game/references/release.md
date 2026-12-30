@@ -281,7 +281,7 @@ and not at the first status (`curl -sIL`). ZOOM Platform draws its product pages
 with a script, so a fetched page does not show whether the game is for sale;
 `https://www.zoom-platform.com/public/product/<name>` gives the product as JSON,
 with `sales_allowed` and `price` (both tried on 30 December 2026;
-tanmatsu-duke2, not published, README.md, NOTES.md).
+annejan/tanmatsu-duke2, README.md, NOTES.md).
 
 When the app reads converted files, check their version before you tell players
 to copy them from the engine's own release, and let the app check it and say
@@ -290,7 +290,7 @@ needs 57 (annejan/tanmatsu-jazz2 6d6d460, `main/main.c`, NOTES.md).
 A shop's copy can also bring an old data file of the engine itself. GOG's Toonstruck has a `toon.dat` of an
 older ScummVM beside the game, the game's folder is searched first, and the engine ended with "Unknown
 error". Let the engine look at every file of that name and take the one with the right version, and test with
-the shop's folder as it is (tanmatsu-scummvm 49518f6, not published, `components/scummvm/CMakeLists.txt`,
+the shop's folder as it is (tanmatsu-scummvm 49518f6, `components/scummvm/CMakeLists.txt`,
 the patch of `engines/toon/toon.cpp`; PC only).
 
 Start the app once without each folder that the README calls optional. Little Big
@@ -531,7 +531,10 @@ Before the version is chosen and before the release is called done:
    `assets` entry (`source_file`, `target_file`) and its file in the
    folder; a file without an entry is not installed. ScummVM 0.7.0 added
    `engines/made.plg` and `engines/zvision.plg` there (tanmatsu-scummvm
-   `metadata/metadata.json`, 865d761).
+   `metadata/metadata.json`, 865d761). Write the entry when you add the
+   plugin: with test builds, whose files are copied by hand, nobody notices
+   that it is missing. The last check of 0.9.0 found two engines without one
+   (0b42903), so compare the list with the built files by script.
 5. Run the `tanmatsu` skill's `scripts/check-metadata.sh <dir>/<slug>/metadata.json`.
    It gives plain messages for the pattern, the lengths, the targets and
    `bsp_version`, then runs `node validate.js` from the main checkout's
@@ -689,7 +692,7 @@ The player's card holds saves and settings that the released version wrote.
    looks for the known texts and for any run of 10 bytes or more of the program's data segment with at least 4
    different values, and prints the place in both files. Read each hit: what was left in Hocus Pocus were file
    names, key names and other words that the port uses itself, and tables of ESP-IDF. It does not find single
-   numbers in code (tanmatsu-hocus 8cb61df, not published, `tools/find_original.py`; PC only).
+   numbers in code (annejan/tanmatsu-hocus 8cb61df, `tools/find_original.py`; PC only).
 7. `make build RELEASE=1` links for `tanmatsu`, under 0x200000 bytes (or
    the port's own `ota_0`).
 8. The release build goes to the launcher after a panic: the wrapper in

@@ -627,7 +627,7 @@ not a heap block. ESP-IDF takes the pool of
 at start (`esp_psram.c`, `esp_psram_extram_reserve_dma_pool()`, v6.0.2), so a
 block of 80 KB may find no room later. A static array fails at the link, not on
 the badge. Name its file `(default)` in the linker fragment, or it goes to PSRAM
-(tanmatsu-rott bb25a4f, not published, `port/tr_video.c`, `screen`; the static
+(annejan/tanmatsu-rott bb25a4f, `port/tr_video.c`, `screen`; the static
 frame ran on the badge, the failed allocation was never seen).
 
 When hot buffers compete for internal RAM, give it out in this order:
@@ -738,8 +738,8 @@ means that small blocks have filled the rest.** Rise of the Triad with the value
 128 had 50,399 bytes free in each level: only the 64 KB pool for DMA was left,
 and the drivers had taken from it. `heap_caps_malloc_extmem_enable(0)` before
 the game task starts sends every later `malloc()` to PSRAM first: 75,943 free,
-at least 70,187 in the whole run, still 35 pictures a second (tanmatsu-rott
-5d643fa, not published, `port/badge/tr_tanmatsu.c`, `tr_tanmatsu_start()`; on
+at least 70,187 in the whole run, still 35 pictures a second (annejan/tanmatsu-rott
+5d643fa, `port/badge/tr_tanmatsu.c`, `tr_tanmatsu_start()`; on
 the badge). The same build also lost the heartbeat task with its stack of 6 KB,
 so not all of the gain is from the limit.
 
@@ -749,17 +749,19 @@ a heap of their own for pictures and their files (768 KB, sized from the
 heartbeat's least-free value) fixed them (annejan/tanmatsu-halflife
 `patches/xash3d-fwgs/0041` to `0043`, builds 50 to 53; on the badge).
 
-**Small blocks that stay for good cut the room of a level into pieces. A heap of their own helps, but the engine's are
-not the only ones.** Settings, names and texts between server and client came to lie between the large blocks of a
-level and stayed when it went. Return to Castle Wolfenstein crashed at its third level; the PC's model of the heap had
-7.44 MB free there, and 1.54 MB in one piece at the most. `multi_heap_register()` on one block of 192 KB, taken before
-the first level, has all requests up to 1,100 bytes since then (131 KB used on the badge). It has no lock, so only one
-task may ask. With a smaller pool for the level and the enemies' ways read in parts, the first mission ran to its end.
-But after a level the badge had 2.8 of 12.5 MB in one piece, where the model had 10.7, and another run stopped in its
-third level with 4.26 MB free and 49 KB in the largest block: some 20 KB of small blocks that are not the engine's stay
-too, and whose they are is not known. So log the largest block after each level, on the badge. Nearly all PSRAM in one
-block for the engine alone is the next step, not yet tried on the badge (tanmatsu-rtcw 05e7442 and b743a02,
-`ef_small.c` and `ef_heap.c` in `components/engine/port`, NOTES.md, not published; on the badge but for the model).
+**Small blocks that stay for good cut the room of a level into pieces. Give the engine one heap of its own, with nearly
+all PSRAM, before it starts.** Settings, names and texts between server and client came to lie between the large blocks
+of a level and stayed when it went. Return to Castle Wolfenstein crashed at its third level; the PC's model of the heap
+had 7.44 MB free there, and 1.54 MB in one piece at the most. A small heap for all requests up to 1,100 bytes
+(`multi_heap_register()` on one block of 192 KB; without a lock, so for one task only) repaired that, but not the next
+run: it stopped in its third level with 4.26 MB free and 49 KB in the largest block. The badge had 2.8 MB in one piece
+after its first level, where the model had 10.7, because some 20 KB of small blocks that are not the engine's stay too
+(whose they are is not known). Now one block of 25.4 MB is the heap of the engine, the game and the renderer, and
+0.98 MB is left for all others. The largest block was then 11.0 MB after each of the first four levels and 7.9 MB after
+the fifth. The level that had failed loaded, and one run made six loads of levels and four saved games, with 0.94 MB
+free at the least. A level that needs one large block still needs it whole: log the largest block after each level, on
+the badge (tanmatsu-rtcw 05e7442 and f9985f5, `ef_small.c` and `ef_heap.c` in `components/engine/port`, NOTES.md, not
+published; on the badge but for the model).
 
 ### Find the big allocations before the first run with data
 
@@ -852,8 +854,8 @@ of GTA 3's 8180 textures are 8-bit, and the median one has no index above
   Remorse are 68 MB, the hero alone 6 MB. A short test does not show it: visit
   many levels with the engine's own cheats (`MainActor::teleport` here) while a
   preloaded library counts the heap, 23.6 MB on the first map and 28.8 MB nine
-  maps later (tanmatsu-scummvm c8293c0, not published,
-  `ultima8/gfx/shape_archive.cpp`, NOTES.md; PC only). The repair is a store
+  maps later (tanmatsu-scummvm c8293c0,
+  `ultima8/gfx/shape_archive.cpp`, NOTES.md (not published); PC only). The repair is a store
   that reads on first use ("Cutting an engine that holds everything").
 - **Run a memory test until the last bot has joined and a match has
   ended.** A Quake III map that played for 600 frames ran the zone out at
@@ -1024,8 +1026,8 @@ in `results/cuts.tsv`). The check for each cut is in
   Ultima VIII's engine reads single shape frames that way now: all 87,627 frames
   of three games were equal to upstream's, and with 512 KB in place of 5 MB a
   tour of ten maps showed the same rooms. The heap at its end was 19.0 MB, was
-  28.8 (tanmatsu-scummvm c8293c0, not published, `port/ultima8_shapes.inc`,
-  NOTES.md; the proof on the PC. On the badge the first levels of both Crusader
+  28.8 (tanmatsu-scummvm c8293c0, `port/ultima8_shapes.inc`,
+  NOTES.md (not published); the proof on the PC. On the badge the first levels of both Crusader
   games ran with it, with at least 14.6 MB of PSRAM free).
 - **Keep the small lists and drop the geometry.** The AI asks each robot for
   its guns every frame, which brought every model back every frame
@@ -1479,8 +1481,8 @@ and 29 ms (annejan/tanmatsu-liquidwar 7105f4c, `note_task()` in `badge/lw_badge.
   save, write `NAME` directly and remove `NAME.new` last; to write `NAME.new`
   first would destroy the good one. A host test stops at each file call in turn,
   twice in a row, as a power cut and as a full card: 1,740 runs, always a whole
-  file and never older than the last one that was called saved (tanmatsu-hocus
-  8cb61df, not published, `hp_file_write()` in
+  file and never older than the last one that was called saved (annejan/tanmatsu-hocus
+  8cb61df, `hp_file_write()` in
   `components/hocus/port/hp_save.c`, `host/test_save.c`; it saves on the badge,
   the faults PC only).
 - **Ask what a save does not hold, and allow one only where that does not matter.** A save of Sierra's
@@ -1488,7 +1490,7 @@ and 29 ms (annejan/tanmatsu-liquidwar 7105f4c, `note_task()` in `badge/lw_badge.
   main loop. One made in the inventory, a panel or a message has a window that no script closes any more.
   "The player has control", upstream's test, is also true there. The port looks at the script stack and
   allows a save only in the main loop: play, the game's `doit`, the user's `doit`, `GetEvent`
-  (tanmatsu-scummvm 483b8dd, not published, `components/scummvm/port/sci_saving.inc`, `inMainLoop()`; ten
+  (tanmatsu-scummvm 483b8dd, `components/scummvm/port/sci_saving.inc`, `inMainLoop()`; ten
   games on the PC, Space Quest 5 on the badge).
 - **A save slot can be a folder of files.** Crispy Strife empties the slot,
   copies the played game into it, writes the current map a tic later and looks
@@ -1498,8 +1500,7 @@ and 29 ms (annejan/tanmatsu-liquidwar 7105f4c, `note_task()` in `badge/lw_badge.
   `.old`. At the start, a slot that is missing comes back from a whole `.new`,
   else from `.old`. Look also at what the engine does when the save file cannot
   be opened: here `G_DoSaveGame()` returns with `gameaction` still set, and
-  `G_Ticker()` calls it again without end (annejan/tanmatsu-doom c21ba34, branch
-  `strife`, not published, `components/crispy/port/strife/strife_save.c`; the
+  `G_Ticker()` calls it again without end (annejan/tanmatsu-doom c21ba34, `components/crispy/port/strife/strife_save.c`; the
   fault read in the code, a save works on the badge, cuts and a full card PC
   only).
 - Copy a save state to PSRAM in the game's frame (31 ms for 141 KB) and let

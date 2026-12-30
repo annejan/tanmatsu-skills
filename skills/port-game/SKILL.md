@@ -55,7 +55,9 @@ boards. Two of them, TIC-80's Tanmatsu system layer
 (https://github.com/annejan/tanmatsu-portals-grace), are by the author of
 the six. Some measured what the six never did: a flip on the
 panel's refresh, a third framebuffer, the cost of a PSRAM miss and of
-`double`, a JIT. `references/other-ports.md` lists them. Read the code as
+`double`, a JIT. `references/other-ports.md` lists them, and the later
+ports by the same author, such as Doom with Strife, Hocus Pocus, Duke Nukem
+II, Rise of the Triad and Blake Stone. Read the code as
 well as the README: a frame rate there can count flips, not frames shown.
 
 Read the `tanmatsu` skill first. It has the hardware facts this skill does not

@@ -1032,7 +1032,7 @@ widest picture for a 320x200 game: a quarter more view at the sides, and the
 things on the screen keep their shape. By the arithmetic it is 800x480; the
 PPA's steps of 1/16 make it 2.0 by 2.375, so 800x475 with five black lines (the
 port kit's `fit()`, read in the code). Keep menus, status bar and films 320 wide
-in the middle (tanmatsu-rott 5d643fa, not published, `port/tr_port.h`,
+in the middle (annejan/tanmatsu-rott 5d643fa, `port/tr_port.h`,
 `port/badge/tr_screen.c`; 35 pictures a second, the game's own limit, on the
 badge).
 
@@ -1112,7 +1112,7 @@ latches. A write changes one word through a mask, a copy through the latches
 moves one word, and a line lies in memory in the order in which it is shown.
 With separate planes each of these goes to four places in PSRAM. Three million
 random calls gave the same video memory and picture as the engine's own `vga.c`
-(tanmatsu-hocus 8fecf3f, not published, `components/hocus/port/hp_vga.c`,
+(annejan/tanmatsu-hocus 8fecf3f, `components/hocus/port/hp_vga.c`,
 `host/test_vga.c`; on the badge a picture of 320x200 takes 2.0 to 2.5 ms to
 make; the gain over separate planes was not measured).
 
