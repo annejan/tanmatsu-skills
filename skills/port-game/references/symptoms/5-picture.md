@@ -72,4 +72,6 @@ edge. Clip each plane apart (tanmatsu-strike a8527f0, not published, `scout/soft
 **A sky drawn by the distance under the horizon must be linear in x and y**: take minus the y of the pixel's direction.
 A horizon line, one height for each column, divides by the cosine of the roll and overflows at a quarter turn. **A flame made
 of an additive fire texture needs a shape**: subtract a table from the fire's heat before the colours are looked up,
-not from the colours (from a demo of ours that is not published).
+not from the colours
+(annejan/tanmatsu-brings-fire-back v1.0.0, `sky_back()` in `src/world.c`, `fire_step()` in `src/art.c`; the overflow was
+found by UBSan on the PC).

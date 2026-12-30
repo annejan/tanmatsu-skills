@@ -108,7 +108,10 @@ With the `tanmatsu` MCP server:
    `Guru Meditation`, `abort`, `Backtrace`). It returns when the line
    comes. Pick an `until` that an echo of the arguments cannot match:
    "timed" also matched "-timedemo" in the log line of the arguments;
-   "timed [0-9]" did not (tanmatsu-doom session). Add the crash to it,
+   "timed [0-9]" did not (tanmatsu-doom session). No bare `failed`: it
+   matched "0 failed" in a normal line and ended the reading after 33 s of a
+   209 s run (annejan/tanmatsu-brings-fire-back af8b3de, NOTES.md; on the
+   badge). Add the crash to it,
    by the line that ends the panic's report: `AUTORUN done|Rebooting|CPU halted`.
    Without it the reader waits for a dead app until its time is up. A plain
    `abort()` prints no `Guru`, and a reader that stops at `Guru` loses the

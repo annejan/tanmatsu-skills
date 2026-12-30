@@ -44,6 +44,9 @@ agents". The record shows read-only readers and a lead that wrote the files.
    you hand out a copy, and use `cd "$(dirname "$0")/.." || exit 1`
    (annejan/tanmatsu-eliteforce v0.1.0, `tools/build-game.sh`, and
    annejan/tanmatsu-rtcw v0.1.0, `tools/build.sh`, have this line; PC only).
+   Give a reviewer a copy too: one that was told "read only" still ran a
+   script that writes a file of the project
+   (annejan/tanmatsu-brings-fire-back af8b3de, NOTES.md; PC only).
 2. **Forbid hardware in plain words.** No badgelink, no `make install`,
    `make run` or `make flash`, no esptool, no `idf.py flash` or `monitor`, no
    `/dev/ttyACM*`. No MCP tool that changes the badge: `badge_claim`,

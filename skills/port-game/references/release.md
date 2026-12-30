@@ -31,8 +31,10 @@ The fragment is the same file in all six, Supaplex included.
 | Build folder, generated config | `build/<device>`, `sdkconfig_<device>` | `build/<device>-release`, `sdkconfig_<device>-release` |
 
 - **Keep the trace facility on in the release.** Without it `tpk_crashlog_watch()` only logs a line, which a
-  release does not show either: a game that stands still then stays so for good. Eight released ports of December
-  2026 had it off. With it on, the detector stayed quiet on the badge while a menu and a question each waited 75 s
+  release does not show either: a game that stands still then stays so for good. At their
+  newest tag, 50 of the 54 released projects that call it had the option off (30 December 2026), because the fragment is
+  copied from port to port. `scripts/check-stall-detector.py <app.elf>` of the `tanmatsu` skill finds it (checklist,
+  step 7). With it on, the detector stayed quiet on the badge while a menu and a question each waited 75 s
   (annejan/tanmatsu-blakestone v0.1.1, `sdkconfigs/release`, NOTES.md). It did end a release build of the port kit's
   example that stood still, with a report on the card (annejan/tanmatsu-port-kit v0.3.0, README.md; on the badge).
 - **Build both after each new include.** One build can find a header through another component, and the other
@@ -91,7 +93,9 @@ Rampage reads `startcheck.txt` (a number of seconds) from its game folder,
 removes it, skips every question, and after that time writes
 `startcheck-done.txt` with the version, the pictures shown and the free
 memory, then leaves (tanmatsu-rr `main/main.c`, `start_check_read()`; on the
-badge, 2026-12-26).
+badge, 2026-12-26). It can prove its speed too: Pixel Heartbeat's trigger file makes the release build save the panel's
+picture of its end card, with the measured pictures a second, to the card (annejan/tanmatsu-brings-fire-back v1.0.0,
+`main/main.c`, `shot_save()`; NOTES.md, af8b3de; on the badge).
 
 **Run the release build on the badge before the tag.** Duke3D did not. Every
 install before its tag was the debug build. The release binary was tagged,
@@ -274,6 +278,9 @@ All six READMEs have these sections, in this order:
 | Building | `make build`, `make badgelink`, `make install`, `make run`, what the debug build writes, and `RELEASE=1` |
 | How it works | the port layer, for the next porter |
 | Licence | a table of part and licence, the `reuse` command (OpenLara only links REUSE), the trademark line |
+
+Name `make badgelink` before `make install`: in a fresh clone the second stops at `cd: badgelink/tools: No such file
+or directory` without the first (annejan/tanmatsu-brings-fire-back af8b3de, NOTES.md).
 
 Write "tested" only for what the playtester confirmed. Duke3D's README names
 one tested edition and says of the others "they are not tested yet".
@@ -699,7 +706,10 @@ The player's card holds saves and settings that the released version wrote.
    names, key names and other words that the port uses itself, and tables of ESP-IDF. It does not find single
    numbers in code (annejan/tanmatsu-hocus 8cb61df, `tools/find_original.py`; PC only).
 7. `make build RELEASE=1` links for `tanmatsu`, under 0x200000 bytes (or
-   the port's own `ota_0`).
+   the port's own `ota_0`). Run the `tanmatsu` skill's `scripts/check-stall-detector.py
+   build/tanmatsu-release/application.elf`: exit 1 means that the program calls for the stall detector and it is
+   empty. After a change in `sdkconfigs/release`, delete `sdkconfig_<device>-release` before you build again: an
+   existing one wins over the fragment, and the build stays as it was.
 8. The release build goes to the launcher after a panic: the wrapper in
    every build, or the reset-reason check.
 9. Install the local release build. The playtester says it plays. If they played an earlier build by hand, write
@@ -717,7 +727,9 @@ The player's card holds saves and settings that the released version wrote.
     then `gh run watch <id> --exit-status` on the tag's run.
 12. `gh release view v<version> --json assets` shows the binary. Replace the
     generated notes with `gh release edit v<version> --notes-file <file>`:
-    what works, what is not tested, which data.
+    what works, what is not tested, which data. CI attaches only what CI builds: add a file that is not in git, such
+    as a demo's song, with `gh release upload` after the tag's run, and say in the README where it goes
+    (annejan/tanmatsu-brings-fire-back af8b3de, NOTES.md).
 13. Ask for the badge. Run the `tanmatsu` skill's `scripts/appfs-fit.sh
     <bin> <slug>`, or install on the SD card. Run its
     `scripts/check-page-tail.py <bin>` on the CI binary too: its size is not
@@ -736,6 +748,10 @@ The player's card holds saves and settings that the released version wrote.
 - The licence list names the linked libraries too (ESP-IDF Apache-2.0,
   a sensor driver BSD-3-Clause), not only what is in the repository
   (tanmatsu-darkforces LICENSE section 5, 14dddba).
+  That driver is Bosch's bmi270: badge-bsp links it into every app (`libnicolaielectronics__bmi270.a` in
+  `application.map`), and its licence asks for the notice with the binary. Name it in `metadata/LICENSE` and add the
+  text of `managed_components/nicolaielectronics__bmi270/LICENSE` (annejan/tanmatsu-brings-fire-back v1.0.0,
+  `tools/mklicense.sh`).
   Make it from the linker map of the release build, each archive with its
   licence. For an engine without a licence this must be done before the first
   release: no GPL code by others may be in the map. Before the port's own GPL

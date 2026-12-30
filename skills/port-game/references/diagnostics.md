@@ -65,6 +65,9 @@ playtester (`playtest.md`), the release build (`release.md`).
   `components/vanillaconquer/port/sdlog.c`, `sdlog_vprintf()` and
   `writer_task()` (1d1ff4c). The ring is 32 KB of PSRAM. The file gets a count
   of the lines that did not fit.
+- **Start it only when logging is compiled in**: `if (disk && CONFIG_LOG_MAXIMUM_LEVEL > 0)`. A release build
+  otherwise leaves a folder with empty log files on the player's card (annejan/tanmatsu-brings-fire-back v1.0.0,
+  `main/main.c`, `app_main()`; from the code).
 - **fsync on a timer.** FatFS writes the file size to the directory only on
   fsync or close. After a crash, a log that was not synced is 0 bytes long.
   The duke3d copy syncs only after a warning, an
@@ -1061,7 +1064,9 @@ time when the order matters.
   slower; float code that works a sample at a time was about 200 times
   (152 s of a small synth: 0.08 s on the PC, 10.9% of a core on the badge)
   (annejan/tanmatsu-first-light NOTES.md, runs of 03:07, 05:32, 05:49 and 06:08; 4f57bbc;
-  the badge's numbers on the badge).
+  the badge's numbers on the badge). The factor is not the next project's:
+  Pixel Heartbeat's was 50 to 65 (annejan/tanmatsu-brings-fire-back
+  af8b3de, NOTES.md; on the badge). Measure it again for each.
 - **Compare a software renderer with the GL one at fixed times of the
   engine's own benchmark flight.** The same camera path gives the same
   frames: with `RW_DUMP=<dir>` OpenRW's benchmark writes screenshots at 3,
