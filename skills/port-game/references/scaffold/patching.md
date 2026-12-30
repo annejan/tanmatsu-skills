@@ -250,7 +250,9 @@ folder under another name and rename it last: a fetch that breaks off leaves not
 looks complete. Then build from a fresh clone of your repository in another folder. For
 Descent 3 that found headers that came from an old CMake folder and from the PC's
 `/usr/include` (annejan/tanmatsu-descent3 27824c4, `tools/getengine.sh`, NOTES.md;
-PC only).
+PC only). For Return to Castle Wolfenstein it found a header that had been copied in by hand,
+outside the folder of the patch (tanmatsu-rtcw 9dbb348,
+`tools/getengine.sh`, NOTES.md, not published; PC only).
 
 ## A fault found in a port made from a sibling is a fault to look for in the sibling
 

@@ -523,6 +523,13 @@ badge).
   not published, `client/snd_mem.c`, `S_SoundChunk()`, `tools/sounds.sh`,
   NOTES.md, "Sound"; counted on the PC; the cache ran on the badge, its reads
   there were not counted apart).
+- **An id Tech 3 engine mixes the same 0.15 s again in each picture: keep the decoder's state, and mix with vectors.**
+  The ADPCM decoder of Return to Castle Wolfenstein began at the last mark each time, 508 samples too early on average.
+  Now it goes on where the last picture stopped, and the decoded samples stay in a ring. The mixer takes eight mono
+  samples to stereo in 23 instructions (`esp.vmul.s32.s16xs16` once for each side, `esp.vzip.32`, `esp.vadd.s32`), equal
+  to C to the last bit when the volume is even. Together the sound took 25 to 50% less time: 9.0 to 5.5 ms a picture with
+  five soldiers in a fight (tanmatsu-rtcw 5816ab1, `S_AdpcmRead()` and `S_PaintSamplesP()` in `patches/engine.patch`,
+  NOTES.md, not published; on the badge).
 - **Look for voice files that the engine reads whole.** ScummVM's Toonstruck engine keeps the voice
   file of the game and the one of the scene in memory, 7 MB and up to 12 MB. Log the heap for each scene
   first. Then leave the pack open as a file and read a line when it starts, as that engine does with its

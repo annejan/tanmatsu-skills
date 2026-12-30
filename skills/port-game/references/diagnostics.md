@@ -1202,6 +1202,10 @@ time when the order matters.
   shown it, for half of the pictures of one and the same program differ from run to run (tanmatsu-eliteforce
   32da9eb, `SGL_CHECK` in `components/softgl/raster.c`, not published; PC only. The repaired page was then
   seen on the badge).
+  The same holds for traces, bones and sound: work out both answers and count the differences. The check must not
+  write its result before the second way ran: in Return to Castle Wolfenstein the caller's start was the place of the last
+  result, and the check itself made the only difference that it found (tanmatsu-rtcw 20ebdea and 5816ab1,
+  `RT_CHECK_CULL` and `RT_CHECK_TRACE` in `patches/engine.patch`, NOTES.md, not published; PC only).
 - **Choose a test's level by its name, and print the name.** A test that chose map 9 played another map once
   the list was sorted anew, and still gave a good-looking result. What showed it was the control run, which no
   longer agreed with the one before (annejan/tanmatsu-liquidwar NOTES.md; PC only).
@@ -1981,6 +1985,9 @@ notes of the first release that no test covered the two together
 - **Say what a test picture shows before it counts as a pass.** A black picture
   with a box was called "the hallway" for a day; it was the game's own message
   box, too large for the panel (annejan/tanmatsu-grim NOTES.md, c77d869).
+  The same for a test's input: a folder `gog`, made of links to Steam's files to try names in capitals, was
+  taken for GOG's edition hours later. Run `ls -l` on it before you write "tested with" (tanmatsu-rtcw
+  1f74afb, NOTES.md, "0.1.0", not published).
 
 - A test job must not write its record to the card while the thing that it
   measures is on the card: it waits for the card's lock, and the game with
@@ -2128,6 +2135,8 @@ fputc()"; annejan/tanmatsu-descent3 2bdb455, `heap_malloc()` in `tools/rv/rvsim.
   at `weapAlts[]`, which has no entries for the weapons of monsters. The first fault is in ioquake3 too
   (`renderergl1/tr_bsp.c`), so repair it in each port of this engine (tanmatsu-rtcw b743a02,
   `patches/engine.patch`, not published; PC only, ioquake3 read in the code).
+  A run through all its levels found one more: `zombieHitTimes[anim][cs->animHitCount]` is read before the count is
+  compared with 3, and `warriorHitTimes` too (20ebdea, `ai_cast_func_attack.c`; PC only).
 - Let the engine's own console go through every scene under the address
   sanitizer. Little Big Adventure 2 asked for cubes 1 to 222 in 519 s of game time
   with no player: no error, 220 loaded. Its longest times are the sanitizer's, not

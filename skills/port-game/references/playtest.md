@@ -496,6 +496,11 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   key went down and up and the check ran before the menu had seen it, a false alarm. Stop the script's clock while a
   picture is written, and let two pictures pass after each key (tanmatsu-rtcw f9985f5, `settle` in
   `components/engine/port/ef_tour.c`, NOTES.md, not published; on the badge).
+- **Let a script wait for the state that it needs, not for a time.** A scene at the start of a level took the player's
+  gun away after the script had chosen it, later on the badge than on the PC. All fights of that run were without a shot,
+  and its rates could not be compared with the next build's. Now the script ends scenes, and asks for the gun until the
+  player holds it (tanmatsu-rtcw 20ebdea, `skip` and `weapon` in `components/engine/port/ef_tour.c`, not published; on
+  the badge).
 - A test that quits after a number of turns stops a film early: a film's
   turns are 5 ms and a level's 30 ms (annejan/tanmatsu-jediknight NOTES.md, df908e9; on the badge).
 - A script file on the card with the same format as the host build (move,

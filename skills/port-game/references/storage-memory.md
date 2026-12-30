@@ -755,12 +755,14 @@ of a level and stayed when it went. Return to Castle Wolfenstein crashed at its 
 had 7.44 MB free there, and 1.54 MB in one piece at the most. A small heap for all requests up to 1,100 bytes
 (`multi_heap_register()` on one block of 192 KB; without a lock, so for one task only) repaired that, but not the next
 run: it stopped in its third level with 4.26 MB free and 49 KB in the largest block. The badge had 2.8 MB in one piece
-after its first level, where the model had 10.7, because some 20 KB of small blocks that are not the engine's stay too
-(whose they are is not known). Now one block of 25.4 MB is the heap of the engine, the game and the renderer, and
+after its first level, where the model had 10.7, because some 20 KB of small blocks that are not the engine's stay too:
+buffers of open files, the USB host, semaphores. Now one block of 25.4 MB is the heap of the engine, the game and the renderer, and
 0.98 MB is left for all others. The largest block was then 11.0 MB after each of the first four levels and 7.9 MB after
 the fifth. The level that had failed loaded, and one run made six loads of levels and four saved games, with 0.94 MB
-free at the least. A level that needs one large block still needs it whole: log the largest block after each level, on
-the badge (tanmatsu-rtcw 05e7442 and f9985f5, `ef_small.c` and `ef_heap.c` in `components/engine/port`, NOTES.md, not
+free at the least. `new` in a C++ file goes past a heap that macros put in the place of `malloc()`: the paths of the
+cameras left some 650 blocks in the system's heap until those files got an `operator new` of their own. A later run of
+eight levels had 11.0 MB in one piece after each of the first seven. A level that needs one large block still needs it whole: log the largest block after each level, on
+the badge (tanmatsu-rtcw 05e7442, f9985f5 and 20ebdea, `ef_small.c` and `ef_heap.c` in `components/engine/port`, NOTES.md, not
 published; on the badge but for the model).
 
 ### Find the big allocations before the first run with data
@@ -977,9 +979,11 @@ From Team Arena on the Quake III port (tanmatsu-quake3 b5a3ebe, branch
   third level, as the badge had, where a count of bytes had said that all levels fit, and a map of who owns the blocks
   between the holes named the engine's small ones (`RT_HEAP_MAP`). With those repaired it was too kind: 10.7 MB in one
   piece after a level, 2.8 on the badge, whose heap also serves the drivers, the C library and the tasks. With
-  somebody who takes 40 bytes at each twelfth request and keeps them, the model stopped in the badge's level again
-  (tanmatsu-rtcw 05e7442 and later, `RT_HEAP` and `RT_STRANGER` in `host/heap.c`, NOTES.md, not published; compared
-  with badge runs).
+  somebody who takes 40 bytes at each twelfth request and keeps them, the model stopped in the badge's level again.
+  Since the engine has one heap of its own, the model is that heap, and says 950 KB at the lowest where the badge had
+  936. The whole game then ran over it in one go on the PC: 32 levels with a fight in each, 26 saved games made and
+  loaded, and a table of what is left in each level (tanmatsu-rtcw 05e7442 and 20ebdea, `RT_HEAP` and `RT_STRANGER` in
+  `host/heap.c`, `host/scripts/whole-game.py`, NOTES.md, not published; compared with badge runs).
 - **What fails is the large block for a moment, not the total**: a player's model (up to 1
   MB in one block), a TGA file (1 MB, and as much again as RGBA), a sound (three
   times its file). Read them in parts (patches 0102, 0107, 0108).
