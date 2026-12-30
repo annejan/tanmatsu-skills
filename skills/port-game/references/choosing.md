@@ -271,6 +271,26 @@ SNES emulator (tanmatsu-snes 803052a). What differs:
 - **The emulator keeps time from the sound.** Measure the codec's real rate
   and leave room in the ring (`audio.md`, "Who keeps time"). Present with a
   mailbox and a stride (`display.md`).
+- **For a home computer of the 1980s look first at rlucencic's `esp32*` repositories.** Atari ST and 800XL, C64
+  and C128, Amiga, CPC, MSX, Spectrum, early Macintosh, Apple IIGS and more, MIT by their GitHub pages, for the
+  M5Stack Tab5, which has a P4 at 360 MHz too. The ST's machine is a plain C component without board code: the
+  caller gives the memory and runs a frame at a time (`st.h` of esp32ste 7071242). With 41 KB of it in internal RAM,
+  a frame of an 8 MHz ST with its picture took 8.4 to 12.5 ms of 20, mean over 5 s (334e961; on the badge).
+  Its 68000, Musashi, also links SoftFloat, under a licence of its own, because the instruction table names the 68040's
+  FPU. `-Wl,--wrap` with two empty functions keeps it out, and a script looks for it in the ELF and the map
+  (annejan/tanmatsu-atarist v0.1.0, `main/machine.c`, `tools/check-softfloat.sh`, NOTES.md).
+- **Compare how often the engine speaks with how often the real chip does.** esp32ste sends the ST a packet at each
+  call of its joystick function, and programs that read the keyboard themselves took those for keys. Call it on a
+  change only, and look up when the chip says a state again (after a reset, after a mode command). A ROM of a few
+  instructions that the test makes itself shows each byte that the machine gets, with no file of the owner's
+  (annejan/tanmatsu-atarist v0.1.0, `machine_joystick()` in `main/machine.c`, `host/test_keyboard.py`; PC only). 71 sets of
+  demos found this and a second fault that one game had not shown.
+- **Garbled lines: log each write to the picture's registers with its line and cycle before you repair.** The engine took the STE's
+  fine scroll once a frame, and a demo writes it for the next line at the end of each line. To test such a file
+  alone, `#include` it in a test that plays the CPU's clock, and run the same test on the unchanged file, where it must
+  fail: 4,758 of 10,003 checks did. When each line begins with a blit, look for the
+  bus: the blitter takes 4 cycles to get it and 4 to give it back, and without them the picture drifts 8 cycles a
+  line (annejan/tanmatsu-atarist v0.1.0, `patches/esp32ste-video.patch`, `esp32ste-blitter.patch`, `host/test_video.c`; PC only).
 - **Name the pad buttons per pad** (`input.md`, Button numbering).
 - **A coprocessor can go to the second core unchanged.** tanmatsu-snes runs
   the Super FX on core 1 by wrapping the core's entry points

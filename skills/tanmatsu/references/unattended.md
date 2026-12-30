@@ -42,7 +42,11 @@ on (`port-game`, `references/shared-badge.md`, rule 3).
    `strings` on the release binary must not find `autorun`. A guard that
    names a macro the build never defines compiles, and the test code
    ships: OpenDUNE 0.1.0 went out that way (annejan/tanmatsu-opendune,
-   263216d; found with `strings` on the CI binary).
+   263216d; found with `strings` on the CI binary). The exception is a
+   trigger file that a release reads on purpose, to be tested itself:
+   Redneck Rampage's `startcheck.txt` and Pixel Heartbeat's `autorun.txt`,
+   each removed when it is read (`port-game`, `references/release.md`,
+   "a start check of its own").
 6. **Count the time in a task of its own**, not in the game's input or
    frame loop. OpenDUNE counted it in its input pump; the engine does not
    call the pump during its intro, so the app never left, and the next
@@ -568,6 +572,12 @@ screen with its icons and clock, and a game's picture, both readable at
   about 6 pictures of that 4 s heartbeat: do not read a frame rate from a
   heartbeat that holds a screenshot (tanmatsu-fodder log of 86c1146; on the
   badge).
+- **Gaps in the sound of a scripted run can be the test's own.** A whole picture written by the task that runs the machine
+  stops it: about 0.3 s in one emulator. The Atari ST counted 15 to 62 empty blocks in the 5 s around one, and 0 in the
+  flight and the demos, measured between two marks with no picture inside. The script's lines did it too,
+  with frames of 38 to 138 ms, until a task of their own wrote them. So measure between two marks and take pictures outside them
+  (annejan/tanmatsu-atarist v0.1.0, `notes_task()` and `script_mark()` in `frame/badge.c`, `host/scripts/speed.txt`,
+  NOTES.md; on the badge).
 
 - A `shot` step in the trigger file that writes the RGB565 picture before
   the PPA's scale step (after `esp_cache_msync` M2C when the PPA wrote it)
@@ -579,7 +589,13 @@ screen with its icons and clock, and a game's picture, both readable at
   a slow screen: at 1.3 fps a 14 s wait took over 100 s and the run ended
   before the first key. Keep the cap (it is right for long loads), but look
   at the frame rate before blaming the script (tanmatsu-descent2
-  `port/autorun.c`, run 1 log; on the badge).
+  `port/autorun.c`, run 1 log; on the badge). Without a cap the opposite happens: the steps of a start of 2 s all ran in
+  one call, and the pad's presses and releases cancelled each other. The Atari ST's cap is 50 ms, and its PC build
+  can take the badge's waits, with which it failed in the same way (annejan/tanmatsu-atarist v0.1.0, `script_due()` in
+  `frame/script.c`, `HOST_SLOW` in `frame/host.c`; the fault on the badge).
+- Send a script's presses of the pad through the same queue as a real pad's, or they get lost where a real one's do not
+  (`port-game`, `references/input.md`, `badge_hid_look()`). While it plays, leave out what a person at the badge presses, and
+  count it in the record, so that a run which went another way can be explained (from an emulator's test; not yet tried on the badge).
 
 - A fault inside the restart: `bsp_device_restart_to_launcher()` called
   from a helper task on core 1 while the game task still draws gave, once

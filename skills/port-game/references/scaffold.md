@@ -79,7 +79,7 @@ Files to copy: `Makefile`, `CMakeLists.txt`, `.gitignore`, `esp_idf_project_conf
 ## Best copy of each shared piece
 
 **Or pin the port kit instead of copying.** annejan/tanmatsu-port-kit
-(https://github.com/annejan/tanmatsu-port-kit, v0.3.0) holds one copy of
+(https://github.com/annejan/tanmatsu-port-kit, v0.3.1) holds one copy of
 the display path (refresh flip, stride, mailbox), audio output, the ring
 that measures the codec's rate, badge_hid with the right button names, the
 SD log, the crash record and the profiler, as ESP-IDF components, each
@@ -237,6 +237,7 @@ The port kit's display with three RGB565 pictures and
 `display.c` with no change on the engine side: "0.0 ms waiting for the
 panel" in every log line (annejan/tanmatsu-hexen2 `components/hexen2/port/h2_vid.c`
 `present()`, 9670860; on the badge).
-Ask it only for a real picture. `tpk_display_picture_busy(NULL)` is true while no picture waits or none is read, so
-a loop that waits for a buffer whose pointer is still NULL does not end when the panel is idle
-(annejan/tanmatsu-port-kit v0.3.0, `tpk_display.c`; read in the code).
+Up to kit 0.3.0 ask it only for a real picture: `tpk_display_picture_busy(NULL)` is true there while the panel is
+idle, so a loop that waits for a buffer whose pointer is still NULL never ends. The first picture of a game on the Atari ST waited
+that way until the stall detector came (annejan/tanmatsu-atarist v0.1.0, `plat_picture()` in `frame/badge.c`; on the badge).
+From 0.3.1 it is false for NULL (annejan/tanmatsu-port-kit 111a56d).

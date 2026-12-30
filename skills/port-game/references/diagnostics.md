@@ -1530,6 +1530,12 @@ files as the card's FAT does, with one case for all names, or a fault in that
 code waits for the badge (annejan/tanmatsu-ultima7 45f7c25, `U7_ONE_CASE`,
 `tools/host/build.py`; PC only).
 
+**A PC build with its own display code cannot show a fault of the badge's.** The Atari ST's menu came out as stripes on the
+badge: a page with lines of 800 pixels was handed over as one of 832. Compile the badge's own file on the PC
+too, with stub headers and a display that knows the line length of each buffer; `-Wl,--gc-sections` drops what the test does not
+call. Let each stub keep the real function's rule: one that never says "busy" hides a wait without end
+(annejan/tanmatsu-atarist v0.1.0, `frame/test_badge.c`, 90be436, 1d13c9b; both faults on the badge).
+
 **A budget in milliseconds that suits the PC can mean one step a picture on the badge.** Elite Force
 skips a scene by running game steps for 12 ms a picture. One step takes longer than that on the badge, so
 the skip was slower than the scene, and the tour's pictures showed only its dots. With 300 ms the scene was
@@ -1638,6 +1644,10 @@ PC first, and three of the badge's pictures differed from the PC's by 12 to 77 o
   that must be tested in a script of its own, from the menu, with no play
   before it (annejan/tanmatsu-titus 43a5c0a, `tools/autotest/titus-last.txt`;
   on the badge).
+- **Move an emulated pointer by a distance, not by a key held for some milliseconds.** The same script hit its icon
+  on the PC and went 10 of 320 pixels too far on the badge. Its line "in the cockpit" was in the record all the
+  same: a script's own words prove nothing, so compare its pictures with the PC run's, page by page
+  (annejan/tanmatsu-atarist v0.1.0, NOTES.md, "On the badge", `host/scripts/speed.txt`; on the badge).
 - **Start each walk through the menus from the same saves.** A saved game adds
   a menu entry and moves every later step. Clean the saves between runs, or
   count from the last button (annejan/tanmatsu-abuse 31983e7, NOTES.md;

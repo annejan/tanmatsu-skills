@@ -34,7 +34,8 @@ The fragment is the same file in all six, Supaplex included.
   release does not show either: a game that stands still then stays so for good. At their
   newest tag, 50 of the 54 released projects that call it had the option off (30 December 2026), because the fragment is
   copied from port to port. `scripts/check-stall-detector.py <app.elf>` of the `tanmatsu` skill finds it (checklist,
-  step 7). With it on, the detector stayed quiet on the badge while a menu and a question each waited 75 s
+  step 7), and from port kit 0.3.0 on the compiler warns at the call. With it on,
+  the detector stayed quiet on the badge while a menu and a question each waited 75 s
   (annejan/tanmatsu-blakestone v0.1.1, `sdkconfigs/release`, NOTES.md). It did end a release build of the port kit's
   example that stood still, with a report on the card (annejan/tanmatsu-port-kit v0.3.0, README.md; on the badge).
 - **Build both after each new include.** One build can find a header through another component, and the other
@@ -374,6 +375,14 @@ binary zip. OpenSFX (CC BY-SA 3.0, some sounds under other licences) also
 wants the authors named and a note on a changed copy
 (annejan/tanmatsu-openttd `tools/make-release-card.sh`, which writes
 `SOURCES.txt` and `CHANGED.txt`).
+
+**A free ROM lets an emulator start on an empty card.** The Atari ST brings EmuTOS as two `assets` files beside the app: no room
+in AppFS, and its GPL stays apart from the MIT app. The app looks in the player's own folder first, then in
+`/sd/apps/<slug>` and `/int/apps/<slug>`. The project's own source archive, compared with its tag, is in the same
+release and store folder. Then start the app once with an empty card: the list of files showed only the folders that the
+app had made, and the way on was behind Esc. Now the menu comes first, with a line that says where the files go
+(annejan/tanmatsu-atarist v0.1.0, `find_tos()` in `main/app.c`, `disks_any()` in `frame/disks.c`, `tools/get-emutos.sh`,
+NOTES.md; PC only).
 
 - Put `/gamedata` in `.gitignore` for a local copy (five of the six ports
   do). No port tracks a data file.

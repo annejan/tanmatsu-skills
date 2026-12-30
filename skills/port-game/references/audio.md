@@ -745,6 +745,11 @@ stayed is a fade out and in at a gap, with the pitch untouched
 (annejan/tanmatsu-amiga `components/port/gapfade.c`, 8e15a76, in 0.16.3; on
 the badge). The gaps went when the
 emulation got faster: see `choosing.md`, "A JIT on the P4".
+The Atari ST has a milder form of the first way. Its sound slows only when the ring is under the low mark, where pictures are left
+out already, by a quarter at most and in small steps, so a normal swing of the level changes nothing. In a model on
+the PC a machine 6% too slow for 5 s gave 86 gaps, and none with it. On the badge it was needed once in a run of 175 s,
+at 95% while a demo loaded, and nobody judged that by ear (annejan/tanmatsu-atarist v0.1.0, `frame/soundpace.h`,
+`test_soundpace.c`, NOTES.md).
 
 **Count a fade-in only on frames that came from the ring.** After a load the ring is empty. A fade that
 counts every frame the audio task asks for rises on silence, and the first real sound comes at full level: a

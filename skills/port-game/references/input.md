@@ -183,6 +183,12 @@ and a USB mouse works at the same time. tanmatsu-redalert:
 - The cost: the game loses its own arrow-key commands. TIC-80 avoids it: the pointer lives on Fn. Fn+arrows move it, Fn+left and right space click, Fn+Shift+up and down scroll, Fn+middle space latches pointer mode so Fn need not be held, and without Fn the arrows and spaces go to the game. A USB mouse moves the pointer either way (annejan/TIC-80 `src/system/tanmatsu/keymap.c:36-50,238-365`). Its speed ramp counts frames (1, then 2 after 6 frames, then 4 after 20); for a game whose frame rate varies, keep the time-based ramp above. Write the pointer keys into the store description, as TIC-80 does.
 - A game that needs the pointer only in its menus avoids the cost too. Supaplex moves the pointer with the arrows only out of a level, at 60 to 240 game pixels a second; in a level the arrows go to the game only (tanmatsu-supaplex: `components/opensupaplex/port/sp_input.c`, `move_pointer()`, the test of `gIsGameRunning`; 0e458a6).
 
+**An emulated computer with a mouse: two things that the player should not have to do.** Give the double click a key and a pad
+button of its own: two presses of the space bar 200 ms apart did not open the ST's disk, and Fn + space did (on the
+badge). And let the arrow keys be the mouse or the joystick as the program asks: what it told the keyboard processor
+says which, with a setting for the programs that this gets wrong (annejan/tanmatsu-atarist v0.1.0, `main/control.c`,
+`machine_mouse_wanted()` in `main/machine.c`; PC only).
+
 A DOS PC emulator with no INT 33h of its own needs a DOS mouse driver on
 its disk, or games find no mouse. tiny386 has none (DOSBox has); FreeDOS
 1.4 LiteUSB carries CTMOUSE only inside `packages/base/ctmouse.zip`, not
@@ -361,6 +367,12 @@ game: TIE Fighter does not read its buttons in every frame of flight. Learn of a
 reads them, and end the change after 250 ms without one. "Let go and pressed again" between two looks must end as held.
 The same goes for the pad's cross and triggers, of which `badge_hid` keeps no changes, and for keys that act as
 buttons (same commit, `sw_latch.h`, `tools/host/input_test.c`; PC only).
+
+**A menu looks seldom, so a pad's short press gets lost there.** It draws a page, reads a folder or unpacks a file between two
+looks; keys wait in a queue, the pad is a state. From port kit 0.3.1 `badge_hid_look()` gives a menu one change for each
+look, and `tpk_menu` uses it. A port that writes `tpk_menu_port_usb()` itself calls it there in place of
+`badge_hid_take_state(&state, true, true)`, and keeps the old call in the game (annejan/tanmatsu-port-kit v0.3.1,
+CHANGELOG.md, `test_look.c`; the fault on the badge, the repair PC only).
 
 **A tap can also stay down.** `badge_hid_take_state()` clears the presses but leaves `sequence` as it is. A reader that
 merges the presses into the held buttons and returns early on an unchanged `sequence` shows the button as down until

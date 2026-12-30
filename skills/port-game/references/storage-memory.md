@@ -1480,6 +1480,9 @@ and 29 ms (annejan/tanmatsu-liquidwar 7105f4c, `note_task()` in `badge/lw_badge.
   the last 8 bytes, and test them before the running game ends: a file without them is shown as damaged and
   never copied (annejan/tanmatsu-rtcw v0.1.0, `FS_SaveIsWhole()` in `patches/engine.patch`; tested on
   the PC with files cut by hand).
+- **An emulated disk is written to a copy on the card, never to the player's file**, and one row of the menu throws the
+  copies away. When you look for "disk B" in file names, "Disks" is a word: "Two Disks (Disk 1 of 2)" was taken for
+  disk S (annejan/tanmatsu-atarist v0.1.0, `frame/disks.c`, `find_number()`; PC only).
 - A game that saves only at its exit loses everything on a badge that is
   switched off. Save after each race or level too, and make the folder first
   (annejan/tanmatsu-tuxracer 01cff1b; PC only).
