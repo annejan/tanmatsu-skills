@@ -703,8 +703,8 @@ The player's card holds saves and settings that the released version wrote.
    (tanmatsu-amiga 268f220 changed the start questions after the hand test of 265a5f5).
    Put the ELF beside each binary that you give out, before the build folder goes: a crash report needs it. Return
    to Castle Wolfenstein's could be made again only from the same folder with the old version text put back, because
-   `git describe` had changed; the binary holds the ELF's checksum to compare with (tanmatsu-rtcw, NOTES.md,
-   "0.1.0", not published; on the PC).
+   `git describe` had changed; the binary holds the ELF's checksum to compare with (annejan/tanmatsu-rtcw v0.1.0, NOTES.md,
+   "0.1.0"; on the PC).
 10. Push `main`, without a tag. Wait for a green run of `reuse` and `build`: the
     first run of a new repository can fail on what only your PC had, and
     without a tag that costs no release (Tux Racer, step 6).

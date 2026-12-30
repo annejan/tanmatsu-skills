@@ -568,7 +568,8 @@ the badge).
 **Say on the screen how a scene is skipped, in its first seconds.** Elite Force's key worked and was in the guide, and
 the owner still did not find out how to skip a start of 100 s. The line now names the keys as they are bound. A
 mouse button also fires, so it asks for a second click, or a player who still shoots loses the story
-(tanmatsu-eliteforce 5ad69d3, `SP_DrawSceneHint()` in `patches/bridge.patch`, not published; the fault on the badge, the line PC only).
+(annejan/tanmatsu-eliteforce v0.1.0, `SP_DrawSceneHint()` in `patches/bridge.patch`; the fault on the
+badge, the line PC only).
 
 ## Menus over a running game: rules a second reader found
 

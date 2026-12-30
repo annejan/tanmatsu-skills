@@ -7,7 +7,7 @@ other parts. Other file names here are in `references/`, one folder up.
 
 Never edit a file under the submodule. Reason: `git -C components/<engine>/<upstream> status` stays clean, an upstream update is a new pin, and every change is one readable entry in `CMakeLists.txt`.
 
-**Look for `.git` in the submodule before any `git -C <submodule>` command.** A submodule that was not fetched has none, and git then goes up and works on your own repository: a `checkout` or `reset` meant for the engine hits the port. `git -C <submodule> rev-parse --show-toplevel` must print the submodule's own folder (tanmatsu-rtcw e08724a, NOTES.md, not published; tried on the PC).
+**Look for `.git` in the submodule before any `git -C <submodule>` command.** A submodule that was not fetched has none, and git then goes up and works on your own repository: a `checkout` or `reset` meant for the engine hits the port. `git -C <submodule> rev-parse --show-toplevel` must print the submodule's own folder (annejan/tanmatsu-rtcw v0.1.0, NOTES.md; tried on the PC).
 
 | Way | Use it for | Model |
 |---|---|---|
@@ -251,8 +251,8 @@ looks complete. Then build from a fresh clone of your repository in another fold
 Descent 3 that found headers that came from an old CMake folder and from the PC's
 `/usr/include` (annejan/tanmatsu-descent3 27824c4, `tools/getengine.sh`, NOTES.md;
 PC only). For Return to Castle Wolfenstein it found a header that had been copied in by hand,
-outside the folder of the patch (tanmatsu-rtcw 9dbb348,
-`tools/getengine.sh`, NOTES.md, not published; PC only).
+outside the folder of the patch (annejan/tanmatsu-rtcw v0.1.0,
+`tools/getengine.sh`, NOTES.md; PC only).
 
 ## A fault found in a port made from a sibling is a fault to look for in the sibling
 

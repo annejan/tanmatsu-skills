@@ -519,17 +519,17 @@ badge).
   looping sounds. All sounds are in one file as 4-bit ADPCM at 22050 Hz, and the
   mixer asks for a chunk; a cache of 100 lines of 8 KB (0.74 s each) reads what
   is not there. 62 s of walking took 60 reads, 442 KB, with at most 5 reads in
-  one picture, and nearly the same with 400 KB of cache (tanmatsu-rtcw cdba0be,
-  not published, `client/snd_mem.c`, `S_SoundChunk()`, `tools/sounds.sh`,
-  NOTES.md, "Sound"; counted on the PC; the cache ran on the badge, its reads
+  one picture, and nearly the same with 400 KB of cache (annejan/tanmatsu-rtcw v0.1.0,
+  `S_SoundChunk()` in `client/snd_mem.c` of `patches/engine.patch`, NOTES.md,
+  "Sound"; `tools/sounds.sh`, which counted, is not published; counted on the PC; the cache ran on the badge, its reads
   there were not counted apart).
 - **An id Tech 3 engine mixes the same 0.15 s again in each picture: keep the decoder's state, and mix with vectors.**
   The ADPCM decoder of Return to Castle Wolfenstein began at the last mark each time, 508 samples too early on average.
   Now it goes on where the last picture stopped, and the decoded samples stay in a ring. The mixer takes eight mono
   samples to stereo in 23 instructions (`esp.vmul.s32.s16xs16` once for each side, `esp.vzip.32`, `esp.vadd.s32`), equal
   to C to the last bit when the volume is even. Together the sound took 25 to 50% less time: 9.0 to 5.5 ms a picture with
-  five soldiers in a fight (tanmatsu-rtcw 5816ab1, `S_AdpcmRead()` and `S_PaintSamplesP()` in `patches/engine.patch`,
-  NOTES.md, not published; on the badge).
+  five soldiers in a fight (annejan/tanmatsu-rtcw v0.1.0, `S_AdpcmRead()` and `S_PaintSamplesP()` in `patches/engine.patch`,
+  NOTES.md; on the badge).
 - **Look for voice files that the engine reads whole.** ScummVM's Toonstruck engine keeps the voice
   file of the game and the one of the scene in memory, 7 MB and up to 12 MB. Log the heap for each scene
   first. Then leave the pack open as a file and read a line when it starts, as that engine does with its
@@ -685,8 +685,8 @@ track's offset as frames x 2352 bytes, and stream the raw 44.1 kHz PCM
 through a 75 KB PSRAM ring filled by a task on core 1 (`main/cd_cue.c`). No
 decoder, no conversion of the human's files.
 When the mixer comes too late, such a ring plays old sound again. Count how far the engine has mixed
-(`SNDDMA_Submit()`) and how far the task has played, play silence beyond that, and log both (tanmatsu-rtcw f9985f5,
-`fill()` in `components/engine/port/ef_snd.c`, not published; the counters on the badge, a late block not seen there yet).
+(`SNDDMA_Submit()`) and how far the task has played, play silence beyond that, and log both (annejan/tanmatsu-rtcw v0.1.0,
+`fill()` in `components/engine/port/ef_snd.c`; the counters on the badge, a late block not seen there yet).
 GOG's DOS games name the image `.gog` and the cue sheet `.inst`; a track
 starts at `((minute * 60 + second) * 75 + frame) * 2352` bytes (annejan/tanmatsu-rr 1e1ad88:
 `tools/cdtracks.py`; PC only).

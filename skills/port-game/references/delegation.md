@@ -42,8 +42,8 @@ agents". The record shows read-only readers and a lead that wrote the files.
    A build script with a fixed `cd <repository>` works in that repository,
    also when an agent runs it from its own copy: look for such a line before
    you hand out a copy, and use `cd "$(dirname "$0")/.." || exit 1`
-   (tanmatsu-eliteforce `tools/build-game.sh`, c4297ca, has the fixed one,
-   tanmatsu-rtcw `tools/build.sh`, cdba0be, the other; not published; PC only).
+   (annejan/tanmatsu-eliteforce v0.1.0, `tools/build-game.sh`, and
+   annejan/tanmatsu-rtcw v0.1.0, `tools/build.sh`, have this line; PC only).
 2. **Forbid hardware in plain words.** No badgelink, no `make install`,
    `make run` or `make flash`, no esptool, no `idf.py flash` or `monitor`, no
    `/dev/ttyACM*`. No MCP tool that changes the badge: `badge_claim`,

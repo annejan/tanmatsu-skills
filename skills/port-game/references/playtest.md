@@ -380,8 +380,8 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   It spoils the next measurement as well: a tour for Return to Castle Wolfenstein switched the light of shots
   off for one part and never on again, and the engine keeps that setting in `wolfconfig.cfg`, so the next build
   would start without it. In an id Tech 3 engine take `CVAR_ARCHIVE` off each setting that a script changes, and
-  delete the old file once: a `seta` line in it sets the value and the flag again (tanmatsu-rtcw 50eed7e,
-  `r_dynamiclight` in `patches/engine.patch`, not published; read in the code, the card's file was not looked at).
+  delete the old file once: a `seta` line in it sets the value and the flag again (annejan/tanmatsu-rtcw v0.1.0,
+  `r_dynamiclight` in `patches/engine.patch`; read in the code, the card's file was not looked at).
 - **Many test files cost more than the test, and the app must take them away.**
   500 empty files took the app 69 s to make (139 ms each) and 24 s to remove (48 ms each).
   `badgelink.sh fs delete` takes one file at a time, at half a second each
@@ -449,8 +449,8 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
 - **Let a script choose a menu row by its name, not by its place.** A saved game of an earlier run puts "Continue"
   on top of the first menu, and a script that pressed Enter for "New game" then loaded the old one: two lines of a
   badge run said "BAD" with nothing wrong in the build. Let the script fail when the name is not there
-  (tanmatsu-rtcw 05e7442, `choose` in `components/engine/port/ef_tour.c`, `rt_ui_choose()` in `rt_ui.c`, not
-  published; the false lines on the badge).
+  (annejan/tanmatsu-rtcw v0.1.0, `choose` in `components/engine/port/ef_tour.c`, `rt_ui_choose()` in `rt_ui.c`;
+  the false lines on the badge).
 - **A script needs a way out of every screen it can end on, the error window too.** Team
   Arena's match failed, the app went back to its menu, and only `badge_recover` ended it
   (tanmatsu-quake3 5c82e22, NOTES.md, not published; on the badge).
@@ -463,8 +463,8 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
 - **A silent run may measure a game without its mixer.** At volume 0 Return to Castle Wolfenstein's sound task stood
   still, so four builds were measured with nothing mixed and no sound read from the card. Let a script mix as in play, and
   log how far ahead the mixer was and how many blocks came too late: none of 3,680, at medians from 11 to 28
-  pictures a second (tanmatsu-rtcw f9985f5, `fill()` and `ef_sound_report()` in `components/engine/port/ef_snd.c`, not
-  published; on the badge).
+  pictures a second (annejan/tanmatsu-rtcw v0.1.0, `fill()` and `ef_sound_report()` in `components/engine/port/ef_snd.c`;
+  on the badge).
 - **Put the volume back as the last step, and read it back.** A run at volume 0 leaves 0 in
   the app's settings on the card, and the owner hears nothing the next morning
   (annejan/tanmatsu-picodrive c1d3515, NOTES.md; on the badge).
@@ -494,12 +494,12 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   Wait by the clock (annejan/tanmatsu-jediknight NOTES.md, 5127d00; on the badge).
   By the clock, several lines can fall in one picture: a screenshot took longer than the time between the lines, so a
   key went down and up and the check ran before the menu had seen it, a false alarm. Stop the script's clock while a
-  picture is written, and let two pictures pass after each key (tanmatsu-rtcw f9985f5, `settle` in
-  `components/engine/port/ef_tour.c`, NOTES.md, not published; on the badge).
+  picture is written, and let two pictures pass after each key (annejan/tanmatsu-rtcw v0.1.0, `settle` in
+  `components/engine/port/ef_tour.c`, NOTES.md; on the badge).
 - **Let a script wait for the state that it needs, not for a time.** A scene at the start of a level took the player's
   gun away after the script had chosen it, later on the badge than on the PC. All fights of that run were without a shot,
   and its rates could not be compared with the next build's. Now the script ends scenes, and asks for the gun until the
-  player holds it (tanmatsu-rtcw 20ebdea, `skip` and `weapon` in `components/engine/port/ef_tour.c`, not published; on
+  player holds it (annejan/tanmatsu-rtcw v0.1.0, `skip` and `weapon` in `components/engine/port/ef_tour.c`; on
   the badge).
 - A test that quits after a number of turns stops a film early: a film's
   turns are 5 ms and a level's 30 ms (annejan/tanmatsu-jediknight NOTES.md, df908e9; on the badge).

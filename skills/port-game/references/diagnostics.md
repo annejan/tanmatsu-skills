@@ -148,8 +148,8 @@ playtester (`playtest.md`), the release build (`release.md`).
   (annejan/tanmatsu-lba2 2f1f811, NOTES.md; on the badge).
 - **Read the log on the card before the console's text.** The console lost 20 of the 856 lines of one run, several of
   them during loads, and the error that explained the stop was one of them. Send an error to both and flush the
-  log at once, and let a run by script repeat its last error in its last line (tanmatsu-rtcw f9985f5,
-  `ef_error_note()` and `ef_tour_end()` in `components/engine/port/ef_tour.c`, not published; the lost lines on the badge).
+  log at once, and let a run by script repeat its last error in its last line (annejan/tanmatsu-rtcw v0.1.0,
+  `ef_error_note()` and `ef_tour_end()` in `components/engine/port/ef_tour.c`; the lost lines on the badge).
 - **Put the free PSRAM on every engine log line while a load runs out of
   memory.** A heartbeat every 2 s shows only that the load used it all.
   `heap_caps_get_free_size()` and `heap_caps_get_minimum_free_size()` read
@@ -1199,19 +1199,19 @@ time when the order matters.
 - **A step that leaves work out needs a switch that leaves it in.** Elite Force's renderer skips triangles
   behind far tiles. A PC build option draws every band with and without the skip in the same run and compares
   the pixels: 445 pictures were wrong over 66 maps, and 0 after the repair. Two runs compared would not have
-  shown it, for half of the pictures of one and the same program differ from run to run (tanmatsu-eliteforce
-  32da9eb, `SGL_CHECK` in `components/softgl/raster.c`, not published; PC only. The repaired page was then
+  shown it, for half of the pictures of one and the same program differ from run to run (annejan/tanmatsu-eliteforce v0.1.0,
+  `SGL_CHECK` in `components/softgl/raster.c`; PC only. The repaired page was then
   seen on the badge).
   The same holds for traces, bones and sound: work out both answers and count the differences. The check must not
   write its result before the second way ran: in Return to Castle Wolfenstein the caller's start was the place of the last
-  result, and the check itself made the only difference that it found (tanmatsu-rtcw 20ebdea and 5816ab1,
-  `RT_CHECK_CULL` and `RT_CHECK_TRACE` in `patches/engine.patch`, NOTES.md, not published; PC only).
+  result, and the check itself made the only difference that it found (annejan/tanmatsu-rtcw v0.1.0,
+  `RT_CHECK_CULL` and `RT_CHECK_TRACE` in `patches/engine.patch`, NOTES.md; PC only).
 - **Choose a test's level by its name, and print the name.** A test that chose map 9 played another map once
   the list was sorted anew, and still gave a good-looking result. What showed it was the control run, which no
   longer agreed with the one before (annejan/tanmatsu-liquidwar NOTES.md; PC only).
 - **Copy a build folder with `cp -a`, not `cp -r`.** `cp -r` makes the objects newer than your last edit, and
-  nothing is built again. Look for a string of the new code in the result (tanmatsu-eliteforce NOTES.md, not
-  published; PC only).
+  nothing is built again. Look for a string of the new code in the result (annejan/tanmatsu-eliteforce v0.1.0, NOTES.md;
+  PC only).
 - **Compare speed over a fixed number of frames.** With a fixed frame time
   and a script that presses the keys, two builds do the same work. Without
   the fixed number, two runs of GTA 3 ended in different places, and a
@@ -1490,7 +1490,7 @@ code waits for the badge (annejan/tanmatsu-ultima7 45f7c25, `U7_ONE_CASE`,
 **A budget in milliseconds that suits the PC can mean one step a picture on the badge.** Elite Force
 skips a scene by running game steps for 12 ms a picture. One step takes longer than that on the badge, so
 the skip was slower than the scene, and the tour's pictures showed only its dots. With 300 ms the scene was
-over in 15 s (tanmatsu-eliteforce 4bb603d, `SP_SKIP_BUDGET_MS`, not published; both on the badge). Look for
+over in 15 s (annejan/tanmatsu-eliteforce v0.1.0, `SP_SKIP_BUDGET_MS` in `patches/bridge.patch`; both on the badge). Look for
 such budgets where an engine skips, catches up or streams, and try them on the PC with 0. The log had said
 "loaded" for that level: look at the pictures before you call a level seen.
 
@@ -1511,8 +1511,8 @@ once: one test copied only zeros, and passed with a function that never read its
 change of level in Return to Castle Wolfenstein showed on the badge alone. With NULL for 0 bytes in the PC's
 `malloc()`, and a line that names the caller, the PC build stopped at the same place at once. Do it for the port's
 own code only: the PC's libraries count on a block. The address sanitizer has its own heap, so that build needs
-`-Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc` (tanmatsu-rtcw 50eed7e, `nothing()` and `__wrap_malloc()` in
-`host/stats.c`, not published; the stop on the badge, the rest PC only).
+`-Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc` (annejan/tanmatsu-rtcw v0.1.0, `nothing()` and `__wrap_malloc()` in
+`host/stats.c`; the stop on the badge, the rest PC only).
 
 ## Cut the power on the PC
 
@@ -1986,8 +1986,8 @@ notes of the first release that no test covered the two together
   with a box was called "the hallway" for a day; it was the game's own message
   box, too large for the panel (annejan/tanmatsu-grim NOTES.md, c77d869).
   The same for a test's input: a folder `gog`, made of links to Steam's files to try names in capitals, was
-  taken for GOG's edition hours later. Run `ls -l` on it before you write "tested with" (tanmatsu-rtcw
-  1f74afb, NOTES.md, "0.1.0", not published).
+  taken for GOG's edition hours later. Run `ls -l` on it before you write "tested with" (annejan/tanmatsu-rtcw v0.1.0,
+  NOTES.md, "Lessons for the skill").
 
 - A test job must not write its record to the card while the thing that it
   measures is on the card: it waits for the card's lock, and the game with
@@ -2044,8 +2044,8 @@ notes of the first release that no test covered the two together
   `fight <n>`, puts the nearest n living enemies on a free place in view, turns them to the player
   and sets their sight of the player. Log how many fight in each tick, so that the figures show that
   they did. The same place went from 14.4 to 10.5 pictures a second (median) with three soldiers,
-  and the slowest tenth from 11.7 to 5.7 (tanmatsu-rtcw cdba0be, not published, `Cmd_Fight_f()` in
-  `game/ai_cast.c`, `tools/tour.txt`; on the badge).
+  and the slowest tenth from 11.7 to 5.7 (annejan/tanmatsu-rtcw v0.1.0, `Cmd_Fight_f()` in
+  `game/ai_cast.c` of `patches/engine.patch`, `tools/tour.txt`; on the badge).
 - **Log each gap in the sound with its time and length, and each picture over 90 ms with the time of
   its parts and the KB read.** On one clock they name the cause of a gap without a second run
   (annejan/tanmatsu-descent3 551e816, `port/play/d3_sound.c`, `port/plugin/d3_main.cpp`; on
@@ -2112,12 +2112,12 @@ fputc()"; annejan/tanmatsu-descent3 2bdb455, `heap_malloc()` in `tools/rv/rvsim.
 - **Take every exit of every level by its own trigger.** Read the triggers from the map files, fire each
   from a fresh start, and compare the player before and after. For Elite Force that is two minutes on a PC for 168
   changes. It found a crash and three dead ends that loading the maps by name had not
-  (tanmatsu-eliteforce d38c677, NOTES.md, not published; PC only).
+  (annejan/tanmatsu-eliteforce v0.1.0, NOTES.md; PC only).
 - **Compare the packed data with the original, not with what a run opened.** A run of 9 s in each mission does not open what
   a player meets later. List every file of the original paks that is not in yours, converted ones by the
   hash the engine looks up, and explain each. The same for the engine's fixed tables: one script over all skins
   found the one with 54 surfaces for a table of 32, a white leg that the engine only warned about
-  (tanmatsu-eliteforce 2e02fc1, `tools/pack.py`, not published).
+  (annejan/tanmatsu-eliteforce v0.1.0, `tools/pack.py`).
   Then play the same script from the pack and from the originals: results and sound must be equal in every level.
   And do not leave out an archive by its name: the shouts of Outlaws' enemies are in `oltaunt.lab`, which looks like
   multiplayer only (annejan/tanmatsu-outlaws b9179a0, NOTES.md, `tools/pack.py`; PC only).
@@ -2127,16 +2127,16 @@ fputc()"; annejan/tanmatsu-descent3 2bdb455, `heap_malloc()` in `tools/rv/rvsim.
 - **Play every level in one session too.** Each of Elite Force's 66 missions was right alone; one after
   the other showed a sound table that was full after about 21, and a write past a string that broke the
   heap in one mission, both faults of the original game. A guard of 16 bytes behind each block of the
-  engine's heap, looked at when the block is freed, names the block (tanmatsu-eliteforce c4297ca, `host/stats.c`,
-  NOTES.md, not published; PC only).
+  engine's heap, looked at when the block is freed, names the block (annejan/tanmatsu-eliteforce v0.1.0, `host/stats.c`,
+  NOTES.md; PC only).
 - **id Tech 3 reads past the end of two small tables where it joins curved surfaces.** `R_StitchPatches()` asks for
   `widthLodError[k+1]` and `heightLodError[k+1]` also in the loops that count down from the last column or row;
   `[k-1]` is meant. The address sanitizer stopped there in one level of Return to Castle Wolfenstein, and in another
   at `weapAlts[]`, which has no entries for the weapons of monsters. The first fault is in ioquake3 too
-  (`renderergl1/tr_bsp.c`), so repair it in each port of this engine (tanmatsu-rtcw b743a02,
-  `patches/engine.patch`, not published; PC only, ioquake3 read in the code).
+  (`renderergl1/tr_bsp.c`), so repair it in each port of this engine (annejan/tanmatsu-rtcw v0.1.0,
+  `patches/engine.patch`; PC only, ioquake3 read in the code).
   A run through all its levels found one more: `zombieHitTimes[anim][cs->animHitCount]` is read before the count is
-  compared with 3, and `warriorHitTimes` too (20ebdea, `ai_cast_func_attack.c`; PC only).
+  compared with 3, and `warriorHitTimes` too (same patch, `ai_cast_func_attack.c`; PC only).
 - Let the engine's own console go through every scene under the address
   sanitizer. Little Big Adventure 2 asked for cubes 1 to 222 in 519 s of game time
   with no player: no error, 220 loaded. Its longest times are the sanitizer's, not
@@ -2164,8 +2164,8 @@ From Forsaken (annejan/tanmatsu-forsaken 9032019, NOTES.md; PC only):
   many (`views()` in `run.c`).
   In an id Tech game take the places from the map's own entities, the first lump of the `.bsp`: where an enemy
   starts, a player can stand. A guessed place in Return to Castle Wolfenstein was inside a wall, and the missing
-  ceilings looked like a fault of the renderer (tanmatsu-rtcw b743a02, `host/scripts/milestone4.txt`, NOTES.md, not
-  published; PC only).
+  ceilings looked like a fault of the renderer (annejan/tanmatsu-rtcw v0.1.0, NOTES.md, "Lessons for the
+  skill"; its script `host/scripts/milestone4.txt` is not published; PC only).
 - **Whether a mission can end can be worked out from its data.** After the load, dump triggers, doors,
   enemies, pickups and the ways between rooms, and compute what can be reached. Try the method on
   missions that are surely good first: all 19 of those came out with an end, and 9 of the 13 with enemies that

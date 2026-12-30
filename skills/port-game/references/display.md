@@ -628,8 +628,8 @@ they load, while the colours still have 8 bits, and before they are cut to 16 or
 bits. A pixel is texture times light, and the power of a product is the product of the
 powers, so both get the same gamma and play costs nothing more. For the light on
 figures take the power of the sum of ambient and directed light, not of each alone.
-Return to Castle Wolfenstein uses 1.6 (tanmatsu-rtcw bbc5e37, `R_LightGamma()` in
-`renderer/tr_image.c`, `tr_bsp.c`, `tr_light.c`, not published; on the badge).
+Return to Castle Wolfenstein uses 1.6 (annejan/tanmatsu-rtcw v0.1.0, `R_LightGamma()` in
+`renderer/tr_image.c`, `tr_bsp.c`, `tr_light.c` in `patches/engine.patch`; on the badge).
 
 ## Resolution, aspect and scale
 
@@ -982,7 +982,7 @@ elsewhere (`main/glow_when.h`).
 
 **id Tech 3 cuts shadows and marks out of the map again in every picture.** Keep the polygons while the
 place stays the same, and make none for figures out of view: `R_BoxSurfaces_r` went from 2,142 to 711 lines of cache a
-picture on the PC (tanmatsu-eliteforce c4297ca, `tr_marks.c` in `patches/engine.patch`, not published). With five other
+picture on the PC (annejan/tanmatsu-eliteforce v0.1.0, `tr_marks.c` in `patches/engine.patch`). With five other
 repairs of that build the slowest mission went from 9.0 to 12.0 pictures a second on the badge.
 
 **A blur over strips needs its neighbours.** Let the two cores start at the two ends of the

@@ -101,8 +101,8 @@ More, from others:
   - It costs the size of the code in PSRAM. Choose the functions from a
     profile of the badge. Add those that run in most pictures, although a
     profile shows little time for each: such code comes from flash again
-    every picture (tanmatsu-eliteforce `tools/calls.sh`,
-    `tools/add-functions.py`: 404 more functions, not published; not measured
+    every picture (annejan/tanmatsu-eliteforce v0.1.0, `tools/calls.sh`,
+    `tools/add-functions.py`: 404 more functions; not measured
     apart from the other changes of that build).
 - **Code that runs from PSRAM must not hold anything that `--wrap`ped
   file calls use.** ESP-IDF opens the console with `open()` before the
@@ -165,7 +165,7 @@ More, from others:
   (annejan/tanmatsu-unreal, engine `badge/SimdRow.S`, `tools/ue_bench.cpp`;
   on the badge).
 - **A vector loop that is 6 times faster is not a faster frame.** PonyCamp's light pass in PIE gave 32.57 to 32.44 ms: `symptoms/dead-ends.md`, the PIE row.
-- **PIE has no gather: it cannot load from a table for each lane.** A texture map or a palette lookup for each pixel gains nothing from it: the two hot loops of a tunnel, 42% of the heaviest scene, stayed in C (annejan/badger-repl `src/space.c`, `blocks()` and `put()`, 865731d; from the profile on the badge). Arithmetic on runs of neighbouring pixels does gain: PonyCamp's copy of a tile with a glow added took 2.0 to 2.1 ms a core in C and 1.7 ms in PIE, 8 pixels at a time, against 1.61 ms with no glow. That copy compares itself with C in 16000 random pixels at start and C draws if one differs; round each part down on its own in both, or the two are a step apart (annejan/ponycamp-demo-2027 `src/stage.c`, `stage_glow_test()`, e1e52d9; on the badge). Return to Castle Wolfenstein does so for each loop with instructions that the port had not used before: one line in the log says if the vectors are on, so a wrong guess about an instruction cannot spoil the first run (tanmatsu-rtcw 5816ab1, `sgl_vec_light_test()` in `components/softgl/vec_test.c`, not published; both passed on the badge). Such a test says nothing about a load beside it: see the bullet on DMA below.
+- **PIE has no gather: it cannot load from a table for each lane.** A texture map or a palette lookup for each pixel gains nothing from it: the two hot loops of a tunnel, 42% of the heaviest scene, stayed in C (annejan/badger-repl `src/space.c`, `blocks()` and `put()`, 865731d; from the profile on the badge). Arithmetic on runs of neighbouring pixels does gain: PonyCamp's copy of a tile with a glow added took 2.0 to 2.1 ms a core in C and 1.7 ms in PIE, 8 pixels at a time, against 1.61 ms with no glow. That copy compares itself with C in 16000 random pixels at start and C draws if one differs; round each part down on its own in both, or the two are a step apart (annejan/ponycamp-demo-2027 `src/stage.c`, `stage_glow_test()`, e1e52d9; on the badge). Return to Castle Wolfenstein does so for each loop with instructions that the port had not used before: one line in the log says if the vectors are on, so a wrong guess about an instruction cannot spoil the first run (annejan/tanmatsu-rtcw v0.1.0, `sgl_vec_light_test()` in `components/softgl/vec_test.c`; both passed on the badge). Such a test says nothing about a load beside it: see the bullet on DMA below.
 - **PIE pays where the pixel is arithmetic only.** Unbroken's line has distance, clamp, multiply and maximum, 8 pixels at a time, with no texel fetch. Cover above colour in one 16-bit word makes `esp.vmax.u16` a blend that needs no order. The vectors gave the C code's result in 256,000 random pixels. After them the set-up was the cost, with 1 to 3 vectors a column: `symptoms/6-slow.md`, "many short segments" (annejan/tanmatsu-unbroken 93b41ee, `src/line.c`, `FULL` and `BARE`; on the badge; the gain of the vectors was not measured apart).
 - **Do not store a vector and load it again a few instructions later while a DMA copies.** Masagin carried
   a running sum from one block of eight to the next through memory (`esp.vst.128.ip`, then
@@ -280,7 +280,7 @@ entries:
   are two such files: 88 and 34 names, 653 and 316 KB, loaded in 111 and 25 ms; five missions and a saved game ran.
   Try it on the PC first: the app's ELF, the ROM's and the plugin at their real addresses in the simulator of
   `diagnostics.md`, "The badge's own object files", with only `malloc()` and the engine's table made by hand
-  (tanmatsu-eliteforce 45f9a83, `components/modules/link_module.py`, `tools/modules/harness.c`, not published; on the badge).
+  (annejan/tanmatsu-eliteforce v0.1.0, `components/modules/link_module.py`, `tools/modules/harness.c`; on the badge).
 - **Take a static build's export list from `nm -D` of the host library.** Upstream's list can be incomplete: Xash3D's `filesystem/exports.txt` holds only `GetFSAPI`, and the engine then failed on `CreateInterface` (annejan/tanmatsu-halflife `tools/gen-exports.sh`, 885af27; on the badge).
 - **`-D__thread=` breaks the link with the C library**: "errno: TLS definition mismatches". To take thread-local storage out of an engine, change the engine's own declarations (annejan/tanmatsu-lba2 NOTES.md, 890837b; build only).
 - **With this compiler `int32_t` is `long`.** Tremor's `ogg_int32_t` must be `int` in `config_types.h`, or the decoder does not compile (annejan/tanmatsu-sc2 `components/uqm/port/config/ogg/config_types.h`; a compile error, on the PC).

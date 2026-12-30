@@ -257,7 +257,7 @@ builds 27 to 30, on the badge).
 **Count the openings of a large file too.** Elite Force opened its pak again for each file read in pieces:
 about 20 ms each for paks of 45 to 560 MB, in no timer around the reads. `strace` on the PC shows them, 47 in one
 load. One spare handle for each pak took 114 to 221 ms of a load to 25 to 42 ms, and loads became 0.3 to 0.9 s shorter
-(tanmatsu-eliteforce 2e02fc1, `FS_KeepHandle()`, not published; on the badge).
+(annejan/tanmatsu-eliteforce v0.1.0, `FS_KeepHandle()` in `patches/engine.patch`; on the badge).
 
 **Remember missing folders, not only missing files.** An engine that
 looks for every resource as a loose file before its package makes one
@@ -271,14 +271,15 @@ badge).
 Failed `fopen()` calls are in no timer for reading: a preloaded library on the PC that prints each one showed up to 5,800
 for one mission of Elite Force. Listing the folders beside the paks once left 0 to 8. On the badge that saved 0.3 to 0.45 s
 a load, about a quarter of the time that was neither card nor unpacking, so measure after such a repair before you call it
-the cause (tanmatsu-eliteforce c4297ca, `FS_FolderIsThere()`, not published; on the badge). In the same build two others gave
+the cause (annejan/tanmatsu-eliteforce v0.1.0, `FS_FolderIsThere()` in `patches/engine.patch`; on the
+badge). In the same build two others gave
 more: comparing curves only where their boxes meet took 4.7 s off one mission, and a save's picture of 12 KB for 262 KB took 0.7 to 1 s
 off every start.
 
 **Look a picture up by its name without the ending.** iortcw, the engine for Return to Castle Wolfenstein, tries up to six
 endings for a picture that it does not find (tga, jpg, jpeg, png, pcx, bmp), and one load asked for 14,718 files in vain. One
 file with all pictures, made on the PC and sorted by a hash of the name without its ending, together with the list of folders
-above, left 121 (tanmatsu-rtcw e6e889e, `R_FindReady()` in `renderer/tr_image.c`, `tools/convert.py`, not published; counted
+above, left 121 (annejan/tanmatsu-rtcw v0.1.0, `R_FindReady()` in `patches/engine.patch`, `tools/convert.py`; counted
 on the PC).
 
 ### Count the bytes read, not only the instructions
@@ -699,8 +700,8 @@ largest block once, when you need it, not in the heartbeat (`diagnostics.md`,
 | The game task's stack | `xTaskCreatePinnedToCoreWithCaps(..., MALLOC_CAP_SPIRAM \| MALLOC_CAP_8BIT)`, or `stack_alloc_caps` in `esp_pthread_cfg_t` | tanmatsu-duke3d: port/duke_tanmatsu.c, `duke_tanmatsu_start()`; tanmatsu-lara: main/main.cpp |
 | Every malloc of more than 512 bytes | `CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=512` | sdkconfigs/tanmatsu of Red Alert, System Shock, Descent and Duke3D. Shadow Warrior uses 128. OpenLara does not set it and keeps the default, 16384. |
 | The engine's own cache or zone | cap it. Duke3D: 12 MiB where upstream takes the size of all art files. Shadow Warrior: 14 MiB where upstream asks for 32 MiB and then 64 KB less until malloc works, which takes all PSRAM. | `DUKE_CACHE_SIZE`, `SW_CACHE_SIZE` in each component's CMakeLists.txt |
-| A pool sized for the worst level | every level pays for it. Give it the size a common level needs and let it go on in pieces of the heap: the lowest free PSRAM of Elite Force's tour went from 1.30 to 2.09 MB (on the badge). | tanmatsu-eliteforce d38c677, NOTES.md, not published |
-| The same pool while a level loads | it lies empty then, and the load needs large blocks for a moment. Smaller than most levels need is better: 8.5 in place of 13 MB in Return to Castle Wolfenstein leaves 4.5 MB more at the start of a level. In a memory table count the whole pool, not the used part: by the used part `dam` fitted, with the whole pool it needed 33.5 MB (PC). But each piece needs a hole of its size: with pieces of 64 KB the third level of a run stopped with 4.26 MB free (on the badge), so let a piece be smaller when no such hole is left. | tanmatsu-rtcw 05e7442 and b743a02, `Hunk_AllocPiece()` in `patches/engine.patch`, `RT_HUNK_MB`, NOTES.md, not published |
+| A pool sized for the worst level | every level pays for it. Give it the size a common level needs and let it go on in pieces of the heap: the lowest free PSRAM of Elite Force's tour went from 1.30 to 2.09 MB (on the badge). | annejan/tanmatsu-eliteforce v0.1.0, NOTES.md |
+| The same pool while a level loads | it lies empty then, and the load needs large blocks for a moment. Smaller than most levels need is better: 8.5 in place of 13 MB in Return to Castle Wolfenstein leaves 4.5 MB more at the start of a level. In a memory table count the whole pool, not the used part: by the used part `dam` fitted, with the whole pool it needed 33.5 MB (PC). But each piece needs a hole of its size: with pieces of 64 KB the third level of a run stopped with 4.26 MB free (on the badge), so let a piece be smaller when no such hole is left. | annejan/tanmatsu-rtcw v0.1.0, `Hunk_AllocPiece()` in `patches/engine.patch`, `RT_HUNK_MB`, NOTES.md |
 | Pictures, read windows, the log ring | `heap_caps_aligned_alloc()` or `heap_caps_malloc()` with `MALLOC_CAP_SPIRAM` | port/display.c, port/sdlog.c |
 
 A task with its stack in PSRAM must not read or write flash: the cache is off
@@ -762,8 +763,8 @@ the fifth. The level that had failed loaded, and one run made six loads of level
 free at the least. `new` in a C++ file goes past a heap that macros put in the place of `malloc()`: the paths of the
 cameras left some 650 blocks in the system's heap until those files got an `operator new` of their own. A later run of
 eight levels had 11.0 MB in one piece after each of the first seven. A level that needs one large block still needs it whole: log the largest block after each level, on
-the badge (tanmatsu-rtcw 05e7442, f9985f5 and 20ebdea, `ef_small.c` and `ef_heap.c` in `components/engine/port`, NOTES.md, not
-published; on the badge but for the model).
+the badge (annejan/tanmatsu-rtcw v0.1.0, `ef_small.c` and `ef_heap.c` in `components/engine/port`, NOTES.md;
+  on the badge but for the model).
 
 ### Find the big allocations before the first run with data
 
@@ -911,13 +912,13 @@ only; blocks in pieces are not in the model). Walk the whole campaign in one run
 leak of a few MB a level does not show when each level is loaded alone ("Free memory falls by the same
 amount at each load", below). In an id Tech engine count hunk, zone, C heap and static tables in one number at
 every allocation, and keep the highest moment: Elite Force's peak was 0 to 7 MB above its figure in play
-(tanmatsu-eliteforce 78ab77f, `host/stats.c`, `docs/steps.txt`, not published; PC only).
+(annejan/tanmatsu-eliteforce v0.1.0, `host/stats.c`; the figures, `docs/steps.txt`, are not published; PC only).
 
 **Count a cut as saved only when the badge shows it.** Read the free memory in the log before and after each cut, and
 read what the log says that the setting did. Elite Force had `num_fbs = 1` in its table as 0.77 MB saved for seven builds,
 while the log said at each start "drawing into a scratch buffer", which took the same room again (`display.md`, "PPA
 traps"). With port kit 0.2.1 the lowest free PSRAM of three missions was 768,044 to 779,596 bytes higher than in the fifth
-build (tanmatsu-eliteforce 6df498b, NOTES.md, "Eighth build", not published; on the badge).
+build (annejan/tanmatsu-eliteforce v0.1.0, NOTES.md, "Eighth build"; on the badge).
 
 **Look for data that is held twice before you look for a smaller format.** There
 each sprite had a record in its object, in the engine's list and in the sprite
@@ -982,8 +983,8 @@ From Team Arena on the Quake III port (tanmatsu-quake3 b5a3ebe, branch
   somebody who takes 40 bytes at each twelfth request and keeps them, the model stopped in the badge's level again.
   Since the engine has one heap of its own, the model is that heap, and says 950 KB at the lowest where the badge had
   936. The whole game then ran over it in one go on the PC: 32 levels with a fight in each, 26 saved games made and
-  loaded, and a table of what is left in each level (tanmatsu-rtcw 05e7442 and 20ebdea, `RT_HEAP` and `RT_STRANGER` in
-  `host/heap.c`, `host/scripts/whole-game.py`, NOTES.md, not published; compared with badge runs).
+  loaded, and a table of what is left in each level (annejan/tanmatsu-rtcw v0.1.0, `RT_HEAP` and `RT_STRANGER` in
+  `host/heap.c`, `host/scripts/whole-game.py`, NOTES.md; compared with badge runs).
 - **What fails is the large block for a moment, not the total**: a player's model (up to 1
   MB in one block), a TGA file (1 MB, and as much again as RGBA), a sound (three
   times its file). Read them in parts (patches 0102, 0107, 0108).
@@ -1018,7 +1019,8 @@ in `results/cuts.tsv`). The check for each cut is in
   change of level under the address sanitizer.** Return to Castle Wolfenstein's records per soldier went from a fixed number
   to what the map needs. Loops to `MAX_CLIENTS` were left in the saving and in the client's restart, and all ran without a
   crash. Change the number itself only when the last level is shut down: its game still goes over the old count
-  (tanmatsu-rtcw e6e889e, `game/g_save.c`, `cgame/cg_servercmds.c`, `sv_heldClients` in `server/sv_init.c`, not published;
+  (annejan/tanmatsu-rtcw v0.1.0, `game/g_save.c`, `cgame/cg_servercmds.c`, `sv_heldClients` in
+  `server/sv_init.c`, all in `patches/engine.patch`;
   the faults on the PC only).
 - **One kind of store serves textures, lightmaps, samples and models**: read on first
   use, and drop the least recently used, only between frames. What the last
@@ -1050,7 +1052,7 @@ in `results/cuts.tsv`). The check for each cut is in
   a test one face more: the state differed in 246 of 2,176 frames, all in one
   level, and no picture there did.
 
-From two other scouts (tanmatsu-forsaken 9032019, tanmatsu-eliteforce 78ab77f, not published; PC only):
+From two other scouts (annejan/tanmatsu-forsaken 9032019, annejan/tanmatsu-eliteforce v0.1.0, NOTES.md; PC only):
 
 - **Single player may load all that multiplayer needs.** Forsaken loads 160 models of bikers, 150 of
   them of bikers that the player does not ride. Look for the function that already switches models off by game
@@ -1062,36 +1064,37 @@ From two other scouts (tanmatsu-forsaken 9032019, tanmatsu-eliteforce 78ab77f, n
 - **Halved textures in 4 bits a texel take the memory of quartered ones in 16 bits, and look better**
   (34.8 against 30.9 dB): 3.0 to 3.8 MB a mission where it was 6.4 to 7.8. Blocks of 4x4 as in BC1, unpacked
   a whole level at a time into a store of 640 KB, so the drawing loops do not change. Cut the source colours to 16
-  bits before packing, or near black turns grey in passes that add light (307fc38, `components/softgl/pack4.c`).
+  bits before packing, or near black turns grey in passes that add light (annejan/tanmatsu-eliteforce v0.1.0,
+  `components/softgl/pack4.c`).
   **A store that is too small gives no error**: a level of a texture that finds no room is drawn from the next smaller
   one, so textures get blurry and thin ones vanish. In Return to Castle Wolfenstein 640 KB lost a wire fence and barbed
   wire, and 1024 KB kept them. Print the count of levels without room (`sgl_stats.no_room`), and compare the pictures once
-  on the PC with a much larger store (`STORE_KB`; tanmatsu-rtcw bbc5e37, `sgl_level()` in `components/softgl/softgl.c`, not
-  published; PC only).
+  on the PC with a much larger store (`STORE_KB` in `host/plat_host.c`; annejan/tanmatsu-rtcw v0.1.0, `sgl_level()` in
+  `components/softgl/softgl.c`; PC only).
 - **Tables that only the menu needs can leave memory in play** when the menu is a module of its own: 1.4 MB there.
   On the badge it must then be a file that the app loads.
 - **A cut that throws data away after the load raises the peak: throw it away while reading.** Return to Castle
   Wolfenstein's soldiers need only the faces at ladders from the file of their ways, 3 to 4.3 MB less a level. The
   port first read the whole file and then ran id's own `AAS_Optimize()`, which copies what stays: 3.9 and 3.1 MB at
   once, and the badge crashed there at the third level. Now it reads through a window of 16 KB and keeps only those
-  faces, with the same counts and sums for all 39 files (tanmatsu-rtcw 05e7442, `AAS_LoadLadders()` in
-  `patches/engine.patch`, not published; the comparison on the PC, the crash and the repair on the badge).
+  faces, with the same counts and sums for all 39 files (annejan/tanmatsu-rtcw v0.1.0, `AAS_LoadLadders()` in
+  `patches/engine.patch`; the comparison on the PC, the crash and the repair on the badge).
 
 ### Textures and sounds as they lie in memory
 
 A PC build with the port's own drawing code and 32-bit structures can load a level and write out what
 it has in memory. The badge then reads it without unpacking. Elite Force's first level started in 0.4 s
 instead of 1.7 s on the PC, and the block of 3 to 7 MB for unpacking a long sound was gone; of a sound
-only the length is needed at the start, the rest is read when it first plays (tanmatsu-eliteforce,
-`tools/pack.py`, `client/snd_mem.c`, not published; the times on the PC). On the badge the same level still
+only the length is needed at the start, the rest is read when it first plays (annejan/tanmatsu-eliteforce v0.1.0,
+`tools/pack.py`, `client/snd_mem.c` in `patches/engine.patch`; the times on the PC). On the badge the same level still
 took 21 s, and 13.5 s after the loading screen was drawn three times a second only and a checksum over the
-whole file was gone (4bb603d).
+whole file was gone (same source, NOTES.md; the log with the 13.5 s is not published).
 
 Return to Castle Wolfenstein took 85 s to load its first level, and only 11 s of that was the card: the rest was decoding
 pictures, packing them to 4 bits, and work done twice. Now a tool on the PC writes every picture at the size, in the bits and
 with the gamma that the badge draws, and the same level loads in 16 s. Part of the gain is from other repairs of that build,
 such as not reading the paks' directories again. So take the card's share of a slow load first: when it is small, move the
-work to the PC (tanmatsu-rtcw e6e889e, `tools/convert.py`, `R_UploadReady()` in `renderer/tr_image.c`, not published; the
+work to the PC (annejan/tanmatsu-rtcw v0.1.0, `tools/convert.py`, `R_UploadReady()` in `patches/engine.patch`; the
 times on the badge).
 
 **A long step at a load that is not the card can be a table over all pairs of places**: the enemies' ways,
@@ -1461,7 +1464,7 @@ and 29 ms (annejan/tanmatsu-liquidwar 7105f4c, `note_task()` in `badge/lw_badge.
   Wolfenstein copies a chosen save over its own `current.svg` and looks only at the map's name in it, so one
   damaged file also spoils the save that "Continue" and a reload after death use. Write the size and a mark as
   the last 8 bytes, and test them before the running game ends: a file without them is shown as damaged and
-  never copied (tanmatsu-rtcw e6e889e, `FS_SaveIsWhole()` in `patches/engine.patch`, not published; tested on
+  never copied (annejan/tanmatsu-rtcw v0.1.0, `FS_SaveIsWhole()` in `patches/engine.patch`; tested on
   the PC with files cut by hand).
 - A game that saves only at its exit loses everything on a badge that is
   switched off. Save after each race or level too, and make the folder first

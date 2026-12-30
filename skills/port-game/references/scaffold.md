@@ -218,8 +218,8 @@ What the stand-in must do that is easy to miss:
   `com_recommendedSet` is 0. That file sets `r_picmip`, `r_lodbias`, the colour
   depth and the mode, and then `vid_restart` starts the renderer a second time.
   Look in the log for "Found high quality video and CPU".
-  `+set com_recommendedSet 1` stops it (tanmatsu-rtcw cdba0be, not published,
-  `Com_SetRecommended()` in `qcommon/common.c`, `main/main.c`; the fault on the
+  `+set com_recommendedSet 1` stops it (annejan/tanmatsu-rtcw v0.1.0, `main/main.c`,
+  NOTES.md; the engine's `Com_SetRecommended()` in `qcommon/common.c`; the fault on the
   PC, the setting on the badge).
 
 ## A second game of one engine tree
