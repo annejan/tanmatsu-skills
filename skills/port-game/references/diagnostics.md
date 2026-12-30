@@ -132,6 +132,12 @@ playtester (`playtest.md`), the release build (`release.md`).
   message: "The calls left run once, when an allocation fails"). An engine
   that fails mallocs on purpose, as System Shock does at start, makes those
   walks often: log free sizes only there.
+- **Start the clock of a counter per second when the heartbeat starts.** A "last
+  time" that begins at 0 counts from the start of the badge, and the first line
+  is then too low: 20,001 sound frames a second where the next lines had 44,053
+  to 44,137. With the time set just before `tpk_heartbeat_set_extra()` the first
+  line said 42,751 (tanmatsu-hocus 8cb61df, not published, `last_extra_us` in
+  `components/hocus/port/hp_tanmatsu.c`; on the badge).
 - **A long log line is whole on the card from port kit a015847 on**: up to 1023 characters; a longer
   one ends in ` [cut]` and keeps its line end (`components/tpk_sdlog/src/tpk_sdlog.c`, `queue_line()`).
   An older kit cuts at 255 and takes the line end too, so the next line is glued on and looks lost
@@ -730,6 +736,12 @@ time when the order matters.
   FreeType, ScummVM's `ultima8` gets `nullptr` for its TrueType fonts, and
   Crusader stops in `TextWidget::InitGump` (tanmatsu-scummvm
   `engines/ultima/ultima8/gfx/fonts/font_manager.cpp`; seen on the PC).
+- **An engine that detects a game may still not support that edition.** Read the flags of its
+  detection entry, then start a new game on the PC before you copy the data to the card. ScummVM
+  lists Crusader: No Remorse 1.01, the edition on GOG's CD image, but marks it `ADGF_UNSTABLE`
+  and `ADGF_USECODE_ORIG`: the engine has no list of intrinsics for it, and a new game crashes. Version
+  1.21 in GOG's installed folder is the supported one (tanmatsu-scummvm f9f85e9,
+  `engines/ultima/detection_tables.h`, NOTES.md, not published; PC only).
 - **Prove a speed-up on the host against the engine's own code.** System
   Shock: 198 million `fix_div` cases and 30 million `g3_vec_mag` cases, 0
   differences, before the code went to the badge. The playtester then does not
@@ -815,6 +827,14 @@ time when the order matters.
   badge's 16-bit depth and draw order, and the host's timing model had to
   add the badge's long first frame before a route failed as it did on the
   badge (a2e25ed, f300567, 18e908f).
+- **Give a host clock of your own a mode with the badge's times.** With a clock on which a sleep and
+  a picture cost almost nothing, a script that waited 4.5 s passed on the PC. On the badge it
+  pressed its key while Blake Stone still counted the floor's statistics, and the key was lost. With
+  `BS_SLOW=1` each sleep ends a millisecond late and a picture takes the 5.3 ms measured on the
+  badge: the old script then failed on the PC in the same step. Run every script in that mode before
+  a badge slot, and let it wait for a state, not for a time (`tanmatsu` skill, `unattended.md`)
+  (tanmatsu-blakestone 107cf57, not published, `tools/host/host.cpp`, NOTES.md, "The first run: the
+  elevator"; the failure and the repaired script on the badge).
 - **Replay a report instead of reading a log.** A speedrun report of "an
   invisible wall walking forward to the sliding door" was replayed from its
   recording, the cause found, and the moment pinned as a host test at every
@@ -892,6 +912,11 @@ time when the order matters.
   a frame rate that two builds can be compared on, scene for scene
   (espressif/esp32-quake keeps a 320x200 switch "for comparison with" the
   published DOS results).
+- **A game's own recorded demo tests a rewritten game logic.** The demo is only the player's keys,
+  so one step or one random number that differs loses it. Duke Nukem II's goes through four levels:
+  the ported logic is right as far as the demo goes when the log names all four, on the PC and on
+  the badge. Look for such a demo before you write a comparison (tanmatsu-duke2 d5476a6, not
+  published, `tools/autotest/demo.txt`, `tools/tests/run.sh`; on the badge).
 - **Check the tests too.** A review of Portals changed the code 21 times on
   purpose; 4 of the changes still passed `make check`, and each got a test
   (051446b).
@@ -1106,6 +1131,9 @@ time when the order matters.
   Start Xvfb with `-noreset`: it resets when its last client leaves, so a pointer that `xdotool`
   set before the program started jumps back to the middle (tanmatsu-scummvm
   `tools/autorun_pc.py`; on the PC).
+  `xdotool key ctrl+F5` can reach SDL as a plain F5: SDL asks for the state of Ctrl when it reads
+  the key, often after its release. Use `keydown ctrl`, `key F5`, `keyup ctrl` with 150 ms after
+  each (tanmatsu-scummvm NOTES.md, f9f85e9, not published; PC only).
 - **Count cache misses on the PC.** `valgrind --tool=callgrind
   --cache-sim=yes --D1=65536,2,64 --LL=262144,8,64`, with
   `--toggle-collect` on the tick and on the frame. In GTA 3 it showed that
@@ -1356,6 +1384,10 @@ badge).
   `components/tpk_profiler/src/tpk_profiler.c`, 7a3b66c; on the badge at
   100 Hz with the kit's example, at 1000 Hz in Blood's copy; found by
   Blood and Prince of Persia on the same day).
+  It keeps the last 6000 samples, a minute at 100 Hz, and writes over the older ones. To profile the
+  start of an app, let the run end within a minute: a run of 138 s left a full file with nothing of
+  Blake Stone's start (annejan/tanmatsu-port-kit 3c4b4d4, `tpk_profiler.c`, `MAX_SAMPLES`; on the
+  badge).
 - Code that runs from PSRAM is missing from `tpk_profiler`'s backtraces
   unless the app names it: call `tpk_profiler_code_range(from, to)` before
   the start (port kit 7a3b66c). The stall record has the same rule: call
@@ -1466,6 +1498,13 @@ emergency save. It does not test a write that the card did in part, or a
 damaged FAT (annejan/tanmatsu-ultima7 99d12c4, `tools/host/cut_test.py`;
 PC only).
 
+Do the same for a full card: give the stand-in card n free bytes and let a write past them be cut
+short, for a row of sizes from 0 to more than a save needs. After each run a new start must load the
+old save (and the player saw a message) or the new one. Strife passes 11 sizes from 0 to 400,000
+bytes and a cut at each of the 35 writes of a save: 27 times the old save, 8 times the new one, and
+no leftover folders (annejan/tanmatsu-doom 8267203, branch `strife`, not published,
+`tools/hosttest/test-strife.sh`, `limited_write()` in `host.c`; PC only).
+
 ## Two memory faults named by numbers
 
 - **The size of a failed allocation names its owner.** 13,631,488 is 13 * 2^20:
@@ -1521,6 +1560,14 @@ PC first, and three of the badge's pictures differed from the PC's by 12 to 77 o
   a menu entry and moves every later step. Clean the saves between runs, or
   count from the last button (annejan/tanmatsu-abuse 31983e7, NOTES.md;
   on the badge).
+  A script that saves starts with an empty save folder: Rise of the Triad asks "Overwrite?" when the
+  slot is in use, and the second run of one script failed 3 of its 26 checks for that alone, 0 with
+  the folder empty again (tanmatsu-rott 5d643fa, `tests/badge/run.txt`, not published; on the badge,
+  the cause read in the code, `rt_menu.c`).
+- **Look for a key that goes on in every first screen and menu and does nothing in the level.** In
+  Duke Nukem II that is Space: the script presses it 16 times, a second apart, and it does not
+  matter how many first screens there are (tanmatsu-duke2 d5476a6, not published,
+  `tools/autotest/make.py`, `to_level_1()`; on the badge).
 - **A test that walks must check that the player moved.** Two of Exult's passed
   while the opening scene held the player still (annejan/tanmatsu-ultima7 8b328d7,
   `moved` in `u7_script.cc`; PC only).
@@ -1599,6 +1646,10 @@ PC first, and three of the badge's pictures differed from the PC's by 12 to 77 o
   script (kill, go to a column) act only while the engine is in a level: the
   pointer to the last level can be one to a dead stack frame (annejan/tanmatsu-supertux 27d572d,
   `port/sx_script.c`, `sx_test()` in `port/sx_engine.cpp`; PC only).
+  Or hold an order such as "finish this level" until the next step of a level, and carry it out
+  there: given at a fixed time, it lands on a loading screen as soon as a bonus screen takes longer
+  (tanmatsu-duke2 8782350, not published, `test_wanted` in `components/duke2/port/dk_shell.c`; on
+  the badge, through all 32 levels).
 - **Look for the game's own cheats before you write test code.** PowerSlave's cheat line takes `LEVEL n`,
   and two scripts of 146 and 114 s went through 19 levels on the badge. `CREATURE n` puts a monster at the
   start, which made the fights for AddressSanitizer on the PC. They showed that monsters without a target look at
@@ -1660,6 +1711,10 @@ over when the menu returns. Then put faults in on purpose. One of ten was not fo
 because the data was symmetric: slots 1 and 3 used, 2 and 4 empty, so Left and Right
 gave the same record (annejan/tanmatsu-port-kit 833b136, `components/tpk_menu/test/script.h`;
 annejan/tanmatsu-picodrive be768c4, `tools/host/test_menu.c`; PC only).
+`script.h` tests a menu in C++ too: include it inside `extern "C"`, and let the app take the card's
+folder from a define that the test sets (`-DBS_SD_MOUNT=...`). `tpk_menu_ask()` takes no key in its
+first half second, so the script waits 600 ms before it answers (tanmatsu-blakestone e910653, not
+published, `tests/menu/test_menu.cpp`, `run.sh`; PC only).
 
 **Did the engine's code change at all?** Compare `objdump -s -r` of each object from
 both builds after `objcopy -g`: the debug sections hold the build folder's name.
@@ -1852,6 +1907,12 @@ Outlaws runs the real files for app, input, video, sound and menu over a false q
 scenario twice, by keys and by pad. That found four faults: a space bar that fired and jumped (`input.md`), a menu
 opened again within 250 ms and drawn on an empty page, a button that closed the menu and also acted in the game, and
 a volume number that did not change (annejan/tanmatsu-outlaws 2023306, `tools/host/badge/badge_test.cpp`; PC only).
+Doom's test does it for Strife and Hexen with one file of stand-ins (722 lines, and 133 of false
+`esp`, `bsp` and `freertos` headers), in 32 bits under AddressSanitizer and UBSan. It takes its list of
+files out of the badge's `engine.cmake`, so a new file there is in the test too, and a script line
+`expect map == 2` ends the run with a fault when it is not true. The clock moves only when the game
+waits, so a script always plays the same game, and 53 s of Strife take 4 to 11 s (annejan/tanmatsu-doom
+8267203, branch `strife`, not published, `tools/hosttest/host.c`, `build.sh`; PC only).
 
 **Test a pad from its raw reports, with the port's own input code.** The kit's
 `badge_hid` and `hid-host` run on the PC as they are, over stand-ins for
@@ -1904,6 +1965,11 @@ notes of the first release that no test covered the two together
   measures is on the card: it waits for the card's lock, and the game with
   it (0.5 s and 31 underruns). Note it when the other task is done (annejan/tanmatsu-picodrive
   NOTES.md, the run of 12:38; on the badge).
+  A single note is such a write too, in the caller's task: `tpk_heartbeat_note()` opens, writes and
+  closes the file before it returns. Called inside a game step it made the longest step 28 to 39 ms,
+  where periods without a note had 2.7 to 6.8 ms. Compare the longest step with and without a note
+  before you look for a cause in the engine (tanmatsu-hocus 8cb61df, NOTES.md, "Run 1", not
+  published; on the badge).
 - `tpk_heartbeat_note` takes a line of any length from port kit 91e977e on. An older kit cuts it at 240 characters, and the
   result is often at the end: put it first there (annejan/tanmatsu-picodrive NOTES.md, the same run; on the badge).
 - Fix `time()` with `-Wl,--wrap=time` in a scripted host run: games take the
@@ -1914,6 +1980,10 @@ notes of the first release that no test covered the two together
   their own (`__wrap_rand`). Three PC runs with equal counts had proved
   nothing: they had started in the same second (annejan/tanmatsu-wc1 2a9f3bf,
   `components/wc1/port/wc_game.c`; PC only).
+  A C++ engine can take the seed from `std::chrono`, which a wrapped `time()` does not reach:
+  bstone's comes from `system_clock`. With a clock of your own in the host build, take the seed from
+  that clock too, or two runs of one script differ (tanmatsu-blakestone, not published,
+  `components/bstone/patches.cmake`, `id_us.cpp`; PC only).
 - A fixed step can make the badge run faster than real time. Speech plays in
   real time, so scripted clicks in the menus come too early, and X-Wing never
   left the concourse. Run the menus in real time and switch the fixed step on
@@ -1941,10 +2011,24 @@ notes of the first release that no test covered the two together
   there were 24. Measure a fight, or force the state so that it repeats: `D3SCOUT_WALK=8`
   keeps them walking (annejan/tanmatsu-descent3 72bfd10, NOTES.md, patch 0056; the speeds on
   the badge, the cause and the switch PC only).
+- **Bring the enemies to the player for a measured fight.** To stand the player where soldiers stand
+  was not enough in Return to Castle Wolfenstein: none of them saw the player. A cheat of the port,
+  `fight <n>`, puts the nearest n living enemies on a free place in view, turns them to the player
+  and sets their sight of the player. Log how many fight in each tick, so that the figures show that
+  they did. The same place went from 14.4 to 10.5 pictures a second (median) with three soldiers,
+  and the slowest tenth from 11.7 to 5.7 (tanmatsu-rtcw cdba0be, not published, `Cmd_Fight_f()` in
+  `game/ai_cast.c`, `tools/tour.txt`; on the badge).
 - **Log each gap in the sound with its time and length, and each picture over 90 ms with the time of
   its parts and the KB read.** On one clock they name the cause of a gap without a second run
   (annejan/tanmatsu-descent3 551e816, `port/play/d3_sound.c`, `port/plugin/d3_main.cpp`; on
   the badge).
+- **The longest picture of a measured stretch says nothing about a sound that did not play in it.**
+  Blake Stone's stretches had 16.9 ms as the longest picture, while each AdLib effect stopped the
+  game for about half a second: only digitised effects had played there. Count the starts of sounds
+  and log the longest one by itself. Look also at each script step that takes far longer than on the
+  PC with the badge's times: a step of 28.5 s was the only sign (tanmatsu-blakestone 20d11f4, not
+  published, the script line `sounds` in `components/bstone/port/bs_script.cpp`, NOTES.md, "The
+  statistics, and the start of a sound"; on the badge).
 - **Before you name a cause for a count, follow the count line by line.** The totals of
   those jobs had said "at Save, at Load and at a start that goes on", in two reports. The
   lines showed a step at each picture and nowhere else. Where two events lie between the

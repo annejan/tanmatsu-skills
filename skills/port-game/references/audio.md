@@ -253,10 +253,12 @@ shim that stores what was pushed, and the fill function reads from it.
   (tanmatsu-duke3d: `port/duke_audio_prefix.h`). The mixer stepped to the
   right channel with `+= 8`, so the right channel of every sound went into
   the left. A code review found it after the first hardware run; the human
-  had not reported it (fcb608c). Do this for the sound sources only, never
-  for the whole engine: Shadow Warrior's engine checks the checksum of a
-  sine table that it makes in double precision, so that port did not use
-  the trick at all. What `double` costs was measured on the P4 by esp_duke:
+  had not reported it (fcb608c). Do not do this to an engine that checks
+  its own tables: Shadow Warrior's checks the checksum of a sine table that
+  it makes in double precision, so that port did not use the trick at all.
+  Where nothing is checked, a whole engine can go to `float`
+  (`scaffold/patching.md`, "A whole C++ engine in `double`"). What `double`
+  costs was measured on the P4 by esp_duke:
   with 12 or more voices, one 11.6 ms page of Duke3D's mixer took 11 ms,
   and the frame rate fell from 20 to 2.4 fps. A float rewrite of the mixer
   took 1.2 ms a page, 13 to 15 times faster, with an error under 0.1 LSB
@@ -505,6 +507,15 @@ badge).
   ffmpeg on three files, against 0.1 for the original. The undefined-behaviour
   checker of the PC build found it (tanmatsu-recurse e491f31, NOTES.md, not
   published; PC only).
+- **Short sounds and loops can stay on the card too, with a small cache.** One
+  place in Return to Castle Wolfenstein's `village2` asks for up to 9 MB of
+  looping sounds. All sounds are in one file as 4-bit ADPCM at 22050 Hz, and the
+  mixer asks for a chunk; a cache of 100 lines of 8 KB (0.74 s each) reads what
+  is not there. 62 s of walking took 60 reads, 442 KB, with at most 5 reads in
+  one picture, and nearly the same with 400 KB of cache (tanmatsu-rtcw cdba0be,
+  not published, `client/snd_mem.c`, `S_SoundChunk()`, `tools/sounds.sh`,
+  NOTES.md, "Sound"; counted on the PC; the cache ran on the badge, its reads
+  there were not counted apart).
 - **libxmp plays a tracker song straight from the game's package file.**
   `xmp_load_module_from_callbacks()` takes read, seek and tell over the
   open file, so no copy of the song sits in memory: a song needs its own
@@ -891,6 +902,16 @@ a whole core.
 - The DBOPL copy in tanmatsu-rr writes two values a sample from
   `GenerateBlock2` in OPL2 mode too, and needs `DBOPL::InitTables()` first.
   A mono-sized buffer overwrites the chip (same source).
+- **DBOPL's `Chip::Setup()` stops the P4 for about half a second.** It looks for
+  the chip's 62 attack rates by trying, in 20.1 million rounds of a loop. An
+  engine that starts the chip for each AdLib effect stands still at each one:
+  Blake Stone's floor statistics took 28.5 s. Take all rounds that only add to
+  the counter in one step: 10,215 rounds and the same 62 rates (counted on the
+  PC). The statistics then took 5.9 s, and the longest start of their 44 effects
+  was 1.6 ms. Or start the chip once and keep it (tanmatsu-blakestone 20d11f4,
+  not published, `components/bstone/patches.cmake`, the patch of
+  `dosbox/dbopl.cpp`; on the badge; the half second is worked out from the
+  statistics).
 - An OPL2 driver on an OPL3 emulator: do not write register 0x105. In OPL3
   mode a voice is silent until its register 0xC0 has the left or right bit,
   and an OPL2 driver never sets them. The effects play on, so it is easy to
@@ -902,6 +923,27 @@ a whole core.
   one file took the mixer from 570 to at most 252 ms a second. Look for
   `__muldf3` and the other `df` calls in the disassembly (annejan/tanmatsu-tyrian
   ea7dae1, `components/tyrian/CMakeLists.txt`; on the badge).
+  The same emulator is called `adlibemu.c` in other ports, and `/16.0` in
+  `operator_output()` is `double` too, for each operator and sample. Write
+  `16.0f`, make tables of the `pow()` results in `adlib_init()` (up to 12 calls
+  for each new note before) and inline the operator functions. Over 61 million
+  samples on the PC the sound stayed the same bit for bit. All of it together
+  took Duke Nukem II's sound, in the same demo, from a median of 484 and at most
+  717 ms a second to 166 and 225. tanmatsu-titus still has the old lines
+  (tanmatsu-duke2 d5476a6, not published, `components/duke2/opl2/adlibemu.c`; on
+  the badge).
+- **An OPL emulator that works out every operator again for each sample can be 4
+  times faster with the same samples.** Between two steps of the envelopes only
+  the phase changes. So render such a run of samples in one small loop, voice by
+  voice, and ask for all samples up to the song's next tick in one call. In the
+  same script on the badge Lattice's AdLib music and effects went from 299 to 470 ms
+  of a core a second to 89 to 116, and the longest block of 11.6 ms from 8.2 to
+  2.6 ms; on the PC the gain was only 2.4 times. 24 million samples with random
+  settings are equal to the old emulator's. Look at the most expensive sound
+  option too, not only at the default: the Sound Blaster Pro is two chips, and
+  took 131 to 169 ms with the new code (tanmatsu-hocus 8cb61df, not published,
+  `components/hocus/port/hp_opl.c`, `add_music()` in `hp_sound.c`,
+  `host/test_opl.c`; MIT; on the badge).
 - Four OPL emulators on Flashback's music, PC instructions for a second of
   the title at 44,100 Hz, the emulator alone: Nuked OPL3 340 million, emu8950
   1.2.5 (MIT) 99 million, ymfm (BSD-3-Clause) 71 million, DOSBox's `opl.c` in
@@ -934,6 +976,13 @@ a whole core.
 - Many equal effects in one tick clip any mixer: 18 in Abuse. Play one voice,
   as loud as the loudest of them (annejan/tanmatsu-abuse b98888a,
   `sound_effect::play()`; PC only).
+  Where many loud effects are different ones, make the whole mix softer and do
+  not cut it off: Rise of the Triad's last films play eight explosions at once
+  at full volume. A limiter finds the peak of each block of 256 frames, lowers
+  the gain at once so that the peak fits in 16 bits, and brings it back by 1/32
+  of the difference a block, in about half a second. It costs one more pass over
+  the block (tanmatsu-rott 763091e, not published, `limit()` in
+  `components/rott/port/tr_mixer.c`; the films on the PC only).
 
 ## Sound that nobody hears
 

@@ -78,6 +78,13 @@ all of ESP-IDF take 58 KB. `CONFIG_LOG_DEFAULT_LEVEL_NONE`, with
 `esp_log_level_set("*", ESP_LOG_INFO)` at the start, keeps the own log in a
 build only 17 KB larger than the release (annejan/tanmatsu-night-shift `sdkconfigs/test`,
 `main/CMakeLists.txt`, 9fddeb2; on the badge).
+In such a build the port kit's components are silent too:
+`CONFIG_LOG_MAXIMUM_LEVEL=0` compiles their log calls out where
+`LOG_LOCAL_LEVEL` is not set. In Rise of the Triad the heartbeat was started and
+not one line of it came. Set `LOG_LOCAL_LEVEL` for the `tpk_*` components that
+you want to read as well, or log the memory and sound figures from the port's
+own component (tanmatsu-rott 5d643fa, not published, `tr_health()` in
+`port/badge/tr_tanmatsu.c`; on the badge).
 
 ## After a cut, look at what stayed
 

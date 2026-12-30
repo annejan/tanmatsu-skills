@@ -273,6 +273,16 @@ All six READMEs have these sections, in this order:
 Write "tested" only for what the playtester confirmed. Duke3D's README names
 one tested edition and says of the others "they are not tested yet".
 
+Follow a shop link to its end before it goes into the README. GOG no longer has
+Duke Nukem 1 and 2, but the old product links do not give 404: they go with
+status 302 to the list of all games, which answers 200. A product that is still
+there also starts with a 302, to `/en/game/<name>`, so look at the last address
+and not at the first status (`curl -sIL`). ZOOM Platform draws its product pages
+with a script, so a fetched page does not show whether the game is for sale;
+`https://www.zoom-platform.com/public/product/<name>` gives the product as JSON,
+with `sales_allowed` and `price` (both tried on 30 December 2026;
+tanmatsu-duke2, not published, README.md, NOTES.md).
+
 When the app reads converted files, check their version before you tell players
 to copy them from the engine's own release, and let the app check it and say
 so. The cache of Jazz2 Resurrection 3.9.0 has version 41 and the port's engine
@@ -669,6 +679,12 @@ The player's card holds saves and settings that the released version wrote.
    archive in (annejan/tanmatsu-outlaws a01c470, `tools/pack.py`; PC only). Look at one converted picture of each kind:
    Pillow 13 reads an 8-bit BMP whose palette is black and white as one bit a pixel, without an error
    (annejan/tanmatsu-liquidwar ece4857, `opened()` in `tools/make-pack.py`; PC only).
+   **Search the finished `application.bin` for the game's data too**, where the engine came with tables or
+   texts of the original (`choosing.md`, "Tables and texts of the original program"). A script of 45 lines
+   looks for the known texts and for any run of 10 bytes or more of the program's data segment with at least 4
+   different values, and prints the place in both files. Read each hit: what was left in Hocus Pocus were file
+   names, key names and other words that the port uses itself, and tables of ESP-IDF. It does not find single
+   numbers in code (tanmatsu-hocus 8cb61df, not published, `tools/find_original.py`; PC only).
 7. `make build RELEASE=1` links for `tanmatsu`, under 0x200000 bytes (or
    the port's own `ota_0`).
 8. The release build goes to the launcher after a panic: the wrapper in

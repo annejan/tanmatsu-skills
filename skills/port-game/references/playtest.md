@@ -455,6 +455,13 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   key did in Dark Forces. Script it: abort and finish a mission with the
   fire key down, and open the menu in the very first turn (tanmatsu-darkforces
   `tools/host/scripts/abort_firing.txt`, 14dddba; PC only).
+- Play a second game after each way out of the first: a flag that the way out
+  does not clear stays set. In Rise of the Triad the answer Y to "Do you want to
+  end this game?" in Comm-bat ends the game and leaves `quitactive` set, and the
+  pause key asks for it in every game (`rt_main.c`; read in the code). The port
+  clears it with the answer, and a script ends a Comm-bat game and then starts
+  and walks a normal one (tanmatsu-rott 5d643fa, not published,
+  `components/rott/patches.cmake`, `tests/rest.txt`; PC only).
 - A test run must not use the player's own saves: give it its own
   folder. A tour wrote 26 saved games into the human's player, because
   the engine takes the last player (annejan/tanmatsu-jediknight

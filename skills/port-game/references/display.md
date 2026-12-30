@@ -452,6 +452,19 @@ the CPU too, which was not tried (annejan/badger-repl `main/main.c`,
   display once, and only when it has something to show (tanmatsu-doom
   `main/game_picker.c`; tanmatsu-port-kit `tpk_display.c`, ae58c7b; from
   the code).
+- **`num_fbs = 1` saves nothing with `tpk_display` as it is.** The kit always
+  asks the DPI driver for two buffers. With one the call fails ("invalid frame
+  buffer number"), the kit logs "No direct framebuffer access, drawing into a
+  scratch buffer and blitting", allocates 768,000 bytes in PSRAM and copies each
+  picture once more. Keep `num_fbs = 2`, or wrap
+  `esp_lcd_dpi_panel_get_frame_buffer()` with `-Wl,--wrap` so that it gives the
+  one buffer for both. That frees 0.77 MB, but the PPA then draws into the
+  buffer that is on the panel, so a picture may show a seam: nobody has looked
+  at that yet. The log then says "double buffered" although there is one buffer
+  (tanmatsu-port-kit 3c4b4d4, `tpk_display_init()`; ESP-IDF v6.0.2
+  `esp_lcd_panel_dpi.c:396`; tanmatsu-rtcw cdba0be, not published,
+  `port/rt_panel.c`; the warning in Descent 3's log and a run of the wrapper,
+  both on the badge).
 - **`tpk_display_present_async()` makes its task at the first call.** When
   internal RAM is short by then, the creation fails and every present runs
   on the caller's thread, with a warning each frame: 2750 warnings in one
@@ -1009,6 +1022,15 @@ sides: 400x200 on the badge. The proof: the middle 320 columns are nearly
 the same as before (annejan/tanmatsu-jediknight 5ac39c9; on the
 badge).
 
+With the DOS shape of the pixels (1.2 times as tall as wide) 400x200 is the
+widest picture for a 320x200 game: a quarter more view at the sides, and the
+things on the screen keep their shape. By the arithmetic it is 800x480; the
+PPA's steps of 1/16 make it 2.0 by 2.375, so 800x475 with five black lines (the
+port kit's `fit()`, read in the code). Keep menus, status bar and films 320 wide
+in the middle (tanmatsu-rott 5d643fa, not published, `port/tr_port.h`,
+`port/badge/tr_screen.c`; 35 pictures a second, the game's own limit, on the
+badge).
+
 ## An SDL2 engine can keep its renderer calls
 
 An engine that draws through `SDL_Renderer` (copies, fills, lines) does
@@ -1078,6 +1100,16 @@ For a port that reads the VGA's registers: bit 7 of CRTC register 9 doubles
 each line, so 480 counted lines are a picture of 240. Divide the split line
 by the same number (annejan/tanmatsu-pinball 3b72009, `pb_vga_layout()` in
 `components/pinball/engine/pb_vga.c`; PC only).
+
+**Keep the four planes of a planar VGA mode as the four bytes of one 32-bit
+word**, for an engine that still writes through the VGA's map mask, bit mask and
+latches. A write changes one word through a mask, a copy through the latches
+moves one word, and a line lies in memory in the order in which it is shown.
+With separate planes each of these goes to four places in PSRAM. Three million
+random calls gave the same video memory and picture as the engine's own `vga.c`
+(tanmatsu-hocus 8fecf3f, not published, `components/hocus/port/hp_vga.c`,
+`host/test_vga.c`; on the badge a picture of 320x200 takes 2.0 to 2.5 ms to
+make; the gain over separate planes was not measured).
 
 ## A low frame rate with idle cores is a wait
 

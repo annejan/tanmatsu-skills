@@ -612,8 +612,17 @@ port/sdl12_video.c, `INTERNAL_SCREEN_SIZE`).
 |---|---|---|
 | The audio output block and the mix, resample and synth buffers | a static in the port's `audio.c`; `heap_caps_malloc(..., MALLOC_CAP_INTERNAL \| MALLOC_CAP_8BIT)` | see `audio.md` |
 | The port's own statics, when the linker fragment moves the archive's `.bss` | name each port file with `(default)` in the mapping | tanmatsu-descent: components/dxx/linker.lf (468a499): `*` had moved the audio block to PSRAM against its own comment |
-| The 8-bit frame the renderer draws into (76,800 bytes at 320x240) and the palette table | allocate at the first mode set | tanmatsu-duke3d: port/sdl12_video.c; tanmatsu-shadowwarrior: port/sw_layer.c, `internal_frame` |
+| The 8-bit frame the renderer draws into (76,800 bytes at 320x240) and the palette table | allocate at the first mode set, or make it a static array (below) | tanmatsu-duke3d: port/sdl12_video.c; tanmatsu-shadowwarrior: port/sw_layer.c, `internal_frame` |
 | The stack of any task that touches flash or NVS | plain `xTaskCreatePinnedToCore()`: its stack is internal | tanmatsu-redalert: main/network.c, `network_join()` |
+
+When the static data leaves little room, make the 8-bit frame a static array and
+not a heap block. ESP-IDF takes the pool of
+`CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL` out of the largest free internal block
+at start (`esp_psram.c`, `esp_psram_extram_reserve_dma_pool()`, v6.0.2), so a
+block of 80 KB may find no room later. A static array fails at the link, not on
+the badge. Name its file `(default)` in the linker fragment, or it goes to PSRAM
+(tanmatsu-rott bb25a4f, not published, `port/tr_video.c`, `screen`; the static
+frame ran on the badge, the failed allocation was never seen).
 
 When hot buffers compete for internal RAM, give it out in this order:
 
@@ -717,6 +726,16 @@ two loaders raised free internal RAM from 48 KB to 256 KB
 badge). C++ static constructors allocate under the same rule, before the
 main task exists: `symptoms/2-boot-loop.md`.
 
+**Free internal RAM that is the same number in every level, below the reserve,
+means that small blocks have filled the rest.** Rise of the Triad with the value
+128 had 50,399 bytes free in each level: only the 64 KB pool for DMA was left,
+and the drivers had taken from it. `heap_caps_malloc_extmem_enable(0)` before
+the game task starts sends every later `malloc()` to PSRAM first: 75,943 free,
+at least 70,187 in the whole run, still 35 pictures a second (tanmatsu-rott
+5d643fa, not published, `port/badge/tr_tanmatsu.c`, `tr_tanmatsu_start()`; on
+the badge). The same build also lost the heartbeat task with its stack of 6 KB,
+so not all of the gain is from the limit.
+
 Short-lived decode buffers in the same heap as level data cut it into
 pieces. Half-Life's level loads failed with 1.9 MB free over three heaps;
 a heap of their own for pictures and their files (768 KB, sized from the
@@ -808,6 +827,15 @@ of GTA 3's 8180 textures are 8-bit, and the median one has no index above
   because names are never freed (annejan/tanmatsu-unreal, engine
   `Package/PackageManager.cpp`, `FreeDeletedActors()`, 6dddf364 and
   76119f29; on the PC, the pause on the badge: 41 to 52 ms for 100).
+- **Look for a cache that nobody empties.** Search for the engine's `uncache()`
+  or `free` of single entries and for who calls it. Ultima VIII's engine keeps
+  every shape with all its frames until it stops. All shapes of Crusader: No
+  Remorse are 68 MB, the hero alone 6 MB. A short test does not show it: visit
+  many levels with the engine's own cheats (`MainActor::teleport` here) while a
+  preloaded library counts the heap, 23.6 MB on the first map and 28.8 MB nine
+  maps later (tanmatsu-scummvm c8293c0, not published,
+  `ultima8/gfx/shape_archive.cpp`, NOTES.md; PC only). The repair is a store
+  that reads on first use ("Cutting an engine that holds everything").
 - **Run a memory test until the last bot has joined and a match has
   ended.** A Quake III map that played for 600 frames ran the zone out at
   frame 2000, when a bot joined. The peak was in parsing, not in what
@@ -951,6 +979,14 @@ in `results/cuts.tsv`). The check for each cut is in
   frame used stays, so a pointer is safe within its frame. Give data that the
   game may write into a hash: a changed block cannot be read again and must
   stay (`bitmap/lightmap.cpp`, `lm_StoreFrame()`).
+  Prove such a store on the PC in two steps: compare every item with the
+  original reader, then play the same tour with a budget ten times too small.
+  Ultima VIII's engine reads single shape frames that way now: all 87,627 frames
+  of three games were equal to upstream's, and with 512 KB in place of 5 MB a
+  tour of ten maps showed the same rooms. The heap at its end was 19.0 MB, was
+  28.8 (tanmatsu-scummvm c8293c0, not published, `port/ultima8_shapes.inc`,
+  NOTES.md; the proof on the PC. On the badge the first levels of both Crusader
+  games ran with it, with at least 14.6 MB of PSRAM free).
 - **Keep the small lists and drop the geometry.** The AI asks each robot for
   its guns every frame, which brought every model back every frame
   (`model/polymodel.cpp`, `FreePolymodelParts()`).
@@ -1374,6 +1410,27 @@ and 29 ms (annejan/tanmatsu-liquidwar 7105f4c, `note_task()` in `badge/lw_badge.
   `components/exult/port/u7_files.cc`; it saves on the badge, the cuts were
   tested on the PC only). How to test it:
   `diagnostics.md`, "Cut the power on the PC".
+  The next save needs a rule too: `NAME.new` can be the only whole copy, when
+  the write of `NAME` failed and the game went on. If `NAME.new` is there at a
+  save, write `NAME` directly and remove `NAME.new` last; to write `NAME.new`
+  first would destroy the good one. A host test stops at each file call in turn,
+  twice in a row, as a power cut and as a full card: 1,740 runs, always a whole
+  file and never older than the last one that was called saved (tanmatsu-hocus
+  8cb61df, not published, `hp_file_write()` in
+  `components/hocus/port/hp_save.c`, `host/test_save.c`; it saves on the badge,
+  the faults PC only).
+- **A save slot can be a folder of files.** Crispy Strife empties the slot,
+  copies the played game into it, writes the current map a tic later and looks
+  at no write error, so a full card or a power cut loses both saves. Make the
+  new save in `<slot>.new`, check that the files needed for a load are there,
+  then rename the slot to `<slot>.old` and `.new` to the slot, and delete
+  `.old`. At the start, a slot that is missing comes back from a whole `.new`,
+  else from `.old`. Look also at what the engine does when the save file cannot
+  be opened: here `G_DoSaveGame()` returns with `gameaction` still set, and
+  `G_Ticker()` calls it again without end (annejan/tanmatsu-doom c21ba34, branch
+  `strife`, not published, `components/crispy/port/strife/strife_save.c`; the
+  fault read in the code, a save works on the badge, cuts and a full card PC
+  only).
 - Copy a save state to PSRAM in the game's frame (31 ms for 141 KB) and let
   another task write the file (500 ms) (annejan/tanmatsu-picodrive `pd_core_state_to_memory()`;
   on the badge).

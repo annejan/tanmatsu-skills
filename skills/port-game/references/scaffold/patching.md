@@ -38,6 +38,8 @@ Never edit a file under the submodule. Reason: `git -C components/<engine>/<upst
 
 - **Keep the prefix header small.** In Shadow Warrior it includes nothing, because upstream's own headers set feature macros that must come before the first libc header (tanmatsu-shadowwarrior: port/sw_prefix.h, header comment).
 - **A shim header declares only what the engine uses**, with the library's names and values, and `port/` implements it. Red Alert's `shim/al.h` plus `port/minial.cpp` let upstream's two OpenAL backends build unchanged.
+- **A PC build can find a header that the badge build does not have.** bstone's video header leads to `vulkan/vulkan.h`. The host build took the one in `/usr/include` and said nothing; the badge build had none. Replace the include with a forward declaration in the patched copy, and make a first badge build early, before the host build is finished (tanmatsu-blakestone, not published, the last lines of `components/bstone/patches.cmake`; build only).
+- **Replace a call in one upstream file only.** Force-include a header for that file, with a define that names the file, and let it hold `#define M_rename StrifeSave_Rename` and the like: `set_source_files_properties(<file> PROPERTIES COMPILE_OPTIONS "-DHOOKS_G_GAME;-include;<header>")`. The other callers keep the original, where `--wrap` takes the calls of every file. Let the header include `<stdio.h>` first when it renames a call such as `fclose`. It does not split a function from a caller in the same file: the macro renames both (annejan/tanmatsu-doom c21ba34, branch `strife`, not published, `components/crispy/engine.cmake`, `port/strife/strife_hooks.h`; on the badge).
 - **An SDL2 engine that needs exact blits (colour key, per-pixel alpha, scaled, 32-bit ARGB): compile SDL 2's own surface code, write the rest.** Commander Genius builds SDL 2.32.10's `video/SDL_surface.c`, `SDL_pixels.c`, `SDL_blit*.c`, `SDL_fillrect.c`, `SDL_stretch.c`, `SDL_RLEaccel.c`, `SDL_bmp.c`, `file/SDL_rwops.c` and `stdlib/` from a submodule, 226 KB at `-O2` before gc, under its own `SDL_config.h`; `port/sdl2_*.c` has the renderer, window, events, threads, timer and `Mix_*` (tanmatsu-keen `components/commandergenius/CMakeLists.txt:286-318`, `sdl_srcs`, 9364174). Fallout's hand-written `sdl2_video.c` did not cover those blits. Compile SDL's sources with `-DDYNAPI_NEEDS_DLOPEN` and no `HAVE_DLOPEN`: that turns the dynamic API off. `SDL_config.h` cannot, because `SDL_internal.h` includes `dynapi/SDL_dynapi.h` first (`src/SDL_internal.h:47-55`), and `SDL_DYNAMIC_API` defined anywhere is an `#error` (`src/dynapi/SDL_dynapi.h:38-40`, `:68-69`; tanmatsu-keen `CMakeLists.txt:386-388`).
 - **Keep upstream folders out of `INCLUDE_DIRS`** when they hold names such as `config.h`, `types.h` or `cache.h`. Pass them per source file as `-iquote`, so that ESP-IDF's headers cannot pick them up (tanmatsu-shadowwarrior: CMakeLists.txt, `upstream_include_dirs`). The name of a system header is the same trap: with `-I`, `<malloc.h>` finds OpenTitus' own `malloc.h` (annejan/tanmatsu-titus 200798e, `components/titus/sources.cmake`, `TT_ENGINE_OPTIONS`; build only).
 - **Two headers with the same include guard**: include the system one first, then `#undef` the guard. Red Alert does this for `LIST_H` and `QUEUE_H`, which the engine and FreeRTOS both use (port/vc_prefix.h).
@@ -65,9 +67,23 @@ Never edit a file under the submodule. Reason: `git -C components/<engine>/<upst
   `-fno-math-errno` to get the bare `fsqrt.s`. Half-Life's `c2a1`: 12.4 to
   13.2 fps standing still (annejan/tanmatsu-halflife
   `components/xash3d/port/hl_float_c.h`, edf1c69; on the badge).
+- **A whole C++ engine in `double` can be built as `float`.** bstone uses
+  `double` for each position, angle and pixel. A force-included header takes in
+  every system header that the engine uses, then has `#define double float`, and
+  the files get `-fsingle-precision-constant`. A system header that comes after
+  the define fails with "'long' specified with 'float'": `<iomanip>` and
+  `<locale>` use `long double`. When the game's files have no numbers of eight
+  bytes, remove the engine's readers and writers of them, with the check that
+  `sizeof(double)` is 8. Compare pictures with a `double` build on the PC: 0 to
+  67 of 80,000 pixels differed in 40 pictures. Then look with `nm` for
+  `__muldf3` and its family in the objects. Not for an engine that checksums
+  tables that it makes in `double` (`audio.md`) (tanmatsu-blakestone 20d11f4,
+  not published, `components/bstone/shim/bs_prefix.h`, `CMakeLists.txt`,
+  `patches.cmake`; on the badge, at 70 pictures a second).
 - **Before you remove a field as unused, search for `.name` and for
   `->name`** (annejan/tanmatsu-unreal; on the PC).
-- **Replace a whole source file, never a header.** The Jin Yong port builds
+- **Replace a whole source file, never a header** (the one exception, a header that every file
+  includes by its full path, is below). The Jin Yong port builds
   an overlay `.cc` in place of the upstream file of the same name. An
   overlaid header is a trap: quoted includes resolve from the including
   file's folder first, so upstream files that were not overlaid still see
@@ -118,6 +134,7 @@ A CMake patch function that takes pairs of old and new text must not read them t
 An `SDL_image` shim must keep a palette PNG as an 8-bit surface when the game changes the palette later. stb_image's loader cannot give the palette; its zlib decoder can be used with an own PNG reader (tanmatsu-pop `components/sdlpop/port/sdl2_image.c`, 3745375, not published; no badge run).
 
 An engine whose headers need patches: copy the whole tree into the build folder and compile the copy. Copies of single files do not see a patched header through a quoted include, which looks beside the including file first (annejan/tanmatsu-darkforces `components/tfe/patch_tfe.py`, ce94b14).
+A changed copy of a header alone also works when every `#include` of it gives the full path from one root (`"ultima/ultima8/gfx/shape.h"`) and none a name beside the file; check that with `grep` first. Write the copy to `<build>/patched/engines/ultima/...` and put `-I<build>/patched/engines` before upstream's `-I` in the options of all sources that use the header, here one plugin (tanmatsu-scummvm c8293c0, not published, `components/scummvm/CMakeLists.txt`, `patch_plugin_source()`, `first_include`; on the badge).
 
 `idf_component_register` needs its include folders to exist. Make a folder
 for generated headers first with `file(MAKE_DIRECTORY ...)`, and not in the
@@ -133,6 +150,15 @@ Strip the mark in the copy (annejan/tanmatsu-rr 1e1ad88: `nb_patch()` in
 light from The Force Engine: 8 unchanged files, built with `-ffunction-sections -fdata-sections`. `--gc-sections`
 then drops the functions that would need its level, memory and game code, and an own `profiler.h` stands in for
 the engine's (annejan/tanmatsu-outlaws ad42c7c, `components/outlaws/sources.cmake`, `shim/`; played on the badge).
+
+**Two reconstructions from one disassembly can be joined.** They have the same names and the same
+numbers for actors and sounds; compare those first. RigelEngine's C game logic has no shell, and
+Duke2Reconstructed has the menus, score bar and bonus screens in 16-bit C. A force-included header
+makes macros of the shell's global variables on the logic's one state structure, and a second one
+renames the logic's functions that both halves have (`RG_` in front). The logic is compiled
+unchanged. The shell is a copy that the configure step changes, and the build stops when a line to
+change is not found (tanmatsu-duke2 d5476a6, not published, `components/duke2/port/dk_shell.h`,
+`rg_names.h`, `sources.cmake`; on the badge, all 32 levels by script).
 
 **Make a patch with `git diff`, never by hand.** A hunk with a wrong line count made
 `patch -s` drop the hunks after it with no error: the build was green, and half of the fix was

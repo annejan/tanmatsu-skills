@@ -95,7 +95,7 @@ reverted).
 
 | Sign | Why it matters | Example |
 |---|---|---|
-| A matching decompilation of the game's exe exists | It is a port source, and its platform surface can be measured exactly: match the exe's import names (`objdump -p`) against the source. It is the original's code and has no licence: say so plainly in the README, ship no game data, and let the human decide on publishing. | Total Annihilation through Byte Tactics (3,267 of 3,267 functions match): 236 imports, of which the game source calls 167 at 740 sites in 63 of 277 files; 29 regions of hand-written x86, 25,223 bytes, to rewrite in C. First badge build plays a skirmish (annejan/tanmatsu-bytetactics NOTES.md, "Measured so far", 9bb5b73 and a63ca2a; the counts on the PC). |
+| A matching decompilation of the game's exe exists | It is a port source, and its platform surface can be measured exactly: match the exe's import names (`objdump -p`) against the source. Say in one plain sentence in the README where the code comes from, ship no game data, and link to the shop that sells the game. That the code is reverse engineered is no question for the human: they decided it for all their ports (2026-12-30). The play test by hand before a release stays. | Total Annihilation through Byte Tactics (3,267 of 3,267 functions match): 236 imports, of which the game source calls 167 at 740 sites in 63 of 277 files; 29 regions of hand-written x86, 25,223 bytes, to rewrite in C. First badge build plays a skirmish (annejan/tanmatsu-bytetactics NOTES.md, "Measured so far", 9bb5b73 and a63ca2a; the counts on the PC). |
 | The engine has a hardware interface of its own, and the game is turn-based at 320x200 | The port is that one interface; nothing in the engine changes, and no frame rate has to be won. | 1oom's `src/hw.h` (Master of Orion): from scout to first play in one session, no engine patch, played on the first boot (annejan/tanmatsu-moo, 969ab2c; on the badge). |
 | Source released, or a maintained source port of it | Current GCC builds it. The platform sits behind a few files. | All six. Red Alert's video, keyboard and sound backends are separate upstream files; the port adds its own next to them (tanmatsu-redalert: components/vanillaconquer/CMakeLists.txt). |
 | A software renderer in upstream, or a backend for a weak console | No renderer to write. | OpenLara: `_GAPI_SW` is set for `__SDL3__` (a desktop build), `__BITTBOY__`, `__MIYOO__` and `__NDLESS__` (tanmatsu-lara: components/openlara/src/core.h). The SDL3 build gives a native test of the software path. The Bittboy build runs 320x240 in 16-bit colour (upstream OpenLara: src/platform/bittboy/main.cpp). |
@@ -121,7 +121,7 @@ reverted).
 | A modern rewrite with raised limits | Static arrays far past the original's RAM: read `.bss` first. | KeeperFX 1.4.0 (86038e0): 77 MB of static arrays (12,288 things of 2,244 bytes, 170x170 maps, a 16 MB polygon pool) and 98 MB of heap in level 1, where Dungeon Keeper needed 16 MB (tanmatsu-keeperfx NOTES.md, not published). OpenRCT2 (9de72181): 158 MB of heap with the smallest scenario, of which one 73.6 MB state block (65,535 entities of 512 bytes, a `std::vector` for each of 1001 x 1001 tiles, 1,000 rides of 16 KB) and 46 MB of sprites held whole; 7.5 MB as RV32 `-Os` before any library. Its CPU cost would fit (0.5 to 2.5 M host instructions a tick, 18 to 49 M for a full 800x480 redraw) (annejan/tanmatsu-rct `SCOUT.md`, ed100e2; PC only). That is `develop`: the release `v0.3.5.1` loads a park on the badge, see "An old release of a modern rewrite" at the end of this file. |
 | The engine cannot save, or restores only a part | Saving must be written. Nobody may have missed it. | OpenRW's `SaveGame::writeGame()` was a stub, and its reader of the PC format restores a part only. The port saves where the game's own script asks for it (the door of the hideout): then the state to keep is small, about 58 KB, and the script puts the player back (annejan/tanmatsu-gta, engine `rwengine/src/engine/SaveState.cpp`, c29d2f98; build 56, on the badge). |
 | A build system with a configure step | The configure result must be written by hand for the cross build. | DXX-Rebirth (SCons). Solved by a native build first. |
-| The data that the engine reads is not the edition in the shops | The human has to find the right one. | Shockolate needs the DOS CD data; the floppy version does not work (README). Shadow Warrior: the `SW.GRP` in the root of the Redux release is changed and is not the original (README). A re-release can hold the game more than once: Steam's Little Big Adventure has the files of 1994 in `DotEmu/original`, with the MIDI music that the port plays, beside new ones with MP3 (tanmatsu-scummvm b516c36, README; the 1994 files on the badge). |
+| The data that the engine reads is not the edition in the shops | The human has to find the right one. | Shockolate needs the DOS CD data; the floppy version does not work (README). Shadow Warrior: the `SW.GRP` in the root of the Redux release is changed and is not the original (README). A re-release can hold the game more than once: Steam's Little Big Adventure has the files of 1994 in `DotEmu/original`, with the MIDI music that the port plays, beside new ones with MP3 (tanmatsu-scummvm b516c36, README; the 1994 files on the badge). A GOG folder can hold two versions of one game: `GAME.GOG` of Crusader: No Remorse is the CD image with 1.01, which the engine does not support, and the folder beside it has the patched files of 1.21. Take the folders out of the image first, copy the installed folder's over them, and say in the README that the order matters (tanmatsu-scummvm f9f85e9, not published, README.md, "Crusader"; the recipe on the PC, 1.21 on the badge). |
 | A re-release holds the same game several times. | 1.7 GB on the disk, and the copy that starts has formats the port does not play. | Little Big Adventure on Steam: the 1994 files in it have MIDI and VOC and are the whole game in 165 MB; the new ones have MP3 (tanmatsu-scummvm README). The Outlaws remaster on Steam has the 8-bit game beside its new art: 197 MB of 7.4 GB (annejan/tanmatsu-outlaws 5177b9c, `SCOUT.md`). |
 | The data is a remaster, newer than the engine's source. | Less than it looks: the level files may be the old ones, but with types that the engine does not know, which index its tables out of range. When you leave such a thing out, keep its place in the table: files name things by number. | Forsaken Remastered (GOG 1.4.1): the loaders of the 1998 source read all 63 level files to their end. New enemy and pickup types have no code; sprite lists, level lists and menu fonts need a converter. Skipping the enemies moved every later one up a place, and events woke the wrong one (98 of 105 in one mission). Test each level with address checks (annejan/tanmatsu-forsaken 9032019, `KeepMissingEnemy()` in `patches/engine.patch`, `tools/mkdata.py`; PC only, two of the missions also on the badge). |
 
@@ -1111,8 +1111,9 @@ Commander 1 have run on the badge since.
   needed (annejan/tanmatsu-xwing 90d645a, `pc/gen.py`, `pc/stubs.sh`).
 - **Look for a disassembly as well as a licence file.** libRealSpace has no
   licence, and `doc/decomp/strike.asm` with 309 comment lines that cite the
-  original program. An author's licence does not settle the second point
-  (tanmatsu-strike a8527f0, not published).
+  original program (tanmatsu-strike a8527f0, not published). Name the origin
+  in one sentence in the README. It does not hold up a release; a missing
+  licence of the project itself is another matter (the table above).
 - **An instruction count takes waiting in a loop for work.** Many of Exult's
   "long ticks" on the PC were that. Log the time beside the count
   (annejan/tanmatsu-ultima7 8b328d7, `u7_script.cc`; PC only).
@@ -1221,6 +1222,20 @@ Commander 1 have run on the badge since.
   `Moktar.exe` has no AdLib table for the sound effects: the port takes the
   one in `FOX.COM`, when that game is there too (annejan/tanmatsu-titus 200798e,
   `components/titus/port/tt_music.c`; PC only).
+- **Tables and texts of the original program can come from the player's own copy
+  of it.** Lattice (Hocus Pocus, MIT) has tables and menu texts in its source
+  that are also in `HOCUS.EXE`. The player must have the program anyway, so the
+  port reads them from there and does not ship them. Check the file's size and
+  CRC-32 first. For each text keep only its place, length and CRC-32;
+  at build time a script turns the string literals in a copy of the engine's
+  source into `HP_TEXT(place)` and stops when a text or line is no longer there.
+  Look up every list of numbers in the engine's source, not only the files that
+  its notice names: eleven small tables (sound effects, items, jumps, damage,
+  key codes, colours) were in other files. A host test compares each table with
+  the engine's own: 76 texts, 16 large tables and 11 small ones (tanmatsu-hocus
+  8cb61df, not published, `components/hocus/change_engine.py`, `port/hp_exe.c`,
+  `tools/find_text.py`, `host/test_exe.c`; it runs from the player's file on the
+  badge, the comparison PC only).
 - **The repository of an open engine or a fork can hold game files.**
   gtalis/OpenTitus has those of Moktar, pinball-fantasies-native the DOS
   demo, and pbf-table source text and pictures of Pinball Fantasies. List

@@ -734,6 +734,14 @@ screen with its icons and clock, and a game's picture, both readable at
   that saving works (tanmatsu-scummvm b516c36,
   `tools/testruns/lba-save.txt`; the fault on the badge, the new script on the PC
   only).
+- A script that saves in an adventure must first end the scene: ScummVM refuses
+  to save or load while a figure talks. End the talk with Esc for each line,
+  wait, then save. The game's little idle scenes refuse it too, so on the PC the
+  first save of Kyrandia 3's script missed about one time in three. Then look
+  for the save file itself, not for the picture of the menu: two runs on the
+  badge wrote none, once for the talk and once for a fault of the port
+  (tanmatsu-scummvm d671ddc, not published, `tools/testruns/kyra3.txt`,
+  `saves.txt`; on the badge).
 - Testing an installed game whose folder holds the owner's own files: copy
   the settings and pilot files aside with `fs_download` first, keep the
   script's trigger, results and pictures in another folder (`make build

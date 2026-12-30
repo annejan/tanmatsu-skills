@@ -39,6 +39,11 @@ agents". The record shows read-only readers and a lead that wrote the files.
    only your own files in the second, and the firmware for HEAD in a copy
    of the tree. Never stash in the shared tree (annejan/badger-repl
    NOTES.md, 2026-12-22; on the PC).
+   A build script with a fixed `cd <repository>` works in that repository,
+   also when an agent runs it from its own copy: look for such a line before
+   you hand out a copy, and use `cd "$(dirname "$0")/.." || exit 1`
+   (tanmatsu-eliteforce `tools/build-game.sh`, c4297ca, has the fixed one,
+   tanmatsu-rtcw `tools/build.sh`, cdba0be, the other; not published; PC only).
 2. **Forbid hardware in plain words.** No badgelink, no `make install`,
    `make run` or `make flash`, no esptool, no `idf.py flash` or `monitor`, no
    `/dev/ttyACM*`. No MCP tool that changes the badge: `badge_claim`,

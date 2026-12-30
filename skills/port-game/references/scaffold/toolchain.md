@@ -11,7 +11,7 @@ Set engine options per source file with `set_source_files_properties(... COMPILE
 |---|---|---|---|
 | `int32_t` is `long`, not `int`. Old code declares with one and defines with the other. | `error: conflicting types for 'AfileGetAudio'` (System Shock, first compile) | In the prefix header: `#undef` and `#define` `__INT32_TYPE__` as `int`, `__UINT32_TYPE__` as `unsigned int`, and the same for `__INT_LEAST32_TYPE__` and `__UINT_LEAST32_TYPE__`. Both types are 32 bits and C linkage does not see the difference. | tanmatsu-duke3d: port/duke_prefix.h; tanmatsu-descent: port/dxx_prefix.h. System Shock passes `-U__INT32_TYPE__ -D__INT32_TYPE__=int` on the command line. Shadow Warrior compiles without it. |
 | The same, in one file only | `uint32_t*` is `unsigned long*` and does not convert to `unsigned int*` | `-fpermissive` for that file | tanmatsu-redalert: components/vanillaconquer/CMakeLists.txt, `pk.cpp` |
-| The FPU is single precision. `double` runs in software. | Duke3D's mixer and reverb work in `double` for every sample. A port for another microcontroller (pico-duke3D) measured the double mixer at 65% of the output rate, so Duke3D used float from the start. On the P4, raoulh/esp_duke measured it later: 11 ms for an 11.6 ms page at 12 or more voices, the frame rate from 20 to 2.4 fps (`audio.md`). | For those sources only: a second prefix header that includes the libc headers first and then does `#define double float`, plus `-fsingle-precision-constant` | tanmatsu-duke3d: port/duke_audio_prefix.h |
+| The FPU is single precision. `double` runs in software. | Duke3D's mixer and reverb work in `double` for every sample. A port for another microcontroller (pico-duke3D) measured the double mixer at 65% of the output rate, so Duke3D used float from the start. On the P4, raoulh/esp_duke measured it later: 11 ms for an 11.6 ms page at 12 or more voices, the frame rate from 20 to 2.4 fps (`audio.md`). | For those sources, or for a whole engine that checks no table of its own (`patching.md`, "A whole C++ engine in `double`"): a second prefix header that includes the libc headers first and then does `#define double float`, plus `-fsingle-precision-constant` | tanmatsu-duke3d: port/duke_audio_prefix.h |
 | Misaligned 16- and 32-bit loads work in hardware. They do not trap. | A loop of misaligned 32-bit loads took about 6 cycles a step against about 4 aligned (tanmatsu-dosbox `main/jitspike.c`, 3096d67; 2026-12-12, on the badge). An emulator core that reads a guest word byte by byte pays more than that. | Turn on the core's unaligned-access switch. DOSBox's `C_UNALIGNED_MEMORY=1` made the emulation thread about 1% less busy at fixed cycles: correct, and small. | tanmatsu-dosbox: components/dosbox/CMakeLists.txt (eb16979) |
 | `-Ddouble=float` on the command line | `error: both 'long' and 'float' in declaration specifiers` (libc has `long double`) | The header above, not `-D` | same |
 | `sizeof(double)` written as the number 8 | Sounds on the right came out of the left speaker | Patch `+= 8` to `+= sizeof(double)`; grep the retyped sources for such numbers | tanmatsu-duke3d: CMakeLists.txt, patch of `multivoc.c` (fcb608c) |
@@ -60,6 +60,11 @@ More, from others:
   `dynamic_cast` to a derived class does not compile. Where the port only asks
   which state the game is in, a virtual `getKind()` and a `static_cast` do
   (annejan/tanmatsu-glest ffd9712, `components/glest/replace/program.h`, `app.cpp`; badge build).
+  To keep an engine's `dynamic_cast`, set `CONFIG_COMPILER_CXX_RTTI=y` for the
+  whole app. `-frtti` on the component alone compiles, but the app still links
+  the libstdc++ built without RTTI, and the link then misses type information,
+  that of the exceptions too (tanmatsu-blakestone, not published,
+  `sdkconfigs/tanmatsu`; build only).
 - **newlib's `math.h` declares a function `infinity()`.** An old engine with a
   constant of that name does not compile. Rename it in a header that comes
   after the system's: `#define infinity glest_infinity` (annejan/tanmatsu-glest ffd9712,
@@ -231,6 +236,7 @@ entries:
 - **Bring your own scheme.** ESP-IDF's `extram_bss` scheme is defined in `components/esp_wifi/linker.lf`. A component mapping that names it only works when Wi-Fi is in the build (tanmatsu-redalert: components/vanillaconquer/linker.lf, 7c39908).
 - **Register it**: `LDFRAGMENTS linker.lf` in `idf_component_register`, and `CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=y`.
 - **List the port's own files as `(default)`.** The `*` line also takes the port layer in the same archive. Descent's fragment had moved the audio task's output block to PSRAM against the comment in `audio.c`; a reader from another session found it, no symptom was seen (tanmatsu-descent: components/dxx/linker.lf, 468a499). Keep internal: the audio block, the display state, input, log and crash state. Full lists: tanmatsu-duke3d and tanmatsu-shadowwarrior, `linker.lf`.
+- **`<file> (noflash_text)` moves the code only.** That scheme has one line, `text -> iram0_text`. The file's `.bss` then follows the archive's `*` line, so to PSRAM, without a message. For a file whose code and data must both be internal, write a scheme of your own with `text -> iram0_text`, `bss -> dram0_bss` and `common -> dram0_bss`. Check with `nm`: 0x4ff... is internal, 0x48... is PSRAM (tanmatsu-blakestone a0acf89, not published, `components/bstone/linker.lf`, `bs_fast`; ESP-IDF v6.0.2 `components/esp_system/app.lf:45`; build only).
 - **An entry names one source file without its ending**: `audio` is `port/audio.c`, not `port/sw_audio.c`. ldgen matches the entry as `<name>.*.o`, `<name>.o`, `<name>.*.obj` or `<name>.obj` (ESP-IDF v6.0.2 `tools/ldgen/ldgen/entity.py:194-197`), so an object that the build makes itself, such as tanmatsu-dethrace's renamed `c1_work.c.obj`, is listed as `c1_work` (`components/dethrace/linker.lf`, 4a584ac).
 - **The published fragments of tanmatsu-redalert and tanmatsu-shockolate have no exceptions.** Do not copy those two.
 - **A `[sections]` entry takes no wildcard inside a name**, only a trailing `+`, which matches the name and `name.*`; a symbol entry with a dot in it (GCC's `.isra.0` and `.part.0` clones) does not parse. For C++ templates and those clones, list the exact section names from `objdump -h` (ESP-IDF 6.0.2 `tools/ldgen/ldgen/fragments.py`; tanmatsu-themehospital `components/opl/linker.lf`).
@@ -255,6 +261,13 @@ entries:
   engine to `CLOCK_MONOTONIC` (ESP-IDF v6.0.2
   `components/esp_libc/src/time.c`, `clock_gettime()`; annejan/tanmatsu-blood NOTES.md, d74e67e; from
   the code, no badge run).
+- **`nanosleep()` is declared and does not exist.** `time.h` of the toolchain
+  has it, so the file compiles, and only the badge's link fails (ESP-IDF 6.0.2;
+  a PC build does not show it). Define it in the port with `usleep()`
+  (annejan/tanmatsu-descent `components/dxx/port/dxx_tanmatsu.cpp`), or rename
+  it for the one file with `-Dnanosleep=<x>_nanosleep` and wait with
+  `vTaskDelay()` (tanmatsu-hocus 8fecf3f, not published,
+  `components/hocus/CMakeLists.txt`; a build fact).
 - **The P4's ROM has its own miniz, and its names win.** `esp32p4.rom.ld` gives 16 miniz functions fixed addresses (`tinfl_decompress = 0x4fc000f8`, `mz_adler32`, `mz_free`, the `tdefl_*` set). A linker-script assignment overrides a bundled `miniz.c`'s own definition, so a newer miniz's `mz_inflate` calls the ROM's `tinfl` with its own state struct: Half-Life crashed in `memcpy` on its first zip read. Rename the 16 names with `-Dname=<prefix>_name` for every unit that sees `miniz.h` (+14K). DOSBox uses the ROM's `tinfl` on purpose, with no bundled miniz (annejan/tanmatsu-halflife `components/xash3d/CMakeLists.txt`, 4f9210b; build 4, on the badge).
 - **A plain `add_library()` target inside an IDF component gets IDF's global defines (`ESP_PLATFORM`) and include folders**: do not add them by hand (annejan/tanmatsu-halflife `components/xash3d/CMakeLists.txt`, `xash_static_lib()`).
 - **Libraries made with `ld -r` and `objcopy -G` must lose their COMDAT groups too** (`objcopy -R .group`). Otherwise the final link keeps one library's copy of an inline C++ function and drops the other's: "defined in discarded section" (the same file).

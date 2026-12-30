@@ -69,9 +69,12 @@ is RX, and the PC's baud rate and framing apply live.
 ## Reading the console
 
 To read an app's first lines, start the read on the P4's tty before
-`app_start`: the tty goes away and comes back at the start. `console_read`
-right after `app_start` fails or misses the boot; one app needed about 12 s
-before it worked (annejan/tanmatsu-homm2 `tools/p4capture.py` and NOTES.md, builds
+`app_start`: the tty goes away and comes back at the start. A reader started
+right after `app_start` misses the boot, or fails with "no tty on the P4's
+port": the badge leaves USB for a moment. In a script of your own repeat
+`scripts/p4port.sh` until it prints a tty. `lsusb` alone is no proof: the C6
+shows as `303a:1001` too. `console_read` tries again by itself for about 10 s. One app needed about
+12 s before it worked (annejan/tanmatsu-homm2 `tools/p4capture.py` and NOTES.md, builds
 1 to 4, 6244213; annejan/nurd-and-new-2026 NOTES.md, 2775cf5; both on the badge).
 
 Read the console with `scripts/p4console.py`, `idf.py -p <tty> monitor
