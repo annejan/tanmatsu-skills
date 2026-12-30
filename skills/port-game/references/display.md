@@ -452,19 +452,13 @@ the CPU too, which was not tried (annejan/badger-repl `main/main.c`,
   display once, and only when it has something to show (tanmatsu-doom
   `main/game_picker.c`; tanmatsu-port-kit `tpk_display.c`, ae58c7b; from
   the code).
-- **`num_fbs = 1` saves nothing with `tpk_display` as it is.** The kit always
-  asks the DPI driver for two buffers. With one the call fails ("invalid frame
-  buffer number"), the kit logs "No direct framebuffer access, drawing into a
-  scratch buffer and blitting", allocates 768,000 bytes in PSRAM and copies each
-  picture once more. Keep `num_fbs = 2`, or wrap
-  `esp_lcd_dpi_panel_get_frame_buffer()` with `-Wl,--wrap` so that it gives the
-  one buffer for both. That frees 0.77 MB, but the PPA then draws into the
-  buffer that is on the panel, so a picture may show a seam: nobody has looked
-  at that yet. The log then says "double buffered" although there is one buffer
-  (tanmatsu-port-kit 3c4b4d4, `tpk_display_init()`; ESP-IDF v6.0.2
-  `esp_lcd_panel_dpi.c:396`; tanmatsu-rtcw cdba0be, not published,
-  `port/rt_panel.c`; the warning in Descent 3's log and a run of the wrapper,
-  both on the badge).
+- **`num_fbs = 1` saves 768,000 bytes of PSRAM, from port kit 0.2.1 on.**
+  `tpk_display` draws into the buffer on screen, right after the panel's
+  refresh; a picture may show a seam while it changes. On the badge the kit's
+  example keeps 60 pictures a second, with 32,283,712 bytes free instead of
+  31,515,696 (annejan/tanmatsu-port-kit a3ec759). An older kit asks the
+  driver for two buffers, is refused, and makes a scratch buffer of the same
+  size: nothing is saved, and each picture is copied once more.
 - **`tpk_display_present_async()` makes its task at the first call.** When
   internal RAM is short by then, the creation fails and every present runs
   on the caller's thread, with a warning each frame: 2750 warnings in one
