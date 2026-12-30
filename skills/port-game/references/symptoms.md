@@ -19,10 +19,10 @@ schema are in the base `tanmatsu` skill and are not repeated here.
 | 3. Starts, then crashes at the first load, intro or level | `symptoms/3-crash-at-load.md` | 31 |
 | 4. Hangs or stalls for seconds | `symptoms/4-hangs.md` | 25 |
 | 5. Wrong colours, garbled or missing picture | `symptoms/5-picture.md` | 47 |
-| 6. Slow | `symptoms/6-slow.md` | 129 |
-| 7. No sound, wrong sound, crackle | `symptoms/7-sound.md` | 16 |
+| 6. Slow | `symptoms/6-slow.md` | 130 |
+| 7. No sound, wrong sound, crackle | `symptoms/7-sound.md` | 17 |
 | 8. Keys stick or do nothing, mouse problems, USB unplug | `symptoms/8-input.md` | 23 |
-| 9. Install or upload fails | `symptoms/9-install.md` | 15 |
+| 9. Install or upload fails | `symptoms/9-install.md` | 16 |
 | 10. Log is empty or cut short | `symptoms/10-log.md` | 11 |
 | 11. Works in debug, not in release | `symptoms/11-release-only.md` | 6 |
 | 12. Build or link fails on the first try | `symptoms/12-build.md` | 19 |

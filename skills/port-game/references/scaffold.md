@@ -241,3 +241,4 @@ Up to kit 0.3.0 ask it only for a real picture: `tpk_display_picture_busy(NULL)`
 idle, so a loop that waits for a buffer whose pointer is still NULL never ends. The first picture of a game on the Atari ST waited
 that way until the stall detector came (annejan/tanmatsu-atarist v0.1.0, `plat_picture()` in `frame/badge.c`; on the badge).
 From 0.3.1 it is false for NULL (annejan/tanmatsu-port-kit 111a56d).
+A C++ port includes the kit's `tpk_menu_port.h` and `badge_hid_host.h` inside `extern "C" { }`: in 0.3.1 they have none of their own.

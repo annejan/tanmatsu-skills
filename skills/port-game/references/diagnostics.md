@@ -417,7 +417,9 @@ another build (`tools/testrun.py:9`).
   and calls `esp_restart()`. The next run logs them. Nothing is logged before
   the restart, because the card may be the thing that hangs. It needs
   `CONFIG_FREERTOS_USE_TRACE_FACILITY=y`. Call `crashlog_pause()` around a
-  wait that is on purpose (a Wi-Fi join). tanmatsu-redalert:
+  wait that is on purpose (a Wi-Fi join). When a wrapped `read()` feeds it, let only the reads of
+  the game's task count: a task that reads music would keep a dead game alive (annejan/tanmatsu-dune2000 v0.1.0,
+  `__wrap_read()` in `badge/d2k_badge.cpp`; not provoked). tanmatsu-redalert:
   `components/vanillaconquer/port/crashlog.c`, `watch_task()`, started in
   `vc_tanmatsu.cpp`, `vc_tanmatsu_start()` (08cb968). Published. Descent,
   Duke3D and Shadow Warrior carry the code and never call `crashlog_watch()`.
@@ -888,6 +890,8 @@ time when the order matters.
   - For an emulator, hash the machine too: memory, collision registers, clock and sound. A faster way to draw can give the
     same picture and miss a collision. The Atari 8-bit app compared 700 to 14,000 frames a run, old and new engine, with a
     game, two disks, BASIC, a test suite and a demo (annejan/tanmatsu-atari8 v0.1.0, NOTES.md, "Where the time goes"; PC only).
+  - Fill each buffer with noise before the game draws: what it leaves out then shows. Dune 2000's new renderer gave the same
+    22,000 pictures over 8 scripts (annejan/tanmatsu-dune2000 v0.1.0, `tools/same-picture.sh`, `host/pc_platform.cpp`; PC only).
   - Judge pictures of float code in a 64-bit build. A 32-bit x86 build uses x87
     floats, which change with the inlining: 11 to 13 of the 86 differed with the
     old code too. Turn the vector paths off (`-U__SSE2__`), or the loops that the
@@ -1054,6 +1058,9 @@ time when the order matters.
   frame in PSRAM about 80 times (5.84 against 0.07 ms) (ponycamp-demo-2027
   `bench/2026-12-14-build2-show-log.txt` and NOTES.md; the
   badge's numbers on the badge).
+  Drawing in software costs memory traffic too. By instructions Dune 2000 should have taken 4.3 ms a million; it took 8 to 10.
+  callgrind with the badge's cache sizes showed 2.2 MB in and out a picture, and the pass from RGB555 to RGB565 alone took
+  7.8 ms (annejan/tanmatsu-dune2000 v0.1.0, NOTES.md, "On the badge"; the times on the badge).
 - **A forecast from the PC, and where it fails.** For code that runs on
   both cores, count instructions on the PC in a build where the "both
   cores" call runs its two halves one after the other on one thread: (work
@@ -1079,6 +1086,12 @@ time when the order matters.
   anyone listens.** GTA 3's IMA ADPCM came out at 67 to 72 dB PSNR and its
   MP3 bit-exact, but for a lost last frame of 26 ms (tanmatsu-gta
   NOTES.md, item 10; host).
+  **When the file carries the decoder's state, count where it differs from the running state.** Dune 2000's films
+  write the ADPCM step index, times 32, before each piece of sound. The engine read it as the index, its clamp made that a
+  legal 88, and each picture began with a burst. The record showed no gap and no late picture; the owner heard "a bit
+  crunchy". A difference is a fault in the reading, not a resync. FFmpeg alone is no judge of Westwood's ADPCM: it rounds the
+  steps another way and drifts, by up to 4000 of 32767 (annejan/tanmatsu-dune2000 v0.1.0, `0007-film-sound.patch`,
+  `tools/test-decoders.sh`, NOTES.md, "The sound"; fault and cure on the badge, the comparison PC only).
 - **Measure host memory with `SDL_VIDEODRIVER=dummy`.** SDL's `offscreen`
   driver loads Mesa, which the badge never has: 5.6 MB of a Half-Life heap
   by the session's massif run (annejan/tanmatsu-halflife NOTES.md). In a
@@ -1122,6 +1135,10 @@ time when the order matters.
   NOTES.md). A line that a modern fork "cleaned up" is a
   suspect: compare it with the original source.
   Fix the seed, so that a finding comes back. Both PC only.
+- **A PC run with a virtual clock cannot be slow, so it finds no slow screen.** Let the clock move by the instructions
+  (`perf_event_open`) and the bytes read (`/proc/self/io`), with factors from one record of the badge, and give each
+  screen a limit in the script. With 3.5 ms a million and 9.4 MB/s Dune 2000's old menu took 594 ms, where the badge took 705
+  (annejan/tanmatsu-dune2000 v0.1.0, `tools/test-pace.sh`; PC only).
   **Let the walk count what cannot be right, not only crash.** For a new collision code, Outlaws starts at random
   places with random headings, jumps and pushes, and counts the ticks outside every sector, inside a
   wall, and with a leap: 10 minutes of play from 60 places in each of 16 levels. A second program opens
@@ -1532,6 +1549,10 @@ passed there and the badge hung at the fourth (annejan/tanmatsu-jazz2 2ef35f3, N
 files as the card's FAT does, with one case for all names, or a fault in that
 code waits for the badge (annejan/tanmatsu-ultima7 45f7c25, `U7_ONE_CASE`,
 `tools/host/build.py`; PC only).
+A static PC build of ScummVM does not have the options that its plugin manager sets for itself. `configure --enable-plugins
+--default-dynamic` and `#define UNCACHED_PLUGINS` give one with the badge's manager. **Rehearse the failure first:** the PC must give
+the badge's own message before a repair there means anything; the first repair sat in a class that the PC does not use
+(annejan/tanmatsu-scummvm v0.9.2, NOTES.md, "Run 1 on the badge"; the failure on the badge).
 
 **A PC build with its own display code cannot show a fault of the badge's.** The Atari ST's menu came out as stripes on the
 badge: a page with lines of 800 pixels was handed over as one of 832. Compile the badge's own file on the PC
@@ -1652,6 +1673,8 @@ PC first, and three of the badge's pictures differed from the PC's by 12 to 77 o
   on the PC and went 10 of 320 pixels too far on the badge. Its line "in the cockpit" was in the record all the
   same: a script's own words prove nothing, so compare its pictures with the PC run's, page by page
   (annejan/tanmatsu-atarist v0.1.0, NOTES.md, "On the badge", `host/scripts/speed.txt`; on the badge).
+  And read how near the script goes before you call a miss a fault of the port: one stopped within 9 pixels of a small bag
+  (annejan/tanmatsu-scummvm v0.9.2, NOTES.md; PC only).
 - **Start each walk through the menus from the same saves.** A saved game adds
   a menu entry and moves every later step. Clean the saves between runs, or
   count from the last button (annejan/tanmatsu-abuse 31983e7, NOTES.md;
@@ -1660,6 +1683,8 @@ PC first, and three of the badge's pictures differed from the PC's by 12 to 77 o
   slot is in use, and the second run of one script failed 3 of its 26 checks for that alone, 0 with
   the folder empty again (annejan/tanmatsu-rott 5d643fa, `tests/badge/run.txt`; on the badge,
   the cause read in the code, `rt_menu.c`).
+  On the PC give each run a settings folder of its own too: a game speed that was saved made the same script fail
+  (annejan/tanmatsu-dune2000 v0.1.0, `tools/first-mission.sh`; PC only).
 - **Look for a key that goes on in every first screen and menu and does nothing in the level.** In
   Duke Nukem II that is Space: the script presses it 16 times, a second apart, and it does not
   matter how many first screens there are (annejan/tanmatsu-duke2 d5476a6,
@@ -1746,6 +1771,8 @@ PC first, and three of the badge's pictures differed from the PC's by 12 to 77 o
   there: given at a fixed time, it lands on a loading screen as soon as a bonus screen takes longer
   (annejan/tanmatsu-duke2 8782350, `test_wanted` in `components/duke2/port/dk_shell.c`; on
   the badge, through all 32 levels).
+  Best is to wait for a screen by its name, with a limit, and to hold a click until the game has made two pictures with it:
+  else one slow screen fails all that follows (annejan/tanmatsu-dune2000 v0.1.0, `until` in `port/d2k_script.cpp`; on the badge).
 - **Look for the game's own cheats before you write test code.** PowerSlave's cheat line takes `LEVEL n`,
   and two scripts of 146 and 114 s went through 19 levels on the badge. `CREATURE n` puts a monster at the
   start, which made the fights for AddressSanitizer on the PC. They showed that monsters without a target look at
@@ -2107,7 +2134,8 @@ notes of the first release that no test covered the two together
   play, seven steps in the count, and none elsewhere (annejan/tanmatsu-picodrive 579419e,
   `docs/badge-runs/2026-12-28-menu-test-2.txt`; on the badge).
   Make the picture a pause, with silence into the ring and its time out of the figures: four
-  pictures then made no step (fb2350b, `2026-12-28-menu-test-3.txt`; on the badge). What stays is a state
+  pictures then made no step (fb2350b, `2026-12-28-menu-test-3.txt`; on the badge). Or copy the picture and let a
+  task write it: Dune 2000 lost 180 to 220 ms a picture before (annejan/tanmatsu-dune2000 v0.1.0, NOTES.md; on the badge). What stays is a state
   loaded into the running game: 32 to 88 ms of the game's task for 141 KB, one gap or none.
 - **A flight by script can measure sleeping robots.** Descent 3's level 8 gave 20 pictures a second
   in scripted flights, and 12.5 and then 16.1 in one where the robots were awake (another place, with
@@ -2126,6 +2154,10 @@ notes of the first release that no test covered the two together
   its parts and the KB read.** On one clock they name the cause of a gap without a second run
   (annejan/tanmatsu-descent3 551e816, `port/play/d3_sound.c`, `port/plugin/d3_main.cpp`; on
   the badge).
+- **Give each screen a stretch of its own, and the longest frame its time.** A mean of 92 ms over several screens hid a main
+  menu of 705 ms. A longest frame of 171 ms stood in two records without a cause; with "at 2174 ms" beside it, it was the
+  test's own line, which waited for the test's own picture (annejan/tanmatsu-dune2000 v0.1.0, `scripts/screens.txt`,
+  `port/d2k_measure.cpp`; on the badge).
 - **The longest picture of a measured stretch says nothing about a sound that did not play in it.**
   Blake Stone's stretches had 16.9 ms as the longest picture, while each AdLib effect stopped the
   game for about half a second: only digitised effects had played there. Count the starts of sounds
@@ -2142,6 +2174,9 @@ notes of the first release that no test covered the two together
   Compare the total with `perf_event_open` first (annejan/tanmatsu-xwing 90d645a).
 - A developer option that starts a mission directly can skip set-up of the
   input. Check a normal start as well (annejan/tanmatsu-wc1 3f7fb99, `scout/hook.c`).
+- **Saves made on the PC can test late levels on the badge** when the engine writes whole structures and their size and alignment
+  are the same for the 32-bit PC compiler and the RV32 one. Compare `sizeof` of each type in both first. Dune 2000's
+  last mission and a battle with 200 units ran that way (annejan/tanmatsu-dune2000 v0.1.0, `scripts/late.txt`, NOTES.md; on the badge).
 - While the owner's data is on its way, test the port with a sister engine
   and its free data: one CMake variable for the engine's folder (annejan/tanmatsu-tyrian a549f3d).
 

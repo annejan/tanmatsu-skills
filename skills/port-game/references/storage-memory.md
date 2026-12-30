@@ -301,6 +301,11 @@ reader. Exult has `U7set_istream_factory()`: with 1 MB of 4 KB blocks and a
 read-ahead of 4 blocks the reads of a start fell to 31 MB (annejan/tanmatsu-ultima7
 f0b20f3, `components/exult/port/u7_files.cc`; the 31 MB from NOTES.md; PC only).
 
+**A cache smaller than one picture needs reads everything again for each picture, and nothing fails.** Dune 2000's main menu
+needs 4.7 MB of pictures and the port held 3 MB: 705 to 822 ms a frame. Never drop what the last two pictures used, whatever the
+limit is: 22 ms. Put the KB read from the card in each line of figures; in a menu that stands still it must be 0
+(annejan/tanmatsu-dune2000 v0.1.0, `UiImage::need()` in `0006-menus.patch`, NOTES.md, "The menus"; on the badge).
+
 ## Start-up checks: do not read a whole archive to know what it is
 
 - **Use a table of known file sizes in place of a checksum over the file.**
@@ -616,8 +621,10 @@ that took it for "free at the start" had 2 MB too little
 (annejan/tanmatsu-picodrive docs/badge-runs/2026-12-26-sms-gg-record.txt, cbaf8ba;
 on the badge).
 
-The 64 KB that stays matches `CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL=65536`:
-the game's small allocations have taken the rest. So allocate what must be
+The 64 KB that stays is the reserve of `CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL=65536`, a region of its own without
+`MALLOC_CAP_DEFAULT`: `heap_caps_malloc()` with `MALLOC_CAP_INTERNAL` or `MALLOC_CAP_DMA` gets it, as drivers do, and `malloc()` never. The game's
+small allocations take the rest and then go on in PSRAM, so they cannot use it up (`esp_psram_extram_reserve_dma_pool()`,
+`heap_caps_malloc_default()`, ESP-IDF v6.0.2; with ScummVM's SCI games it stayed near 45 KB, on the badge). So allocate what must be
 internal at start, and never free it. "The game fills internal RAM, so a
 screen that is freed for another mode does not come back" (tanmatsu-duke3d:
 port/sdl12_video.c, `INTERNAL_SCREEN_SIZE`).
@@ -978,8 +985,8 @@ From Team Arena on the Quake III port (tanmatsu-quake3 b5a3ebe, branch
   that gives up log the free bytes, the largest block and what it had already freed, or
   the slot tells you only that it failed.
 - **The model had left the small blocks out, and they were the cause.** Blocks up to
-  `CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL` go to internal RAM only while there is more than
-  `CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL` of it free. After that they go to PSRAM: a record of
+  `CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL` go to internal RAM only while there is some left beside the
+  reserve. After that they go to PSRAM: a record of
   a texture lay behind each texture, could not move, and kept the freed memory in
   pieces. With the small blocks in the heap the PC build failed with the badge's own message;
   with the records in one block, 128 at a time, three maps played on the badge (991117d,
@@ -1103,6 +1110,10 @@ only the length is needed at the start, the rest is read when it first plays (an
 `tools/pack.py`, `client/snd_mem.c` in `patches/engine.patch`; the times on the PC). On the badge the same level still
 took 21 s, and 13.5 s after the loading screen was drawn three times a second only and a checksum over the
 whole file was gone (same source, NOTES.md; the log with the 13.5 s is not published).
+One block for all pixels of a sprite file, with pointers into it, took 15,000 allocations and a second copy out of Dune
+2000's load. Two traps of C++ there: `v = {}` on a `std::vector` empties it and keeps its memory, so swap it with a new one; and
+a file stream has a buffer of `BUFSIZ`, 128 bytes in the badge's libstdc++, so give it 32 KB with `pubsetbuf()` before `open()`
+(annejan/tanmatsu-dune2000 v0.1.0, `0001-tanmatsu.patch`, `0003-badge.patch`; PC only, the 128 read in the built app).
 
 Return to Castle Wolfenstein took 85 s to load its first level, and only 11 s of that was the card: the rest was decoding
 pictures, packing them to 4 bits, and work done twice. Now a tool on the PC writes every picture at the size, in the bits and
@@ -1135,7 +1146,8 @@ code had added 21 KB over several commits of Masagin, and no single one showed i
 Find the large stack frames before the first run. Build the engine with
 `-fstack-usage`, then sort the `.su` files by size. The Shadow Warrior port
 found frames of about 49 KB in `OSD_ResizeDisplay`, 32.9 KB in `CON_Cache`
-and 21.8 KB in `SaveGame` (RV32, -O2). A renderer that puts an array for each
+and 21.8 KB in `SaveGame` (RV32, -O2). A C++ engine can keep its whole world there: Dune 2000 had three objects of
+together 0.5 MB as locals of `main()`, which no count of the heap shows (annejan/tanmatsu-dune2000 v0.1.0, `0001-tanmatsu.patch`; PC only). A renderer that puts an array for each
 frame on the stack (a span list, a column buffer) uses that stack at every
 frame. Move such an array to a `static` buffer, and put it in internal RAM
 or PSRAM by the order above. Then log the game stack's low-water mark.
@@ -1187,7 +1199,7 @@ other session during the upload (see `shared-badge.md`).
   mount it again, never by size only: ten files on the owner's card had the
   right size and wrong bits, mostly one flipped bit in each wrong byte (2026-12-27).
   **Two equal reads prove nothing; only a read that equals the original does, after a new
-  mount.** The owner's USB reader (14cd:125c, `max_sectors_kb` 120) gave wrong data in transfers of
+  mount.** One USB reader (14cd:125c, `max_sectors_kb` 120) gave wrong data in transfers of
   120 KB, and the same wrong data again for a while. Direct reads of 64 KB or less were right every
   time: a bad piece of 120 KB in a 144 MB file 6 times out of 6, then 1.09 GB. So when a piece of about
   120 KB differs, read it again with `dd iflag=direct bs=64k` before you blame the card
@@ -1195,6 +1207,8 @@ other session during the upload (see `shared-badge.md`).
   read-only. Make the list of checksums in plain `sha256sum` format, with
   paths from the card's root: `sha256sum -c` then reads the card back after the new
   mount.
+  Another reader, USB 3 (Genesys Logic 05e3:0749), wrote 2,137 files, 3.7 GB, at about 10 MB/s, and all were right on
+  reading back (2026-12-30). A second copy of a large game folder on the PC costs no room on btrfs with `cp --reflink=always`.
 - Plugins and other files the app needs to start also go by card reader.
   ScummVM's uploads of 18 plugin files over the badge link timed out at
   times, and once the app started before every plugin was there: the
@@ -1241,6 +1255,9 @@ warnings of a run on the cut folder with those of a run on the whole data, not
 only the errors: two of its sound streams had lost their last bytes, where the
 header is, and the game tried to open them again in 78 of 429 frames, 110 ms
 each time (d041801, NOTES.md; on the badge).
+An archive with a map can be written anew: Gabriel Knight 2 has 3.3 GB, and 37 MB held what an `strace` had seen, with the
+heaviest films in the place of the first ones. ScummVM knows no such version of the game, so the test build has to turn its
+fallback detection on (annejan/tanmatsu-scummvm v0.9.2, NOTES.md; on the badge).
 
 **A reduced data set hides a file that the README forgets.** Before a release,
 start the app once with exactly the files that the README tells a player to
@@ -1469,6 +1486,8 @@ and 29 ms (annejan/tanmatsu-liquidwar 7105f4c, `note_task()` in `badge/lw_badge.
 
 ## Saves that survive a power cut, and do not stop the game
 
+- **A settings file is a card write too.** Written within a frame it made one of 191 ms; written by the task beside the game, 69
+  (annejan/tanmatsu-dune2000 v0.1.0, `settings_keep()` in `port/d2k_front.cpp`, NOTES.md; on the badge, the cause likely).
 - **Read what the engine does with a save of another version.** Forsaken printed "You will most likely
   crash..." and loaded it: the code that refused was commented out. Raise the save version with every
   change of what a number in the file means, refuse in the list before the level starts, and let

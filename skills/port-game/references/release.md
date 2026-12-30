@@ -464,6 +464,12 @@ cd <app-repository>/.validator && npm install    # once
 node validate.js <port>/metadata/metadata.json; echo rc=$?
 ```
 
+## Pull request to the launcher or another of the maintainers' code repositories
+
+Show the human the diff and wait until they say that they read it. Keep it to the lines that the repair needs. No
+AI co-author line in the commits: the maintainer closed a request for both reasons and asked for a new one
+(Nicolai-Electronics/tanmatsu-launcher pull request 170).
+
 ## Pull request to Nicolai-Electronics/app-repository
 
 **Install the exact CI binary first.** Download `<game>-tanmatsu.bin` from
@@ -776,7 +782,7 @@ The player's card holds saves and settings that the released version wrote.
   while that list is open, and it shows "[Mismatch]" until the list is
   opened again. `update_card_copy` replaces only the binary: upload
   `metadata.json` and `LICENSE` too (annejan/tanmatsu-darkforces NOTES.md,
-  c632b64; tanmatsu-launcher `main/menu/apps.c:78-92,420`, 98acfb4; seen
+  c632b64; tanmatsu-launcher `main/menu/apps.c:78-92,420`, 48da8e7; seen
   on the badge, the cause likely, not proven).
 
 - reuse ignores files named `LICENSE`. A licence that only `LICENSE` and

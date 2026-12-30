@@ -180,6 +180,8 @@ that, with no claim:
   17 s after its start Grim Fandango was between two films. Dump again some
   tens of seconds later (annejan/tanmatsu-grim b394506, NOTES.md, "Fifth badge
   test"; on the badge).
+  A halt that shows where the core is does not show in which scene either: a film decoder seen in "the menu" of Dune
+  2000 was the intro (annejan/tanmatsu-dune2000 v0.1.0, NOTES.md, "The menus"; on the badge).
 - To prove the speaker with nobody there when the level says nothing (a
   room's hum at 100 Hz was louder than the badge at volume 60): take
   `badge_listen`'s WAV, compare the energy from 450 to 3000 Hz with a

@@ -648,6 +648,13 @@ tanmatsu-dosbox mixes at 32000 and converts each batch to the measured
 codec rate by linear interpolation in the frontend (tanmatsu-dosbox
 `components/dosbox/port/dbp_audio.cpp`, 9e6af7c).
 
+**A straight line between two samples costs treble.** From 22050 to 44152 Hz it made 5 to 8 kHz 2.9 dB and 8 to 10 kHz
+4.7 dB too soft, with a mirror image above 11 kHz only 9 dB below the treble. Eight samples with a windowed sinc in 128
+positions bring that to 0.7 and 3.0 dB, and the image to 25 dB below (measured on the PC). The table takes 2 KB. On the badge the
+whole last step took at most 1.5 ms of a block of 11.6 ms. Keep that step (rings, rate, sum, limit) in a file without the
+badge in it: the PC then writes what the codec gets, and counts what clips
+(annejan/tanmatsu-dune2000 v0.1.0, `port/d2k_sum.cpp`, `tools/test-sum.sh`, NOTES.md).
+
 **To only measure, count what the DMA sends.** Register `on_sent` and
 `on_send_q_ovf` in an `i2s_event_callbacks_t` with
 `i2s_channel_register_event_callback()`, allowed only while the channel is
@@ -713,6 +720,8 @@ on the badge took 88.7 ms and the sound came too late once in 172 s. A test with
 played, find each second of it in the film's own sound and each shown picture among the film's, and subtract. There
 the picture was at most 72 ms behind, on the PC (annejan/tanmatsu-rtcw v0.2.0, `CIN_RunCinematic()` in
 `patches/engine.patch`, NOTES.md, "The film").
+At the end of a film let the ring play out, unless the player skips: a reserve of 80 ms and a picture decoded ahead cut the
+last word (annejan/tanmatsu-dune2000 v0.1.0, `port/d2k_film.cpp`; PC only).
 
 **Mix at the game's own rate, and keep a small mixer in internal RAM.**
 Unreal's sounds are 22050 and 11025 Hz; mixing at 44100 Hz cost twice the
@@ -802,6 +811,8 @@ PC only).
 
 The producer cannot hear the speaker. Ask for each item by name: "it
 works" does not say which of them the human listened to.
+Figures do not replace this: "ran dry 0" says that sound came in time, not that it was right
+(`diagnostics.md`, "Check a new decoder against FFmpeg").
 
 | Ask | The bad answer points at |
 |---|---|

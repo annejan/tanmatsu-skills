@@ -659,6 +659,8 @@ conversion and films got "way worse". RGB565 first, RGB555 second, fixed
 it; so did building ScummVM's blit and surface files at `-O2`, where `-Os`
 had left the pixel-format helpers out of line (tanmatsu-scummvm 75d57ae;
 three profiles on the badge, `symptoms/6-slow.md`).
+A game made for RGB555 can draw in RGB565 with the lowest green bit left out: the arithmetic on 5 bits a channel stays exact, and
+no picture has to be converted (annejan/tanmatsu-dune2000 v0.1.0, `port/d2k_pixel.h`; the pass took 7.8 ms at 640x400 before; on the badge).
 
 **A mode switch allocates first, frees last.** The engine reads its new size
 from the surface that the set-mode call returns. If the switch frees the old
@@ -698,7 +700,8 @@ for good after a switch, and now keeps one screen for every mode up to
   version showed 640x400. The PPA cannot fill the panel with 1.25 by 1.2:
   1.2 is not a sixteenth. The closest fill is 1.25 by 1.1875 (800x475),
   with pixels 5% wider than tall, which no original version had
-  (tanmatsu-redalert issue #1, closed).
+  (tanmatsu-redalert issue #1, closed). Dune 2000 offers it beside 760x475 and 800x480 one to one, by
+  `tpk_display_set_pixel_aspect(0.95f)` (annejan/tanmatsu-dune2000 v0.1.0, `badge/d2k_badge.cpp`; on the badge).
 - **An engine that redraws in square pixels needs square pixels.**
   OpenXcom draws the globe round in square pixels, so the DOS shape (1.2)
   makes it 20% taller than wide. tanmatsu-xcom shows 320x200 as 760x475 by
@@ -1050,6 +1053,11 @@ not need a rewrite to a frame buffer. Put the calls of a frame in a list
 and draw the list in bands that fit the cache, on both cores: the picture
 is the same (annejan/tanmatsu-openkingdoms bb17e8a and bff9e36; on the
 badge).
+An engine that writes pixels itself can have such a list one layer lower, at its blitters. Core 1 then draws bands of 40 rows
+of the last state while the game makes its next tick; code that asks for the pixels' address gets the picture finished at once.
+With RGB565 from the start and less drawn twice, the first mission of Dune 2000 took 18.8 ms a frame and not 36 or more.
+A tick with 200 units became slower, 15.0 to 19.7 ms, because both cores now use PSRAM
+(annejan/tanmatsu-dune2000 v0.1.0, `0004-draw.patch`, `port/d2k_raster.cpp`, NOTES.md; on the badge).
 
 **Turn the sprites, not the picture.** SuperTux made 60 pictures of 800x480 a
 second and the panel got 30: the PPA's pass over each finished picture took
