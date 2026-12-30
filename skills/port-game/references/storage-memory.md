@@ -38,7 +38,8 @@ the text says otherwise. BSP facts are from badge-bsp 2.0.3,
    stdout. Quake II with a mission pack went past 10 that way, and the
    autosave and `config.cfg` were not written, with no message. A mount
    with 20 fixed it (annejan/tanmatsu-quake2 `main/main.c`, `MAX_OPEN_FILES`,
-   07646db; on the badge).
+   07646db; on the badge). A table of open files in your own code is a limit too:
+   `diagnostics.md`, "A stand-in on the PC must keep the real part's contract".
 5. Do not ask for hundreds without need. At mount the FAT layer allocates a
    table entry for each place. With `CONFIG_FATFS_USE_DYN_BUFFERS=y` (all six
    ports) each open file then gets a sector buffer (512 bytes on the SD card),
@@ -281,6 +282,12 @@ endings for a picture that it does not find (tga, jpg, jpeg, png, pcx, bmp), and
 file with all pictures, made on the PC and sorted by a hash of the name without its ending, together with the list of folders
 above, left 121 (annejan/tanmatsu-rtcw v0.1.0, `R_FindReady()` in `patches/engine.patch`, `tools/convert.py`; counted
 on the PC).
+
+**An unpacker that works bit by bit can be the wait.** The Neverhood loads the animation for the first step of a walk again
+in each room, 940 KB packed, and stands still meanwhile. ScummVM's `decompressDCL()` takes each code bit by bit; one
+with tables is 4.6 times as fast on the PC. Check such a rewrite over every entry of the game (here 1,821, all with the same
+bytes), and leave what it does not know to the old one (annejan/tanmatsu-scummvm v0.9.1,
+`components/scummvm/port/neverhood_unpack.inc`; its time on the badge was not measured).
 
 ### Count the bytes read, not only the instructions
 
@@ -913,6 +920,13 @@ leak of a few MB a level does not show when each level is loaded alone ("Free me
 amount at each load", below). In an id Tech engine count hunk, zone, C heap and static tables in one number at
 every allocation, and keep the highest moment: Elite Force's peak was 0 to 7 MB above its figure in play
 (annejan/tanmatsu-eliteforce v0.1.0, `host/stats.c`; the figures, `docs/steps.txt`, are not published; PC only).
+
+**A tour's peak is not the bound of an engine that frees only when a room ends.** Such a room grows while the player stays.
+A tour of The Neverhood took 9.8 MB at the most, and 100 s in one room 12.1. Take the bound from the sources: all that the
+classes of a room name, unpacked, for the largest room, and the rest: 25.7 MB, which leaves about 5. The badge had
+18.1 MB free at the lowest, by script. A demo can hide the worst load as well: that animation of 1.8 MB is a small one in the free
+demo. Compare the largest entry that each really uses, also through entries that only point to another
+(tanmatsu-scummvm NOTES.md, not published; PC only but for the 18.1).
 
 **Count a cut as saved only when the badge shows it.** Read the free memory in the log before and after each cut, and
 read what the log says that the setting did. Elite Force had `num_fbs = 1` in its table as 0.77 MB saved for seven builds,

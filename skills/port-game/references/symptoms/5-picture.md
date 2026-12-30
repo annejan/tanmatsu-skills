@@ -68,3 +68,8 @@ on the badge, the fix not run on an empty folder).
 **The ground near the camera vanishes in a rasteriser of your own.** One clip
 test with `min(z + w, w - e)` mixes two planes between the two ends of an
 edge. Clip each plane apart (tanmatsu-strike a8527f0, not published, `scout/soft.cpp`; PC only).
+
+**A sky drawn by the distance under the horizon must be linear in x and y**: take minus the y of the pixel's direction.
+A horizon line, one height for each column, divides by the cosine of the roll and overflows at a quarter turn. **A flame made
+of an additive fire texture needs a shape**: subtract a table from the fire's heat before the colours are looked up,
+not from the colours (from a demo of ours that is not published).

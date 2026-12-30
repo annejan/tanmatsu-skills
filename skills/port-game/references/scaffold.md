@@ -79,7 +79,7 @@ Files to copy: `Makefile`, `CMakeLists.txt`, `.gitignore`, `esp_idf_project_conf
 ## Best copy of each shared piece
 
 **Or pin the port kit instead of copying.** annejan/tanmatsu-port-kit
-(https://github.com/annejan/tanmatsu-port-kit, 3c4b4d4) holds one copy of
+(https://github.com/annejan/tanmatsu-port-kit, v0.3.0) holds one copy of
 the display path (refresh flip, stride, mailbox), audio output, the ring
 that measures the codec's rate, badge_hid with the right button names, the
 SD log, the crash record and the profiler, as ESP-IDF components, each
@@ -169,7 +169,7 @@ LICENSE  LICENSES/  REUSE.toml  .github/workflows/build.yml
 
 Pin `badgeteam/badge-bsp: "=2.0.3"` and `robotman2412/pax-gfx: "=2.2.2"` in `main/idf_component.yml`, and put `"bsp_version": 2` directly below `revision` in the application entry of `metadata/metadata.json`. Reason: the app repository reads the key as "the major BSP version used to build this application, used to indicate support for newer hardware such as the updated Tanmatsu display". The template pins `=2.0.3` upstream, but an old checkout of it seen here still pinned `=1.1.0`: check the pin after every copy. OpenLara started on BSP 1.6.4 and moved to 2.0.3 in its first hour (tanmatsu-lara e42255d: nine files, its hand-made SD mount removed).
 
-After every change to `idf_component.yml` read the diff of `dependencies.lock`: when DOSBox dropped pax-gfx, the component manager solved the whole list again and moved `espressif/usb` from 1.6.1 to 1.7.0 (annejan/tanmatsu-dosbox f242ab0). pax-gfx 2.2.3 is out since 2026-12-28, with changes to text and drawing, and repairs for pgui text boxes, thick lines and range setters (robotman2412/pax-graphics v2.2.3). Our ports pin 2.2.2, and nobody has tried 2.2.3 yet.
+After every change to `idf_component.yml` read the diff of `dependencies.lock`: when DOSBox dropped pax-gfx, the component manager solved the whole list again and moved `espressif/usb` from 1.6.1 to 1.7.0 (annejan/tanmatsu-dosbox f242ab0). A new version of the port kit changes its `manifest_hash` in the first build: commit that with the update (tanmatsu-descent3, branch `port-kit-0.3.0`, not published). pax-gfx 2.2.3 is out since 2026-12-28, with changes to text and drawing, and repairs for pgui text boxes, thick lines and range setters (robotman2412/pax-graphics v2.2.3). Our ports pin 2.2.2, and nobody has tried 2.2.3 yet.
 
 ## An SDL stand-in in place of SDL
 
@@ -237,3 +237,6 @@ The port kit's display with three RGB565 pictures and
 `display.c` with no change on the engine side: "0.0 ms waiting for the
 panel" in every log line (annejan/tanmatsu-hexen2 `components/hexen2/port/h2_vid.c`
 `present()`, 9670860; on the badge).
+Ask it only for a real picture. `tpk_display_picture_busy(NULL)` is true while no picture waits or none is read, so
+a loop that waits for a buffer whose pointer is still NULL does not end when the panel is idle
+(annejan/tanmatsu-port-kit v0.3.0, `tpk_display.c`; read in the code).

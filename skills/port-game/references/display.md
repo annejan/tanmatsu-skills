@@ -985,6 +985,13 @@ place stays the same, and make none for figures out of view: `R_BoxSurfaces_r` w
 picture on the PC (annejan/tanmatsu-eliteforce v0.1.0, `tr_marks.c` in `patches/engine.patch`). With five other
 repairs of that build the slowest mission went from 9.0 to 12.0 pictures a second on the badge.
 
+**Fog by distance needs no place in the drawing loops.** One pass over a strip's depth does it, after all that hides what is
+behind it: tiles that are near are left out, and one where the fog is nearly even gets one value. Only see-through
+things take the fog at their corners. Mind a depth of 0, which means "far" and also "nothing drawn here": a tile with such a
+hole must not be left out, or the trees in front of the sky lose their fog. Median pictures a second with fog and
+without, by script on the badge: `chateau` 32.5 and 37.7, `escape1` 24.6 and 28.9, five other levels 0.3 to 2.6 less,
+`dark` 9.5 both (annejan/tanmatsu-rtcw v0.2.0, `fog_over()` in `components/softgl/raster.c`, README.md, NOTES.md, "Fog").
+
 **A blur over strips needs its neighbours.** Let the two cores start at the two ends of the
 picture and meet: each then has both neighbour strips itself, but for the place where they meet, and
 there is no second pass over PSRAM (the same, `main/draw.c`, `glowing_strips()`; on the badge).
@@ -1082,6 +1089,13 @@ the badge, unless another source is named.
   which a copy that stopped leaves. Load and save the level before its film, so that who leaves
   in the film loses nothing (annejan/tanmatsu-outlaws 4d10916, `head()` in `ol_film.cpp`, `play_level()` in
   `port/ol_app.cpp`; PC only).
+- **Price the engine's own film decoder before you write a player or convert.** Return to Castle Wolfenstein's film
+  (RoQ, 512x256, 24 pictures a second, 322 KB a second) plays from the unchanged file with the decoder of the engine. Only the
+  way to the screen is new: the original makes a texture of each picture, wider than the port's software GL has, so
+  `sgl_film()` scales it straight into the strips. On the badge 4,128 of 4,142 pictures were shown, with 4.2 ms to read and
+  20.5 to decode, of the 41.7 that a picture has. Look in the code for the place where the original plays a film: here the
+  start of the program (`Com_Init()`), not "New game" (annejan/tanmatsu-rtcw v0.2.0, `components/softgl/softgl.c`,
+  `client/cl_cin.c` in `patches/engine.patch`, NOTES.md, "The film").
 - **Hardware JPEG encoder:** an 800x480 screenshot in 6 ms (30 to 146 KB).
   Write back and invalidate its output buffer before the call, or zeros from
   the cache wipe pieces of the file (ESP-IDF v6.0.2,

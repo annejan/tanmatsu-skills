@@ -112,6 +112,10 @@ playtester (`playtest.md`), the release build (`release.md`).
   (tanmatsu-duke3d: `duke_tanmatsu.c`, `game_messages_sync()`). With picolibc,
   `freopen()` on `stderr` does not take: assign `stderr = fopen(...)`
   (tanmatsu-descent: `main/main.c`, `app_main()`).
+  A `fflush()` before `esp_restart()` is not enough. ScummVM's test builds did only that, so all 44 files with
+  the engines' warnings came back empty, and with them the load times that a badge run was made for
+  (annejan/tanmatsu-scummvm v0.9.1, `tanmatsu_back_to_launcher()` in `components/scummvm/port/tanmatsu_system.cpp`;
+  on the badge, not repaired yet). Before the run, check that a new log line reaches the log that you will read.
 - **Log a heartbeat every 2 s.** One line: internal RAM free, PSRAM free
   (`heap_caps_get_free_size()`), game stack left. Log each failed
   allocation through `heap_caps_register_failed_alloc_callback()`.
@@ -423,6 +427,13 @@ another build (`tools/testrun.py:9`).
   badge ("hung for 20 s in step 4, badge", and the crash with its MEPC), 2026-12-30
   (annejan/tanmatsu-blakestone v0.1.1, `main/start.c`, MIT, `main/main.c`, `main/CMakeLists.txt`). A hang before `app_main()` and a
   start without a card leave no report.
+  The port kit has this from v0.3.0 on: `tpk_start_step("card")` names a step and gives it 20 s,
+  `tpk_start_step_limit()` sets another limit, and `tpk_crashlog_report_file()` writes the report. A release build of its
+  example ran on the badge with a hang, a crash and a stall: each left its report and ended in the launcher
+  (annejan/tanmatsu-port-kit v0.3.0, README.md, "A start that hangs"). Give a long step three to four times its
+  measured time, end the start at the first picture, and set no limit for a message that waits for a key, also for the one
+  that the engine shows when it gives up in the start (annejan/tanmatsu-rtcw v0.2.0, `ef_fatal()` in `main/main.c`;
+  no hang was tried with that game).
 - **The detector's restart starts the same app again.** An app that runs a
   test at its start then loops for ever. Keep a flag in `RTC_NOINIT_ATTR`
   memory while the test runs, and leave for the launcher when the flag is
@@ -453,6 +464,13 @@ another build (`tools/testrun.py:9`).
   poll, and the detector restarted build 4 at 30 s (tanmatsu-dethrace
   `components/dethrace/port/dr_files.c`, `__wrap_fopen()`, 4b1236d; on the
   badge).
+  Measure the quiet stretches, do not trust the list of places. Descent 3 counted card reads and pictures of the flight.
+  Its briefings, its windows to save and to load, and its main menu with the music off gave no sign at all; in the other
+  menus the music, which is read from the card, hid that. So 0.1.0 to 0.1.2 end a game that waits there for four
+  minutes (from the code and the PC's figures; nobody waited that long on the badge). Now the look at the keys
+  and each picture count. A script on the PC leaves every window open, once with the music off, and prints each
+  stretch of more than a second without a call (tanmatsu-descent3, branch `port-kit-0.3.0`, `tools/watch.sh`,
+  `host/keys/waits.txt`, not published; PC only).
 - **Step trace and slow-call warnings.** Wrap the engine's big start-up steps
   with `-Wl,--wrap=<mangled name>` and log the start and the end of each. No
   engine source changes. Wrap `fopen`, `fread` and `fseek` the same way: count
@@ -1215,6 +1233,9 @@ time when the order matters.
   write its result before the second way ran: in Return to Castle Wolfenstein the caller's start was the place of the last
   result, and the check itself made the only difference that it found (annejan/tanmatsu-rtcw v0.1.0,
   `RT_CHECK_CULL` and `RT_CHECK_TRACE` in `patches/engine.patch`, NOTES.md; PC only).
+  And it must keep up the tables that the skipped step kept, once something else reads them: later the fog read the
+  table of far tiles, and the check told of faults in three levels that were its own (annejan/tanmatsu-rtcw v0.2.0,
+  `SGL_CHECK` and `fog_over()` in `components/softgl/raster.c`, NOTES.md; PC only).
 - **Choose a test's level by its name, and print the name.** A test that chose map 9 played another map once
   the list was sorted anew, and still gave a good-looking result. What showed it was the control run, which no
   longer agreed with the one before (annejan/tanmatsu-liquidwar NOTES.md; PC only).
@@ -1516,6 +1537,20 @@ kept a lock while it unpacked, and the music waited for it. With only the card's
 useless. With 1 us more for each unpacked byte, inside the lock, the PC showed the badge's hole (327 ms, the
 badge 297), and the repair took it away there; on the badge 113 ms was left (tanmatsu-scummvm a697b89,
 NOTES.md (not published); the session's build script, `SLOWCPU`; `audio.md`, "the archive's lock").
+Let a model of a slow card cut large reads as the badge does. With 940 KB read in one piece two blocks of sound took
+0.31 and 0.36 s on the PC; with pieces of 128 KB, the speeds measured on the badge and a faster unpacker there was
+none over 20 ms, and the badge had no gap in 290 s (tanmatsu-scummvm NOTES.md, not published).
+
+**A PC build that helps itself hides the badge's fault: give it the badge's files and limits.** Return to Castle
+Wolfenstein had 8 places for files that stay open, and `chateau` did not load on the badge. The card of the test builds
+had the game in 13 files, with which 11 of the 32 levels need 9 or 10 places; the four files that players make need 5,
+so they were not hit. The PC had said nothing, for three reasons: a model that could not be opened came from a copy in
+memory, one file took no place, and the last run of the whole game had the players' files. So let a fallback serve only the
+one cause that it was made for, count the same places, set the badge's limit for open files (`setrlimit()`), and test with a
+copy of the very card. The error text stood for three causes and cost a round on the badge: now it says which, no
+place, cannot open (with the `errno`) or compressed (annejan/tanmatsu-rtcw v0.2.0, `Card_File()` and
+`Card_Fault()` in `patches/engine.patch`, `open_files()` in `host/null.c`, NOTES.md, "Too few places for open files"; the
+fault on the badge, the count of places on the PC).
 
 **Test vector code for its edges, and test the test.** A vector loop that counts down before it looks runs 2^32
 times for a count of zero, where the C twin does nothing, so no PC run shows it: 14 of 106,561 of Masagin's pictures
@@ -1764,6 +1799,11 @@ both builds after `objcopy -g`: the debug sections hold the build folder's name.
 sections all lie at address 0 and cover each other: 204 of 619 KB were compared.
 Equal code is not equal timing, so the speed still comes from the badge
 (annejan/tanmatsu-picodrive be768c4, NOTES.md, "The common menu"; PC only).
+
+**A renderer of your own is compared with the original by eye.** Build the original engine for the PC with Mesa's software
+OpenGL, and put one small file into both builds that makes pictures from the same places. For Return to Castle
+Wolfenstein's fog, 27 levels with 4 to 6 places each side by side showed four faults that no number had shown
+(annejan/tanmatsu-rtcw v0.2.0, `host/views.c`, `RT_VIEWS`, NOTES.md; PC only).
 
 Build the patched engine for the PC with upstream's own build, and compare
 screenshots with the unpatched build pixel by pixel after every patch. For
@@ -2115,6 +2155,8 @@ own work, game and triangles (1.8 ms off, rms); the drawing did not fit (8.7 ms)
 of waiting for code. The next build, with that code in PSRAM and less work on light and corners, made
 56 and 41, 29 and 23, with sound added (annejan/tanmatsu-forsaken bb154e1 and c742672, `SCOUT.md`, "On the badge";
 on the badge).
+One price was less than half of the truth: a film's decoder, 9 ms a picture by the simulator, took 20.5 on the
+badge (annejan/tanmatsu-rtcw v0.2.0, NOTES.md, "The film").
 
 Such a simulator can check the heap too. Never give out a block twice, leave room between
 blocks, keep one state byte for each byte, and print each access outside a block
@@ -2158,6 +2200,10 @@ fputc()"; annejan/tanmatsu-descent3 2bdb455, `heap_malloc()` in `tools/rv/rvsim.
   sanitizer. Little Big Adventure 2 asked for cubes 1 to 222 in 519 s of game time
   with no player: no error, 220 loaded. Its longest times are the sanitizer's, not
   the game's.
+  Jump into a room in the way a saved game restores it, and the tour tests loading too. For the 241 places of The
+  Neverhood that took 16 minutes, and it found a sound that played on from freed memory when its room closed: it had
+  started again before its end, and the engine knew only the second one (annejan/tanmatsu-scummvm v0.9.1, `_olderHandles`
+  in `components/scummvm/CMakeLists.txt`; the tour is not published; PC only).
 - Read one full log on the PC before the badge slot, and ask whether it can answer
   the slot's questions. There a test picture, and then the loading, was the
   longest turn of every scene and hid the camera cuts. Take the pictures' time

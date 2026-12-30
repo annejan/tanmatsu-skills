@@ -707,6 +707,12 @@ long as its sound and the second half was silent. The scene's time now comes
 from the music's position, and its scenery loads before the music starts
 (annejan/tanmatsu-gta, engine `RWGame::tickWorld()`, 3bbea723; build
 14, on the badge; the human: "sound is going all the way now, great").
+The same for a film: a picture is due when the sound that came with it is heard. Look how much sound the file brings with
+its first picture, for that is the reserve for a slow read: 333 ms in Return to Castle Wolfenstein's, where the longest read
+on the badge took 88.7 ms and the sound came too late once in 172 s. A test without ears: write down what is
+played, find each second of it in the film's own sound and each shown picture among the film's, and subtract. There
+the picture was at most 72 ms behind, on the PC (annejan/tanmatsu-rtcw v0.2.0, `CIN_RunCinematic()` in
+`patches/engine.patch`, NOTES.md, "The film").
 
 **Mix at the game's own rate, and keep a small mixer in internal RAM.**
 Unreal's sounds are 22050 and 11025 Hz; mixing at 44100 Hz cost twice the
