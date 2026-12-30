@@ -279,6 +279,12 @@ SNES emulator (tanmatsu-snes 803052a). What differs:
   Its 68000, Musashi, also links SoftFloat, under a licence of its own, because the instruction table names the 68040's
   FPU. `-Wl,--wrap` with two empty functions keeps it out, and a script looks for it in the ELF and the map
   (annejan/tanmatsu-atarist v0.1.0, `main/machine.c`, `tools/check-softfloat.sh`, NOTES.md).
+  The 800XL and 130XE (esp32xl cf372ff) became a second app that uses the ST app's `frame/` unchanged
+  (annejan/tanmatsu-atari8 v0.1.0, NOTES.md, "Decisions").
+- **A new feature of an engine may never have met the real ROMs.** esp32xl answers for a tape in unit 1, but the Atari's
+  systems ask with unit 0, so no tape was found. Make a small file of each kind that the app takes and load it with each
+  ROM. A `--wrap` around the one function mends it with the submodule unchanged (annejan/tanmatsu-atari8 v0.1.0,
+  `host/make_tests.py`, `__wrap_sio_patch()` in `main/machine.c`, NOTES.md; PC only).
 - **Compare how often the engine speaks with how often the real chip does.** esp32ste sends the ST a packet at each
   call of its joystick function, and programs that read the keyboard themselves took those for keys. Call it on a
   change only, and look up when the chip says a state again (after a reset, after a mode command). A ROM of a few

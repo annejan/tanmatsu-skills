@@ -255,6 +255,10 @@ entries:
   then reads the wrong layout, with no warning. Put helper types in an
   anonymous namespace (tanmatsu-strike `scout/glshim.cpp`, `scout/soft.cpp`,
   1fd8e33, not published; PC only).
+- **"`--enable-non-contiguous-regions` discards section" can mean that internal RAM is full**, and the sections it names are
+  not the cause. `noflash` for a whole 6502 core did it: its one function, `m6502_run()`, is 207 KB. Look at the size of the
+  object first, and move only its tables (`noflash_data`) (annejan/tanmatsu-atari8 v0.1.0, `main/linker.lf`, NOTES.md,
+  "Lessons for the skill"; build only).
 - **`CLOCK_MONOTONIC_RAW` is defined and does not work.** picolibc defines
   it, and ESP-IDF's `clock_gettime()` returns `EINVAL` for it: an engine
   that prefers it when it exists has a clock that never moves. Patch the

@@ -1483,6 +1483,9 @@ and 29 ms (annejan/tanmatsu-liquidwar 7105f4c, `note_task()` in `badge/lw_badge.
 - **An emulated disk is written to a copy on the card, never to the player's file**, and one row of the menu throws the
   copies away. When you look for "disk B" in file names, "Disks" is a word: "Two Disks (Disk 1 of 2)" was taken for
   disk S (annejan/tanmatsu-atarist v0.1.0, `frame/disks.c`, `find_number()`; PC only).
+  Test it with a script that writes, changes the disk and comes back. That found an engine that forgets the writes when a
+  disk goes in over another one; the app now writes them out first (annejan/tanmatsu-atari8 v0.1.0, `host/scripts/disks.txt`,
+  `load_disk()` in `main/app.c`; PC only).
 - A game that saves only at its exit loses everything on a badge that is
   switched off. Save after each race or level too, and make the folder first
   (annejan/tanmatsu-tuxracer 01cff1b; PC only).

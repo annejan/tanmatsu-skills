@@ -36,7 +36,8 @@ The fragment is the same file in all six, Supaplex included.
   copied from port to port. `scripts/check-stall-detector.py <app.elf>` of the `tanmatsu` skill finds it (checklist,
   step 7), and from port kit 0.3.0 on the compiler warns at the call. With it on,
   the detector stayed quiet on the badge while a menu and a question each waited 75 s
-  (annejan/tanmatsu-blakestone v0.1.1, `sdkconfigs/release`, NOTES.md). It did end a release build of the port kit's
+  (annejan/tanmatsu-blakestone v0.1.1, `sdkconfigs/release`, NOTES.md), and during 80 s in PicoDrive's start menu
+  (annejan/tanmatsu-picodrive v0.2.1, CHANGELOG.md). It did end a release build of the port kit's
   example that stood still, with a report on the card (annejan/tanmatsu-port-kit v0.3.0, README.md; on the badge).
 - **Build both after each new include.** One build can find a header through another component, and the other
   not: `esp_app_desc.h` needs `esp_app_format` in the component's own `PRIV_REQUIRES`, and PC tests with stubs do not
@@ -383,6 +384,9 @@ release and store folder. Then start the app once with an empty card: the list o
 app had made, and the way on was behind Esc. Now the menu comes first, with a line that says where the files go
 (annejan/tanmatsu-atarist v0.1.0, `find_tos()` in `main/app.c`, `disks_any()` in `frame/disks.c`, `tools/get-emutos.sh`,
 NOTES.md; PC only).
+For the Atari 400 to 130XE, AltirraOS and Altirra BASIC (34 KB together) can be built into an app of any licence: Avery Lee's
+sentence in each file is the FSF All Permissive License, which asks only that the notice stays. Keep it in the files and in
+`LICENSE` (annejan/tanmatsu-atari8 v0.1.0, `main/rom/`, NOTES.md).
 
 - Put `/gamedata` in `.gitignore` for a local copy (five of the six ports
   do). No port tracks a data file.

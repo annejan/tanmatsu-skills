@@ -342,7 +342,10 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   `executable` of the card's `metadata.json`, not an asset `.bin`) has
   another size, and with `update_card_copy: true` it uploads the same
   build there too (name `/sd/apps/<slug>` in the claim's `sd_folders`).
-  Or have no copy on the card.
+  Or have no copy on the card, or give the test build a slug of its own. The Amiga app was installed as revision 28, and
+  later AppFS held 27 again (2026-12-30, on the badge; this cause is likely, not proven). To check the card's copy by hand, compare
+  sizes with `fs stat` and read small files back: BadgeLink has no checksum for files on the card
+  (badgeteam/esp32-component-badgelink 3e3e695, `badgelink_fs.c`, where the call of `badgelink_fs_crc32()` is commented out).
 - **Watch the run to the launcher's own boot**, not to the app's last
   line (`until` on the launcher's `Project name:` line). A read that
   stopped at "time is up" hid an `abort()` on every quit of one build

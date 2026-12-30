@@ -885,6 +885,9 @@ time when the order matters.
     pictures of 8 levels were equal and 1 of 86 over all 43 was not. An
     unstable sort makes two right engines differ too: build the old one once
     with a stable sort as the reference (annejan/tanmatsu-jazz2 e82de38, NOTES.md; PC only).
+  - For an emulator, hash the machine too: memory, collision registers, clock and sound. A faster way to draw can give the
+    same picture and miss a collision. The Atari 8-bit app compared 700 to 14,000 frames a run, old and new engine, with a
+    game, two disks, BASIC, a test suite and a demo (annejan/tanmatsu-atari8 v0.1.0, NOTES.md, "Where the time goes"; PC only).
   - Judge pictures of float code in a 64-bit build. A 32-bit x86 build uses x87
     floats, which change with the inlining: 11 to 13 of the 86 differed with the
     old code too. Turn the vector paths off (`-U__SSE2__`), or the loops that the
@@ -1534,7 +1537,8 @@ code waits for the badge (annejan/tanmatsu-ultima7 45f7c25, `U7_ONE_CASE`,
 badge: a page with lines of 800 pixels was handed over as one of 832. Compile the badge's own file on the PC
 too, with stub headers and a display that knows the line length of each buffer; `-Wl,--gc-sections` drops what the test does not
 call. Let each stub keep the real function's rule: one that never says "busy" hides a wait without end
-(annejan/tanmatsu-atarist v0.1.0, `frame/test_badge.c`, 90be436, 1d13c9b; both faults on the badge).
+(annejan/tanmatsu-atarist v0.1.0, `frame/test_badge.c`, 90be436, 1d13c9b; both faults on the badge). The stripes were
+already in a picture that the first run's script had kept: after a run look at the menu's pictures too, not only at the game's.
 
 **A budget in milliseconds that suits the PC can mean one step a picture on the badge.** Elite Force
 skips a scene by running game steps for 12 ms a picture. One step takes longer than that on the badge, so
