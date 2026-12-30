@@ -1657,6 +1657,14 @@ A measuring run gains the same way: Outlaws' list of fixed views and walks shows
 PC first, and three of the badge's pictures differed from the PC's by 12 to 77 of 96,000 pixels
 (annejan/tanmatsu-outlaws 5540e06, `tools/bench/measure.txt`, `ol_bench.cpp`; on the badge).
 
+- **Compare every picture of the badge with the PC's by pixels, and explain each difference.** For an emulator, a cartridge
+  that the test makes itself shows what the console reads from its controllers as bands of colour: two pictures then
+  check a key, a gamepad's button or a paddle, and no assembler is needed. Of 79 pictures 67 were equal; the others showed
+  the volume, which a person changed during the run, and games that had moved on
+  (annejan/tanmatsu-atari7800 v0.1.0, `host/make_tests.py`, NOTES.md; on the badge).
+- **A script's settings stay on the card.** The second run starts with the first run's choices, and the player's next start
+  opens in the test's folder. On the PC use a new card for each run; on the badge let the script put its choices back
+  (annejan/tanmatsu-atari7800 v0.1.0, `host/test_app.py`; on the badge).
 - **Let the script walk the menus too.** Key names, waits and pictures found
   what a race test does not: buttons behind a box, and results lost because
   the folder was not there yet. Run the badge's own list of scripts on the PC

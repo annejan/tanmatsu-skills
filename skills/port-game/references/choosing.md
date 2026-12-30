@@ -281,6 +281,12 @@ SNES emulator (tanmatsu-snes 803052a). What differs:
   (annejan/tanmatsu-atarist v0.1.0, `main/machine.c`, `tools/check-softfloat.sh`, NOTES.md).
   The 800XL and 130XE (esp32xl cf372ff) became a second app that uses the ST app's `frame/` unchanged
   (annejan/tanmatsu-atari8 v0.1.0, NOTES.md, "Decisions").
+- **A core without a build for the badge can stay an unchanged submodule.** Put headers with the names that the core asks
+  for in a folder of your own, in front of its include path. For one file with a fault, add `-include` with a small header to that
+  file only (annejan/tanmatsu-atari7800 v0.1.0, `components/atari7800/CMakeLists.txt`, `shim/`; on the badge).
+- **Two machines in one engine can count the sound's time in two units.** After a 7800 game, a 2600 game had no sound for as
+  long as the first one had run. The test plays one machine for a long time, then the other, and counts the samples
+  (annejan/tanmatsu-atari7800 v0.1.0, `shim/sound_time.h`, `host/test_sound.c`; PC only).
 - **A new feature of an engine may never have met the real ROMs.** esp32xl answers for a tape in unit 1, but the Atari's
   systems ask with unit 0, so no tape was found. Make a small file of each kind that the app takes and load it with each
   ROM. A `--wrap` around the one function mends it with the submodule unchanged (annejan/tanmatsu-atari8 v0.1.0,
@@ -1016,6 +1022,10 @@ they are (annejan/tanmatsu-picodrive `SCOUT.md`; PC only).
   8-bit machines smspower.org/Homebrew has what the makers upload; pouet.net
   has the demos. Read each page: some entries are a demo of a game that is
   sold.
+  For the Atari machines (ST, 2600, 7800, Lynx) the Fujiology archive on ftp.untergrund.net
+  keeps the demos by group, also when scene.org does not answer. Run them all on the PC with four pictures each. A black
+  picture is not yet a fault: 17 of 223 demos for the 2600 and 7800 are music only, so listen for sound too
+  (annejan/tanmatsu-atari7800 v0.1.0, README.md; PC only).
 - **Check the picture with demos, by frame number, beside a second accurate
   emulator**: a sheet with both pictures every 600 frames finds a part that
   is black, early or missing. The reference can be wrong too. Genesis Plus GX
