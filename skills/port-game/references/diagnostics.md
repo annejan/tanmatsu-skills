@@ -414,6 +414,15 @@ another build (`tools/testrun.py:9`).
   `components/vanillaconquer/port/crashlog.c`, `watch_task()`, started in
   `vc_tanmatsu.cpp`, `vc_tanmatsu_start()` (08cb968). Published. Descent,
   Duke3D and Shadow Warrior carry the code and never call `crashlog_watch()`.
+- **Give the start its own limit, and let a release leave a report.** The detector begins after the start, and
+  ESP-IDF ends the bootloader's watchdog before `app_main()`, but the panel's and the I2C driver have waits without
+  an end. Mark each step of the start in RTC memory from the first line, restart the app after 20 s in one step, and let
+  that next start write the step and the addresses to a file on the card and go to the launcher. The same file takes the crash
+  record: compile the crash component and `main.c` with `LOG_LOCAL_LEVEL=ESP_LOG_WARN` and open the file only in the
+  start after a crash, so that a release needs no log. Two builds with a fault on purpose showed both reports on the
+  badge ("hung for 20 s in step 4, badge", and the crash with its MEPC), 2026-12-30
+  (annejan/tanmatsu-blakestone v0.1.1, `main/start.c`, MIT, `main/main.c`, `main/CMakeLists.txt`). A hang before `app_main()` and a
+  start without a card leave no report.
 - **The detector's restart starts the same app again.** An app that runs a
   test at its start then loops for ever. Keep a flag in `RTC_NOINIT_ATTR`
   memory while the test runs, and leave for the launcher when the flag is
@@ -1349,6 +1358,14 @@ time when the order matters.
   and showed the change of stored pixels from 32 to 16 bits correct, before
   the first install (annejan/tanmatsu-julius `tools/host/host.c`, `build.sh`,
   417498e; the session's time).
+
+### A random player
+
+A script command that plays at random in the host build (`monkey <seed> <ms>`) found a null pointer in BStone
+1.3.4 within a minute: ending a game with F7 before any enemy had killed the player. The scripts of the normal way
+never met it, and 0.1.0 was released with it. A random player that jumps between levels also makes states that the game does not know: check each find with a
+script of real keys before you call it a fault (annejan/tanmatsu-blakestone v0.1.1,
+`components/bstone/port/bs_script.cpp`, `tests/endgame-aog.txt`; the crash on the PC, the repair also on the badge).
 
 ## Add logging and ask for one more try
 

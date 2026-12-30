@@ -339,6 +339,14 @@ screen with its icons and clock, and a game's picture, both readable at
   Better, let a test build find its own way back: `CONFIG_ESP_SYSTEM_PANIC_PRINT_REBOOT`
   and a panic wrapper that clears the start selection (port-game,
   `references/diagnostics.md`, "The crash record").
+- **`rom_reset` in a game with a crash record leaves a false crash behind.** The stack that it sets is not the task's,
+  so the app's panic handler can write "Stack protection fault" in task IDLE0, SP 0x4ff3e800, and the next start of
+  that app only reports and goes to the launcher (Blake Stone on the badge, 2026-12-30). Leave through the app's own
+  `bsp_device_restart_to_launcher` instead: `badge_recover` with an ELF. For a release from GitHub, which has no ELF
+  among its files, the ELF of your own build of the same source did (Elite Force and Wolfenstein, on the badge).
+- **A long halt over JTAG breaks the launcher.** A dump of 768 KB of memory halted the badge for 18 s while the
+  launcher ran, and the panel went light blue and stayed so until a reset (2026-12-30). A dump runs at about 43 KB/s: read only the words that you
+  need, and stay below one second when somebody holds the badge.
 - **The first app start after `rom_reset` can come back to the launcher.** Twice in
   two tries the next `start` reset the badge into the launcher and the app never ran
   (its log stayed empty); a second `start` worked, and so did every start without a
