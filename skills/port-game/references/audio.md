@@ -456,6 +456,13 @@ badge).
   whole file into PSRAM. The audio task decodes a small piece for each
   block (`drmp3_init_memory()`, `stb_vorbis_open_memory()`). Build dr_mp3
   with `DR_MP3_NO_STDIO`.
+- **A hole in the music when a room loads can be the archive's lock.** The Neverhood's loader keeps it while
+  it reads and unpacks, and the mixer reads the music from the same archive under the same lock: one block took
+  297 ms on the badge, with 93 ms of sound ready. Give the streams a second open file and a lock of their own.
+  The same place then took 113 ms, the only gap left in 144 s, and the average block went from 2.7 to 0.8 ms.
+  Count the files: up to seven archives opened twice are 14 of the mount's 24 (tanmatsu-scummvm a697b89, not
+  published, `components/scummvm/CMakeLists.txt`, the patches of `engines/neverhood/blbarchive.cpp`; the free
+  demo, on the badge).
 - **An engine that feeds its music from the game's thread goes silent at each
   load.** Call its own sound update from the places that a load passes (each
   sprite, sound, row of tiles), with a time limit, and log the longest time
@@ -516,6 +523,12 @@ badge).
   not published, `client/snd_mem.c`, `S_SoundChunk()`, `tools/sounds.sh`,
   NOTES.md, "Sound"; counted on the PC; the cache ran on the badge, its reads
   there were not counted apart).
+- **Look for voice files that the engine reads whole.** ScummVM's Toonstruck engine keeps the voice
+  file of the game and the one of the scene in memory, 7 MB and up to 12 MB. Log the heap for each scene
+  first. Then leave the pack open as a file and read a line when it starts, as that engine does with its
+  sound effects already: the peak on the PC went from 38.8 to 22.0 MB. On the badge 8.3 MB was free at the
+  lowest (tanmatsu-scummvm 49518f6, not published, `components/scummvm/CMakeLists.txt`, the patches of
+  `engines/toon/audio.cpp`; the run with f44cd3a).
 - **libxmp plays a tracker song straight from the game's package file.**
   `xmp_load_module_from_callbacks()` takes read, seek and tell over the
   open file, so no copy of the song sits in memory: a song needs its own

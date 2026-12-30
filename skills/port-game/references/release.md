@@ -287,6 +287,11 @@ When the app reads converted files, check their version before you tell players
 to copy them from the engine's own release, and let the app check it and say
 so. The cache of Jazz2 Resurrection 3.9.0 has version 41 and the port's engine
 needs 57 (annejan/tanmatsu-jazz2 6d6d460, `main/main.c`, NOTES.md).
+A shop's copy can also bring an old data file of the engine itself. GOG's Toonstruck has a `toon.dat` of an
+older ScummVM beside the game, the game's folder is searched first, and the engine ended with "Unknown
+error". Let the engine look at every file of that name and take the one with the right version, and test with
+the shop's folder as it is (tanmatsu-scummvm 49518f6, not published, `components/scummvm/CMakeLists.txt`,
+the patch of `engines/toon/toon.cpp`; PC only).
 
 Start the app once without each folder that the README calls optional. Little Big
 Adventure 2's documentation called the films optional, and the engine refused to

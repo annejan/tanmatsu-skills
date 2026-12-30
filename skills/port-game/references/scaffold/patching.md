@@ -7,6 +7,8 @@ other parts. Other file names here are in `references/`, one folder up.
 
 Never edit a file under the submodule. Reason: `git -C components/<engine>/<upstream> status` stays clean, an upstream update is a new pin, and every change is one readable entry in `CMakeLists.txt`.
 
+**Look for `.git` in the submodule before any `git -C <submodule>` command.** A submodule that was not fetched has none, and git then goes up and works on your own repository: a `checkout` or `reset` meant for the engine hits the port. `git -C <submodule> rev-parse --show-toplevel` must print the submodule's own folder (tanmatsu-rtcw e08724a, NOTES.md, not published; tried on the PC).
+
 | Way | Use it for | Model |
 |---|---|---|
 | Find-and-replace at configure time | One line inside an upstream function | tanmatsu-shadowwarrior: components/shadowwarrior/CMakeLists.txt, `sw_patched_copy()`. Shorter: tanmatsu-duke3d, `duke_patched_copy()`; tanmatsu-descent, `dxx_patched_copy()` |
@@ -135,6 +137,7 @@ An `SDL_image` shim must keep a palette PNG as an 8-bit surface when the game ch
 
 An engine whose headers need patches: copy the whole tree into the build folder and compile the copy. Copies of single files do not see a patched header through a quoted include, which looks beside the including file first (annejan/tanmatsu-darkforces `components/tfe/patch_tfe.py`, ce94b14).
 A changed copy of a header alone also works when every `#include` of it gives the full path from one root (`"ultima/ultima8/gfx/shape.h"`) and none a name beside the file; check that with `grep` first. Write the copy to `<build>/patched/engines/ultima/...` and put `-I<build>/patched/engines` before upstream's `-I` in the options of all sources that use the header, here one plugin (tanmatsu-scummvm c8293c0, not published, `components/scummvm/CMakeLists.txt`, `patch_plugin_source()`, `first_include`; on the badge).
+Set that `-I` by a rule, not by a plugin's name, and prove it: `ninja -t deps` may show no object that read upstream's copy of a changed header. The ScummVM port had set it for `ultima` only. When the Sierra plugin got changed headers too, its unchanged `dialogs.cpp` and `sci.cpp` still read upstream's, with no error, and saving stayed off on the badge. The PC build had hidden it, because its script copied those two files into the changed folder by hand: compile there with the options of the badge's `build.ninja` (tanmatsu-scummvm 9f2dc53, not published, `components/scummvm/CMakeLists.txt`, `first_include`, NOTES.md; the fault and the repair on the badge).
 
 `idf_component_register` needs its include folders to exist. Make a folder
 for generated headers first with `file(MAKE_DIRECTORY ...)`, and not in the

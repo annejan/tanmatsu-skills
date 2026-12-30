@@ -701,6 +701,12 @@ screen with its icons and clock, and a game's picture, both readable at
   (tanmatsu-scummvm, NOTES.md, 2026-12-28, not published; on the badge). DOSBox's pictures of its menu took 1.2 to
   5.9 s each: measure first, then take the picture, and start a new window after it. Fetch the small record of the run
   before the pictures: it says if the run passed (annejan/tanmatsu-dosbox 83a9d58, `tools/badgetest`; on the badge).
+  When the app streams from the card, write the picture in pieces of 8 KB. One `fwrite()` of 614 KB kept The
+  Neverhood's mixer waiting for 0.7 to 0.84 s, the pieces for 87 ms at most, less than the 93 ms of sound that
+  was ready. The picture itself then takes longer, 1.7 to 2.3 s where it took 1.1 s, so give the script's next
+  step more time. Without streamed sound one call is better (skill `port-game`, `playtest.md`). Let the mixer count
+  its late blocks during a picture apart from the others (tanmatsu-scummvm 3c57bbb, not published,
+  `components/scummvm/port/tanmatsu_graphics.cpp`, `saveShown()`, `tanmatsu_mixer.cpp`; on the badge).
 - To time how fast a page shows, look from the press on and release the key later. A script that held the key for
   60 ms and then looked read 59 or 60 ms for every step (the same, `testplay.c`, the `t:` word; on the badge).
 - A key script must ask the game for its keys, or read the settings on the
@@ -742,6 +748,12 @@ screen with its icons and clock, and a game's picture, both readable at
   badge wrote none, once for the talk and once for a fault of the port
   (tanmatsu-scummvm d671ddc, not published, `tools/testruns/kyra3.txt`,
   `saves.txt`; on the badge).
+  "This game cannot be saved at this time" can also come from a switch, and then no other moment helps.
+  ScummVM's Sierra engine has `gmm_save_enabled` off by default, and some games never save from that menu. Read
+  the engine's `canSaveGameStateCurrently()` and all that it calls before you change the script's times
+  (upstream's `engines/sci/metaengine.cpp` and `engine/features.cpp`, `canSaveFromGMM()`; on the badge Space
+  Quest 5 refused with the switch off, tanmatsu-scummvm f44cd3a, and saved with it on, 9f2dc53, both not
+  published). A third cause, the place in the main loop, is in skill `port-game`, `symptoms/8-input.md`.
 - Testing an installed game whose folder holds the owner's own files: copy
   the settings and pilot files aside with `fs_download` first, keep the
   script's trigger, results and pictures in another folder (`make build
@@ -758,6 +770,13 @@ screen with its icons and clock, and a game's picture, both readable at
   wait not yet). A key that comes too early can also crash the test itself: OpenJazz's
   never reached the level and then used a player that did not exist (session's notes, 2026-12-27; on
   the badge, the cause read from the log's order, not from registers).
+- For a game with a long opening, make a saved game on the PC with a build of the same source, put
+  it in the test's save folder and let the script load it. Space Quest 6 needs about a minute of clicks on
+  a passing robot before the hero can walk. Test the new game apart, up to its first scene. If the script can
+  only count seconds, give the first menu 25 s after the key that skips the opening: with the PC's 8 to 9 s
+  three Sierra games still showed the logo on the badge and the first clicks were lost, with 24 to 26 s all
+  three showed the menu (tanmatsu-scummvm f9f85e9, not published, session's `autorun-5.txt`, NOTES.md; on the
+  badge).
 - One script file can test many games: a section for each game, and an index
   on the card that moves on before a game starts. A crash then costs one
   game, not the run (tanmatsu-scummvm dbce3e5,

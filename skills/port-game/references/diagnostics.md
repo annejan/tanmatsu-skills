@@ -1134,6 +1134,10 @@ time when the order matters.
   `xdotool key ctrl+F5` can reach SDL as a plain F5: SDL asks for the state of Ctrl when it reads
   the key, often after its release. Use `keydown ctrl`, `key F5`, `keyup ctrl` with 150 ms after
   each (tanmatsu-scummvm NOTES.md, f9f85e9, not published; PC only).
+  Give each run that goes on at the same time a display number of its own. A second Xvfb on a number in use
+  ends at once, but the script then finds the first one's screen and goes on: both games share it, and the
+  pictures are wrong with no error (tanmatsu-scummvm cd28bf0, not published, `tools/autorun_pc.py`, `--display`,
+  NOTES.md; PC only).
 - **Count cache misses on the PC.** `valgrind --tool=callgrind
   --cache-sim=yes --D1=65536,2,64 --LL=262144,8,64`, with
   `--toggle-collect` on the tick and on the frame. In GTA 3 it showed that
@@ -1482,12 +1486,25 @@ over in 15 s (tanmatsu-eliteforce 4bb603d, `SP_SKIP_BUDGET_MS`, not published; b
 such budgets where an engine skips, catches up or streams, and try them on the PC with 0. The log had said
 "loaded" for that level: look at the pictures before you call a level seen.
 
+**To see a lock fault on a fast PC, slow down the step that is slow on the badge.** The Neverhood's loader
+kept a lock while it unpacked, and the music waited for it. With only the card's reads slowed the repair looked
+useless. With 1 us more for each unpacked byte, inside the lock, the PC showed the badge's hole (327 ms, the
+badge 297), and the repair took it away there; on the badge 113 ms was left (tanmatsu-scummvm a697b89, not
+published, NOTES.md; the session's build script, `SLOWCPU`; `audio.md`, "the archive's lock").
+
 **Test vector code for its edges, and test the test.** A vector loop that counts down before it looks runs 2^32
 times for a count of zero, where the C twin does nothing, so no PC run shows it: 14 of 106,561 of Masagin's pictures
 crashed in the simulator. Let the C twin stop the PC's program at a count under one, and draw the scenes densely on
 the PC after each change (`main/raster.c`, `first_block()`). Then break each vector function on purpose
 once: one test copied only zeros, and passed with a function that never read its source (`main/vec.h`,
 `vec_test_each()`; tanmatsu-masagin 1596e8a; the repaired code ran on the badge).
+
+**The C library is a stand-in too.** glibc gives a block for `malloc(0)` and the badge gives NULL, so a stop at a
+change of level in Return to Castle Wolfenstein showed on the badge alone. With NULL for 0 bytes in the PC's
+`malloc()`, and a line that names the caller, the PC build stopped at the same place at once. Do it for the port's
+own code only: the PC's libraries count on a block. The address sanitizer has its own heap, so that build needs
+`-Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc` (tanmatsu-rtcw 50eed7e, `nothing()` and `__wrap_malloc()` in
+`host/stats.c`, not published; the stop on the badge, the rest PC only).
 
 ## Cut the power on the PC
 
@@ -2101,6 +2118,12 @@ fputc()"; annejan/tanmatsu-descent3 2bdb455, `heap_malloc()` in `tools/rv/rvsim.
   heap in one mission, both faults of the original game. A guard of 16 bytes behind each block of the
   engine's heap, looked at when the block is freed, names the block (tanmatsu-eliteforce c4297ca, `host/stats.c`,
   NOTES.md, not published; PC only).
+- **id Tech 3 reads past the end of two small tables where it joins curved surfaces.** `R_StitchPatches()` asks for
+  `widthLodError[k+1]` and `heightLodError[k+1]` also in the loops that count down from the last column or row;
+  `[k-1]` is meant. The address sanitizer stopped there in one level of Return to Castle Wolfenstein, and in another
+  at `weapAlts[]`, which has no entries for the weapons of monsters. The first fault is in ioquake3 too
+  (`renderergl1/tr_bsp.c`), so repair it in each port of this engine (tanmatsu-rtcw b743a02,
+  `patches/engine.patch`, not published; PC only, ioquake3 read in the code).
 - Let the engine's own console go through every scene under the address
   sanitizer. Little Big Adventure 2 asked for cubes 1 to 222 in 519 s of game time
   with no player: no error, 220 loaded. Its longest times are the sanitizer's, not
@@ -2126,6 +2149,10 @@ From Forsaken (annejan/tanmatsu-forsaken 9032019, NOTES.md; PC only):
   not: 11 of 48 rooms in one mission. From outside every room is in view, which gave 6,479 triangles in
   place of 3,190 and, in the simulator's estimate, a slowest tenth of 4 pictures a second in place of 19. Leave those rooms out, and log how
   many (`views()` in `run.c`).
+  In an id Tech game take the places from the map's own entities, the first lump of the `.bsp`: where an enemy
+  starts, a player can stand. A guessed place in Return to Castle Wolfenstein was inside a wall, and the missing
+  ceilings looked like a fault of the renderer (tanmatsu-rtcw b743a02, `host/scripts/milestone4.txt`, NOTES.md, not
+  published; PC only).
 - **Whether a mission can end can be worked out from its data.** After the load, dump triggers, doors,
   enemies, pickups and the ways between rooms, and compute what can be reached. Try the method on
   missions that are surely good first: all 19 of those came out with an end, and 9 of the 13 with enemies that

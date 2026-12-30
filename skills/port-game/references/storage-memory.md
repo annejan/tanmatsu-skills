@@ -275,6 +275,12 @@ the cause (tanmatsu-eliteforce c4297ca, `FS_FolderIsThere()`, not published; on 
 more: comparing curves only where their boxes meet took 4.7 s off one mission, and a save's picture of 12 KB for 262 KB took 0.7 to 1 s
 off every start.
 
+**Look a picture up by its name without the ending.** iortcw, the engine for Return to Castle Wolfenstein, tries up to six
+endings for a picture that it does not find (tga, jpg, jpeg, png, pcx, bmp), and one load asked for 14,718 files in vain. One
+file with all pictures, made on the PC and sorted by a hash of the name without its ending, together with the list of folders
+above, left 121 (tanmatsu-rtcw e6e889e, `R_FindReady()` in `renderer/tr_image.c`, `tools/convert.py`, not published; counted
+on the PC).
+
 ### Count the bytes read, not only the instructions
 
 Exult asks for 164 MB of reads at one start, for 18 MB of game data: each
@@ -694,6 +700,7 @@ largest block once, when you need it, not in the heartbeat (`diagnostics.md`,
 | Every malloc of more than 512 bytes | `CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=512` | sdkconfigs/tanmatsu of Red Alert, System Shock, Descent and Duke3D. Shadow Warrior uses 128. OpenLara does not set it and keeps the default, 16384. |
 | The engine's own cache or zone | cap it. Duke3D: 12 MiB where upstream takes the size of all art files. Shadow Warrior: 14 MiB where upstream asks for 32 MiB and then 64 KB less until malloc works, which takes all PSRAM. | `DUKE_CACHE_SIZE`, `SW_CACHE_SIZE` in each component's CMakeLists.txt |
 | A pool sized for the worst level | every level pays for it. Give it the size a common level needs and let it go on in pieces of the heap: the lowest free PSRAM of Elite Force's tour went from 1.30 to 2.09 MB (on the badge). | tanmatsu-eliteforce d38c677, NOTES.md, not published |
+| The same pool while a level loads | it lies empty then, and the load needs large blocks for a moment. Smaller than most levels need is better: 8.5 in place of 13 MB in Return to Castle Wolfenstein leaves 4.5 MB more at the start of a level. In a memory table count the whole pool, not the used part: by the used part `dam` fitted, with the whole pool it needed 33.5 MB (PC). But each piece needs a hole of its size: with pieces of 64 KB the third level of a run stopped with 4.26 MB free (on the badge), so let a piece be smaller when no such hole is left. | tanmatsu-rtcw 05e7442 and b743a02, `Hunk_AllocPiece()` in `patches/engine.patch`, `RT_HUNK_MB`, NOTES.md, not published |
 | Pictures, read windows, the log ring | `heap_caps_aligned_alloc()` or `heap_caps_malloc()` with `MALLOC_CAP_SPIRAM` | port/display.c, port/sdlog.c |
 
 A task with its stack in PSRAM must not read or write flash: the cache is off
@@ -741,6 +748,18 @@ pieces. Half-Life's level loads failed with 1.9 MB free over three heaps;
 a heap of their own for pictures and their files (768 KB, sized from the
 heartbeat's least-free value) fixed them (annejan/tanmatsu-halflife
 `patches/xash3d-fwgs/0041` to `0043`, builds 50 to 53; on the badge).
+
+**Small blocks that stay for good cut the room of a level into pieces. A heap of their own helps, but the engine's are
+not the only ones.** Settings, names and texts between server and client came to lie between the large blocks of a
+level and stayed when it went. Return to Castle Wolfenstein crashed at its third level; the PC's model of the heap had
+7.44 MB free there, and 1.54 MB in one piece at the most. `multi_heap_register()` on one block of 192 KB, taken before
+the first level, has all requests up to 1,100 bytes since then (131 KB used on the badge). It has no lock, so only one
+task may ask. With a smaller pool for the level and the enemies' ways read in parts, the first mission ran to its end.
+But after a level the badge had 2.8 of 12.5 MB in one piece, where the model had 10.7, and another run stopped in its
+third level with 4.26 MB free and 49 KB in the largest block: some 20 KB of small blocks that are not the engine's stay
+too, and whose they are is not known. So log the largest block after each level, on the badge. Nearly all PSRAM in one
+block for the engine alone is the next step, not yet tried on the badge (tanmatsu-rtcw 05e7442 and b743a02,
+`ef_small.c` and `ef_heap.c` in `components/engine/port`, NOTES.md, not published; on the badge but for the model).
 
 ### Find the big allocations before the first run with data
 
@@ -890,6 +909,12 @@ amount at each load", below). In an id Tech engine count hunk, zone, C heap and 
 every allocation, and keep the highest moment: Elite Force's peak was 0 to 7 MB above its figure in play
 (tanmatsu-eliteforce 78ab77f, `host/stats.c`, `docs/steps.txt`, not published; PC only).
 
+**Count a cut as saved only when the badge shows it.** Read the free memory in the log before and after each cut, and
+read what the log says that the setting did. Elite Force had `num_fbs = 1` in its table as 0.77 MB saved for seven builds,
+while the log said at each start "drawing into a scratch buffer", which took the same room again (`display.md`, "PPA
+traps"). With port kit 0.2.1 the lowest free PSRAM of three missions was 768,044 to 779,596 bytes higher than in the fifth
+build (tanmatsu-eliteforce 6df498b, NOTES.md, "Eighth build", not published; on the badge).
+
 **Look for data that is held twice before you look for a smaller format.** There
 each sprite had a record in its object, in the engine's list and in the sprite
 store, and the largest object was in memory as stored and as decoded. With
@@ -944,6 +969,15 @@ From Team Arena on the Quake III port (tanmatsu-quake3 b5a3ebe, branch
   the same limit was one block managed by ESP-IDF's own `tlsf.c`, which builds on a
   PC as it is (`host/badge/main.c`, `HEAP_TLSF`). Count the small blocks in it too, unless
   the badge's log shows room in internal RAM for all of them (`SMALL_KB`).
+- **Fit the model to one badge run, trust its free bytes, and put a stranger into it.** Return to Castle
+  Wolfenstein's 32-bit PC build takes all blocks of the port's own code from `tlsf.c`, in the badge's order, in a piece
+  of memory chosen so that two levels showed the badge's free bytes (within 4 KB and 0.1 MB). It then stopped at the
+  third level, as the badge had, where a count of bytes had said that all levels fit, and a map of who owns the blocks
+  between the holes named the engine's small ones (`RT_HEAP_MAP`). With those repaired it was too kind: 10.7 MB in one
+  piece after a level, 2.8 on the badge, whose heap also serves the drivers, the C library and the tasks. With
+  somebody who takes 40 bytes at each twelfth request and keeps them, the model stopped in the badge's level again
+  (tanmatsu-rtcw 05e7442 and later, `RT_HEAP` and `RT_STRANGER` in `host/heap.c`, NOTES.md, not published; compared
+  with badge runs).
 - **What fails is the large block for a moment, not the total**: a player's model (up to 1
   MB in one block), a TGA file (1 MB, and as much again as RGBA), a sound (three
   times its file). Read them in parts (patches 0102, 0107, 0108).
@@ -974,6 +1008,12 @@ in `results/cuts.tsv`). The check for each cut is in
   entries must ask `has(i)` first, or it allocates everything.
 - **A guessed lower maximum breaks quietly.** 512 sound objects in place of
   3,000 refused 1,775 sounds, and only the log said so.
+- **After you make a table shorter, search for every loop to the old constant, and run a save, a load, a restart and a
+  change of level under the address sanitizer.** Return to Castle Wolfenstein's records per soldier went from a fixed number
+  to what the map needs. Loops to `MAX_CLIENTS` were left in the saving and in the client's restart, and all ran without a
+  crash. Change the number itself only when the last level is shut down: its game still goes over the old count
+  (tanmatsu-rtcw e6e889e, `game/g_save.c`, `cgame/cg_servercmds.c`, `sv_heldClients` in `server/sv_init.c`, not published;
+  the faults on the PC only).
 - **One kind of store serves textures, lightmaps, samples and models**: read on first
   use, and drop the least recently used, only between frames. What the last
   frame used stays, so a pointer is safe within its frame. Give data that the
@@ -1017,8 +1057,19 @@ From two other scouts (tanmatsu-forsaken 9032019, tanmatsu-eliteforce 78ab77f, n
   (34.8 against 30.9 dB): 3.0 to 3.8 MB a mission where it was 6.4 to 7.8. Blocks of 4x4 as in BC1, unpacked
   a whole level at a time into a store of 640 KB, so the drawing loops do not change. Cut the source colours to 16
   bits before packing, or near black turns grey in passes that add light (307fc38, `components/softgl/pack4.c`).
+  **A store that is too small gives no error**: a level of a texture that finds no room is drawn from the next smaller
+  one, so textures get blurry and thin ones vanish. In Return to Castle Wolfenstein 640 KB lost a wire fence and barbed
+  wire, and 1024 KB kept them. Print the count of levels without room (`sgl_stats.no_room`), and compare the pictures once
+  on the PC with a much larger store (`STORE_KB`; tanmatsu-rtcw bbc5e37, `sgl_level()` in `components/softgl/softgl.c`, not
+  published; PC only).
 - **Tables that only the menu needs can leave memory in play** when the menu is a module of its own: 1.4 MB there.
   On the badge it must then be a file that the app loads.
+- **A cut that throws data away after the load raises the peak: throw it away while reading.** Return to Castle
+  Wolfenstein's soldiers need only the faces at ladders from the file of their ways, 3 to 4.3 MB less a level. The
+  port first read the whole file and then ran id's own `AAS_Optimize()`, which copies what stays: 3.9 and 3.1 MB at
+  once, and the badge crashed there at the third level. Now it reads through a window of 16 KB and keeps only those
+  faces, with the same counts and sums for all 39 files (tanmatsu-rtcw 05e7442, `AAS_LoadLadders()` in
+  `patches/engine.patch`, not published; the comparison on the PC, the crash and the repair on the badge).
 
 ### Textures and sounds as they lie in memory
 
@@ -1029,6 +1080,13 @@ only the length is needed at the start, the rest is read when it first plays (ta
 `tools/pack.py`, `client/snd_mem.c`, not published; the times on the PC). On the badge the same level still
 took 21 s, and 13.5 s after the loading screen was drawn three times a second only and a checksum over the
 whole file was gone (4bb603d).
+
+Return to Castle Wolfenstein took 85 s to load its first level, and only 11 s of that was the card: the rest was decoding
+pictures, packing them to 4 bits, and work done twice. Now a tool on the PC writes every picture at the size, in the bits and
+with the gamma that the badge draws, and the same level loads in 16 s. Part of the gain is from other repairs of that build,
+such as not reading the paks' directories again. So take the card's share of a slow load first: when it is small, move the
+work to the PC (tanmatsu-rtcw e6e889e, `tools/convert.py`, `R_UploadReady()` in `renderer/tr_image.c`, not published; the
+times on the badge).
 
 **A long step at a load that is not the card can be a table over all pairs of places**: the enemies' ways,
 or what is seen from where, made by the engine at each load. Forsaken's search walked every way: 6.3 to 10.6 s
@@ -1393,6 +1451,12 @@ and 29 ms (annejan/tanmatsu-liquidwar 7105f4c, `note_task()` in `badge/lw_badge.
   change of what a number in the file means, refuse in the list before the level starts, and let
   the player save over that slot (annejan/tanmatsu-forsaken 9032019, `SaveGameIsOld()` in `patches/engine.patch`;
   PC only). Test an update with the old version's files: `release.md`, "An update".
+- **Look whether a saved game is whole before the engine does anything with it.** Return to Castle
+  Wolfenstein copies a chosen save over its own `current.svg` and looks only at the map's name in it, so one
+  damaged file also spoils the save that "Continue" and a reload after death use. Write the size and a mark as
+  the last 8 bytes, and test them before the running game ends: a file without them is shown as damaged and
+  never copied (tanmatsu-rtcw e6e889e, `FS_SaveIsWhole()` in `patches/engine.patch`, not published; tested on
+  the PC with files cut by hand).
 - A game that saves only at its exit loses everything on a badge that is
   switched off. Save after each race or level too, and make the folder first
   (annejan/tanmatsu-tuxracer 01cff1b; PC only).
@@ -1419,6 +1483,13 @@ and 29 ms (annejan/tanmatsu-liquidwar 7105f4c, `note_task()` in `badge/lw_badge.
   8cb61df, not published, `hp_file_write()` in
   `components/hocus/port/hp_save.c`, `host/test_save.c`; it saves on the badge,
   the faults PC only).
+- **Ask what a save does not hold, and allow one only where that does not matter.** A save of Sierra's
+  SCI engine keeps every object, but not the place in the scripts: a loaded game starts at the top of the
+  main loop. One made in the inventory, a panel or a message has a window that no script closes any more.
+  "The player has control", upstream's test, is also true there. The port looks at the script stack and
+  allows a save only in the main loop: play, the game's `doit`, the user's `doit`, `GetEvent`
+  (tanmatsu-scummvm 483b8dd, not published, `components/scummvm/port/sci_saving.inc`, `inMainLoop()`; ten
+  games on the PC, Space Quest 5 on the badge).
 - **A save slot can be a folder of files.** Crispy Strife empties the slot,
   copies the played game into it, writes the current map a tic later and looks
   at no write error, so a full card or a power cut loses both saves. Make the

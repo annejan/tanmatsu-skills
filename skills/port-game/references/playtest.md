@@ -364,6 +364,11 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
 - **Save and load twice in the same level, after shooting at the walls.**
   One save and one load pass where the second load hangs
   (`symptoms/4-hangs.md`; annejan/tanmatsu-halflife patch 0056).
+- **Prove a new rule for when the player may save with every save that it allows.** Let the PC build save by
+  itself every few seconds wherever the rule says yes, then load each save in a new process and compare the
+  pictures. Start in the title menu, not in the first level. Ten Sierra games gave 6 to 22 saves each, and the
+  only bad ones came from the title menu of King's Quest VII: they end in a script error at the load
+  (tanmatsu-scummvm f44cd3a, not published, `components/scummvm/port/sci_saving.inc`, NOTES.md; PC only).
 - **Test saving in several levels, the largest too.** Descent 3 saved in levels 1
   and 6 and crashed in 8 and 10, each time (`storage-memory.md`, "fwrite() fills
   the buffer, then fputc()"; annejan/tanmatsu-descent3 ff6fbc2, NOTES.md;
@@ -372,6 +377,11 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   mission run wrote `debug_skip_dialogs = 1` to the game's settings file,
   which the release build reads too, so the human would have played without
   the Mentat dialogs (annejan/tanmatsu-opendune f4a8248).
+  It spoils the next measurement as well: a tour for Return to Castle Wolfenstein switched the light of shots
+  off for one part and never on again, and the engine keeps that setting in `wolfconfig.cfg`, so the next build
+  would start without it. In an id Tech 3 engine take `CVAR_ARCHIVE` off each setting that a script changes, and
+  delete the old file once: a `seta` line in it sets the value and the flag again (tanmatsu-rtcw 50eed7e,
+  `r_dynamiclight` in `patches/engine.patch`, not published; read in the code, the card's file was not looked at).
 - **Many test files cost more than the test, and the app must take them away.**
   500 empty files took the app 69 s to make (139 ms each) and 24 s to remove (48 ms each).
   `badgelink.sh fs delete` takes one file at a time, at half a second each
@@ -436,6 +446,11 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   a crash in save and load. On the PC the same script, one press short for three title cards, walked into
   Multiplayer: with a first wait of 7 s or less it never saved, with 9 s or more it did
   (tanmatsu-descent session, 2026-12-28; that this ended the badge runs is likely, not proved).
+- **Let a script choose a menu row by its name, not by its place.** A saved game of an earlier run puts "Continue"
+  on top of the first menu, and a script that pressed Enter for "New game" then loaded the old one: two lines of a
+  badge run said "BAD" with nothing wrong in the build. Let the script fail when the name is not there
+  (tanmatsu-rtcw 05e7442, `choose` in `components/engine/port/ef_tour.c`, `rt_ui_choose()` in `rt_ui.c`, not
+  published; the false lines on the badge).
 - **A script needs a way out of every screen it can end on, the error window too.** Team
   Arena's match failed, the app went back to its menu, and only `badge_recover` ended it
   (tanmatsu-quake3 5c82e22, NOTES.md, not published; on the badge).

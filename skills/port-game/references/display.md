@@ -620,6 +620,17 @@ is a fade and shows at once, and so does a single change after 50 ms
 `sdl12_video_idle()`, which the event pump in `port/sdl12_events.c` calls
 while the game waits).
 
+## A game that counts on the monitor's gamma is too dark
+
+A port has no gamma table to set on the badge, so a call for one (`GLimp_SetGamma()`
+in id Tech 3) does nothing. Work the gamma into the textures and into the light when
+they load, while the colours still have 8 bits, and before they are cut to 16 or 4
+bits. A pixel is texture times light, and the power of a product is the product of the
+powers, so both get the same gamma and play costs nothing more. For the light on
+figures take the power of the sum of ambient and directed light, not of each alone.
+Return to Castle Wolfenstein uses 1.6 (tanmatsu-rtcw bbc5e37, `R_LightGamma()` in
+`renderer/tr_image.c`, `tr_bsp.c`, `tr_light.c`, not published; on the badge).
+
 ## Resolution, aspect and scale
 
 **Render at the game's own size first.** Pixels cost twice: the renderer

@@ -83,6 +83,12 @@ the port's keyboard code made the arrows move the pointer and never sent Shift
 published, `port/tanmatsu_events.cpp`, `kArrowKeyGames`, `held_key()`; found in
 the code, the repair not on the badge yet).
 
+In ScummVM an event from `EventManager::pushEvent()` is never mapped: its source answers no to
+`allowMapping()`. A test that pushes gamepad buttons that way sees nothing happen. Put them into the
+backend's own event queue, or call `Keymapper::mapEvent()` and push what it gives (tanmatsu-scummvm da84545,
+not published, `port/tanmatsu_events.cpp`, `queuePad()`; upstream's `common/events.h`,
+`ArtificialEventSource`; on the badge with a made-up pad, no real one).
+
 ### What the ports do with the keys that exist
 
 | Badge key | Duke Nukem 3D, Shadow Warrior | Descent | Red Alert, System Shock | Tomb Raider |
