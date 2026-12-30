@@ -271,6 +271,10 @@ SNES emulator (tanmatsu-snes 803052a). What differs:
 - **The emulator keeps time from the sound.** Measure the codec's real rate
   and leave room in the ring (`audio.md`, "Who keeps time"). Present with a
   mailbox and a stride (`display.md`).
+- **For an old console look first at Paul Robson's repositories (github.com/esp32-systems).** Engines for many machines in
+  one shape, written for the ESP32-P4. The 7800 and the 5200 are MIT; some others are GPL-3.0, so check each one. With the
+  engine as an unchanged submodule a new console took four small headers, a pace, a line of pixels and a menu
+  (annejan/tanmatsu-atari5200 v0.1.0 and annejan/tanmatsu-atari7800 v0.1.0, `components/`, `main/`; on the badge).
 - **For a home computer of the 1980s look first at rlucencic's `esp32*` repositories.** Atari ST and 800XL, C64
   and C128, Amiga, CPC, MSX, Spectrum, early Macintosh, Apple IIGS and more, MIT by their GitHub pages, for the
   M5Stack Tab5, which has a P4 at 360 MHz too. The ST's machine is a plain C component without board code: the

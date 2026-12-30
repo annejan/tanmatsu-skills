@@ -612,6 +612,11 @@ gaps of 147 and 45 ms before (72bfd10, patch 0057; PC only).
 
 ## Who keeps time: when the game and the codec disagree
 
+**A count of samples "made" against "taken" must start afresh when the queue is empty.** An engine that makes one sample
+too many in about every hundredth frame shifts the count, and a pace that waits by it goes wrong only after a long time.
+Let a PC test run for more than 2^32 clocks of the machine (annejan/tanmatsu-atari5200 v0.1.0, `machine_sound()` in
+`main/machine.c`, `host/test_sound.c`; PC only).
+
 A PC game runs on its own timer and the codec pulls what the mixer makes,
 so the six ports need no more. An engine that makes sound per frame, as
 emulators and some console-style engines do, has two clocks: the game's
