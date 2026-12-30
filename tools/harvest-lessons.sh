@@ -38,7 +38,7 @@ for notes in "$projects"/*/NOTES.md; do
     awk '/^[-*] /{if (b) print b; b=$0; next} /^[[:space:]]+[^[:space:]]/ && b {sub(/^[[:space:]]+/, " "); b=b $0; next} {if (b) print b; b=""} END{if (b) print b}' |
     while IFS= read -r bullet; do
         key=$(printf '%s' "$bullet" | sha256sum | cut -c1-16)
-        grep -qx "$key" "$state" || printf '%s\t%s\t%s\n' "$key" "$project" "$bullet" >> "$new"
+        grep -qx "$key" "$state" || grep -q "^$key" "$new" || printf '%s\t%s\t%s\n' "$key" "$project" "$bullet" >> "$new"
     done
 done
 
