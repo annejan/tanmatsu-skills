@@ -1063,13 +1063,13 @@ A tick with 200 units became slower, 15.0 to 19.7 ms, because both cores now use
 (annejan/tanmatsu-dune2000 v0.1.0, `0004-draw.patch`, `port/d2k_raster.cpp`, NOTES.md; on the badge).
 
 **Or let each core draw the whole list, cut to its own rows.** It needs no locks and keeps the order, and the row between the
-halves moves with the measured times. POSTAL went from 19.1 to 24.9 pictures a second in its first level and from 12.5 to 17.6
-in the parade, with other changes in the same build (tanmatsu-postal `components/postal/port/pp_draw.cpp`, NOTES.md,
+halves moves with the measured times. POSTAL went from 20.1 to 26.3 pictures a second in its first level and from 13.2 to 18.9
+in the parade (means of the play, without the load), with other changes in the same build (tanmatsu-postal `components/postal/port/pp_draw.cpp`, NOTES.md,
 "Badge run 3", not published; on the badge).
 
 - Make one list for a picture. Drawn in several pieces, one core waits in each piece although both draw for the same time in
   all: 14% of core 0 there. Compare the wait with the times of both cores. The repair, one list that core 1 draws while it is
-  still being made, has no figure from the badge yet.
+  still being made, with other changes in the same build, gave 28.8 and 22.1 (the panel's limit there is 30).
 - Prove it on the PC with checksums of every picture: a random row between the halves, and the halves in a random order. That
   does not show a race, so run them in two threads under `-fsanitize=thread` as well, and put one race in on purpose
   (`PPHOST_SPLIT` and `PPHOST_THREADS` in `host/host_platform.c`; PC only).
