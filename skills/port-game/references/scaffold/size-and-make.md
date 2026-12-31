@@ -37,7 +37,8 @@ change of their code. Alone in the Dark passed its scripts on the badge with it 
   after the start a lowest value of 0 (`components/heap/heap_caps_init.c:326`), and the pool of
   `CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL` (65536) is added then. So `heap_caps_get_minimum_free_size()` showed 168 KB where
   the same source on v6.0.2 showed 251 (Aliens versus Predator, both by one script on the badge, 2026-12-31; not published).
-  Call `heap_caps_monitor_local_minimum_free_size_start()` once at the start of the app (from the source, not tried yet).
+  Call `heap_caps_monitor_local_minimum_free_size_start()` once at the start of the app. The port kit does it from v0.4.2:
+  its example went from least 218 to least 283 KB, with 292 free (on the badge, 2026-12-31).
 - **About 11 KB of internal RAM is really gone** in the same comparison: FATFS now takes its buffers from internal DMA memory
   first (`ff_memalloc()` in `components/fatfs/port/freertos/ffsystem.c`, `CONFIG_FATFS_ALLOC_PREFER_ALIGNED_WORK_BUFFERS`).
   `CONFIG_FATFS_ALLOC_PREFER_EXTRAM=y` puts them in PSRAM (from the source, not tried yet).
