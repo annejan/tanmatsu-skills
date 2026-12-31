@@ -607,6 +607,9 @@ has heard it):
 - stb_vorbis makes its tables with `sin` and `cos` in double, which is
   software on the P4: `#define sin(x) sinf((float)(x))`, and `cos` the same,
   before the implementation (its gain was not timed apart).
+- `sinf()` and `expf()` for each sample cost the picture too. CEH's busiest scene stood still for half a second. With what falls
+  slowly worked out once for 16 samples, and the sine from a table, it went from 11 to 41 pictures a second
+  (annejan/tanmatsu-ceh 53fd322, `src/sound.c`, NOTES.md; on the badge).
 
 An emulator's sound ring runs dry while a ROM loads (45 to 120 times) and
 during a save state (23 times in 380 ms), never in play. Write silence to

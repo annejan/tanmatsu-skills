@@ -211,7 +211,9 @@ arrow that a control has no use for goes to the nearest control in that directio
 single profile is taken without a question. Take a picture after each key: a log line that the key arrived does not
 show that a person sees what it did (annejan/tanmatsu-descent3 981f65c, patches 0058 and 0059; on the badge, also by hand).
 A pad has no letters: let a box that asks for a name take an empty one and fill in a default, such as "Pilot 2" or
-"Level 8, slot 2" (the same patch 0059; this part on the PC only).
+"Level 8, slot 2" (the same patch 0059; this part on the PC only). Or let Up and Down change the letter, Right add one and
+Left take one away: with that a pad alone made a profile in Aliens versus Predator (tanmatsu-avp, `avp_menus.c` in
+`patches/engine.patch`, not published; by script on the badge).
 Menus of DOS games also ask for Page up and Page down, which the badge has only where the port gives them an
 Fn key, and for Y as "yes". Hocus Pocus takes Enter, which is also button A, as a yes and to turn a page, and
 its help line says LEFT/RIGHT in place of PGUP/PGDN (annejan/tanmatsu-hocus 8fecf3f, `frontend()` in

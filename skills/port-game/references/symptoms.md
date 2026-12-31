@@ -18,8 +18,8 @@ schema are in the base `tanmatsu` skill and are not repeated here.
 | 2. Boot loop, or the badge is unreachable after a crash | `symptoms/2-boot-loop.md` | 11 |
 | 3. Starts, then crashes at the first load, intro or level | `symptoms/3-crash-at-load.md` | 32 |
 | 4. Hangs or stalls for seconds | `symptoms/4-hangs.md` | 27 |
-| 5. Wrong colours, garbled or missing picture | `symptoms/5-picture.md` | 47 |
-| 6. Slow | `symptoms/6-slow.md` | 131 |
+| 5. Wrong colours, garbled or missing picture | `symptoms/5-picture.md` | 48 |
+| 6. Slow | `symptoms/6-slow.md` | 132 |
 | 7. No sound, wrong sound, crackle | `symptoms/7-sound.md` | 17 |
 | 8. Keys stick or do nothing, mouse problems, USB unplug | `symptoms/8-input.md` | 23 |
 | 9. Install or upload fails | `symptoms/9-install.md` | 16 |
