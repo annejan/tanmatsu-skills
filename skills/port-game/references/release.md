@@ -752,7 +752,8 @@ The player's card holds saves and settings that the released version wrote.
 13. Ask for the badge. Run the `tanmatsu` skill's `scripts/appfs-fit.sh
     <bin> <slug>`, or install on the SD card. Run its
     `scripts/check-page-tail.py <bin>` on the CI binary too: its size is not
-    your local build's. Install
+    your local build's. Start the test build and the release build both: one can
+    fail before `app_main()` where the other starts (`storage-memory.md`). Install
     the CI binary and start it once. Ask the playtester. Say when the badge
     is free. An app installed with `appfs_install` has no icon in the
     launcher, which reads metadata from `/sd/apps/<slug>` or

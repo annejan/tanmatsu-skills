@@ -15,7 +15,7 @@ Fragments apply in the order `general`, `<device>`, `release`; a later one wins.
 | `CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY` | `y` | device | Needed by `linker.lf`. |
 | `CONFIG_SPIRAM_ALLOW_STACK_EXTERNAL_MEMORY` | `y` | device | The game task of the five submodule ports has a 256 KB stack in PSRAM: `xTaskCreatePinnedToCoreWithCaps(..., MALLOC_CAP_SPIRAM \| MALLOC_CAP_8BIT)`, core 0, priority 5 (tanmatsu-duke3d: port/duke_tanmatsu.c, `GAME_STACK_SIZE`). ESP-IDF v6.0.2 maps the key to `CONFIG_FREERTOS_TASK_CREATE_ALLOW_EXT_MEM`. |
 | `CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL` | `512` | device | The default is 16384. The engine makes many small long-lived allocations that would use up internal RAM. Red Alert went from 2048 to 512 (08cb968). Shadow Warrior uses 128, because the game allocates 288 bytes for every actor; the comment in its `sdkconfigs/tanmatsu` gives the reasoning and records no measurement. |
-| `CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL` | `65536` | device | In the template: 64 KB of internal RAM kept for drivers. |
+| `CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL` | `65536` | device | In the template: 64 KB of internal RAM kept for drivers. With much static internal data the app aborts before `app_main()`: then `32768` (`storage-memory.md`, `scripts/check-dma-pool.py`). |
 | `CONFIG_ESP_MAIN_TASK_STACK_SIZE` | `8192` | general | In the template. `main` brings up the board and starts the game task; the game does not run on this stack. |
 | `CONFIG_FREERTOS_HZ` | not set: 100 | - | See the trap below. System Shock sets 1000 for the engine's `SDL_Delay(1)` loops and its MIDI sequencer. |
 | `CONFIG_COMPILER_OPTIMIZATION_PERF` | `y` | device | `-O2` for ESP-IDF. |

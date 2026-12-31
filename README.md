@@ -114,6 +114,7 @@ badgenet proxies. `references/conventions.md` is the index of the long version: 
 | `p4jtag.sh` | starts OpenOCD on the P4's USB Serial/JTAG unit, chosen by its serial, with no reset; GDB on `:3333` |
 | `appfs-fit.sh` | says in 64K pages whether an app fits, before an upload deletes the old one |
 | `check-page-tail.py` | finds a build whose last flash page the bootloader would not map, so that it hangs before `app_main` |
+| `check-dma-pool.py` | finds a build with too much static internal data for ESP-IDF's DMA pool, so that it aborts before `app_main` and the badge goes back to the launcher |
 | `check-stall-detector.py` | finds a release that calls for the port kit's stall detector but has an empty one |
 | `check-metadata.sh` | runs the app repository's validator, with plain messages first |
 

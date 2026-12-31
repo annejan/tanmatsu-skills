@@ -629,6 +629,22 @@ internal at start, and never free it. "The game fills internal RAM, so a
 screen that is freed for another mode does not come back" (tanmatsu-duke3d:
 port/sdl12_video.c, `INTERNAL_SCREEN_SIZE`).
 
+**The reserve must fit in one free block, or the app never starts.** ESP-IDF
+takes it before `app_main()` and calls `abort()` when it cannot: the badge is
+back in the launcher within two seconds, with no log. The loop that should join
+smaller blocks does not work on the P4: it asks for the size that
+`heap_caps_get_largest_free_block()` gives, and the 64-byte alignment of DMA
+memory puts that request in the next size class. What counts is the heap behind
+the static data, from `_heap_start_high` to the L2 cache. It needs 70,512 bytes
+for a reserve of 65536, 52,016 for 49152 and 35,632 for 32768 (chips before
+revision 3, ESP-IDF 6.0.2). Rise of the Triad's test build had 320 bytes too
+few and aborted at every start; its release build of the same code had 192 to
+spare and started. The repair is
+`CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL=32768`. After each build run the
+`tanmatsu` skill's `scripts/check-dma-pool.py <build>/application.elf`, which
+wants 8 KB to spare (annejan/tanmatsu-rott 838df9d, `tests/pool` against
+ESP-IDF's own heap code; both on the badge).
+
 | Keep in internal RAM | How | Evidence |
 |---|---|---|
 | The audio output block and the mix, resample and synth buffers | a static in the port's `audio.c`; `heap_caps_malloc(..., MALLOC_CAP_INTERNAL \| MALLOC_CAP_8BIT)` | see `audio.md` |
