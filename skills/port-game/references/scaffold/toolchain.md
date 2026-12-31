@@ -105,6 +105,10 @@ More, from others:
     every picture (annejan/tanmatsu-eliteforce v0.1.0, `tools/calls.sh`,
     `tools/add-functions.py`: 404 more functions; not measured
     apart from the other changes of that build).
+  - ESP-IDF v6.1.1's memory protection does not stop it on the badge: for chips before revision 3
+    `cpu_region_protect.c` has no entry for PSRAM (without `CONFIG_SPIRAM_XIP_FROM_PSRAM`), and Aliens versus Predator
+    plays that way with 1,031 KB of code (NOTES.md, not published; on the badge). For revision 3 the same file can make the
+    heap in PSRAM read and write only (from the source).
 - **Code that runs from PSRAM must not hold anything that `--wrap`ped
   file calls use.** ESP-IDF opens the console with `open()` before the
   first constructor, so before the copy to PSRAM: the app dies with an

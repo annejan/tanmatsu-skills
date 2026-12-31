@@ -38,10 +38,12 @@ change of their code. Alone in the Dark passed its scripts on the badge with it 
   `CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL` (65536) is added then. So `heap_caps_get_minimum_free_size()` showed 168 KB where
   the same source on v6.0.2 showed 251 (Aliens versus Predator, both by one script on the badge, 2026-12-31; not published).
   Call `heap_caps_monitor_local_minimum_free_size_start()` once at the start of the app. The port kit does it from v0.4.2:
-  its example went from least 218 to least 283 KB, with 292 free (on the badge, 2026-12-31).
+  its example went from least 218 to least 283 KB, with 292 free (on the badge, 2026-12-31). In a log without that call,
+  take the 64 KB off "free" as well before you compare.
 - **About 11 KB of internal RAM is really gone** in the same comparison: FATFS now takes its buffers from internal DMA memory
   first (`ff_memalloc()` in `components/fatfs/port/freertos/ffsystem.c`, `CONFIG_FATFS_ALLOC_PREFER_ALIGNED_WORK_BUFFERS`).
-  `CONFIG_FATFS_ALLOC_PREFER_EXTRAM=y` puts them in PSRAM (from the source, not tried yet).
+  `CONFIG_FATFS_ALLOC_PREFER_EXTRAM=y` puts them in PSRAM, and so does switching the first one off when the port has a card
+  cache with aligned buffers of its own, as POSTAL does (`sdkconfigs/general`, not published; both from the source, no figure yet).
 - **The interrupt watchdog waits 800 ms in place of 300** in an app with PSRAM, so a hang with interrupts off is reported
   later (`ESP_INT_WDT_TIMEOUT_MS` in `components/esp_system/Kconfig`; without PSRAM it is still 300).
 - **The panel's `on_refresh_done` is now an old name for `on_frame_buf_complete`**, in the same place of the structure and

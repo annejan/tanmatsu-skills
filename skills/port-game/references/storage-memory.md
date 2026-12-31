@@ -579,7 +579,8 @@ transfer (`esp_driver_sdmmc/src/sd_trans_sdmmc.c:541-546`).
 Portals, a game written for the badge, named the buffer. It made its own
 message say which step failed and where FatFs's buffer was: "close e5 TCM".
 FatFs takes a sector buffer for each open file with `ff_memalloc()`
-(`fatfs/src/ff.c:3888`), which is plain `malloc` unless
+(`fatfs/src/ff.c:3888`), which is plain `malloc` in v6.0.2 (v6.1.1 asks for
+DMA memory first: `scaffold/size-and-make.md`) unless
 `CONFIG_FATFS_ALLOC_PREFER_EXTRAM` is set
 (`fatfs/port/freertos/ffsystem.c:18-28`; all six ports set it to `n`).
 Reads failed, and writes failed at `fclose` with EIO, while 25 KB of
