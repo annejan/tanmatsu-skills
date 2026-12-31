@@ -33,6 +33,10 @@ change of their code. Alone in the Dark passed its scripts on the badge with it 
 - **Look at the size.** An app grows by 16 to 26 KB, most of it in ESP-IDF's own parts for files, DMA and the card. In
   Alone in the Dark the memory for DMA and the largest stack frame stayed the same; Aliens versus Predator lost 1.6 KB of
   internal RAM (NOTES.md, not published).
+- **Look at the least free internal RAM.** The same source had 11 KB less free in play, and its lowest value fell from
+  251 to 168 KB in the first seconds; the port kit's example shows the same kind of dip (292 KB free, least 218). What
+  takes it is not known yet. An app with little internal RAM left needs a run on the badge before the move
+  (Aliens versus Predator, both builds by one script on the badge, 2026-12-31; not published).
 - **The interrupt watchdog waits 800 ms in place of 300** in an app with PSRAM, so a hang with interrupts off is reported
   later (`ESP_INT_WDT_TIMEOUT_MS` in `components/esp_system/Kconfig`; without PSRAM it is still 300).
 - **The panel's `on_refresh_done` is now an old name for `on_frame_buf_complete`**, in the same place of the structure and

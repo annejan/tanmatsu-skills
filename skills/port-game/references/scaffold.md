@@ -83,7 +83,7 @@ Files to copy: `Makefile`, `CMakeLists.txt`, `.gitignore`, `esp_idf_project_conf
 ## Best copy of each shared piece
 
 **Or pin the port kit instead of copying.** annejan/tanmatsu-port-kit
-(https://github.com/annejan/tanmatsu-port-kit, v0.4.0) holds one copy of
+(https://github.com/annejan/tanmatsu-port-kit, v0.4.1) holds one copy of
 the display path (refresh flip, stride, mailbox), audio output, the ring
 that measures the codec's rate, badge_hid with the right button names, the
 SD log, the crash record and the profiler, as ESP-IDF components, each
@@ -91,7 +91,8 @@ with its licence (all MIT or BSD-2-Clause from 2dd8dd4 on; the crash
 record, the profiler and the sound ring were GPL-3.0-or-later before),
 and `port-kit.mk` with the badgelink targets and a flash guard.
 Add it as a submodule and `EXTRA_COMPONENT_DIRS`; its `examples/minimal`
-builds with ESP-IDF v6.0.2 (`IDF_VERSION` in its `Makefile`, v0.4.0). tanmatsu-dethrace was the first port to use
+builds with ESP-IDF v6.1.1 (`IDF_VERSION` in its `Makefile`, v0.4.1; its own tests passed
+on the badge on 2026-12-31) and still with v6.0.2. tanmatsu-dethrace was the first port to use
 it: it pins f4ace9c and takes `tpk_display`, `tpk_audio`, `tpk_badge_hid`,
 `tpk_sdlog`, `tpk_crashlog` and `tpk_profiler`, and its version 0.1.0
 plays on the badge. What it found: `tpk_display` takes RGB565 pictures
