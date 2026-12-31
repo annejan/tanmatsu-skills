@@ -221,7 +221,13 @@ its help line says LEFT/RIGHT in place of PGUP/PGDN (annejan/tanmatsu-hocus 8fec
 pointer is in a button. Let it say no for one picture and write down each place that it is asked for: that is the list of
 buttons, in every menu at once. Buttons that are tested only at a click must be named by hand. Replace the texts that say
 "mouse" or "cursor keys" where the engine makes its table of texts, by comparing the text: other languages then stay as
-they are (a 1990s flying game; PC only).
+they are (annejan/tanmatsu-magiccarpet v0.1.0, `mc_menu_button()` and `mc_text()` in `components/magiccarpet/port/mc_controls.cpp`).
+
+While a menu moves, half of its buttons are not in the picture: let the jump wait until it stands still. Give the
+button that nearly all players want the first place, and in a dialog that destroys something put "no" first. And press the
+keys too early on purpose in one script: one that waits for each page never finds what an impatient player does
+(annejan/tanmatsu-magiccarpet v0.1.0, `mc_menu_wait()` and `mc_menu_button()` in `components/magiccarpet/port/mc_controls.cpp`,
+`host/scripts/m2mapkeys.txt`; on the badge).
 
 **Random walks through the menus look for dead ends.** Use only what the player has (arrows, Enter and Esc, or the
 pad), press Esc or B ten times at the end, log each menu and line, and compare what keys and pad reach. 290 walks of

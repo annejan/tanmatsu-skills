@@ -1600,6 +1600,14 @@ place, cannot open (with the `errno`) or compressed (annejan/tanmatsu-rtcw v0.2.
 `Card_Fault()` in `patches/engine.patch`, `open_files()` in `host/null.c`, NOTES.md, "Too few places for open files"; the
 fault on the badge, the count of places on the PC).
 
+**Count the open files at each level of a run of several levels, as you count the heap.** After six levels of Magic
+Carpet 2 the badge could open no more files ("no free file descriptors", after 98 s), and the PC, which allows 1,024, had
+said nothing. `fstat()` over the numbers gives the count on both. ESP-IDF answers `ENFILE` where Linux answers `EMFILE`. The
+cause was a handle in a block that a `memset()` cleared: look for a `memset()` of a struct with a `FILE *` in it. And keep
+`errno` right after the open, before the log changes it: the error page had guessed its reason (annejan/tanmatsu-magiccarpet v0.1.0,
+`plat_files()` in `host/pc_platform.cpp`, `patches/0013-files-left-open.patch`, `mc_lost()` in `port/mc_front.cpp`; the
+fault on the badge).
+
 **Test vector code for its edges, and test the test.** A vector loop that counts down before it looks runs 2^32
 times for a count of zero, where the C twin does nothing, so no PC run shows it: 14 of 106,561 of Masagin's pictures
 crashed in the simulator. Let the C twin stop the PC's program at a count under one, and draw the scenes densely on
@@ -1871,6 +1879,9 @@ over when the menu returns. Then put faults in on purpose. One of ten was not fo
 because the data was symmetric: slots 1 and 3 used, 2 and 4 empty, so Left and Right
 gave the same record (annejan/tanmatsu-port-kit 833b136, `components/tpk_menu/test/script.h`;
 annejan/tanmatsu-picodrive be768c4, `tools/host/test_menu.c`; PC only).
+`tpk_menu_ask()` does not break lines: one with more than about 85 letters loses its middle. Break it with `\n`, and
+look at each error page once; `tpk_menu_draw.c` makes its picture on the PC with a few lines of C
+(annejan/tanmatsu-magiccarpet v0.1.0, NOTES.md, the page "Too many files are open").
 `script.h` tests a menu in C++ too: include it inside `extern "C"`, and let the app take the card's
 folder from a define that the test sets (`-DBS_SD_MOUNT=...`). `tpk_menu_ask()` takes no key in its
 first half second, so the script waits 600 ms before it answers (annejan/tanmatsu-blakestone e910653,

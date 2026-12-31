@@ -291,6 +291,11 @@ or directory` without the first (annejan/tanmatsu-brings-fire-back af8b3de, NOTE
 Write "tested" only for what the playtester confirmed. Duke3D's README names
 one tested edition and says of the others "they are not tested yet".
 
+**"Copy the folder of the CD" is no instruction for a shop's download.** GOG gives some old CD games as one file,
+`game.gog`: an ISO image for Magic Carpet Plus, sectors of 2,352 bytes with sound tracks for Magic Carpet 2. Give the
+player a small program that reads the shop's folder, an image and the CD, and compare its result with the files on the
+card that you tested (annejan/tanmatsu-magiccarpet v0.1.0, `tools/unpack-cd.py`; Dune 2000 has one of the same name).
+
 Follow a shop link to its end before it goes into the README. GOG no longer has
 Duke Nukem 1 and 2, but the old product links do not give 404: they go with
 status 302 to the list of all games, which answers 200. A product that is still

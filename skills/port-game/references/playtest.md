@@ -318,6 +318,14 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   there), and move the script clock on by the time a screenshot takes
   (tanmatsu-dosbox `components/t386/port/t386_tanmatsu.c`, 46e1eb8, `t386`
   branch; on the badge).
+- **A script shares the devices with whoever is near.** A menu script stood for two minutes at a question while a USB
+  mouse was plugged in. Leave the real mouse and gamepad out while a script runs, and write in the record that one was
+  used. Look for "HID" in the log before you look for a fault of timing (annejan/tanmatsu-magiccarpet v0.1.0, `script_usb()` in
+  `components/magiccarpet/port/mc_script.cpp`; on the badge).
+- **Let a script expect the thing that it is for.** One was to load a saved game from a main menu. Every place was
+  empty, its click was lost, and the next key chose "Play game": a map came, as expected, and nobody noticed. Save in
+  one run, load in the next, and compare something that a new game does not have (the same,
+  `host/scripts/m2menusave.txt` and `m2menuload.txt`; on the badge).
 - **An SD install is a trap here.** `app_start` starts the AppFS copy, and
   the launcher copies the card's build over it only when it starts the app
   itself, with its reinstall-on-mismatch setting on (off by default) and a

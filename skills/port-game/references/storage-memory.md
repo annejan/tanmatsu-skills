@@ -1058,6 +1058,18 @@ Small log and path helpers with a 4 KB buffer each took 8 KB of stack in Jazz
 Jackrabbit 2. Find them in the disassembly: `lui t0` before `add sp,sp,t0`
 (annejan/tanmatsu-jazz2 cc462a2, NOTES.md).
 
+The compiler gives the same list: build with `-fstack-usage` and sort the `.su` files on their second column. Six
+functions of Magic Carpet took 150 to 227 KB each, a whole world as a local variable, on a stack of 256 KB. One of them is
+a debugging call at the start of each level that does nothing: the frame is taken at the entry, before the `if` around
+the local. 33 KB were left on the badge in every level of the second game, 232 KB after these six took their memory from
+the heap (`patches/0015-large-frames.patch`; `tools/check-frames.sh` lets the build refuse a frame over 128 KB). The
+heartbeat had printed the 33 KB in each run by script, and nobody looked until it stood in the log of a session by hand:
+read the least stack of every run (annejan/tanmatsu-magiccarpet v0.1.0, NOTES.md, "The stack"; on the badge).
+
+Try the stack on the PC too: a 32-bit build under `ulimit -s 128` plays or dies. Print the address of a frame at each mark
+of the script: a menu that opens a game that opens a menu shows as a depth that grows (the same,
+`components/magiccarpet/port/mc_measure.cpp`, `host/scripts/m2menuload.txt`; PC only).
+
 ### Cutting an engine that holds everything
 
 Descent 3 went from 79 to 17.6 MB in level 1 with these, all on the PC
