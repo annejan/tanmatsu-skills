@@ -373,6 +373,15 @@ looks; keys wait in a queue, the pad is a state. From port kit 0.3.1 `badge_hid_
 look, and `tpk_menu` uses it. A port that writes `tpk_menu_port_usb()` itself calls it there in place of
 `badge_hid_take_state(&state, true, true)`, and keeps the old call in the game (annejan/tanmatsu-port-kit v0.3.1,
 CHANGELOG.md, `test_look.c`; on the badge, the repair by hand with a gamepad and a mouse).
+Test it on a PC: let the call that shows a page take 100 to 900 ms of the test's own clock. In Liquid War that showed the
+lost presses, and two faults that the repair left: presses of two pads in turns became one, and a click overtook the way
+of the mouse before it (annejan/tanmatsu-liquidwar 8d6762e, `host/run-tests.sh`, `LW_SHOW_MS`; six short presses of a
+simulated pad then counted on the badge).
+
+**Give the release a minimum time too.** A key queue that only makes each press last long enough leaves a gap of 1 ms
+between two quick taps, and an old menu that polls every 50 ms sees one long press. Test press, release, press, release
+in one moment against the same taps done slowly (annejan/tanmatsu-duke2 66a23a4, `components/duke2/port/dk_shell.c`,
+`tools/tests/run.sh`; simulated taps on the badge).
 
 **A tap can also stay down.** `badge_hid_take_state()` clears the presses but leaves `sequence` as it is. A reader that
 merges the presses into the held buttons and returns early on an unchanged `sequence` shows the button as down until
