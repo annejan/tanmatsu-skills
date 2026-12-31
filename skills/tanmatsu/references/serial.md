@@ -169,6 +169,18 @@ read after it began with a boot log: `p4console.py` then still reset the
 chip on open ("Reading the console", above). `BADGELINK` on the console
 brought link mode back.
 
+**A launcher that crashes stays frozen.** It is built with
+`CONFIG_ESP_SYSTEM_PANIC_PRINT_HALT=y` (Nicolai-Electronics/tanmatsu-launcher
+`sdkconfigs/general:9`, v0.4.1 to v0.4.3), so the last picture, or a plain blue
+screen, stays until somebody resets the badge. USB still shows both 303a:1001,
+as in a launcher that is idle, but `BADGELINK` gets no answer. Seen on the
+badge on 2026-12-31: cpu0 in `esp_panic_handler_reset_modules_on_exit_and_halt()`
+after a load access fault in `usb_serial_jtag_isr_handler_default()`, with
+`BADGELIN` of our own request in its buffer. Why that read failed is not known.
+So: when `badgelink_mode` gets no answer from an idle launcher, do not keep
+sending. Read pc, ra, mepc and mtval over JTAG first, then use `badge_recover`
+with `rom_reset`.
+
 ## badgenet
 
 badgenet (nullislandspace/tanmatsu-badgenet) forwards both consoles over

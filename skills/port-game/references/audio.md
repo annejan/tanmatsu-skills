@@ -91,24 +91,29 @@ Check upstream's file names for `display.h`, `input.h` and the others too.
   enables the channel and the amplifier again. It then calls `vTaskDelay(1)`,
   not `pdMS_TO_TICKS(2)`: that is 0 ticks at the 100 Hz tick rate, so the
   task would spin.
-- **Start at volume 100.** Five ports do. The first sound test of Red Alert
-  got "audio works, it's not very loud" from the human. The fix was hardware
-  volume at 100 and a gain of 2 with clamping in the mixer, because the
-  game's default levels were set for PC speakers (tanmatsu-redalert:
-  `minial.cpp`, `Mix()`, 12be5f5). The volume keys step by 5.
-  The scale is linear in decibels, so 60 is about 36 dB below 100 and hardly
-  heard: a microphone read -49 dBFS at 60 and -33 at 100, with the room in the
-  first figure (annejan/tanmatsu-tuxracer 01cff1b, NOTES.md; on the
-  badge). Keep the default at 100 and the steps small.
-- **Or start at the launcher's volume**, when the levels are your own and
-  not a PC game's. The launcher keeps it in NVS, namespace `system`:
-  `speaker.volume` and `hp.volume`, a `uint8_t` of 0 to 100. Read them in
-  `app_main()`, not in a game task with its stack in PSRAM, which crashes
-  (`storage-memory.md`, "must not read or write flash"). Read
-  `BSP_INPUT_ACTION_TYPE_AUDIO_JACK` to know which of the two, and show a
-  line when the volume keys change it (annejan/nurd-and-new-2026 `main/main.c`,
-  7c5f96a and 5eca211; on the badge). PonyCamp took it over
-  (annejan/ponycamp-demo-2027 `main/main.c`, `launcher_volume()`, a0b5822).
+- **Start at the launcher's volume** (the owner's rule since 2026-12-31, for
+  new ports and for updates): `tpk_audio_set_volume(tpk_audio_launcher_volume())`
+  before `tpk_audio_start()`, from port kit 0.4.0. It gives the speaker's or
+  the headphones' value for what is plugged in, 0 is silence, and without a
+  value it is 100, what the launcher itself plays at. Make the first call in
+  `app_main()` after `nvs_flash_init()` and `bsp_device_initialize()`, not in
+  a task with its stack in PSRAM (`storage-memory.md`, "must not read or write
+  flash"). On the badge it took the launcher's 70; headphones and 0 are tested
+  on the PC only (annejan/tanmatsu-port-kit 46bb6d8, `tpk_audio_launcher.c`).
+  Without the kit: NVS, namespace `system`, `speaker.volume` and `hp.volume`,
+  a `uint8_t` of 0 to 100 (annejan/nurd-and-new-2026 `main/main.c`, 7c5f96a
+  and 5eca211; on the badge).
+- **A volume that the player set in the game wins**, and only that one is
+  saved. A game that saves its volume unasked freezes the launcher's volume of
+  that day (tanmatsu-port-kit README.md, "The volume at the start").
+- **Make the game itself loud enough**, because the start volume is no longer
+  yours. The first sound test of Red Alert got "audio works, it's not very
+  loud" from the human: the game's default levels were set for PC speakers,
+  and a gain of 2 with clamping in the mixer fixed it (tanmatsu-redalert:
+  `minial.cpp`, `Mix()`, 12be5f5). The volume keys step by 5. The scale is
+  linear in decibels, so 60 is about 36 dB below 100 and hardly heard: a
+  microphone read -49 dBFS at 60 and -33 at 100, with the room in the first
+  figure (annejan/tanmatsu-tuxracer 01cff1b, NOTES.md; on the badge).
 - **None of the six ports handles the headphone jack.** None reacts to
   `BSP_INPUT_ACTION_TYPE_AUDIO_JACK`. The speaker amplifier stays on with
   headphones in, and the volume does not change for them. Add the jack

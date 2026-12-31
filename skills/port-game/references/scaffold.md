@@ -79,7 +79,7 @@ Files to copy: `Makefile`, `CMakeLists.txt`, `.gitignore`, `esp_idf_project_conf
 ## Best copy of each shared piece
 
 **Or pin the port kit instead of copying.** annejan/tanmatsu-port-kit
-(https://github.com/annejan/tanmatsu-port-kit, v0.3.1) holds one copy of
+(https://github.com/annejan/tanmatsu-port-kit, v0.4.0) holds one copy of
 the display path (refresh flip, stride, mailbox), audio output, the ring
 that measures the codec's rate, badge_hid with the right button names, the
 SD log, the crash record and the profiler, as ESP-IDF components, each
