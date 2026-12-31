@@ -39,6 +39,10 @@ The fragment is the same file in all six, Supaplex included.
   (annejan/tanmatsu-blakestone v0.1.1, `sdkconfigs/release`, NOTES.md), and during 80 s in PicoDrive's start menu
   (annejan/tanmatsu-picodrive v0.2.1, CHANGELOG.md). It did end a release build of the port kit's
   example that stood still, with a report on the card (annejan/tanmatsu-port-kit v0.3.0, README.md; on the badge).
+- **A test build on the release's settings is as silent as the release.** With the default log level at none and the
+  maximum equal to it, the port kit's crash and stall lines are compiled out.
+  `tpk_crashlog_report_file()` still writes them to its file (annejan/tanmatsu-port-kit v0.4.0, `tpk_crashlog_line()`;
+  on the badge): read that file, not the console.
 - **Build both after each new include.** One build can find a header through another component, and the other
   not: `esp_app_desc.h` needs `esp_app_format` in the component's own `PRIV_REQUIRES`, and PC tests with stubs do not
   see it (annejan/tanmatsu-outlaws f78d83b; build only).

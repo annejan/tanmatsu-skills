@@ -500,12 +500,24 @@ program first (simulator or counter), time each access of the load, and log the
 count. The hot set misses too: 96 KB beside a drawing core did not stay in L2,
 and 1,000 wanted misses became 3,093 (the same source; on the badge).
 
-### An estimate from PC instructions is a floor
+### An estimate from PC instructions can be off by half, both ways
 
 For Glest the renderer's x86 instructions, priced with the figures of two
 sibling ports, gave 17 pictures a second and 12 at worst. The badge drew 39 and
-30. Use such a figure for go or no-go, not as a forecast (annejan/tanmatsu-glest NOTES.md, 4fef48b; on the
-badge).
+30 (annejan/tanmatsu-glest NOTES.md, 4fef48b; on the badge). A multiplayer shooter of the id Tech 3 family went
+the other way: 18 estimated with nobody in sight and 12 with six players, 12 and 8 on the badge. Near the bar such a figure
+decides nothing.
+
+**The badge logs of a finished sibling forecast better.** Fit the milliseconds of each core to the triangles and pixels of a
+picture, and put in the new game's counts. For the same 16 scenes of that shooter this gave 11.6 and 8.4 pictures a second,
+at worst 12% off. Some of that is luck, because the line missed the sibling's own readings by 25 ms (rms). Give the error with every such line:
+leave each level out once and forecast it from the others. Three more rules:
+
+- Load the new game's maps in the finished sibling port first. That measures its world before any port code.
+- Look at the pictures of a speed test. A triangle list that is too short leaves ground out, and the level looks cheap.
+- Compare the same thing. A forecast for a flying game was wrong by two mostly because it was made for another level (one note
+  counted from 0) and an older build; the simulator itself was 1.3 times too slow. Run it again on what the badge
+  ran before you look for a fault in the model.
 
 **For a new renderer, a simulator gives more than the PC's count.** Descent 3
 replays captured pictures through code from the badge's compiler in a RISC-V
@@ -1018,6 +1030,8 @@ they are (annejan/tanmatsu-picodrive `SCOUT.md`; PC only).
   windows only. It also counts a `-m32` build where valgrind has no 32-bit
   tool, and works with `perf_event_paranoid` at 2 (annejan/tanmatsu-descent3 1de3c16,
   `scout_instructions()` in `patches/0036-*`; PC only).
+  With `sample_period` at a million and a signal handler that notes the program counter, the same call gives a profile by
+  function where `perf` and a 32-bit valgrind are missing.
 - **Split a callgrind profile by source file of the exclusive cost**: the
   inclusive cost of a CPU core contains the video and sound work that its
   memory handlers start, so it overstates the CPU (`scout/cgsplit.py`).

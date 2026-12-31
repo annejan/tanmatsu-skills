@@ -634,6 +634,18 @@ a release build whose log is off: compile it out there
   `draw_fps()` and `sdl12_video_toggle_fps()`. If the engine has its own
   counter, toggle that (tanmatsu-descent).
 
+- **When the engine's core helps to draw, add up the work of both cores.** "Drawing and waiting" is then no
+  reserve: log the wait alone. In a multiplayer shooter of the id Tech 3 family it was 1 of 39 ms. Both cores did 239 ms
+  of work a picture, and 12 pictures a second have room for 162: a third had to go, which no single cut gave. The
+  engine's own part, 82 ms on one core, is a second limit. Measure the same scene with everything optional off in the same
+  badge visit: that gave the price of the weapon and the status figures, 19 of 122 ms (on the badge).
+- **Count triangles and pixels for each shader before you make anything faster.** In the same game one line, the smoke of
+  hits, was ten times the rest. A demo player can also draw what the game does not, there a help for keys with 1,100 triangles.
+  A status figure that is missing only in busy scenes means a full triangle list, because it is drawn last: log how many were
+  left out in each measured part (PC only).
+- **Only `memcpy()` in the profile: look for assignments of whole structs** (`a.world = world`). An engine that draws a game
+  with the renderer of its sequel copied 225 KB there and back for each picture (a 1990s flying game; PC only).
+
 - **Count frames shown, not only frames made.** An emulator overlay shows
   "GAME 60 DISPLAYED 52" (adafruit/Adafruit_Retro_Metro
   `extras/DEVNOTES.md:1313-1323`). SuperTux made 60 on the badge and
@@ -1665,6 +1677,11 @@ PC first, and three of the badge's pictures differed from the PC's by 12 to 77 o
 - **A script's settings stay on the card.** The second run starts with the first run's choices, and the player's next start
   opens in the test's folder. On the PC use a new card for each run; on the badge let the script put its choices back
   (annejan/tanmatsu-atari7800 v0.1.0, `host/test_app.py`; on the badge).
+  The other way round, a line that sets a value at the start hides the saved setting that the same script wants to
+  test: leave the volume out of a script that asks whether the volume was kept.
+- **A script can pass in front of a black screen.** After a saved game was loaded the picture stayed black until a key
+  was pressed, and every "expect" line passed (a 1990s flying game; on the badge). Let the
+  script fail on a picture with under 3% of its pixels lit, and look at all pictures of a run once, on one sheet.
 - **Let the script walk the menus too.** Key names, waits and pictures found
   what a race test does not: buttons behind a box, and results lost because
   the folder was not there yet. Run the badge's own list of scripts on the PC
@@ -1716,6 +1733,7 @@ PC first, and three of the badge's pictures differed from the PC's by 12 to 77 o
   battle must do all that a real death does: Glest counts a building until it
   is taken off its side's list (annejan/tanmatsu-glest ffd9712, `App::test()` in
   `components/glest/replace/app.cpp`; PC only).
+  A test command that wins the level shows the results, the next level and the credits in a minute.
 - **Let the script aim at things, not at places on the screen.** With "my unit 3"
   and "the nearest gold" as targets, a script played Glest's basic tutorial to
   its victory, and a change of the camera does not break it (`host/tests/basic.txt`
@@ -1811,6 +1829,13 @@ PC first, and three of the badge's pictures differed from the PC's by 12 to 77 o
   in one unattended run, and leaves by the power-button path
   (annejan/tanmatsu-hexen2 `components/hexen2/port/h2_tanmatsu.c` `read_autorun()`,
   9670860; on the badge).
+- An id Tech 3 server ignores a client's second command within a second, and the test then measures
+  something else. Set `sv_floodProtect 0` on a test server (ioquake3 `code/server/sv_client.c`, 2d3151f), and do not run
+  two measuring scripts at once: they share the server and the output.
+- Three more traps of that family, all in ioquake3 2d3151f. `CL_Netchan_Encode()` reads `string[1]` of an empty server command,
+  so a command list that gives `""` from read-only data makes wrong keys. `RE_EndRegistration()` binds every picture at the end
+  of a load, and `GL_TextureMode()` many of them, so reading a picture at its first use saves nothing until both are
+  changed. `GLYPHS_PER_FONT` has no brackets, so `GLYPHS_PER_FONT * 80` is a wrong number (`q_shared.h`; met in a sister game, PC only).
 
 ## Log the stack's high-water mark in the heartbeat
 
@@ -1834,6 +1859,10 @@ tested by the few large files. In annejan/tanmatsu-rct two environment variables
 object goes through it; the sprite pack must then be the same to the byte
 (7085b5e; PC only). And do not run a test that makes and removes
 a folder of links while another test reads it: 47 of 196 loads failed that way.
+
+**Run every PC test before each release.** A test that copies the patched files breaks when a later patch needs a new
+function of the port, and nobody sees it until it runs again. Blood's comparison of the demos stood broken from the CD music
+to 0.1.1 (annejan/tanmatsu-blood v0.1.1, `tools/host/prepare.py`, NOTES.md; PC only).
 
 **A menu tested by a script of the player.** Run it on the PC through the badge's own
 event structures, with a clock that moves only when the menu waits. Two rules make it
@@ -2123,6 +2152,8 @@ notes of the first release that no test covered the two together
   bstone's comes from `system_clock`. With a clock of your own in the host build, take the seed from
   that clock too, or two runs of one script differ (annejan/tanmatsu-blakestone,
   `components/bstone/patches.cmake`, `id_us.cpp`; PC only).
+  Send every clock of the engine through the port's (`clock()`, `gettimeofday()`, `std::chrono`): one that is left out
+  also lets the game's time pass in the port's own menu.
 - A fixed step can make the badge run faster than real time. Speech plays in
   real time, so scripted clicks in the menus come too early, and X-Wing never
   left the concourse. Run the menus in real time and switch the fixed step on

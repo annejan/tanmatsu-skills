@@ -279,6 +279,9 @@ entries:
 - **The P4's ROM has its own miniz, and its names win.** `esp32p4.rom.ld` gives 16 miniz functions fixed addresses (`tinfl_decompress = 0x4fc000f8`, `mz_adler32`, `mz_free`, the `tdefl_*` set). A linker-script assignment overrides a bundled `miniz.c`'s own definition, so a newer miniz's `mz_inflate` calls the ROM's `tinfl` with its own state struct: Half-Life crashed in `memcpy` on its first zip read. Rename the 16 names with `-Dname=<prefix>_name` for every unit that sees `miniz.h` (+14K). DOSBox uses the ROM's `tinfl` on purpose, with no bundled miniz (annejan/tanmatsu-halflife `components/xash3d/CMakeLists.txt`, 4f9210b; build 4, on the badge).
 - **A plain `add_library()` target inside an IDF component gets IDF's global defines (`ESP_PLATFORM`) and include folders**: do not add them by hand (annejan/tanmatsu-halflife `components/xash3d/CMakeLists.txt`, `xash_static_lib()`).
 - **Libraries made with `ld -r` and `objcopy -G` must lose their COMDAT groups too** (`objcopy -R .group`). Otherwise the final link keeps one library's copy of an inline C++ function and drops the other's: "defined in discarded section" (the same file).
+- **An engine with `-fcommon` needs `ld -d -r`.** Without `-d` its COMMON variables have no place, and ESP-IDF's link called
+  1.85 MB of them "discarded" and crashed. The component with the joined object must also require the engine that it
+  calls, even when the engine requires it already: otherwise the linker does not go back there (build only).
 - **Link an overlay that takes the app's symbols through `--just-symbols` with `-Wl,--no-relax-gp`**, so that it reads none of the app's small data through the app's global pointer (annejan/tanmatsu-halflife `components/xash3d/overlay/link_overlay.py`).
 - **Give a plugin of someone else's code names of the C library only.** `--just-symbols=<app>` offers every name of the
   app, so a call into the engine links without a word. Take the names that the module needs from `nm`, look up the archive
@@ -305,6 +308,8 @@ ESP-IDF toolchain. uHexen2 needs `PLATFORM_UNIX=1` by hand, and
 compile-time assert in `common/net_sys.h:89` fails without it)
 (annejan/tanmatsu-hexen2 `components/hexen2/CMakeLists.txt`, 9670860; a
 build fact).
+The toolchain defines neither `__linux__` nor `_WIN32`, and an engine's last `#else` may be old code for MSVC or none at all. Look with
+`grep -rn 'defined(__linux__)'` before the first build, and add `|| defined(__riscv)` where the Linux branch is the right one.
 
 ## Replacing a libc call in an old C++ engine
 

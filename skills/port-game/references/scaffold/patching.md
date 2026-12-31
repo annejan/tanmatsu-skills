@@ -256,6 +256,9 @@ PC only). For Return to Castle Wolfenstein it found a header that had been copie
 outside the folder of the patch (annejan/tanmatsu-rtcw v0.1.0,
 `tools/getengine.sh`, NOTES.md; PC only).
 
+An upstream with a history of a gigabyte is a bad submodule. Copy the files that you need with a script, and write
+the commit down beside them.
+
 ## A fault found in a port made from a sibling is a fault to look for in the sibling
 
 Descent II was made from the released Descent port, and its three faults

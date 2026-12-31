@@ -14,7 +14,7 @@ schema are in the base `tanmatsu` skill and are not repeated here.
 
 | Group | File | Rows |
 |---|---|---|
-| 1. Black screen, or nothing starts | `symptoms/1-black-screen.md` | 14 |
+| 1. Black screen, or nothing starts | `symptoms/1-black-screen.md` | 15 |
 | 2. Boot loop, or the badge is unreachable after a crash | `symptoms/2-boot-loop.md` | 11 |
 | 3. Starts, then crashes at the first load, intro or level | `symptoms/3-crash-at-load.md` | 31 |
 | 4. Hangs or stalls for seconds | `symptoms/4-hangs.md` | 25 |

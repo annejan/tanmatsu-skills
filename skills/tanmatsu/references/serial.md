@@ -181,6 +181,10 @@ So: when `badgelink_mode` gets no answer from an idle launcher, do not keep
 sending. Read pc, ra, mepc and mtval over JTAG first, then use `badge_recover`
 with `rom_reset`.
 
+The launcher also hung twice on a plain blue screen while it changed to BadgeLink mode (2026-12-31, on the badge), once right
+after a game had quit normally. That second time the P4 was gone from USB, so neither JTAG nor `badge_recover` reached it, and only the power
+button helped: ask the human for it. The cause is not proven, and it is not known whether it was the panic above.
+
 ## badgenet
 
 badgenet (nullislandspace/tanmatsu-badgenet) forwards both consoles over

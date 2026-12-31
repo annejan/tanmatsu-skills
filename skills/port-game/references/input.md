@@ -217,6 +217,12 @@ Fn key, and for Y as "yes". Hocus Pocus takes Enter, which is also button A, as 
 its help line says LEFT/RIGHT in place of PGUP/PGDN (annejan/tanmatsu-hocus 8fecf3f, `frontend()` in
 `components/hocus/change_engine.py`; walked by keys alone and by pad alone on the PC).
 
+**Menus that know only a pointer get a Tab key from their own hit test.** Find the one function that says whether the
+pointer is in a button. Let it say no for one picture and write down each place that it is asked for: that is the list of
+buttons, in every menu at once. Buttons that are tested only at a click must be named by hand. Replace the texts that say
+"mouse" or "cursor keys" where the engine makes its table of texts, by comparing the text: other languages then stay as
+they are (a 1990s flying game; PC only).
+
 **Random walks through the menus look for dead ends.** Use only what the player has (arrows, Enter and Esc, or the
 pad), press Esc or B ten times at the end, log each menu and line, and compare what keys and pad reach. 290 walks of
 200 to 400 steps through Forsaken's 38 menus always came out (annejan/tanmatsu-forsaken 9032019, `PORT_SCRIPT` in
@@ -351,7 +357,7 @@ newest sibling copy.
 
 ## Read the mouse so that no click is lost
 
-- **Use `badge_hid_take_state()`, not `badge_hid_get_state()`, for buttons.** A click shorter than one poll is not in the levels. The take call returns the state with the pressed and released bits, and clears the bits, in one locked step. Two separate reads let one click arrive two times (adac9fe).
+- **Use `badge_hid_take_state()`, not `badge_hid_get_state()`, for buttons.** A click shorter than one poll is not in the levels. The take call returns the state with the pressed and released bits, and clears the bits, in one locked step. Two separate reads let one click arrive two times (adac9fe). In a menu use `badge_hid_look()`, with the rules below.
 - **Replay the edges in this order: release, press, then the level as it is now.** That covers a tap, and also a release with a new press, between two polls. tanmatsu-descent: `components/dxx/port/sdl12_events.c`, `button_edges()`.
 - **An engine that reads the buttons once a frame needs the two halves of a tap in different frames.** Duke Nukem 3D sends the first half at once and the second half two frames later. Its engine turns a button off by flipping a bit, so it must never get the same event two times. tanmatsu-duke3d: `sdl12_events.c`, `poll_mouse()`, `mouse_button()` (e571d6a).
 - **Movement is a running total.** Take the first report as the start value. Drop the movement after a long gap: after a level load it is seconds of movement and the player spins round. Shadow Warrior drops it when the last poll was more than 250 ms ago (`sw_input.c`, `poll_mouse()`).
@@ -373,6 +379,27 @@ looks; keys wait in a queue, the pad is a state. From port kit 0.3.1 `badge_hid_
 look, and `tpk_menu` uses it. A port that writes `tpk_menu_port_usb()` itself calls it there in place of
 `badge_hid_take_state(&state, true, true)`, and keeps the old call in the game (annejan/tanmatsu-port-kit v0.3.1,
 CHANGELOG.md, `test_look.c`; on the badge, the repair by hand with a gamepad and a mouse).
+An engine with menus of its own needs five rules with it. Abuse, Blood and Dark Forces each met some of them in their
+0.1.1 (PC only; two quick key taps in Abuse also by script on the badge):
+
+- **One reader.** `badge_hid_get_state()`, and `badge_hid_take_state()` for what it is asked to clear, throw away the
+  changes that wait for `badge_hid_look()`. A log task that read the state twice a second did that. Give other tasks a
+  copy from the one that looks (annejan/tanmatsu-abuse v0.1.1, `latest` in `usb_mouse.c`), or read the mouse's way with
+  `badge_hid_take_state(&state, false, false)`, which takes nothing (annejan/tanmatsu-blood v0.1.1, `bl_mouse_move()`
+  in `port/bl_input.c`).
+- **One press for each look of the engine**, counted in the function where the engine reads its input. NBlood's
+  menu compares the pad's buttons with one button exactly, so two presses in one picture are both lost
+  (`port/bl_presses.cpp` there). Keys need it too: Dark Forces leaves a second press in the queue for the next turn
+  (annejan/tanmatsu-darkforces v0.1.1, `df_keys_pump()`). Abuse's menus skip a pointer move with another event behind
+  it, so Down and Enter in one look chose the button before; its port says "nothing" once after an arrow (`arrow_out` in
+  `ab_event.cpp`). In play hand over all changes at once, or the game lags behind the hand.
+- **A tap stays down long enough to be seen**, 80 ms in Dark Forces' menus, and a new press of the same key ends the one
+  before it first, so that two taps stay two (`codeDown()` in `df_input.cpp`).
+- **What is down when a page, a film or the play begins does nothing until it is let go**, and so does a button that
+  is down when its pad arrives (Blood, `first_look()`). Forget also what a pad or a mouse sent while the page loaded.
+- **A click counts when `mouse_pressed` has it, and once.** `badge_hid_look()` can show the button one look before
+  the click (Dark Forces, `pump_mouse()` in `df_usb.c`).
+
 Test it on a PC: let the call that shows a page take 100 to 900 ms of the test's own clock. In Liquid War that showed the
 lost presses, and two faults that the repair left: presses of two pads in turns became one, and a click overtook the way
 of the mouse before it (annejan/tanmatsu-liquidwar 8d6762e, `host/run-tests.sh`, `LW_SHOW_MS`; six short presses of a

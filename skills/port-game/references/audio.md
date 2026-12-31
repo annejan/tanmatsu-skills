@@ -323,7 +323,7 @@ tanmatsu-shockolate has the same files since 63c074e; its first copy
 
 | Build property | Effect |
 |---|---|
-| `ADLMIDI_BANKS "62"` | Embeds only these banks, by libADLMIDI's numbers from its `banks.ini`. `adl_setBank()` keeps taking those numbers. Needs a C++ compiler for the host |
+| `ADLMIDI_BANKS "62"` | Embeds only these banks, by libADLMIDI's numbers from its `banks.ini`. `adl_setBank()` keeps taking those numbers. Needs a C++ compiler for the host. Bank 0 alone does not work, because `"0"` is false for the `if(adlmidi_banks ...)` in the component: take `"0;2"` |
 | `ADLMIDI_SEQUENCER OFF` | No file player, only the real-time API. For a game with its own sequencer |
 | `ADLMIDI_XMI OFF` | The file player reads MIDI, MUS and HMI/HMP, not XMI |
 | `ADLMIDI_IRAM OFF` | Turns off the IRAM and internal RAM placement below |
@@ -332,6 +332,14 @@ libADLMIDI bank numbers: Descent, banks 2, 3, 4 and 5 (one for each song
 type, see `bank_for()`); Duke Nukem 3D, bank 62; Shadow Warrior, bank 63;
 System Shock, banks 0 and 45.
 
+- **The game's own instrument bank can go in without a file.** Fill a WOPL bank in memory, write it with
+  `WOPL_SaveBankToMem()` and give it to `adl_openBankData()`. HMI's `INST.BNK` and `DRUM.BNK` ("ADLIB-" at byte 2) need
+  `WOPL_VM_HMI`; the timbre library of AIL (`SAMPLE.AD`, `SAMPLE.OPL`; its form is below, under ymfm) needs `WOPL_VM_AIL`. WOPL has the carrier
+  first. With `ADLMIDI_SEQUENCER OFF` and `adl_rt_*` the engine's own sequencer plays the songs. An engine that emulates one
+  sound card may hold the original's sequencer: send its messages to the FM chip and write no player (a 1990s
+  flying game; HMI's bank on the badge, AIL's on the PC).
+- **Do not make the synthesizer while you hold the sound lock.** Its tables took half a second on the badge, and the audio
+  task stood still for as long. Make it first, and take the lock for the pointer.
 - **Only the DOSBox OPL3 emulator is built.** The component's build file
   gives the reason: close to the real chip at a fraction of the CPU time of
   Nuked OPL3. `adl_switchEmulator()` for another core returns -1 and the
@@ -1051,6 +1059,8 @@ a whole core.
   dBFS. Compare with the PC's sound file at the same second, split at 500 Hz,
   before you look for a fault (annejan/tanmatsu-prehistorik2 ae839d2,
   NOTES.md, "Measured on the badge"; on the badge).
+- Silence can be the composer's. Read the times of the notes from the song's file before you look for a fault in the player: one
+  menu's song has pauses of nine seconds.
 - Log the loudest sample that goes to the codec. It splits "no sound" in two
   in one run: 17,000 to 32,768 there and silence at the microphone means
   that the mixer is not the fault (annejan/tanmatsu-rr 1b546d8, `rn_audio_take_peak`; on the badge).

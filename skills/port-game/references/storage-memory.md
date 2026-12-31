@@ -287,7 +287,8 @@ on the PC).
 in each room, 940 KB packed, and stands still meanwhile. ScummVM's `decompressDCL()` takes each code bit by bit; one
 with tables is 4.6 times as fast on the PC. Check such a rewrite over every entry of the game (here 1,821, all with the same
 bytes), and leave what it does not know to the old one (annejan/tanmatsu-scummvm v0.9.1,
-`components/scummvm/port/neverhood_unpack.inc`; its time on the badge was not measured).
+`components/scummvm/port/neverhood_unpack.inc`; its time on the badge was not measured). Every entry matters: the first
+version of such a rewrite for another game failed on 31 of 144 files, and the first level reads none of those (PC only).
 
 ### Count the bytes read, not only the instructions
 
@@ -379,6 +380,13 @@ where a PC shows it at once; it now reads only the title (annejan/tanmatsu-super
 94e29c5). Open every menu once on the badge and look at the
 time.
 
+**Look at every menu once for what the port left out**: a button whose picture file is missing becomes an empty box. And
+take each data file away in turn and run a few short scripts: 142 files and four scripts took three minutes. An engine's own error
+branch may never have run; one crashed there, so look for what led to it. Then do the opposite with exactly the files
+that the README lists: an empty card folder, a first start, and two minutes in the title menu. A flying game reads its title
+film only after a minute there. It first crashed without it, and later the port's own rule "a missing file ends the game" closed it
+for a film that is optional (PC only).
+
 **Count the opens for each file, also of a write.** Little Big Adventure 2 opens
 its settings file 913 times to write it once, one open for each key. That is about
 16 s at 18 ms an open, an estimate. Write such a file once, from memory
@@ -437,6 +445,8 @@ its settings file 913 times to write it once, one open for each key. That is abo
   `known_missing()` in Duke3D). An engine that finds the on-disk spelling by
   listing each directory at every open needs the cache: Red Alert's
   `Resolve_File` is wrapped to `dircache_resolve()` (port/trace.cpp).
+  A PC build on Linux does need the right case: there a plain `fopen()` in small letters made the music silent without
+  a message. Log each file that does not open.
 - **An old settings file keeps old defaults.** A Descent pilot file from an
   older build kept the mouse and the joystick off. After a fix that changes a
   default, delete the file on the card or say so in the README. Shadow
@@ -827,6 +837,15 @@ always check what malloc returns, so the crash is a write through NULL.
    "The SD log", bullet "Log a heartbeat every 2 s"). Duke3D's
    `heartbeat_task()` still calls it: remove those calls if you copy it. The largest-block numbers in this
    file were taken that way; take one once, when you need it.
+5. Count static tables by what they hold, not only by size: dump them in play and count the 64-byte lines that are not zero. One
+   PC client had 81 MB of tables with 5 MB in use (PC only).
+6. Look for data that nothing names before you invent a smaller form. In one level of an id Tech 3 game 37% of the
+   planes were used by no brush and no node (PC only).
+7. An array may be as large as its index type only because the original reads past its end. Give it its true size and an
+   accessor whose `operator[]` sends every index past the end to one spare, empty element. A type in place of the
+   pointer lets the compiler find every use. That saved 10.5 MB in one engine (PC only).
+8. Before you look for a leak because a start through the menu leaves less memory than a start by a script, list the large
+   blocks of both with their callers. The script's start may never load the sounds.
 
 Three more places to look. An engine's `.bss`: doomgeneric's 225 KB
 (`visplanes` 85 KB, `openings` 40 KB, `ticdata` 20 KB) left 49 KB of
@@ -1521,6 +1540,11 @@ and 29 ms (annejan/tanmatsu-liquidwar 7105f4c, `note_task()` in `badge/lw_badge.
   Test it with a script that writes, changes the disk and comes back. That found an engine that forgets the writes when a
   disk goes in over another one; the app now writes them out first (annejan/tanmatsu-atari8 v0.1.0, `host/scripts/disks.txt`,
   `load_disk()` in `main/app.c`; PC only).
+- **A saved state with pointers: write each as a region and an offset**, and one that lies in no region as null. To prove
+  it, hash the state by parts at each frame, and compare a run that goes on with a new process that loads the file. Load it in
+  a new process, not only over a running game: one game had the right colours in the second case and the main
+  menu's in the first. A load from the pause menu needs a look too: what the game does a step in each frame, such as a
+  fade, does not happen in a pause, and the screen stayed black (a 1990s flying game; the black screen on the badge, the rest PC only).
 - A game that saves only at its exit loses everything on a badge that is
   switched off. Save after each race or level too, and make the folder first
   (annejan/tanmatsu-tuxracer 01cff1b; PC only).
