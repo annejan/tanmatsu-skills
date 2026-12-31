@@ -340,7 +340,7 @@ was known two minutes after the playtester's report (fix: 2d835f8).
   caller. In Half-Life `memset` and `memcpy` were 4% of a level, 1% of it a
   32 KB send buffer cleared for each packet (annejan/tanmatsu-halflife
   NOTES.md, builds 66 and 72; on the badge). In POSTAL's parade `double` was 14.3% of core 0, and most of it was one
-  search that sorted by a `double` (tanmatsu-postal NOTES.md, "Badge run 2", not published; on the badge).
+  search that sorted by a `double` (annejan/tanmatsu-postal v0.1.0 NOTES.md, "Badge run 2"; on the badge).
 
 **An error screen must not point to a log that is not there.** A release build
 often writes none. Show the engine's own error text on the screen, and write
@@ -565,8 +565,7 @@ another build (`tools/testrun.py:9`).
   (annejan/tanmatsu-halflife NOTES.md, build 66; on the badge).
 - **The wait for PSRAM shows in a sampling profile by address.** All instructions of a loop run equally often, so what the
   loads and stores have above the median of the loop is waiting. In POSTAL that was at least 37 and 44% of core 0's
-  drawing in two levels, which a count of instructions on the PC does not show (tanmatsu-postal NOTES.md, "Badge run 3", not
-  published; on the badge).
+  drawing in two levels, which a count of instructions on the PC does not show (annejan/tanmatsu-postal v0.1.0 NOTES.md, "Badge run 3"; on the badge).
 - **Do not log inside the callback of `heap_caps_walk()`.** The heap is
   locked, and the app crashes. Collect in the callback, print after
   (annejan/tanmatsu-halflife NOTES.md, build 72).
@@ -645,7 +644,7 @@ a release build whose log is off: compile it out there
   engine's own part, 82 ms on one core, is a second limit. Measure the same scene with everything optional off in the same
   badge visit: that gave the price of the weapon and the status figures, 19 of 122 ms (on the badge).
 - **Name in the log what each wait is for, and keep the worst picture with its parts.** POSTAL's "then wait" was read as the
-  wait for the conversion and was the one for the other core (tanmatsu-postal, `extra()` in `pp_tanmatsu.c`, not published;
+  wait for the conversion and was the one for the other core (annejan/tanmatsu-postal v0.1.0, `extra()` in `pp_tanmatsu.c`;
   on the badge). A mean hides which part was slow: CEH keeps the time of each part of the slowest picture, and that named
   the drawing (annejan/tanmatsu-ceh 53fd322, `worst` in `main/main.c`; on the badge).
 - **Count triangles and pixels for each shader before you make anything faster.** In the same game one line, the smoke of
@@ -908,7 +907,7 @@ time when the order matters.
     pictures of 8 levels were equal and 1 of 86 over all 43 was not. An
     unstable sort makes two right engines differ too: build the old one once
     with a stable sort as the reference (annejan/tanmatsu-jazz2 e82de38, NOTES.md; PC only). Four of POSTAL's levels were
-    equal too, and two of all 45 had a figure with more triangles than colours (tanmatsu-postal NOTES.md, not published; PC only).
+    equal too, and two of all 45 had a figure with more triangles than colours (annejan/tanmatsu-postal v0.1.0 NOTES.md; PC only).
   - A setting that you switch off for the comparison must change the picture. Three comparisons were equal only because its
     section was missing in the INI file (the same; PC only).
   - For an emulator, hash the machine too: memory, collision registers, clock and sound. A faster way to draw can give the
@@ -932,8 +931,8 @@ time when the order matters.
     did, from a function that never set its output when a texture was missing. It does not cover the
     heap: fill `malloc()` apart (annejan/tanmatsu-forsaken 9032019, `GetLevelTexturePath()` in
     `patches/engine.patch`; PC only). POSTAL's second build has `=pattern`, `MALLOC_PERTURB_` and the source files in
-    reversed order together, and compares a checksum of every picture; valgrind then names the line (tanmatsu-postal
-    `host/CMakeLists.txt`, `STRICT`, not published; PC only).
+    reversed order together, and compares a checksum of every picture; valgrind then names the line (annejan/tanmatsu-postal v0.1.0
+    `host/CMakeLists.txt`, `STRICT`; PC only).
   - When the player ends elsewhere in the new build, write position, score and
     clock at each step in both builds, with the same keys at the same steps,
     and `cmp`. Then vary the picture times by a seed. OpenJazz's two builds
@@ -1178,14 +1177,14 @@ time when the order matters.
   PC only). Do this with every script before the first badge build. An over-read of a few bytes gives a right picture on
   the PC and a load access fault on the badge: that was the crash of Jack in the Dark, and one such run named the line
   (annejan/tanmatsu-aitd v0.1.0, `components/aitd/patches/0009-jack-bitmaps.patch`; the crash on the badge).
-  A table with a range check in the debug build only hides negative indexes in the same way (tanmatsu-postal,
-  `QuickMath.h`, not published; PC only).
+  A table with a range check in the debug build only hides negative indexes in the same way (annejan/tanmatsu-postal v0.1.0,
+  `QuickMath.h`; PC only).
   Play several levels in one run, with sounds that still play when a level ends: Aliens versus Predator freed the owners of
-  its sounds first, and each sound then wrote into freed memory. No level alone showed it (tanmatsu-avp,
-  `MainGame_Deinit()` in `patches/engine.patch`, not published; PC only). The sanitizer reports each place once, so a
+  its sounds first, and each sound then wrote into freed memory. No level alone showed it (annejan/tanmatsu-avp v0.1.0,
+  `MainGame_Deinit()` in `patches/engine.patch`; PC only). The sanitizer reports each place once, so a
   harmless report in a hot loop hides a real one there. Give a loop that reads whole words
-  `no_sanitize("address")` and a check of the exact bytes with `__asan_region_is_poisoned()` (tanmatsu-postal,
-  `check_run()` in `pp_draw.cpp`, not published; PC only). Let a test print its failures to stderr: `abort()` does not flush a stdout that goes to a pipe.
+  `no_sanitize("address")` and a check of the exact bytes with `__asan_region_is_poisoned()` (annejan/tanmatsu-postal v0.1.0,
+  `check_run()` in `pp_draw.cpp`; PC only). Let a test print its failures to stderr: `abort()` does not flush a stdout that goes to a pipe.
   Fly every attitude and fight for long, in each game of an engine: a flight
   with much roll and pitch found a read before a table in OpenTIE, and four
   minutes of fight a write outside the picture in its 8-bit drawing, where
@@ -1214,10 +1213,10 @@ time when the order matters.
   `components/titus/sources.cmake`, the change to `scroll.c`; found on the PC,
   the repaired levels run on the badge, 43a5c0a).
 - **Asserts that are compiled out hide the first fault.** Write each place to the log once and go on. It cost nothing that
-  could be measured on the PC (tanmatsu-avp, `ourasert.h` in `patches/engine.patch`, not published; PC only).
+  could be measured on the PC (annejan/tanmatsu-avp v0.1.0, `ourasert.h` in `patches/engine.patch`; PC only).
 - **Count the calls of the soft-float library before you change `double` to `float`.** A counting build of POSTAL on the PC
   gave an estimate of 2.8 ms a picture for the worst level, so nothing was changed. The badge's profile then showed 8 to 14%
-  of core 0 in it: take such an estimate as the least (tanmatsu-postal NOTES.md, not published).
+  of core 0 in it: take such an estimate as the least (annejan/tanmatsu-postal v0.1.0 NOTES.md).
 - **A reference emulator runs with no screen.** Xvfb, `xdotool` for keys
   and `magick import -window root` for pictures drive fs-uae;
   `parecord --monitor-stream=<its sink input>` records its sound. The
@@ -1368,14 +1367,14 @@ time when the order matters.
   bytes, and so do 20 s of play after two loads. Files with changed bytes and a right checksum go through the sanitizers too
   (annejan/tanmatsu-outlaws 5540e06, `ol_state.h`, `ol_save.cpp`, NOTES.md; the test PC only, saving and loading by hand on the badge).
   A save that holds the values of a new game proves nothing: change weapons, health and ammunition in it first
-  (tanmatsu-postal NOTES.md, not published; PC only).
+  (annejan/tanmatsu-postal v0.1.0 NOTES.md; PC only).
 - **A key script with fixed time steps runs on the PC and on the badge.**
   With pictures saved on the card it proves the badge's renderer against
   the PC's without a human (annejan/tanmatsu-wipeout-rewrite
   `components/wipeout/port/wo_autorun.c`, `wo_script.h`, d1e9567; on the
   badge). With the real clock a script walks another way on each build, and two builds cannot be compared: let the game's clock
-  go on by a fixed time for each picture while a script plays (33 ms: tanmatsu-avp, `avp_script_ms()` in
-  `components/avp/port/avp_script.c`, not published; on the badge). A command that puts the player somewhere must also let
+  go on by a fixed time for each picture while a script plays (33 ms: annejan/tanmatsu-avp v0.1.0, `avp_script_ms()` in
+  `components/avp/port/avp_script.c`; on the badge). A command that puts the player somewhere must also let
   go of the keys and set the player's speed to 0, or the next picture is from another place (`go()`, the same file).
 - **PIE code can be checked while the badge is in use elsewhere.** Run the
   loop's instructions, as `objdump -d` gives them, in a small simulator of
@@ -1495,7 +1494,7 @@ badge).
 - A count of the game's pictures stands still in a film and when nothing moves:
   "0 pictures in 5 s" at rest was no stall. Measure while the figure walks
   (annejan/tanmatsu-grim NOTES.md, c77d869). A mean over a whole run must leave the load out: POSTAL's parade
-  had 17.6 pictures a second with it and 18.9 without (tanmatsu-postal NOTES.md, "Badge run 3", not published; on the badge). A mean over 5 s also counts a
+  had 17.6 pictures a second with it and 18.9 without (annejan/tanmatsu-postal v0.1.0 NOTES.md, "Badge run 3"; on the badge). A mean over 5 s also counts a
   loading time and the engine's own `SDL_Delay()` as work: drop that window and
   take the waits out (annejan/tanmatsu-supertux NOTES.md, 591fd82).
 
@@ -2302,8 +2301,8 @@ on the badge).
 One price was less than half of the truth: a film's decoder, 9 ms a picture by the simulator, took 20.5 on the
 badge (annejan/tanmatsu-rtcw v0.2.0, NOTES.md, "The film").
 Aliens versus Predator took Forsaken's prices for a line and 1.31 cycles for an instruction, and got ms by source line for the
-whole game. It foretold 55 to 60 ms a picture in front of a waterfall; the badge took 50 (tanmatsu-avp `tools/rv`, NOTES.md,
-"Speed", not published).
+whole game. It foretold 55 to 60 ms a picture in front of a waterfall; the badge took 50 (annejan/tanmatsu-avp v0.1.0 `tools/rv`, NOTES.md,
+"Speed").
 
 Such a simulator can check the heap too. Never give out a block twice, leave room between
 blocks, keep one state byte for each byte, and print each access outside a block

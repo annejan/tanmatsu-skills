@@ -763,11 +763,10 @@ game's own program. Without a debugger: `objdump -D -b binary -m i8086 -M intel 
 `components/aitd/patches/0004-track-distance.patch`, `0008-found.patch`; PC only).
 
 Two installers of one game can differ in content. POSTAL's Windows package has two levels, a season mode and 20 MB of
-sounds more than the Linux one. Compare by MD5 before you choose the files for the card (tanmatsu-postal NOTES.md, not
-published; PC only).
+sounds more than the Linux one. Compare by MD5 before you choose the files for the card (annejan/tanmatsu-postal v0.1.0 NOTES.md; PC only).
 
 Read the heads of the single files of a released source as well: some can have another owner than the release. Aliens
-versus Predator has three such files, which the port leaves out (tanmatsu-avp `LICENSE`, not published).
+versus Predator has three such files, which the port leaves out (annejan/tanmatsu-avp v0.1.0 `LICENSE`).
 
 ## Worked examples
 

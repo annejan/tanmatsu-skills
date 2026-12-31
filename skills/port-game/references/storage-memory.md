@@ -332,7 +332,7 @@ limit is: 22 ms. Put the KB read from the card in each line of figures; in a men
   (`use_hardware()`); fall back to `sha1_software()` when the test or a call
   fails.
 - **Look for files the engine writes at every start, and for logs of its own.** Aliens versus Predator opened, wrote and closed
-  a log file for every line, about nine lines a picture (tanmatsu-avp, `db.c`, not published; read in the code). Shadow Warrior's
+  a log file for every line, about nine lines a picture (annejan/tanmatsu-avp v0.1.0, `db.c`; read in the code). Shadow Warrior's
   `grpfiles.cache` never matched, because on ESP-IDF `fstat()` gives no date
   and `stat()` does. Its `sw.log` is written without a buffer: one SD write
   for each line. Both are patched out (tanmatsu-shadowwarrior:
@@ -738,7 +738,7 @@ largest block once, when you need it, not in the heartbeat (`diagnostics.md`,
 | Put in PSRAM | How | Evidence |
 |---|---|---|
 | The engine's `.bss` and COMMON (Red Alert about 750 KB: 766,504 bytes of `.bss` in the native x86-64 build; Duke3D about 3 MB, Shadow Warrior about 5 MB) | a linker fragment with a scheme of its own: `bss -> extern_ram`, `common -> extern_ram`, and `CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=y`. ESP-IDF's `extram_bss` scheme is in esp_wifi's fragment and is missing in a build without Wi-Fi. | tanmatsu-duke3d: components/duke3d/linker.lf |
-| Large tables with start values (`.data`) | a compiler launcher that renames the sections and copies the start values from flash before the game task exists. Only worth it when `.data` is large: 176,875 bytes (about 173 KiB) in Shadow Warrior, 8,350 in Duke3D. | tanmatsu-shadowwarrior: components/shadowwarrior/tools/data_image_cc.py; port/sw_tanmatsu.c, `sw_data_image_add()` (11e5f4c). In a C++ engine a constructor may change that data, so copy it before them: `.init_array.00200`, and `sw_data_image_add()` copies at once (tanmatsu-avp, not published) |
+| Large tables with start values (`.data`) | a compiler launcher that renames the sections and copies the start values from flash before the game task exists. Only worth it when `.data` is large: 176,875 bytes (about 173 KiB) in Shadow Warrior, 8,350 in Duke3D. | tanmatsu-shadowwarrior: components/shadowwarrior/tools/data_image_cc.py; port/sw_tanmatsu.c, `sw_data_image_add()` (11e5f4c). In a C++ engine a constructor may change that data, so copy it before them: `.init_array.00200`, and `sw_data_image_add()` copies at once (annejan/tanmatsu-avp v0.1.0) |
 | The game task's stack | `xTaskCreatePinnedToCoreWithCaps(..., MALLOC_CAP_SPIRAM \| MALLOC_CAP_8BIT)`, or `stack_alloc_caps` in `esp_pthread_cfg_t` | tanmatsu-duke3d: port/duke_tanmatsu.c, `duke_tanmatsu_start()`; tanmatsu-lara: main/main.cpp |
 | Every malloc of more than 512 bytes | `CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=512` | sdkconfigs/tanmatsu of Red Alert, System Shock, Descent and Duke3D. Shadow Warrior uses 128. OpenLara does not set it and keeps the default, 16384. |
 | The engine's own cache or zone | cap it. Duke3D: 12 MiB where upstream takes the size of all art files. Shadow Warrior: 14 MiB where upstream asks for 32 MiB and then 64 KB less until malloc works, which takes all PSRAM. | `DUKE_CACHE_SIZE`, `SW_CACHE_SIZE` in each component's CMakeLists.txt |
@@ -1078,13 +1078,12 @@ of the script: a menu that opens a game that opens a menu shows as a depth that 
 the largest part, 8.1 of 30 MB, and not the textures; they became 4-bit. What else helped there: keep the pieces that a level has
 twice only once, with a hash and a compare while it loads (2.7 of 24.8 MB in the largest level; only for data that nobody
 changes later), and keep the table of an archive in memory in place of the whole archive, with the last one open (the peak
-of a load from 24.3 to 22.2 MB) (tanmatsu-avp `host/heap.c`, `PoolShare()` and `ffread.cpp` in `patches/engine.patch`, not
-published; PC only).
+of a load from 24.3 to 22.2 MB) (annejan/tanmatsu-avp v0.1.0 `host/heap.c`, `PoolShare()` and `ffread.cpp` in `patches/engine.patch`; PC only).
 
 **An engine with a resource cache can fit by a limit on one kind.** POSTAL's levels needed up to 47.7 MB, with 7 to 32 MB of
 sounds. With 6 MB for the sounds, and the one that was not used for the longest time released first, every level stays under 23.2 MB. A question
 such as "is this sound playing?" went through the cache and loaded the sound: give it a lookup that does not load
-(tanmatsu-postal `components/postal/patch_postal.py`, `PurgeOldest()` and `Peek()`, not published; PC only).
+(annejan/tanmatsu-postal v0.1.0 `components/postal/patch_postal.py`, `PurgeOldest()` and `Peek()`; PC only).
 
 **A cache that never evicts needs a tour through all levels in one run**, not the peak of each level: 2,819 KB against 2,681
 in Alone in the Dark (annejan/tanmatsu-aitd v0.1.0, `host/scripts/tour.txt`, NOTES.md; PC only).

@@ -36,7 +36,7 @@ change of their code. Alone in the Dark passed its scripts on the badge with it 
 - **The least free internal RAM reads 64 KB too low.** `heap_caps_add_region_with_caps()` now gives a heap that is added
   after the start a lowest value of 0 (`components/heap/heap_caps_init.c:326`), and the pool of
   `CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL` (65536) is added then. So `heap_caps_get_minimum_free_size()` showed 168 KB where
-  the same source on v6.0.2 showed 251 (Aliens versus Predator, both by one script on the badge, 2026-12-31; not published).
+  the same source on v6.0.2 showed 251 (Aliens versus Predator, both by one script on the badge, 2026-12-31; two builds before v0.1.0, records not published).
   Call `heap_caps_monitor_local_minimum_free_size_start()` once at the start of the app. The port kit does it from v0.4.2:
   its example went from least 218 to least 283 KB, with 292 free (on the badge, 2026-12-31). In a log without that call,
   take the 64 KB off "free" as well before you compare.

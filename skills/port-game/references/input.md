@@ -212,8 +212,8 @@ single profile is taken without a question. Take a picture after each key: a log
 show that a person sees what it did (annejan/tanmatsu-descent3 981f65c, patches 0058 and 0059; on the badge, also by hand).
 A pad has no letters: let a box that asks for a name take an empty one and fill in a default, such as "Pilot 2" or
 "Level 8, slot 2" (the same patch 0059; this part on the PC only). Or let Up and Down change the letter, Right add one and
-Left take one away: with that a pad alone made a profile in Aliens versus Predator (tanmatsu-avp, `avp_menus.c` in
-`patches/engine.patch`, not published; by script on the badge).
+Left take one away: with that a pad alone made a profile in Aliens versus Predator (annejan/tanmatsu-avp v0.1.0, `avp_menus.c` in
+`patches/engine.patch`; by script on the badge).
 Menus of DOS games also ask for Page up and Page down, which the badge has only where the port gives them an
 Fn key, and for Y as "yes". Hocus Pocus takes Enter, which is also button A, as a yes and to turn a page, and
 its help line says LEFT/RIGHT in place of PGUP/PGDN (annejan/tanmatsu-hocus 8fecf3f, `frontend()` in
@@ -409,8 +409,8 @@ An engine with menus of its own needs five rules with it. Abuse, Blood and Dark 
   then, and pass on the changes after it (annejan/tanmatsu-aitd v0.1.0, `only_look` in `components/aitd/port/ad_controls.c`;
   PC only).
 - **A key that opens a menu can close it in the same picture** when the engine looks at the key twice. Clear it where the
-  menu opens. And a list made for 480 lines does not fit 240: let it move with the chosen row (tanmatsu-avp,
-  `AvP_TriggerInGameMenus()` and `TopOfInGameMenu()` in `patches/engine.patch`, not published; PC only).
+  menu opens. And a list made for 480 lines does not fit 240: let it move with the chosen row (annejan/tanmatsu-avp v0.1.0,
+  `AvP_TriggerInGameMenus()` and `TopOfInGameMenu()` in `patches/engine.patch`; PC only).
 - **A character key that the port sends as down and up at once is never "held".** A game that asks for the state of a letter
   misses it, such as Full Throttle's Shift+V in ScummVM (`pumpKeyboard()` in `tanmatsu_events.cpp`, `insane_enemy.cpp`;
   from the code, not tried on the badge).

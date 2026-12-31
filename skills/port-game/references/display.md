@@ -1064,8 +1064,8 @@ A tick with 200 units became slower, 15.0 to 19.7 ms, because both cores now use
 
 **Or let each core draw the whole list, cut to its own rows.** It needs no locks and keeps the order, and the row between the
 halves moves with the measured times. POSTAL went from 20.1 to 26.3 pictures a second in its first level and from 13.2 to 18.9
-in the parade (means of the play, without the load), with other changes in the same build (tanmatsu-postal `components/postal/port/pp_draw.cpp`, NOTES.md,
-"Badge run 3", not published; on the badge).
+in the parade (means of the play, without the load), with other changes in the same build (annejan/tanmatsu-postal v0.1.0 `components/postal/port/pp_draw.cpp`, NOTES.md,
+"Badge run 3"; on the badge).
 
 - Make one list for a picture. Drawn in several pieces, one core waits in each piece although both draw for the same time in
   all: 14% of core 0 there. Compare the wait with the times of both cores. The repair, one list that core 1 draws while it is

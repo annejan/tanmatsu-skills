@@ -565,8 +565,7 @@ Before the version is chosen and before the release is called done:
    text of every licence in the binary, not only an overview: the GPL, the
    LGPL and the Sustainable Use License each ask that their text travel
    with the program. A licence that asks for this goes into the GitHub release
-   as well, next to the binary (tanmatsu-avp `.github/workflows/build.yml`,
-   not published). tanmatsu-devilutionx `tools/mklicense.sh` (MIT) writes
+   as well, next to the binary (annejan/tanmatsu-avp v0.1.0 `.github/workflows/build.yml`). tanmatsu-devilutionx `tools/mklicense.sh` (MIT) writes
    it from `LICENSE` and `LICENSES/*.txt`.
 4. `gh release download v<version> -R <owner>/<repo> -p <game>-tanmatsu.bin
    -O <slug>/<game>.bin`.
