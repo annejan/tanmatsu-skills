@@ -128,13 +128,13 @@ to `main`, on a `v*` tag and on pull requests (tanmatsu-shadowwarrior).
 | Job | What it does |
 |---|---|
 | `reuse` | `actions/checkout@v7`, `pipx run reuse==6.3.0 lint`; with submodules: `submodules: recursive` and `reuse --include-submodules lint` |
-| `build` | container `mirror.gcr.io/espressif/idf:v6.0.2`, matrix `tanmatsu`; `make build DEVICE=<device> RELEASE=1 IDF_PATH="$IDF_PATH" IDF_SOURCE="$IDF_PATH/export.sh"`; uploads `<game>-<device>.bin` with `actions/upload-artifact@v7` |
+| `build` | container `mirror.gcr.io/espressif/idf:v6.1.1` (the version of `IDF_VERSION` in the `Makefile`; v6.0.2 in releases before 2026-12-31), matrix `tanmatsu`; `make build DEVICE=<device> RELEASE=1 IDF_PATH="$IDF_PATH" IDF_SOURCE="$IDF_PATH/export.sh"`; uploads `<game>-<device>.bin` with `actions/upload-artifact@v7` |
 | `release` | only for `refs/tags/v*`, needs both jobs, `contents: write`; `actions/download-artifact@v8` with `merge-multiple: true`; creates the release if it is missing and uploads `<game>-*.bin` with `--clobber` |
 
 - The `IDF_SOURCE` override is needed: the Makefile's defaults are not there.
 - The libADLMIDI component builds a bank generator with the host C++
-  compiler. The `espressif/idf:v6.0.2` container has one: System Shock's CI
-  passed without an install step. Descent, Duke3D and Shadow Warrior keep
+  compiler. The `espressif/idf` container has one: System Shock's CI
+  (v6.0.2) passed without an install step. Descent, Duke3D and Shadow Warrior keep
   `command -v c++ || apt-get install -y g++` as a guard.
 - **Tanmatsu only.** badge.team will not make a Konsool until the
   ESP32-P4X is stable (the human, 2026-12-09), and the app repository
@@ -148,8 +148,8 @@ to `main`, on a `v*` tag and on pull requests (tanmatsu-shadowwarrior).
 - **Pull nothing from Docker Hub.** On 2026-12-16 it refused GitHub's
   runners (429 Too Many Requests), and the run for Doom's v0.1.0 failed
   before it built anything. Use `container:
-  mirror.gcr.io/espressif/idf:v6.0.2`, Google's mirror with the same digest
-  and no login, and `pipx run reuse==6.3.0 lint` in place of
+  mirror.gcr.io/espressif/idf:v6.1.1`, Google's mirror of the same image
+  with no login, and `pipx run reuse==6.3.0 lint` in place of
   `fsfe/reuse-action` (annejan/tanmatsu-halflife 957f568,
   annejan/tanmatsu-doom 4c1d5fe, both `.github/workflows/build.yml`).
 - **Give the workflow a `workflow_dispatch` input `tag`** that checks out,
@@ -268,6 +268,7 @@ missing; plain `reuse lint` passes (annejan/tanmatsu-dosbox f242ab0; tried witho
   is W3C, and its text must stay in `LICENSES/` to go into the app's
   `LICENSE`. tanmatsu-keen's `tools/reuse-check.sh` runs `reuse lint --json`
   and lets only that named licence through (9364174).
+- **`magick` refuses to write to a path that begins with `../`** (its security policy). Run it in the project's folder.
 - **Icons need a known licence.** Duke3D's are made from upstream's icon, so
   they are `GPL-2.0-or-later`. Shadow Warrior's are drawn by a script and are
   `CC0-1.0` (tanmatsu-shadowwarrior: `tools/mkicon.py`). Use no game artwork.

@@ -7,9 +7,13 @@ version, the partition and size limits, and the Makefile targets. Read it
 before `git init`, and again at the first compile error, the first link error
 and the first size error. USB ids, flashing rules, the display, audio and input
 APIs and the metadata schema are in the base `tanmatsu` skill and are not
-repeated here. All six ports, and Supaplex (tanmatsu-supaplex), build with
-ESP-IDF v6.0.2 (`IDF_VERSION` in each `Makefile`, the same version as the CI
-container) and its riscv32-esp-elf GCC 15.2.0.
+repeated here.
+
+**Build a new port with ESP-IDF v6.1.1** (`IDF_VERSION` in the `Makefile`, and the
+same version in the CI container). A port in work moves to it now, a released
+one with its next update (the human, 2026-12-31). The first ports were built
+with v6.0.2, so what this skill read in v6.0.2's sources names that version.
+What the move changes is in `scaffold/size-and-make.md`, "From ESP-IDF v6.0.2 to v6.1.1".
 
 ## The rest of this reference
 
@@ -87,7 +91,7 @@ with its licence (all MIT or BSD-2-Clause from 2dd8dd4 on; the crash
 record, the profiler and the sound ring were GPL-3.0-or-later before),
 and `port-kit.mk` with the badgelink targets and a flash guard.
 Add it as a submodule and `EXTRA_COMPONENT_DIRS`; its `examples/minimal`
-builds with ESP-IDF v6.0.2. tanmatsu-dethrace was the first port to use
+builds with ESP-IDF v6.0.2 (`IDF_VERSION` in its `Makefile`, v0.4.0). tanmatsu-dethrace was the first port to use
 it: it pins f4ace9c and takes `tpk_display`, `tpk_audio`, `tpk_badge_hid`,
 `tpk_sdlog`, `tpk_crashlog` and `tpk_profiler`, and its version 0.1.0
 plays on the badge. What it found: `tpk_display` takes RGB565 pictures

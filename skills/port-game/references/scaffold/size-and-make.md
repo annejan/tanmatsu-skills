@@ -21,6 +21,26 @@ other parts. Other file names here are in `references/`, one folder up.
 - **Take the radio out of `main/CMakeLists.txt` when the game has no network.** With `esp-hosted-tanmatsu`, `tanmatsu-wifi` and `bt` no longer required, OpenJazz's app went from 1,939,184 to 1,561,120 bytes, 378 KB less (openjazzfortanmatsu 5d8d5ba, not published; build only). What linking them starts at boot is in `storage-memory.md`, "The radio shares the SD/MMC controller".
 - **Turn the run-time flags of games you do not ship into `(0)`.** Rednukem shares its code with other games through macros such as `REALITY` and `DEER`; defined as `(0)`, the linker drops their code and static data (annejan/tanmatsu-rr 1e1ad88: `components/rednukem/patches.cmake`; build only).
 
+## From ESP-IDF v6.0.2 to v6.1.1
+
+The compiler is the same (esp-15.2.0_20251204 in both `tools/tools.json`), and three apps on badge-bsp 2.0.3 needed no
+change of their code. Alone in the Dark passed its scripts on the badge with it on 2026-12-31, and CEH runs on it
+(annejan/tanmatsu-aitd ac2de49, NOTES.md; annejan/tanmatsu-ceh).
+
+- **Set** `IDF_VERSION ?= v6.1.1` in the `Makefile` and the container `mirror.gcr.io/espressif/idf:v6.1.1` in the CI, and
+  delete the generated `sdkconfig_*` and the build folder. With an ESP-IDF that you installed by hand, `.IDF_TOOLS_PATH`
+  names the folder that has `python_env/idf6.1_*`: `~/.espressif`, not the default `~/.espressif/tools`.
+- **Look at the size.** An app grows by 16 to 26 KB, most of it in ESP-IDF's own parts for files, DMA and the card. In
+  Alone in the Dark the memory for DMA and the largest stack frame stayed the same; Aliens versus Predator lost 1.6 KB of
+  internal RAM (NOTES.md, not published).
+- **The interrupt watchdog waits 800 ms in place of 300** in an app with PSRAM, so a hang with interrupts off is reported
+  later (`ESP_INT_WDT_TIMEOUT_MS` in `components/esp_system/Kconfig`; without PSRAM it is still 300).
+- **The panel's `on_refresh_done` is now an old name for `on_frame_buf_complete`**, in the same place of the structure and
+  called at the same moment. It works, with a warning (`esp_lcd_mipi_dsi.h`).
+- **A copy of an ESP-IDF component in the project must come from the same ESP-IDF.** The PPA driver with 8-bit input
+  (`components/esp_driver_ppa`) replaces ESP-IDF's by name, and its sources differ between the two versions. Copy the driver
+  of v6.1.1 and make the change there again: v6.1.1 has no 8-bit input of its own.
+
 ## Makefile targets
 
 The `Makefile` is the same file in the five submodule ports but for slug, title, the release macro and the SD targets: tanmatsu-shadowwarrior has no `install-sd`. tanmatsu-supaplex, the seventh port, has `install-data` and `install-bundle` for its freeware data in its place (be569d4). `DEVICE` is `tanmatsu` (default) or `konsool`.
@@ -37,7 +57,7 @@ The `Makefile` is the same file in the five submodule ports but for slug, title,
 | `make install-sd [BIN=<file>]` | `build`, then uploads `metadata.json`, the icons and the binary, named as `executable` in `metadata.json`, to `/sd/apps/<slug>/`. Nothing goes into AppFS. `BIN=` names another binary, such as a release download (tanmatsu-descent 3045db2) |
 | `make uninstall-appfs` | Deletes the AppFS copy and `/int/apps/<slug>/` of `make install` (tanmatsu-descent 3045db2) |
 | `make run` | Starts the app by slug |
-| `make prepare` | Installs ESP-IDF v6.0.2 into `./esp-idf`. A `.IDF_PATH` file with the path of an existing install avoids it. |
+| `make prepare` | Installs the ESP-IDF of `IDF_VERSION` (v6.0.2 in these ports, v6.1.1 for a new one) into `./esp-idf`. A `.IDF_PATH` file with the path of an existing install avoids it. |
 
 **Install on the SD card when AppFS is full.** The launcher lists an app from
 `/sd/apps/<slug>/` and, when it starts, copies the binary into AppFS ("Copying

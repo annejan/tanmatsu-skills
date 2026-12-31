@@ -287,6 +287,10 @@ badgeteam/ble-hid-host. It doubles an app (571K to 1213K) and takes 42K to
 
 ## Updating an app to badge-bsp 2 and ESP-IDF 6
 
+Use ESP-IDF v6.1.1 for a new app and for one in work; a released app moves with
+its next update. Three apps from 6.0.2 needed no change of their code; what to
+look at is in the `port-game` skill, `references/scaffold/size-and-make.md`.
+
 From ranzbak/konsoolnes ca6d3cd (badge-bsp 2.0.3, ESP-IDF 6.0.2) and the
 ports in the `port-game` skill:
 

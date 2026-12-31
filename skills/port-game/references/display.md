@@ -173,6 +173,8 @@ blocking framebuffer to two, and Retro_Metro already waited on
 ## Past the ceiling: wait for the refresh, not for a timer
 
 **Flip, then wait for the driver's `on_refresh_done`, not a fixed 16.8 ms.**
+ESP-IDF v6.1.1 calls it `on_frame_buf_complete`; the old name still works, with a warning (on the badge,
+annejan/tanmatsu-aitd ac2de49).
 P4 projects that wait on the refresh callback:
 
 | Project | Buffers | Result (the author's numbers, against the author's own baseline) |
@@ -495,7 +497,8 @@ does nothing (not measured).
 ESP-IDF's driver does not offer this (a TODO in `ppa_blend.c`).
 tanmatsu-descent carries a project component named `esp_driver_ppa` (System
 Shock has a copy too, 63c074e), a copy of
-v6.0.2's driver, which replaces IDF's by name. The patch is one function,
+v6.0.2's driver, which replaces IDF's by name (with another ESP-IDF, make the
+copy anew from its driver: `scaffold/size-and-make.md`). The patch is one function,
 `void ppa_blend_set_l8_clut(const uint32_t *clut)`, and a few lines in
 `ppa_blend_transaction_on_picked()`: while a table is set, a blend input
 declared `PPA_BLEND_COLOR_MODE_A8` is read as L8 (rx colour mode 4) and the
