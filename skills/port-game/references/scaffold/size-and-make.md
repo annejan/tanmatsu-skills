@@ -42,8 +42,8 @@ change of their code. Alone in the Dark passed its scripts on the badge with it 
   take the 64 KB off "free" as well before you compare.
 - **About 11 KB of internal RAM is really gone** in the same comparison: FATFS now takes its buffers from internal DMA memory
   first (`ff_memalloc()` in `components/fatfs/port/freertos/ffsystem.c`, `CONFIG_FATFS_ALLOC_PREFER_ALIGNED_WORK_BUFFERS`).
-  `CONFIG_FATFS_ALLOC_PREFER_EXTRAM=y` puts them in PSRAM, and so does switching the first one off when the port has a card
-  cache with aligned buffers of its own, as POSTAL does (`sdkconfigs/general`, not published; both from the source, no figure yet).
+  `CONFIG_FATFS_ALLOC_PREFER_EXTRAM=y`, with that option left on, asks for PSRAM. To switch the option off does not: the last
+  line is then `heap_caps_calloc(…, MALLOC_CAP_DEFAULT)`, which looks in internal RAM first (from the source, no figure yet).
 - **The interrupt watchdog waits 800 ms in place of 300** in an app with PSRAM, so a hang with interrupts off is reported
   later (`ESP_INT_WDT_TIMEOUT_MS` in `components/esp_system/Kconfig`; without PSRAM it is still 300).
 - **The panel's `on_refresh_done` is now an old name for `on_frame_buf_complete`**, in the same place of the structure and
