@@ -326,6 +326,20 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   empty, its click was lost, and the next key chose "Play game": a map came, as expected, and nobody noticed. Save in
   one run, load in the next, and compare something that a new game does not have (the same,
   `host/scripts/m2menusave.txt` and `m2menuload.txt`; on the badge).
+  A page that a script did not expect is a fault as well: count it and fail. "Press Esc and go on" hid a page of Alone in
+  the Dark that came back for ever, and it was put down to the script twice (annejan/tanmatsu-aitd v0.1.0,
+  `components/aitd/patches/0008-found.patch`, `host/scripts/found.txt`; PC only). Count also what must happen: a script "through
+  all levels" stayed in level 1, because its `level` did not end the level that ran, and only the number of "LEVEL ends"
+  lines showed it (tanmatsu-avp `components/avp/port/avp_script.c`, not published; PC only).
+- **Repeat a key until the page has gone.** A key sent once when a page opens can fall into the page's own first pause.
+  One script failed four times on that (annejan/tanmatsu-aitd v0.1.0, `dismiss` in `components/aitd/port/ad_script.c`; on the
+  badge).
+- **Wait for the game's events, not for seconds, and give each wait a limit** that writes FAIL with the line and the last
+  event, and ends the app. With `wait play`, `wait menu` and counted pictures one script served POSTAL's 45 levels
+  at any speed (tanmatsu-postal `components/postal/port/pp_script.c`, not published; PC only). For an engine that you do not
+  know, wait until the game opens a named file or shows its pointer: both are hooks in the port's own layer
+  (tanmatsu-scummvm `port/autorun.cpp`, eec31e0, not published; PC only). Log the file that is opened, not the start of the
+  player: a game can go on to its next film inside the running one, as LucasArts' INSANE does.
 - **An SD install is a trap here.** `app_start` starts the AppFS copy, and
   the launcher copies the card's build over it only when it starts the app
   itself, with its reinstall-on-mismatch setting on (off by default) and a

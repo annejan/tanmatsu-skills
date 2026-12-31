@@ -712,7 +712,9 @@ decoder, no conversion of the human's files.
 When the mixer comes too late, such a ring plays old sound again. Count how far the engine has mixed
 (`SNDDMA_Submit()`) and how far the task has played, play silence beyond that, and log both (annejan/tanmatsu-rtcw v0.1.0,
 `fill()` in `components/engine/port/ef_snd.c`; the counters on the badge, a late block not seen there yet).
-GOG's DOS games name the image `.gog` and the cue sheet `.inst`; a track
+GOG's DOS games name the image `.gog` and the cue sheet `.inst` or `.ins`
+(`GAME.GOG` and `GAME.INS` in Alone in the Dark, with its music and voices;
+annejan/tanmatsu-aitd v0.1.0, README.md); a track
 starts at `((minute * 60 + second) * 75 + frame) * 2352` bytes (annejan/tanmatsu-rr 1e1ad88:
 `tools/cdtracks.py`; PC only).
 

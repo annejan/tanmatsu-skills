@@ -247,10 +247,27 @@ entries:
 
 ## Linking traps
 
-- **A float over 2^32 cast to `uint32_t` wraps on a PC and saturates on
+- **`WHOLE_ARCHIVE` for the component of every C++ engine, from the first build.** ESP-IDF links a component as an
+  archive, and the linker takes from an archive only the files that somebody names. A file that does nothing but enter
+  itself in a list, in a static constructor, is left out without a word: a loader, a table, a class or a command then
+  "does not exist". Aliens versus Predator lost 22 of 119 constructors in its first badge build, with all its loaders of
+  pictures; POSTAL lost 18 of 171 files, four of them with constructors, and no level started (both on the badge). A PC
+  build that links the object files has them all.
+  - Write `WHOLE_ARCHIVE` in `idf_component_register()`. With it POSTAL's levels play on the badge.
+  - Check after each link: compare the constructors (`.init_array`) of the library with those of the program, or the
+    list of `ar t` with the map file.
+  - Link the PC build from an archive as well, with `--whole-archive` only when the component says `WHOLE_ARCHIVE`.
+    Without it, both engines then failed on the PC as on the badge.
+  - Let the engine count at its start what has entered itself, and compare with a number from the sources.
+
+  (tanmatsu-avp `tools/check-constructors.py`, `host/Makefile`, `check_loaders()` in `components/avp/port/avp_run.c`;
+  tanmatsu-postal `components/postal/CMakeLists.txt`, NOTES.md, "Badge run 1"; both not published)
+- **A float over 2^32 or below 0 cast to `uint32_t` wraps on a PC and saturates on
   the P4.** A slow sine in a demo's music moved on the PC and stood still
   on the badge. Cast to `int64_t` first (annejan/tanmatsu-decay NOTES.md, 1d6c211;
-  on the badge).
+  on the badge). A float below 0 becomes 0 on the P4 and wraps on a PC, so distances and angles go wrong with no
+  message. `-fsanitize=undefined` does not look for this: add `-fsanitize=float-cast-overflow` to the PC build
+  (tanmatsu-postal, `doofus.cpp`, `dispenser.cpp`, not published; PC only).
 - **Two C++ files must not each define their own `struct Tex`.** The linker
   keeps one copy of `std::map<unsigned, Tex>` for both, and the other file
   then reads the wrong layout, with no warning. Put helper types in an
@@ -269,6 +286,10 @@ entries:
   engine to `CLOCK_MONOTONIC` (ESP-IDF v6.0.2
   `components/esp_libc/src/time.c`, `clock_gettime()`; annejan/tanmatsu-blood NOTES.md, d74e67e; from
   the code, no badge run).
+- **`LONG_MAX was not declared`.** The toolchain's headers do not bring `<limits.h>` along as glibc's do. Include it in the
+  engine's common header (tanmatsu-postal, `RSPiX.h`, not published; build only).
+- **Build an old engine once with `-Wreturn-local-addr -Wreturn-type`.** Both are crashes with a current GCC: it turns the
+  returned address of a local array into NULL (tanmatsu-postal, `GetChallengeTitle()` in `game.cpp`, not published; PC only).
 - **`nanosleep()` is declared and does not exist.** `time.h` of the toolchain
   has it, so the file compiles, and only the badge's link fails (ESP-IDF 6.0.2;
   a PC build does not show it). Define it in the port with `usleep()`

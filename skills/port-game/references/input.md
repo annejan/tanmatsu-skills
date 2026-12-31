@@ -403,6 +403,15 @@ An engine with menus of its own needs five rules with it. Abuse, Blood and Dark 
   before it first, so that two taps stay two (`codeDown()` in `df_input.cpp`).
 - **What is down when a page, a film or the play begins does nothing until it is let go**, and so does a button that
   is down when its pad arrives (Blood, `first_look()`). Forget also what a pad or a mouse sent while the page loaded.
+  The same when the port's own menu closes: its button B also opened the game's options. Look only at what is down
+  then, and pass on the changes after it (annejan/tanmatsu-aitd v0.1.0, `only_look` in `components/aitd/port/ad_controls.c`;
+  PC only).
+- **A key that opens a menu can close it in the same picture** when the engine looks at the key twice. Clear it where the
+  menu opens. And a list made for 480 lines does not fit 240: let it move with the chosen row (tanmatsu-avp,
+  `AvP_TriggerInGameMenus()` and `TopOfInGameMenu()` in `patches/engine.patch`, not published; PC only).
+- **A character key that the port sends as down and up at once is never "held".** A game that asks for the state of a letter
+  misses it, such as Full Throttle's Shift+V in ScummVM (`pumpKeyboard()` in `tanmatsu_events.cpp`, `insane_enemy.cpp`;
+  from the code, not tried on the badge).
 - **A click counts when `mouse_pressed` has it, and once.** `badge_hid_look()` can show the button one look before
   the click (Dark Forces, `pump_mouse()` in `df_usb.c`).
 

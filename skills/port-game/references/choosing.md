@@ -756,6 +756,19 @@ A GOG installer can hold several languages under the same file names. List
 them with `innoextract --list-languages` and choose one with `--language`
 (Eye of the Beholder II 1.1, tanmatsu-scummvm, the port's notes, not published).
 
+An engine that was rebuilt from a later game of a series can have that game's numbers in the first one, and nothing
+crashes: in Alone in the Dark a car stopped on the road and a closed page came back. Compare each number with the first
+game's own program. Without a debugger: `objdump -D -b binary -m i8086 -M intel --adjust-vma=<offset>` on a piece of the
+16-bit program, after a search for the constant's bytes (`3d 2c 01` is `cmp ax,300`) (annejan/tanmatsu-aitd v0.1.0,
+`components/aitd/patches/0004-track-distance.patch`, `0008-found.patch`; PC only).
+
+Two installers of one game can differ in content. POSTAL's Windows package has two levels, a season mode and 20 MB of
+sounds more than the Linux one. Compare by MD5 before you choose the files for the card (tanmatsu-postal NOTES.md, not
+published; PC only).
+
+Read the heads of the single files of a released source as well: some can have another owner than the release. Aliens
+versus Predator has three such files, which the port leaves out (tanmatsu-avp `LICENSE`, not published).
+
 ## Worked examples
 
 | Port | Upstream engine | Why this engine | Rejected, and the reason given |
@@ -878,7 +891,10 @@ them with `innoextract --list-languages` and choose one with `--language`
 - Game data notes. A GOG installer for Linux (`gog_*.sh`, makeself) is a
   zip archive after the script: `unzip -q installer.sh -d dir` opens it
   without running it (unzip warns and returns 1); the game is in
-  `data/noarch/data` (tanmatsu-fodder scout, not published). Descent II needs less
+  `data/noarch/data` (tanmatsu-fodder scout, not published). Python's
+  `zipfile` reads a member of 4 GB as a stream, without unpacking it, when the
+  pieces are taken in the order of the data (tanmatsu-scummvm `tools/pak.py`,
+  87d81a8, not published; PC only). Descent II needs less
   texture RAM than Descent 1, not more: a 2.4 MB cache paged from one
   `.pig` per level set (`PIGGY_BUFFER_SIZE`), where Descent 1 loads the
   whole `.pig`; its sounds are the big part (`descent2.s22` is 5.16 MB in

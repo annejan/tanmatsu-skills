@@ -919,7 +919,9 @@ time when the order matters.
     picture that differs comes from a local variable read before it is set. In Forsaken 139 of 13,154
     did, from a function that never set its output when a texture was missing. It does not cover the
     heap: fill `malloc()` apart (annejan/tanmatsu-forsaken 9032019, `GetLevelTexturePath()` in
-    `patches/engine.patch`; PC only).
+    `patches/engine.patch`; PC only). POSTAL's second build has `=pattern`, `MALLOC_PERTURB_` and the source files in
+    reversed order together, and compares a checksum of every picture; valgrind then names the line (tanmatsu-postal
+    `host/CMakeLists.txt`, `STRICT`, not published; PC only).
   - When the player ends elsewhere in the new build, write position, score and
     clock at each step in both builds, with the same keys at the same steps,
     and `cmp`. Then vary the picture times by a seed. OpenJazz's two builds
@@ -1161,7 +1163,11 @@ time when the order matters.
   `-fsanitize=address,undefined -fsanitize-recover=all` and run with `ASAN_OPTIONS=halt_on_error=0`;
   the run option does nothing without the other. Forsaken's write to `Ships[255]`, far behind the table,
   was found only with both sanitizers (annejan/tanmatsu-forsaken 9032019, `host/port/build.sh`;
-  PC only). Let a test print its failures to stderr: `abort()` does not flush a stdout that goes to a pipe.
+  PC only). Do this with every script before the first badge build. An over-read of a few bytes gives a right picture on
+  the PC and a load access fault on the badge: that was the crash of Jack in the Dark, and one such run named the line
+  (annejan/tanmatsu-aitd v0.1.0, `components/aitd/patches/0009-jack-bitmaps.patch`; the crash on the badge).
+  A table with a range check in the debug build only hides negative indexes in the same way (tanmatsu-postal,
+  `QuickMath.h`, not published; PC only). Let a test print its failures to stderr: `abort()` does not flush a stdout that goes to a pipe.
   Fly every attitude and fight for long, in each game of an engine: a flight
   with much roll and pitch found a read before a table in OpenTIE, and four
   minutes of fight a write outside the picture in its 8-bit drawing, where
@@ -1189,6 +1195,11 @@ time when the order matters.
   keys in each level did (annejan/tanmatsu-titus 200798e,
   `components/titus/sources.cmake`, the change to `scroll.c`; found on the PC,
   the repaired levels run on the badge, 43a5c0a).
+- **Asserts that are compiled out hide the first fault.** Write each place to the log once and go on. It cost nothing that
+  could be measured on the PC (tanmatsu-avp, `ourasert.h` in `patches/engine.patch`, not published; PC only).
+- **Count the calls of the soft-float library before you change `double` to `float`.** A counting build of POSTAL on the PC
+  gave an estimate of 2.8 ms a picture for the worst level, so nothing was changed (tanmatsu-postal NOTES.md, not published;
+  PC only).
 - **A reference emulator runs with no screen.** Xvfb, `xdotool` for keys
   and `magick import -window root` for pictures drive fs-uae;
   `parecord --monitor-stream=<its sink input>` records its sound. The
@@ -1206,6 +1217,8 @@ time when the order matters.
   ends at once, but the script then finds the first one's screen and goes on: both games share it, and the
   pictures are wrong with no error (tanmatsu-scummvm cd28bf0, `tools/autorun_pc.py`, `--display`,
   NOTES.md (not published); PC only).
+  Take SIGTERM in such a Python script: without a handler it ends the script before its `finally`, and the game and its
+  Xvfb go on running (tried on the PC; `autorun_pc.py` has no handler yet).
 - **Count cache misses on the PC.** `valgrind --tool=callgrind
   --cache-sim=yes --D1=65536,2,64 --LL=262144,8,64`, with
   `--toggle-collect` on the tick and on the frame. In GTA 3 it showed that
@@ -1824,6 +1837,9 @@ PC first, and three of the badge's pictures differed from the PC's by 12 to 77 o
   before the game has a set. Start the game fresh for each of the 129 sets,
   because a jump from set to set leaves state behind (annejan/tanmatsu-grim
   a7547cd, after the inventory key's crash of ba7ae5b; PC only).
+  For a game with rooms, put the player into every room, at the free point farthest from the walls, taken from the
+  room data. That showed four engine faults of Alone in the Dark that a walk through the first floor does not
+  (annejan/tanmatsu-aitd v0.1.0, `tools/rooms.py`; PC only).
 
 ## A timedemo of your own, and a Quake-family engine with nobody there
 
