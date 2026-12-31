@@ -1494,7 +1494,8 @@ badge).
 
 - A count of the game's pictures stands still in a film and when nothing moves:
   "0 pictures in 5 s" at rest was no stall. Measure while the figure walks
-  (annejan/tanmatsu-grim NOTES.md, c77d869). A mean over 5 s also counts a
+  (annejan/tanmatsu-grim NOTES.md, c77d869). A mean over a whole run must leave the load out: POSTAL's parade
+  had 17.6 pictures a second with it and 18.9 without (tanmatsu-postal NOTES.md, "Badge run 3", not published; on the badge). A mean over 5 s also counts a
   loading time and the engine's own `SDL_Delay()` as work: drop that window and
   take the waits out (annejan/tanmatsu-supertux NOTES.md, 591fd82).
 

@@ -318,6 +318,10 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   there), and move the script clock on by the time a screenshot takes
   (tanmatsu-dosbox `components/t386/port/t386_tanmatsu.c`, 46e1eb8, `t386`
   branch; on the badge).
+- **A release build that reads a test script loses its keys to a file that was left behind.** In POSTAL any `script.txt` with
+  one word in it takes the keyboard, the mouse and the gamepad from the player. Delete the file before a person plays and say
+  so in the README, or ask for a first line that no other file has (tanmatsu-postal `pp_script_load()` in
+  `components/postal/port/pp_script.c`, not published; PC only).
 - **A script shares the devices with whoever is near.** A menu script stood for two minutes at a question while a USB
   mouse was plugged in. Leave the real mouse and gamepad out while a script runs, and write in the record that one was
   used. Look for "HID" in the log before you look for a fault of timing (annejan/tanmatsu-magiccarpet v0.1.0, `script_usb()` in

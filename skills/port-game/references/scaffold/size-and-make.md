@@ -40,8 +40,8 @@ change of their code. Alone in the Dark passed its scripts on the badge with it 
   Call `heap_caps_monitor_local_minimum_free_size_start()` once at the start of the app. The port kit does it from v0.4.2:
   its example went from least 218 to least 283 KB, with 292 free (on the badge, 2026-12-31). In a log without that call,
   take the 64 KB off "free" as well before you compare.
-- **About 11 KB of internal RAM is really gone** in the same comparison: FATFS now takes its buffers from internal DMA memory
-  first (`ff_memalloc()` in `components/fatfs/port/freertos/ffsystem.c`, `CONFIG_FATFS_ALLOC_PREFER_ALIGNED_WORK_BUFFERS`).
+- **About 11 KB of internal RAM is really gone** in the same comparison. FATFS is a part of it at most (POSTAL: a few KB): it now
+  takes its buffers, one sector each, from internal DMA memory first (`ff_memalloc()` in `components/fatfs/port/freertos/ffsystem.c`, `CONFIG_FATFS_ALLOC_PREFER_ALIGNED_WORK_BUFFERS`).
   `CONFIG_FATFS_ALLOC_PREFER_EXTRAM=y`, with that option left on, asks for PSRAM. To switch the option off does not: the last
   line is then `heap_caps_calloc(…, MALLOC_CAP_DEFAULT)`, which looks in internal RAM first (from the source, no figure yet).
 - **The interrupt watchdog waits 800 ms in place of 300** in an app with PSRAM, so a hang with interrupts off is reported

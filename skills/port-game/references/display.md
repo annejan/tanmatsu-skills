@@ -1069,7 +1069,8 @@ in the parade (means of the play, without the load), with other changes in the s
 
 - Make one list for a picture. Drawn in several pieces, one core waits in each piece although both draw for the same time in
   all: 14% of core 0 there. Compare the wait with the times of both cores. The repair, one list that core 1 draws while it is
-  still being made, with other changes in the same build, gave 28.8 and 22.1 (the panel's limit there is 30).
+  still being made, with other changes in the same build, gave 28.8 and 22.1 (the panel's limit there is 30), and
+  the wait went from some 6,000 us to less than 720.
 - Prove it on the PC with checksums of every picture: a random row between the halves, and the halves in a random order. That
   does not show a race, so run them in two threads under `-fsanitize=thread` as well, and put one race in on purpose
   (`PPHOST_SPLIT` and `PPHOST_THREADS` in `host/host_platform.c`; PC only).
