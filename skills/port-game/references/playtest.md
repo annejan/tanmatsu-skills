@@ -350,6 +350,19 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   `HDP_SHOW` in `port/hd_tanmatsu.c`, not published; PC only).
 - **Give the script a word that ends the level.** Going on to the next level is then a test of seconds (`next` in the same
   port's `hd_script.h`; two level changes on the badge).
+- **A leak shows where the player fails again and again.** Give a random run many tries at each start point, with everything on that a
+  player has on, films too, and compare the free PSRAM within one level, not only from level to level: two equal steps down are a leak.
+  Heart of Darkness lost 828,440 bytes at each new try of one screen, because a film that was loaded already was loaded again. Nine levels
+  in a row had looked clean in the summary. To prove the repair, show that the cause came again: the film's reads from the card at seven new
+  tries, with the same free PSRAM each time (tanmatsu-heartofdarkness d425199, a40fb27, NOTES.md; on the badge, not published).
+- **The task that plays the script needs a priority above the drawing.** In Jazz Jackrabbit 2 it had 3 on core 1, where the drawing (5), the
+  music and the mixer took 96% of the time: the script stood still at its first picture, while the game ran on at 37 pictures a second
+  and the stall detector stayed quiet, because the game gave the sign of life. Priority 7 was enough; such a task sleeps nearly always.
+  The sign in the log is a line that stands after younger ones (annejan/tanmatsu-jazz2, NOTES.md of 0.1.1, not published; on the badge).
+- **"The release build still runs after 45 s" proves nothing: an error screen runs too.** Elite Force stood on one, and the check passed it.
+  Count the pictures instead: read the `presented` counter of `tpk_display` twice over JTAG, 4 s apart
+  (`scripts/p4-draws.sh <ELF>` of the `tanmatsu` skill; each look halts the chip for some ms). Look when the game is past its loading: Descent 3
+  shows no new picture for seconds at 45 s and has its menu at 49 s (on the badge, 2027-01-01).
 - **Look up the game's picture size before you write clicks.** Phantasmagoria draws 630x450, shown 1.0625 times, and
   clicks near an edge missed (tanmatsu-scummvm b172518, NOTES.md, not published; on the badge).
 - **Compare two settings by one saved game**, loaded in both runs, with a settings folder for each. A battle made by typed

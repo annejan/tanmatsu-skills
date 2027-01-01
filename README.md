@@ -116,6 +116,7 @@ badgenet proxies. `references/conventions.md` is the index of the long version: 
 | `check-page-tail.py` | finds a build whose last flash page the bootloader would not map, so that it hangs before `app_main` |
 | `check-dma-pool.py` | finds a build with too much static internal data for ESP-IDF's DMA pool, so that it aborts before `app_main` and the badge goes back to the launcher |
 | `check-stall-detector.py` | finds a release that calls for the port kit's stall detector but has an empty one |
+| `p4-draws.sh` | tells whether the running app still shows new pictures, release builds too: an error screen "runs" as well |
 | `check-metadata.sh` | runs the app repository's validator, with plain messages first |
 
 ### The `port-game` skill

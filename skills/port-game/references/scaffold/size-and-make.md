@@ -42,13 +42,24 @@ change of their code. Alone in the Dark passed its scripts on the badge with it 
   take the 64 KB off "free" as well before you compare.
 - **About 11 KB of internal RAM is really gone** in the same comparison, and what takes it is not known. Total Annihilation
   had 12.8 KB less free when the game starts. 2.4 KB of that is its own code and data; the other 10.4 KB went to ESP-IDF, the
-  board's drivers or the port kit, all newer in that build. FATFS was not it: its buffers were in PSRAM before and after
+  board's drivers or the port kit, all newer in that build. FATFS was not it there: its buffers were in PSRAM before and after
   (annejan/tanmatsu-bytetactics v0.1.5, NOTES.md, "Internal RAM, step by step"; on the badge). Log the free and the least free
   internal RAM at the start, in the menu and in play, and compare runs with music only with runs with music.
-- **FATFS can take a few KB more** (POSTAL): it now
-  takes its buffers, one sector each, from internal DMA memory first (`ff_memalloc()` in `components/fatfs/port/freertos/ffsystem.c`, `CONFIG_FATFS_ALLOC_PREFER_ALIGNED_WORK_BUFFERS`).
-  `CONFIG_FATFS_ALLOC_PREFER_EXTRAM=y`, with that option left on, asks for PSRAM. To switch the option off does not: the last
-  line is then `heap_caps_calloc(…, MALLOC_CAP_DEFAULT)`, which looks in internal RAM first (from the source, no figure yet).
+- **Set `CONFIG_FATFS_ALLOC_PREFER_EXTRAM=y` with the move, or FATFS takes internal RAM for each open file.** With `=n`, as in the
+  template and nearly every port, `ff_memalloc()` was a plain `malloc()`. Now it asks for DMA memory first, which is internal
+  (`components/fatfs/port/freertos/ffsystem.c`, `CONFIG_FATFS_ALLOC_PREFER_ALIGNED_WORK_BUFFERS`, on by default). A game whose `malloc()` gave
+  PSRAM (`CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=0`) loses 1,544 bytes for each file open for reading, with a fast-seek table of 256 entries.
+  Elite Force keeps ten files open. One script on the badge, one run each, least free internal RAM and the card's part of all loading: v6.0.2
+  80,971 bytes and 8.8 s; v6.1.1 48,775 and 8.9 s; v6.1.1 with `=y` 73,411 and 8.9 s (annejan/tanmatsu-eliteforce v0.1.1, NOTES.md for the
+  first two; the third was an experiment, 2027-01-01). So the setting costs no speed there. Leave the option for aligned buffers on: to
+  switch it off does not help, the last line is then `heap_caps_calloc(…, MALLOC_CAP_DEFAULT)`, which looks in internal RAM first. Before a
+  move, count the open files on the PC (`/proc/<pid>/fd`).
+- **`mkdir("/sd")` now fails with EINVAL, not EEXIST.** FatFs R0.16 gives `FR_INVALID_NAME` for the root of a card where R0.15 gave
+  `FR_EXIST` (`f_mkdir()` in `components/fatfs/src/ff.c`). Code that makes each folder of a path and accepts only EEXIST stops at its
+  first part: Elite Force ended at its start with `FS_CreatePath: failed to create path "/sd"`, and every engine of the Quake family has
+  that function. After a failed `mkdir()` ask `stat()`: a path that is a folder is good. `std::filesystem::create_directories()` asks
+  first and is not touched. A PC build shows the fault only when its `mkdir()` answers as the card does (`-Wl,--wrap=mkdir`)
+  (annejan/tanmatsu-eliteforce d23adc1, `components/engine/port/ef_mkdir.c`, `host/card.c`; on the badge).
 - **The interrupt watchdog waits 800 ms in place of 300** in an app with PSRAM, so a hang with interrupts off is reported
   later (`ESP_INT_WDT_TIMEOUT_MS` in `components/esp_system/Kconfig`; without PSRAM it is still 300).
 - **The panel's `on_refresh_done` is now an old name for `on_frame_buf_complete`**, in the same place of the structure and
