@@ -40,7 +40,12 @@ change of their code. Alone in the Dark passed its scripts on the badge with it 
   Call `heap_caps_monitor_local_minimum_free_size_start()` once at the start of the app. The port kit does it from v0.4.2:
   its example went from least 218 to least 283 KB, with 292 free (on the badge, 2026-12-31). In a log without that call,
   take the 64 KB off "free" as well before you compare.
-- **About 11 KB of internal RAM is really gone** in the same comparison. FATFS is a part of it at most (POSTAL: a few KB): it now
+- **About 11 KB of internal RAM is really gone** in the same comparison, and what takes it is not known. Total Annihilation
+  had 12.8 KB less free when the game starts. 2.4 KB of that is its own code and data; the other 10.4 KB went to ESP-IDF, the
+  board's drivers or the port kit, all newer in that build. FATFS was not it: its buffers were in PSRAM before and after
+  (annejan/tanmatsu-bytetactics v0.1.5, NOTES.md, "Internal RAM, step by step"; on the badge). Log the free and the least free
+  internal RAM at the start, in the menu and in play, and compare runs with music only with runs with music.
+- **FATFS can take a few KB more** (POSTAL): it now
   takes its buffers, one sector each, from internal DMA memory first (`ff_memalloc()` in `components/fatfs/port/freertos/ffsystem.c`, `CONFIG_FATFS_ALLOC_PREFER_ALIGNED_WORK_BUFFERS`).
   `CONFIG_FATFS_ALLOC_PREFER_EXTRAM=y`, with that option left on, asks for PSRAM. To switch the option off does not: the last
   line is then `heap_caps_calloc(…, MALLOC_CAP_DEFAULT)`, which looks in internal RAM first (from the source, no figure yet).
@@ -50,7 +55,10 @@ change of their code. Alone in the Dark passed its scripts on the badge with it 
   called at the same moment. It works, with a warning (`esp_lcd_mipi_dsi.h`).
 - **A copy of an ESP-IDF component in the project must come from the same ESP-IDF.** The PPA driver with 8-bit input
   (`components/esp_driver_ppa`) replaces ESP-IDF's by name, and its sources differ between the two versions. Copy the driver
-  of v6.1.1 and make the change there again: v6.1.1 has no 8-bit input of its own.
+  of v6.1.1 and make the change there again: v6.1.1 has no 8-bit input of its own. A repair for a job that stays in the
+  queue when it comes in while the interrupt ends the last one is no longer needed: v6.1.1 has a `busy` flag under the
+  engine's lock (`ppa_core.c`; annejan/tanmatsu-bytetactics 944363d: two runs of three minutes on the badge without a stuck
+  job, but the old fault was not provoked there).
 
 ## Makefile targets
 
