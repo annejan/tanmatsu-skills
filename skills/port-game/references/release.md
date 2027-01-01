@@ -448,7 +448,10 @@ The fields as all six ports use them (`metadata/metadata.json`):
   Change them together.** OpenLara 0.3.1 has revision 6 in both files
   (31abbc5). Red Alert's Makefile said 1 while its metadata said 3 (1d1ff4c);
   0.1.3 has 4 in both (86bc12c). Shadow Warrior 0.1.1 kept revision 1 in
-  both files (v0.1.1).
+  both files (v0.1.1). On 2027-01-01 about 24 ports had a Makefile that lagged
+  behind: only the label of `make install` shows it. DOSBox's workflow compares
+  the two, and its first build of 0.4.3 failed on it (annejan/tanmatsu-dosbox
+  f149eda). That check is worth copying.
 
 Validator rules that failed a port:
 
@@ -577,6 +580,12 @@ Before the version is chosen and before the release is called done:
    plugin: with test builds, whose files are copied by hand, nobody notices
    that it is missing. The last check of 0.9.0 found two engines without one
    (0b42903), so compare the list with the built files by script.
+   An engine file and its app belong to one build. Put the release's own engine
+   file on the card before you start the release build as a check, and the
+   installed version's back afterwards: Descent 3 0.1.5 went back to the
+   launcher with the `d3.plg` of 0.1.4 and ran with its own
+   (annejan/tanmatsu-descent3 7628370; on the badge). `port/app/d3_plugin.c`
+   compares the two builds and names the file in a message.
 5. Run the `tanmatsu` skill's `scripts/check-metadata.sh <dir>/<slug>/metadata.json`.
    It gives plain messages for the pattern, the lengths, the targets and
    `bsp_version`, then runs `node validate.js` from the main checkout's

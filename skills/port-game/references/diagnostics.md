@@ -2097,6 +2097,19 @@ compared with the badge yet).
   player had changed the volume since.
 - One frame buffer read over JTAG can lack its overlay, because it is the one
   being made. Dump both.
+- A picture written to the card can take longer than a scripted key press lasts.
+  The next key is then lost and the script is one step behind for the rest of
+  the run: Hocus Pocus 0.1.2 stood in its menu at 60 pictures a second and looked
+  like a hang; the same script passed the second time (on the badge). Wait for a
+  state ("expect", "wait menu") after each picture, not for a time.
+- A silent console does not prove a hang either. Read the frame buffer and the
+  task's place over JTAG, twice, before you call it one (same run).
+- A pointer moved by time misses an icon when the emulated machine starts a
+  little later. Insert the disk and press keys instead (annejan/tanmatsu-atarist
+  0.1.1; on the badge).
+- A fetched picture of 0 bytes is the fetch, not the game: look for "written" in
+  the log and for the folder in the source first (annejan/tanmatsu-rtcw 0.2.2:
+  `SHOTS` is `/sd/rtcw/shots`; on the badge).
 
 (annejan/tanmatsu-glest NOTES.md, 4fef48b; on the badge)
 
