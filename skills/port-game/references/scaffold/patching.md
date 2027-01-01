@@ -27,6 +27,7 @@ Never edit a file under the submodule. Reason: `git -C components/<engine>/<upst
 - **Write to `<name>.new`, then `configure_file(... COPYONLY)`.** Otherwise every configure step compiles the copy again.
 - **Keep the folders in the generated path** when two upstream files share a name (`src/config.c` and `jfbuild/src/config.c` in Shadow Warrior).
 - **Give the copy `-iquote <original folder>`.** It sits in another folder and no longer finds its sibling headers. Use `-iquote`, not `-I`: Duke3D's audiolib folder has an `assert.h` of its own.
+- **A changed copy of a header is not found first** by files that include it in quotes: the compiler looks in their own folder before all others. Put the copy in front with `-include`, and its include guard empties the original. Every file that sees the class must get it, the port's too (tanmatsu-heartofdarkness 925cd25, `HD_GAME_H` in `sources.cmake`, not published; on the badge).
 - **Declare what a patch calls in the prefix header.**
 
 **Linker wrap.** Add `target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=<symbol>")` and define `__wrap_<symbol>`; call `__real_<symbol>` for the original.

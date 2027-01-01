@@ -735,6 +735,15 @@ copies of a 4.5 MB save at once, 13 MB at the peak (`:436-441`). Read the
 largest block once, when you need it, not in the heartbeat (`diagnostics.md`,
 "The SD log", bullet "Log a heartbeat every 2 s").
 
+**Take the match's picture memory before the level loads, and keep it.** Total Annihilation freed its frame of the menus'
+size after the load and asked for the larger one of the match: no room for 384,056 bytes with 3.1 MB free, because the loaded
+level had left the heap in pieces. It shows only when menus and game have different sizes (annejan/tanmatsu-bytetactics
+v0.1.5, `ta_frames_reserve()` in `ta_screen.cpp`; the fault on the PC with the badge's heap, the repaired program on the badge).
+
+**A wider picture costs more than its frames.** The same engine sizes a cache by the picture: 800x480 in place of 640x480
+took 499 KB at the lowest point on the badge, 507 by arithmetic. Count every allocation that depends on the size, and add the
+difference to the memory checks that were tuned at the old one (61f3064, `LargerPicture()` in `ta_map_load.cpp`).
+
 | Put in PSRAM | How | Evidence |
 |---|---|---|
 | The engine's `.bss` and COMMON (Red Alert about 750 KB: 766,504 bytes of `.bss` in the native x86-64 build; Duke3D about 3 MB, Shadow Warrior about 5 MB) | a linker fragment with a scheme of its own: `bss -> extern_ram`, `common -> extern_ram`, and `CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=y`. ESP-IDF's `extram_bss` scheme is in esp_wifi's fragment and is missing in a build without Wi-Fi. | tanmatsu-duke3d: components/duke3d/linker.lf |
@@ -1321,6 +1330,8 @@ each time (d041801, NOTES.md; on the badge).
 An archive with a map can be written anew: Gabriel Knight 2 has 3.3 GB, and 37 MB held what an `strace` had seen, with the
 heaviest films in the place of the first ones. ScummVM knows no such version of the game, so the test build has to turn its
 fallback detection on (annejan/tanmatsu-scummvm v0.9.2, NOTES.md; on the badge).
+Trace the very script that will play the small set: another way through the game, such as Esc on a film, loads other files
+(Phantasmagoria; tanmatsu-scummvm b172518, NOTES.md, not published; on the badge).
 
 **A reduced data set hides a file that the README forgets.** Before a release,
 start the app once with exactly the files that the README tells a player to

@@ -1160,6 +1160,15 @@ time when the order matters.
   NOTES.md). A line that a modern fork "cleaned up" is a
   suspect: compare it with the original source.
   Fix the seed, so that a finding comes back. Both PC only.
+  Start at every checkpoint too. A read outside a table gives another value with each compiler: on x86 often the zeros
+  between two tables, which are aligned to 32 bytes there, on RISC-V the next table. Heart of Darkness' engine had two
+  such reads. Then play chains, level after level and title, play, quit, play: it kept a level's objects in lists that pointed
+  into a pool which the next level started anew, an endless loop or a crash that no single level shows
+  (tanmatsu-heartofdarkness 925cd25, `sources.cmake`, not published; PC only).
+- **Test a save with little memory.** Take the memory at the moment when the program creates the file, after its own check
+  has passed (wrap `open`, `fopen` and `rename`), give it back at the rename, and load the file in the same run. In Total
+  Annihilation every save was whole, and the load after it failed (annejan/tanmatsu-bytetactics v0.1.5,
+  `tools/host/army/badgeheap.c`, NOTES.md, "Saves with little memory"; PC only).
 - **A PC run with a virtual clock cannot be slow, so it finds no slow screen.** Let the clock move by the instructions
   (`perf_event_open`) and the bytes read (`/proc/self/io`), with factors from one record of the badge, and give each
   screen a limit in the script. With 3.5 ms a million and 9.4 MB/s Dune 2000's old menu took 594 ms, where the badge took 705

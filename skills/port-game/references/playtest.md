@@ -342,8 +342,19 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   event, and ends the app. With `wait play`, `wait menu` and counted pictures one script served POSTAL's 45 levels
   at any speed (annejan/tanmatsu-postal v0.1.0 `components/postal/port/pp_script.c`; PC only). For an engine that you do not
   know, wait until the game opens a named file or shows its pointer: both are hooks in the port's own layer
-  (tanmatsu-scummvm `port/autorun.cpp`, eec31e0, not published; PC only). Log the file that is opened, not the start of the
+  (tanmatsu-scummvm `port/autorun.cpp`, eec31e0, not published; PC only). Sierra's SCI32 draws the pointer itself, so there only
+  the wait for a file ends (b172518, `tools/testruns/phantas.txt`; on the badge). Log the file that is opened, not the start of the
   player: a game can go on to its next film inside the running one, as LucasArts' INSANE does.
+  A page that waits for a button shows no new pictures, so a script that counts pictures hangs there, and the port's menu stays
+  on the panel after it closes. Send the game an event "show the last picture again" (tanmatsu-heartofdarkness 925cd25,
+  `HDP_SHOW` in `port/hd_tanmatsu.c`, not published; PC only).
+- **Give the script a word that ends the level.** Going on to the next level is then a test of seconds (`next` in the same
+  port's `hd_script.h`; two level changes on the badge).
+- **Look up the game's picture size before you write clicks.** Phantasmagoria draws 630x450, shown 1.0625 times, and
+  clicks near an edge missed (tanmatsu-scummvm b172518, NOTES.md, not published; on the badge).
+- **Compare two settings by one saved game**, loaded in both runs, with a settings folder for each. A battle made by typed
+  cheats is another one each time. The two fights still drift apart, so compare lines with equal numbers of units
+  (annejan/tanmatsu-bytetactics v0.1.5, NOTES.md, "Build 7 on the badge"; on the badge).
 - **An SD install is a trap here.** `app_start` starts the AppFS copy, and
   the launcher copies the card's build over it only when it starts the app
   itself, with its reinstall-on-mismatch setting on (off by default) and a

@@ -144,6 +144,10 @@ More, from others:
   one declared with `int32_t`, so the class stays abstract. On a PC it
   compiles (REminiscence's `file.cpp`; annejan/tanmatsu-flashback f6a9a15,
   `sources.cmake`; build only).
+  `MIN(int, int32_t)` as a template finds no type: write `MIN<int>()`. With `-fpermissive` for the pointers, give
+  `-fno-strict-aliasing` too, since `int` and `long` are two types. picolibc has no `__BYTE_ORDER`: define it from
+  `BYTE_ORDER` in `<endian.h>` (tanmatsu-heartofdarkness 925cd25, `sources.cmake`, `port/hd_engine.h`, not published; on
+  the badge).
 - **`thread_local` in code that a static constructor reaches resets the
   P4 at start**: constructors run before FreeRTOS has tasks and their
   thread-local storage (annejan/tanmatsu-unreal, engine `UObject.h`,
@@ -355,3 +359,5 @@ All from annejan/tanmatsu-openttd a4ea5ca.
   not 240 compiles. A CMake `CACHE` variable keeps its old value when the
   default in the file changes; use a plain `set()` that depends on the
   option (annejan/tanmatsu-openttd 90a1792: `Makefile`; build only).
+  So make a release in an empty build folder, and compare its files with the `assets` in `metadata.json`: ScummVM's old
+  folder gave 25 plugins in place of 27 (tanmatsu-scummvm b172518, NOTES.md, not published; build only).

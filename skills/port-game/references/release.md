@@ -648,6 +648,11 @@ The player's card holds saves and settings that the released version wrote.
   card with old saves before the store request, and write down what was not done. PicoDrive 0.2.0 loaded copies
   of three states of 0.1.1 (annejan/tanmatsu-picodrive 25db077, `CHANGELOG.md`; on the badge). With no old save on
   the card, build the tag with its write folder changed and let it make one.
+- **A new default does not reach a player who has a settings file**, and an engine that writes all its settings at the first
+  start gives every player one. Say in the changelog where to change it (annejan/tanmatsu-bytetactics v0.1.5, CHANGELOG.md).
+- **Rebuild an old release before you write that CI cannot build it.** The build of Total Annihilation asked for the original
+  exe. Without it the file differs in 89 bytes: version, times and checksums (annejan/tanmatsu-bytetactics 86ed2d2,
+  `tools/host/gen_build.py`; PC only).
 - **Let such a test take its choices from the save.** The Amiga's state names the machine, the Kickstart and
   the disks in its header, so no settings file has to match. One state at each start, the counter written before the state is
   read, a fixed last word in the log and a watchdog of 90 s: then a state that stops the app does not hold up
