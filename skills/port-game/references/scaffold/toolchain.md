@@ -146,7 +146,7 @@ More, from others:
   `sources.cmake`; build only).
   `MIN(int, int32_t)` as a template finds no type: write `MIN<int>()`. With `-fpermissive` for the pointers, give
   `-fno-strict-aliasing` too, since `int` and `long` are two types. picolibc has no `__BYTE_ORDER`: define it from
-  `BYTE_ORDER` in `<endian.h>` (tanmatsu-heartofdarkness 925cd25, `sources.cmake`, `port/hd_engine.h`, not published; on
+  `BYTE_ORDER` in `<endian.h>` (annejan/tanmatsu-heartofdarkness 925cd25, `sources.cmake`, `port/hd_engine.h`; on
   the badge).
 - **`thread_local` in code that a static constructor reaches resets the
   P4 at start**: constructors run before FreeRTOS has tasks and their

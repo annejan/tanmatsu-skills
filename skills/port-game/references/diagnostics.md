@@ -1164,7 +1164,7 @@ time when the order matters.
   between two tables, which are aligned to 32 bytes there, on RISC-V the next table. Heart of Darkness' engine had two
   such reads. Then play chains, level after level and title, play, quit, play: it kept a level's objects in lists that pointed
   into a pool which the next level started anew, an endless loop or a crash that no single level shows
-  (tanmatsu-heartofdarkness 925cd25, `sources.cmake`, not published; PC only).
+  (annejan/tanmatsu-heartofdarkness 925cd25, `sources.cmake`; PC only).
 - **Test a save with little memory.** Take the memory at the moment when the program creates the file, after its own check
   has passed (wrap `open`, `fopen` and `rename`), give it back at the rename, and load the file in the same run. In Total
   Annihilation every save was whole, and the load after it failed (annejan/tanmatsu-bytetactics v0.1.5,

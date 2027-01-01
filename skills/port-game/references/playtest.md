@@ -347,14 +347,14 @@ run's last line; `BADGELINK`; `fs_download`. What is specific to a port:
   player: a game can go on to its next film inside the running one, as LucasArts' INSANE does.
   A page that waits for a button shows no new pictures, so a script that counts pictures hangs there, and the port's menu stays
   on the panel after it closes. Send the game an event "show the last picture again" (tanmatsu-heartofdarkness 925cd25,
-  `HDP_SHOW` in `port/hd_tanmatsu.c`, not published; PC only).
+  `HDP_SHOW` in `port/hd_tanmatsu.c`; PC only).
 - **Give the script a word that ends the level.** Going on to the next level is then a test of seconds (`next` in the same
   port's `hd_script.h`; two level changes on the badge).
 - **A leak shows where the player fails again and again.** Give a random run many tries at each start point, with everything on that a
   player has on, films too, and compare the free PSRAM within one level, not only from level to level: two equal steps down are a leak.
   Heart of Darkness lost 828,440 bytes at each new try of one screen, because a film that was loaded already was loaded again. Nine levels
   in a row had looked clean in the summary. To prove the repair, show that the cause came again: the film's reads from the card at seven new
-  tries, with the same free PSRAM each time (tanmatsu-heartofdarkness d425199, a40fb27, NOTES.md; on the badge, not published).
+  tries, with the same free PSRAM each time (annejan/tanmatsu-heartofdarkness d425199, a40fb27, NOTES.md; on the badge).
 - **The task that plays the script needs a priority above the drawing.** In Jazz Jackrabbit 2 it had 3 on core 1, where the drawing (5), the
   music and the mixer took 96% of the time: the script stood still at its first picture, while the game ran on at 37 pictures a second
   and the stall detector stayed quiet, because the game gave the sign of life. Priority 7 was enough; such a task sleeps nearly always.

@@ -729,7 +729,7 @@ six buffers, 65 ms at 22050 Hz, go out again and again (read in the code of the 
 A sound task that waits for the mixer's lock while a level loads gets there: 1.29 s between two blocks in Heart of Darkness, on
 the badge. Wait 10 ms at most for the lock, then send a ramp down to zero and silence, and ramp up again after it: with that the
 same script had no gap above 33 ms, also on the badge. Log the longest gap between two blocks: more than the buffers hold is a repeat
-(tanmatsu-heartofdarkness 925cd25, `fill()` in `port/hd_tanmatsu.c`, `port/hd_sound.c`, not published).
+(annejan/tanmatsu-heartofdarkness 925cd25, `fill()` in `port/hd_tanmatsu.c`, `port/hd_sound.c`).
 GOG's DOS games name the image `.gog` and the cue sheet `.inst` or `.ins`
 (`GAME.GOG` and `GAME.INS` in Alone in the Dark, with its music and voices;
 annejan/tanmatsu-aitd v0.1.0, README.md); a track
@@ -759,7 +759,7 @@ played, find each second of it in the film's own sound and each shown picture am
 the picture was at most 72 ms behind, on the PC (annejan/tanmatsu-rtcw v0.2.0, `CIN_RunCinematic()` in
 `patches/engine.patch`, NOTES.md, "The film").
 Count the samples as the sound task hands them over, and use `esp_timer` between two blocks: in 30 s of Heart of Darkness' films
-no picture was late (tanmatsu-heartofdarkness 925cd25, `hd_film_wait()`, not published; on the badge, not yet with a long film).
+no picture was late (annejan/tanmatsu-heartofdarkness 925cd25, `hd_film_wait()`; on the badge, not yet with a long film).
 At the end of a film let the ring play out, unless the player skips: a reserve of 80 ms and a picture decoded ahead cut the
 last word (annejan/tanmatsu-dune2000 v0.1.0, `port/d2k_film.cpp`; PC only).
 
