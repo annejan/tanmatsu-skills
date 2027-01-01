@@ -615,11 +615,15 @@ What worked, besides the LP RAM line:
   Jackrabbit 2 showed cause and repair on the badge, with `malloc(512)` at the same address, 0x30100240 in the SPM: a small file
   written and read three times with the internal RAM filled up gave 0 of 3 with `=n` and 3 of 3 with `=y`. Least free internal RAM
   and speed stayed the same (annejan/tanmatsu-jazz2 348e661, NOTES.md, `card_test()` in `components/jazz2/port/j2_badge.c`; v6.0.2).
+  Three more games passed the same test at such an address, all 3 of 3: Prince of Persia (annejan/tanmatsu-pop 325cfa4), X-COM
+  (annejan/tanmatsu-xcom 1cf37b6) and Red Alert, four times in one run (annejan/tanmatsu-redalert 43920e6). On the badge.
 
 **The error comes and goes with the address.** The driver refuses a buffer in the SPM only when it lies on a 64-byte boundary
 (`sd_host_check_buffer_alignment()` in `esp_driver_sdmmc/src/sd_host_sdmmc.c`). Any other one it takes for unaligned and copies, which works.
 Heap blocks begin on any 4 bytes, so about one place in 16 fails: a build with the fault can run clean many times, and one clean
-run proves no repair. A test has to place the buffer and log its address. And "50 KB of internal RAM free" does not rule the fault
+run proves no repair. A test has to place the buffer and log its address, and do it early: in Carmageddon, Descent 1 and 2, Duke
+Nukem 3D and Tux Racer the SPM was already full at each test, `malloc(512)` gave PSRAM,
+and the test showed nothing either way (annejan/tanmatsu-dethrace 615c372, NOTES.md; on the badge). And "50 KB of internal RAM free" does not rule the fault
 out: that figure counts the 64 KB set aside for DMA, which `malloc()` cannot have. At risk is a port with
 `CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL` at 512 or more and `PREFER_EXTRAM=n` whose internal RAM runs full.
 

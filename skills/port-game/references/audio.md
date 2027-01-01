@@ -469,6 +469,15 @@ badge).
   whole file into PSRAM. The audio task decodes a small piece for each
   block (`drmp3_init_memory()`, `stb_vorbis_open_memory()`). Build dr_mp3
   with `DR_MP3_NO_STDIO`.
+- **A loader task below the game gets no time in a menu that never waits.** Carmageddon's loader (priority 1 to 3) shares core 0
+  with the game (5). In a race the game waits for the other core, and the loader keeps up. A menu picture takes 20 ms of the game
+  core, and the picture limiter waited out its rest with `taskYIELD()`, which gives way to equal priorities only. So 0.3.1 was
+  silent in the menus: its track had not loaded after 45 s. The repair: the audio task, which always runs, raises the
+  loader above the game when the ring stays under a quarter for 0.1 s, or a track loads for more than 3 s; the loader
+  lowers itself at half full. Raising it only after the ring had run dry gave music in pieces. Empty blocks in a run of three
+  minutes: 5283 before, 1 after, and the race was no slower (annejan/tanmatsu-dethrace 5258a32, `hurry_loader()` in
+  `components/dethrace/port/dr_cd.c`; on the badge). Count the empty blocks in the heartbeat line, and read that count in the
+  menus too: here "a few at each track start" in the notes had hidden it.
 - **A hole in the music when a room loads can be the archive's lock.** The Neverhood's loader keeps it while
   it reads and unpacks, and the mixer reads the music from the same archive under the same lock: one block took
   297 ms on the badge, with 93 ms of sound ready. Give the streams a second open file and a lock of their own.
