@@ -9,10 +9,9 @@ what differs between chip revisions. The opcode table is in `pie-simd-encodings.
 |---|---|
 | **badge** | a probe app ran the instruction on a Tanmatsu and the result agreed with the pseudocode here in every state that was tried |
 | **Espressif** | described by Espressif, not yet run by the probe |
-| **unknown** | it runs, but what it does is not known |
 | **not there** | tried on the badge: this chip revision does something else with the opcode |
 
-The probe: chip **revision 1.0**, 360 MHz, 1 January 2027. 354 instructions (the 412 names without the hardware loop, the scalar DSP
+The probe: chip **revision 1.0**, 360 MHz, 1 January 2027. Registers and memory: 354 instructions (the 412 names without the hardware loop, the scalar DSP
 names and the two that only revision 3 has), 113632 register states, and 64000 more with other rounding modes and with misaligned addresses. A program on the PC with the pseudocode of this document had to give the same registers, memory and flags. Revision 3 was not tried.
 
 - Names, operand order, operand limits and opcodes: read out of GNU assembler 2.45 (esp-15.2.0_20251204) by script, and tried.
@@ -111,13 +110,15 @@ through CFG**, for every shift in this document, also those inside `srcmb`, `srs
 |---|---|---|
 | 0 | `mis_st` | 1 = the chip handles misaligned stores |
 | 1 | `mis_ld` | 1 = the chip handles misaligned loads |
-| 2 | `vxsat` | something was clamped (read only; only while bit 8 is set) |
+| 2 | `vxsat` | something was clamped since CFG was last read (read only; only while bit 8 is set) |
 | 3 | `rm_exc` | rounding mode 7 lost bits (read only) |
 | 7:4 | `vxrm` | rounding mode |
 | 8 | `vxsat_en` | switches `vxsat` on |
 
 Bits 0, 1 and 4 to 8 (0x1f3) can be written; all others read 0. Value at the start of an app on the badge: 1, on both cores. The flags came on exactly when
 the pseudocode here clamps something or drops bits. `vclamp`, `vsat` and `esp.sat` do not set `vxsat`.
+**`vxsat` stays on** through instructions that clamp nothing, **and reading CFG switches it off**. So one read after a loop tells whether anything in it was clamped;
+read CFG once before the loop to start clean.
 
 **ESP-IDF does not save CFG with a task** (v6.1.1, `portasm.S`, `pie_save_regs`: it saves q0 to q7, QACC, UA_STATE, XACC, SAR, SAR_BYTE and
 FFT_BIT_WIDTH). A task that changes CFG changes it for every task on that core. Set it at the start of a kernel if you need it, and put it back.
@@ -155,29 +156,79 @@ void add_u16(uint16_t *d, const uint16_t *a, const uint16_t *b, uint32_t n)
 
 ### The hardware loop
 
-**Do not use `esp.lp.*` on a chip below revision 3.** Espressif's list of faults there (espressif/esp-dl b6536f00), and what 161000 loops on the badge showed:
+**Do not use `esp.lp.*` on a chip below revision 3.** Espressif's list of faults there (espressif/esp-dl b6536f00), and what 272000 loops on the badge showed:
 
 1. The counter has 12 bits. 4096 or more is cut without a word, and a count that becomes 0 runs once. Revision 3 has 24 bits.
    **Badge: true.** 5000 gives 904 rounds; 0, 4096 and 8192 give 1.
 2. A loop of fewer than 6 instructions (24 bytes), or one that ends on a vector or FPU instruction, can run a wrong number of times. Seen by Espressif on
    revision 0.1: loops of two vector instructions stopped after 2 rounds in every other run, with interrupts off.
-   **Badge: not seen** for bodies of 1 to 8 instructions, scalar or vector (`esp.vsub.s32` last), with interrupts on or off. Loops with a vector load or store last were not tried.
+   **Badge: the length did not matter** (1 to 8 instructions). **The last instruction does**, see below.
 3. Its state can be lost when an interrupt or a task switch comes (`SOC_CPU_HAS_HWLOOP_STATE_BUG` in ESP-IDF).
-   **Badge: true when the last instruction is `fadd.s`.** One round is then missing, in 13 to 27 of 300 loops of 4000 rounds with interrupts on, and never with interrupts off.
-   The result is a little wrong, now and then. With a scalar integer or a vector instruction last it did not happen.
+   **Badge: no loss by an interrupt alone**, with a scalar integer instruction last.
 
-Use `addi` and `bnez`, and unroll. On revision 3: a count of 0 must be skipped by your own branch, the last instruction must not be a branch,
+**What goes wrong on the badge: one round is missing when the last instruction traps.** FPU and vector instructions do that without your doing: when their unit is
+off, the first one traps, ESP-IDF switches the unit on, and the program goes on.
+
+| Last instruction | Rounds lost |
+|---|---|
+| `fadd.s`, `fmul.s`, `fmadd.s`, `fdiv.s`, `fmv.x.w`, `flw`, `fsw` | one, in 7 to 27 of 300 loops of 4000 rounds with interrupts on; never with interrupts off. ESP-IDF v6.1.1 switches the FPU off at each interrupt (`portasm.S`) |
+| the same `fadd.s` and one `nop` behind it | none |
+| a vector instruction (load, store, `vmul`, `vmulas`, `srcmb`) that is also the first one since the task got the core | one, the first time, in all 11 loops of that kind. The unit is off after a change of task |
+| a vector instruction, with another one before it in the loop or just in front of it | none |
+| scalar integer, also `lw`, `sw`, `mul`, `divu` | none |
+
+That a trap is the cause follows from these cases and from ESP-IDF's code; the trap itself was not recorded. A change of task in the middle of a loop was not tried.
+
+So use `addi` and `bnez`, and unroll: they cost 2 to 3 cycles a round. If you must use the hardware loop on revision 1: count below 4096, and a scalar integer
+instruction or a `nop` last. On revision 3: a count of 0 must be skipped by your own branch, the last instruction must not be a branch,
 and the body needs 4-byte instructions (`.option norvc`).
 
 ### Speed
 
-Column "ready": how many cycles after its start the result can be used by the next instruction. 1 = at once; 2 = one cycle is lost if the next
-instruction needs it. From the manual's timing tables (revision 3). On the badge, with all data in the first cache (annejan/tanmatsu-unreal
-`tools/ue_bench.cpp`): nearly every instruction 1 cycle, a load or `vmul` whose result the next one needs 2, `vmul` followed by
-`ldxq.32` 4 for both, a taken branch 3.
+Measured on the badge: revision 1.0, 360 MHz, 1 January 2027, with code and data in the cache. Nothing here says what a miss or PSRAM costs.
 
-- Sums into QACC or XACC follow each other without loss. Reading them costs: `srcmb` after `vmulas` 2, `srs` after `vmulas.*.xacc` 3.
-- An instruction with a load or store built in does both in one cycle. The chip starts one instruction a cycle.
+**Every vector instruction takes 1 cycle, also with a load or store built in**, if nothing waits. Only waiting for a result costs more.
+A row of the same instruction with the same registers took 2 each for `srcmb`, `srs`, `vrelu`, `max.*.a`, `min.*.a`, `movi.*.a` and `movx.r.*`: put other
+instructions between them.
+
+Column "ready" in the tables: 1 = the next instruction can use the result at once; 2 = one cycle is lost if the next instruction needs it; any other instruction
+can stand between. A number in brackets is the manual's (for revision 3) and was not measured for this form. Where both exist they agree, but for
+`vsadds` (manual 2, badge 1) and XACC, where the reader matters: the number is for `esp.movx.r.xacc.l`, and `srs` after `vmulas.*.xacc` needs one cycle more.
+
+| First | Then | Cycles lost |
+|---|---|---|
+| any load, `vmul`, `cmul`, `vrelu`, `vprelu`, `srcmb` | arithmetic on the result | 1 |
+| `vadd`, `vsub`, `vmax`, `vcmp`, bits, shifts, `vzip`, `src.q` | anything but the index of `ldxq` | 0 |
+| any load, `vmul`, `vadd` | `vst` of the result | 0: a store does not wait for its data |
+| load or `vmul` | its result is the index of `ldxq.32` | 2 (`vadd`: 1) |
+| `vmulas` | the next `vmulas` into the same QACC or XACC | 0 |
+| `vmulas.*.qacc` | `srcmb` | 1 |
+| `vmulas.*.xacc` | `srs` / `movx.r.xacc.l` | 2 / 1 |
+| `movi.*.a`, `max.*.a`, `min.*.a`, `movx.r.*`, `srs` | scalar use of `rd` | 1 |
+| `lw` | `movi.32.q` of the value | 1 |
+| `movx.w.sar`, `movx.w.sar.bytes`, `movx.w.cfg`, `usar` | the instruction that uses it | 0 |
+| `vst` | `vld` or `lw` at the same address, 0 or 1 instructions later | 2 |
+| `sw` | `vld` at the same address | 2 |
+
+| Other things | Cycles |
+|---|---|
+| unaligned `vld.128` or `vst.128` with the `CFG` bit on (address 5 above a multiple of 16) | 5 |
+| unaligned `vadd.*.ld.incp` / `vld.l.64` / `vldbc.32`, the same way | 5 / 4 / 3 |
+| `src.q.ld`, 16 bytes from any address | 1, or 2 if the next one needs the block that it loaded |
+| `fence rw, rw` | 5; a `vst` and a fence together 8 |
+| `fadd.s` that needs the one before | 4 |
+
+### Advice from these numbers
+
+- **Put the load or store into the arithmetic.** `vmulas.s16.qacc.ld.ip` is 1 cycle; `vld.128.ip` and `vmulas.s16.qacc` are 2, and 3 if the second needs what
+  the first loads. The load is for the next round: it is always one step ahead of the arithmetic.
+- **Put something useful between a load and its use**: the second load, or the `addi` of the loop. Then nothing is lost. There is no need to keep a store away from its data.
+- **Unaligned data: `usar` and `src.q.ld`, not the `CFG` bit**: 1 to 2 cycles for 16 bytes against 5. Unaligned stores work without doing anything, and that hides their price:
+  the same 5. Align the destination, and shift the sources. The `CFG` way is good for the odd block at the end.
+- **Widening, multiplying and packing do not cost extra each**, so count instructions: a kernel takes about its number of instructions plus 2 to 3 for the loop. Unroll until
+  that is small.
+- **Take single values out of a register with `movi.32.a`** (1 cycle, 2 if used at once), not through memory (see the next part: a store, a fence and a load).
+- A table lookup by `ldxq.32` waits up to 2 cycles for its index and gives one lane. Calculate all indexes first.
 - Real frames gain less than the kernel does: memory is the limit more often than arithmetic.
 
 ### Pitfalls
@@ -188,9 +239,18 @@ instruction needs it. From the manual's timing tables (revision 3). On the badge
 - `vext`, `vldext`, `vmul.s16.s8xs8`, `vmul.s32.s16xs16` and `fft.r2bf` have **two** destinations, written first.
 - `vzip`, `vunzip`, `slci`, `srci`, `slcxxp`, `srcxxp` and `src.q.qup` change a register that looks like a source.
 - There is no load through a table for all lanes (no gather), no select, no float, no division, no 32-bit multiply and no horizontal add other than XACC.
-- **A scalar load right after a vector store of the same words reads old data.** `esp.vst.128.ip` followed at once by `lw` of its last word was wrong in
-  20000 of 20000 tries on the badge, in internal memory and in PSRAM. Put `fence rw, rw` between them (esp-dl), or get the value with `esp.movi.32.a`.
-  Loading it back with `esp.vld.128.ip` at once, or with `esp.vldbc.16.ip` three instructions later, was right in all 40000 tries.
+- **After a 16-byte store, the upper 8 bytes read back too early are old data.** Nearly every try on the badge, in internal memory and in PSRAM:
+
+  | Store, then a load of the same bytes | 0 or 1 instructions between | 2 or more |
+  |---|---|---|
+  | `vst.128` or `vadd.*.st`, then `lw`, `lhu`, `flw`, `vldbc.32`, `vld.h.64` of bytes 8 to 15 | **old data** | right |
+  | the same, of bytes 0 to 7 | right | right |
+  | `vst.128`, then `vld.128` | right | right |
+  | `vst.l.64`, `vst.h.64`, then `lw` | right | right |
+  | `sw`, `fsw`, then any vector load | right | right |
+
+  One other store, load, `vadd` or taken branch between them does not help. The data was in the cache; two instructions may not be enough when it is not. So put
+  `fence rw, rw` between them (also `fence w, r` was right), store the halves with `vst.l.64` and `vst.h.64`, or get the value with `esp.movi.32.a`.
   In one program a vector stored and loaded again three instructions later went wrong beside a busy DMA (annejan/tanmatsu-masagin ba432e5; on the badge).
   Keep such values in a register.
 - Compare a new kernel with a C twin on random data, on the badge, under load.
@@ -230,10 +290,10 @@ then       rs1 += imm (.ip)  or  rs1 += rs2 (.xp)
 |---|---|---|---|---|
 | `esp.vld.128.ip qu, rs1, imm` |  | imm −2048 to 2032 step 16 | 2 | badge |
 | `esp.vld.128.xp qu, rs1, rs2` |  |  | 2 | badge |
-| `esp.vld.h.64.ip qu, rs1, imm` |  | imm −1024 to 1016 step 8 | 2 | badge |
-| `esp.vld.h.64.xp qu, rs1, rs2` |  |  | 2 | badge |
-| `esp.vld.l.64.ip qu, rs1, imm` |  | imm −1024 to 1016 step 8 | 2 | badge |
-| `esp.vld.l.64.xp qu, rs1, rs2` |  |  | 2 | badge |
+| `esp.vld.h.64.ip qu, rs1, imm` |  | imm −1024 to 1016 step 8 | (2) | badge |
+| `esp.vld.h.64.xp qu, rs1, rs2` |  |  | (2) | badge |
+| `esp.vld.l.64.ip qu, rs1, imm` |  | imm −1024 to 1016 step 8 | (2) | badge |
+| `esp.vld.l.64.xp qu, rs1, rs2` |  |  | (2) | badge |
 
 ### Plain stores
 
@@ -334,8 +394,8 @@ esp-dl's text gives 20 and 40 bits for the lanes of `ldqa`. That is the older ES
 | `esp.ld.qacc.h.l.128.ip rs1, imm` |  | imm −2048 to 2032 step 16 | 2 | badge |
 | `esp.ld.qacc.l.h.128.ip rs1, imm` |  | imm −2048 to 2032 step 16 | 2 | badge |
 | `esp.ld.qacc.l.l.128.ip rs1, imm` |  | imm −2048 to 2032 step 16 | 2 | badge |
-| `esp.ld.ua.state.ip rs1, imm` |  | imm −2048 to 2032 step 16 | 2 | badge |
-| `esp.ld.xacc.ip rs1, imm` |  | imm −1024 to 1016 step 8 | 2 | badge |
+| `esp.ld.ua.state.ip rs1, imm` |  | imm −2048 to 2032 step 16 | (2) | badge |
+| `esp.ld.xacc.ip rs1, imm` |  | imm −1024 to 1016 step 8 | 1 | badge |
 | `esp.ldqa.s8.128.ip rs1, imm` |  | imm −2048 to 2032 step 16 | 2 | badge |
 | `esp.ldqa.s8.128.xp rs1, rs2` |  |  | 2 | badge |
 | `esp.ldqa.s16.128.ip rs1, imm` |  | imm −2048 to 2032 step 16 | 2 | badge |
@@ -371,11 +431,11 @@ that is right already, and the result is wrong. The same holds for `fft.ams.*.ua
 
 | Instruction | rev 3 adds | limits | ready | mark |
 |---|---|---|---|---|
-| `esp.ld.128.usar.ip qu, rs1, imm` |  | imm −2048 to 2032 step 16 | qu 2, SAR_BYTE 1 | badge |
-| `esp.ld.128.usar.xp qu, rs1, rs2` |  |  | qu 2, SAR_BYTE 1 | badge |
+| `esp.ld.128.usar.ip qu, rs1, imm` |  | imm −2048 to 2032 step 16 | 2 | badge |
+| `esp.ld.128.usar.xp qu, rs1, rs2` |  |  | 2 | badge |
 | `esp.src.q qz, qw, qy` |  |  | 1 | badge |
-| `esp.src.q.ld.ip qu, rs1, imm, qw, qy` |  | imm −2048 to 2032 step 16 | qz 1, qu 2 | badge |
-| `esp.src.q.ld.xp qu, rs1, rs2, qw, qy` |  |  | qz 1, qu 2 | badge |
+| `esp.src.q.ld.ip qu, rs1, imm, qw, qy` |  | imm −2048 to 2032 step 16 | qu 2, qw 1 | badge |
+| `esp.src.q.ld.xp qu, rs1, rs2, qw, qy` |  |  | qu 2, qw 1 | badge |
 | `esp.src.q.qup qz, qw, qy` |  |  | 1 | badge |
 | `esp.srcq.128.st.incp qw, qy, rs1` |  |  |  | badge |
 
@@ -407,25 +467,35 @@ movx.r.X   rd = X, zero extended           movx.w.X   X = low bits of rs1
 `xacc.h` its high 8, `cfg` see "CFG".
 
 `perf` is a counter that Espressif's texts do not describe. On the badge `esp.movx.r.perf rd, rs1` reads 0 until something was written to it.
-After 1, 2 or 3 is written with `esp.movx.w.perf` the number read with `rs1` = 0 grows while vector instructions run, at another rate for
-each value; 4 to 14 stop it and keep the number, 0 and 15 set it to 0. With `rs1` = 1 to 3 it read 0. What each value counts is open.
+Write with `esp.movx.w.perf` what it has to count, and read it with `rs1` = 0 (with `rs1` = 1 to 3 it read 0):
+
+| Written | Counts |
+|---|---|
+| 1 | cycles in which the vector unit is busy. It is the sum of the next two and of the cycles that an instruction waits for a result |
+| 2 | short gaps: cycles with no vector instruction between two that are close together (about 3 after the last one; longer pauses do not count) |
+| 3 | vector instructions. `addx*` and the FPU do not count; the `movx` instructions that read the number add 1 or 2 |
+| 4 to 14 | nothing, the number stays |
+| 0, 15 | nothing, and the number becomes 0 |
+
+Found from the numbers of 13 pieces of code: 64 `vadd` gave 102, 36 and 66; 32 `vmul`, each followed by a `vadd` that needs its result, gave 133, 35
+and 66. So 1 minus 2 minus 3 is the number of cycles lost by waiting: 0 and 32. Changing from one of 1 to 3 to another does not clear the number: write 0 first.
 
 | Instruction | rev 3 adds | limits | ready | mark |
 |---|---|---|---|---|
 | `esp.movx.r.cfg rd` |  |  | 2 | badge |
-| `esp.movx.r.fft.bit.width rd` |  |  | 2 | badge |
-| `esp.movx.r.perf rd, rs1` |  |  | 2 | unknown |
+| `esp.movx.r.fft.bit.width rd` |  |  | (2) | badge |
+| `esp.movx.r.perf rd, rs1` |  |  | 2 | badge |
 | `esp.movx.r.sar rd` |  |  | 2 | badge |
-| `esp.movx.r.sar.bytes rd` |  |  | 2 | badge |
-| `esp.movx.r.xacc.h rd` |  |  | 2 | badge |
-| `esp.movx.r.xacc.l rd` |  |  | 2 | badge |
-| `esp.movx.w.cfg rs1` |  |  | 1 | badge |
-| `esp.movx.w.fft.bit.width rs1` |  |  | 1 | badge |
-| `esp.movx.w.perf rs1` |  |  | 1 | unknown |
-| `esp.movx.w.sar rs1` |  |  | 1 | badge |
-| `esp.movx.w.sar.bytes rs1` |  |  | 1 | badge |
-| `esp.movx.w.xacc.h rs1` |  |  | 2 | badge |
-| `esp.movx.w.xacc.l rs1` |  |  | 2 | badge |
+| `esp.movx.r.sar.bytes rd` |  |  | (2) | badge |
+| `esp.movx.r.xacc.h rd` |  |  | (2) | badge |
+| `esp.movx.r.xacc.l rd` |  |  | (2) | badge |
+| `esp.movx.w.cfg rs1` |  |  | (1) | badge |
+| `esp.movx.w.fft.bit.width rs1` |  |  | (1) | badge |
+| `esp.movx.w.perf rs1` |  |  | (1) | badge |
+| `esp.movx.w.sar rs1` |  |  | (1) | badge |
+| `esp.movx.w.sar.bytes rs1` |  |  | (1) | badge |
+| `esp.movx.w.xacc.h rs1` |  |  | (2) | badge |
+| `esp.movx.w.xacc.l rs1` |  |  | (2) | badge |
 
 ### Clear
 
@@ -437,7 +507,7 @@ zero.q  qz = 0        zero.qacc  QACC_H = QACC_L = 0        zero.xacc  XACC = 0
 |---|---|---|---|---|
 | `esp.zero.q qz` |  |  | 1 | badge |
 | `esp.zero.qacc` |  |  | 2 | badge |
-| `esp.zero.xacc` |  |  | 2 | badge |
+| `esp.zero.xacc` |  |  | 1 | badge |
 
 ### Vector register to QACC
 
@@ -510,49 +580,49 @@ An unsigned subtraction stops at 0. (The manual writes only the upper limit in i
 | Instruction | rev 3 adds | limits | ready | mark |
 |---|---|---|---|---|
 | `esp.vadd.s8 qv, qx, qy` | sat |  | 1 | badge |
-| `esp.vadd.s8.ld.incp qu, rs1, qv, qx, qy` | sat |  | qv 1, qu 2 | badge |
-| `esp.vadd.s8.st.incp qu, rs1, qv, qx, qy` | sat |  | 1 | badge |
+| `esp.vadd.s8.ld.incp qu, rs1, qv, qx, qy` | sat |  | (qv 1, qu 2) | badge |
+| `esp.vadd.s8.st.incp qu, rs1, qv, qx, qy` | sat |  | (1) | badge |
 | `esp.vadd.s16 qv, qx, qy` | sat |  | 1 | badge |
-| `esp.vadd.s16.ld.incp qu, rs1, qv, qx, qy` | sat |  | qv 1, qu 2 | badge |
+| `esp.vadd.s16.ld.incp qu, rs1, qv, qx, qy` | sat |  | qu 2, qv 1 | badge |
 | `esp.vadd.s16.st.incp qu, rs1, qv, qx, qy` | sat |  | 1 | badge |
 | `esp.vadd.s32 qv, qx, qy` | sat |  | 1 | badge |
-| `esp.vadd.s32.ld.incp qu, rs1, qv, qx, qy` | sat |  | qv 1, qu 2 | badge |
-| `esp.vadd.s32.st.incp qu, rs1, qv, qx, qy` | sat |  | 1 | badge |
+| `esp.vadd.s32.ld.incp qu, rs1, qv, qx, qy` | sat |  | (qv 1, qu 2) | badge |
+| `esp.vadd.s32.st.incp qu, rs1, qv, qx, qy` | sat |  | (1) | badge |
 | `esp.vadd.u8 qv, qx, qy` | sat |  | 1 | badge |
-| `esp.vadd.u8.ld.incp qu, rs1, qv, qx, qy` | sat |  | qv 1, qu 2 | badge |
-| `esp.vadd.u8.st.incp qu, rs1, qv, qx, qy` | sat |  | 1 | badge |
+| `esp.vadd.u8.ld.incp qu, rs1, qv, qx, qy` | sat |  | (qv 1, qu 2) | badge |
+| `esp.vadd.u8.st.incp qu, rs1, qv, qx, qy` | sat |  | (1) | badge |
 | `esp.vadd.u16 qv, qx, qy` | sat |  | 1 | badge |
-| `esp.vadd.u16.ld.incp qu, rs1, qv, qx, qy` | sat |  | qv 1, qu 2 | badge |
-| `esp.vadd.u16.st.incp qu, rs1, qv, qx, qy` | sat |  | 1 | badge |
+| `esp.vadd.u16.ld.incp qu, rs1, qv, qx, qy` | sat |  | (qv 1, qu 2) | badge |
+| `esp.vadd.u16.st.incp qu, rs1, qv, qx, qy` | sat |  | (1) | badge |
 | `esp.vadd.u32 qv, qx, qy` | sat |  | 1 | badge |
-| `esp.vadd.u32.ld.incp qu, rs1, qv, qx, qy` | sat |  | qv 1, qu 2 | badge |
-| `esp.vadd.u32.st.incp qu, rs1, qv, qx, qy` | sat |  | 1 | badge |
-| `esp.vsadds.s8 qv, qx, rs1` | sat |  | 2 | badge |
-| `esp.vsadds.s16 qv, qx, rs1` | sat |  | 2 | badge |
-| `esp.vsadds.u8 qv, qx, rs1` | sat |  | 2 | badge |
-| `esp.vsadds.u16 qv, qx, rs1` | sat |  | 2 | badge |
+| `esp.vadd.u32.ld.incp qu, rs1, qv, qx, qy` | sat |  | (qv 1, qu 2) | badge |
+| `esp.vadd.u32.st.incp qu, rs1, qv, qx, qy` | sat |  | (1) | badge |
+| `esp.vsadds.s8 qv, qx, rs1` | sat |  | 1 | badge |
+| `esp.vsadds.s16 qv, qx, rs1` | sat |  | 1 | badge |
+| `esp.vsadds.u8 qv, qx, rs1` | sat |  | 1 | badge |
+| `esp.vsadds.u16 qv, qx, rs1` | sat |  | 1 | badge |
 | `esp.vssubs.s8 qv, qx, rs1` | sat |  | 1 | badge |
 | `esp.vssubs.s16 qv, qx, rs1` | sat |  | 1 | badge |
 | `esp.vssubs.u8 qv, qx, rs1` | sat |  | 1 | badge |
 | `esp.vssubs.u16 qv, qx, rs1` | sat |  | 1 | badge |
 | `esp.vsub.s8 qv, qx, qy` | sat |  | 1 | badge |
-| `esp.vsub.s8.ld.incp qu, rs1, qv, qx, qy` | sat |  | qv 1, qu 2 | badge |
-| `esp.vsub.s8.st.incp qu, rs1, qv, qx, qy` | sat |  | 1 | badge |
+| `esp.vsub.s8.ld.incp qu, rs1, qv, qx, qy` | sat |  | (qv 1, qu 2) | badge |
+| `esp.vsub.s8.st.incp qu, rs1, qv, qx, qy` | sat |  | (1) | badge |
 | `esp.vsub.s16 qv, qx, qy` | sat |  | 1 | badge |
-| `esp.vsub.s16.ld.incp qu, rs1, qv, qx, qy` | sat |  | qv 1, qu 2 | badge |
-| `esp.vsub.s16.st.incp qu, rs1, qv, qx, qy` | sat |  | 1 | badge |
+| `esp.vsub.s16.ld.incp qu, rs1, qv, qx, qy` | sat |  | (qv 1, qu 2) | badge |
+| `esp.vsub.s16.st.incp qu, rs1, qv, qx, qy` | sat |  | (1) | badge |
 | `esp.vsub.s32 qv, qx, qy` | sat |  | 1 | badge |
-| `esp.vsub.s32.ld.incp qu, rs1, qv, qx, qy` | sat |  | qv 1, qu 2 | badge |
-| `esp.vsub.s32.st.incp qu, rs1, qv, qx, qy` | sat |  | 1 | badge |
+| `esp.vsub.s32.ld.incp qu, rs1, qv, qx, qy` | sat |  | (qv 1, qu 2) | badge |
+| `esp.vsub.s32.st.incp qu, rs1, qv, qx, qy` | sat |  | (1) | badge |
 | `esp.vsub.u8 qv, qx, qy` | sat |  | 1 | badge |
-| `esp.vsub.u8.ld.incp qu, rs1, qv, qx, qy` | sat |  | qv 1, qu 2 | badge |
-| `esp.vsub.u8.st.incp qu, rs1, qv, qx, qy` | sat |  | 1 | badge |
+| `esp.vsub.u8.ld.incp qu, rs1, qv, qx, qy` | sat |  | (qv 1, qu 2) | badge |
+| `esp.vsub.u8.st.incp qu, rs1, qv, qx, qy` | sat |  | (1) | badge |
 | `esp.vsub.u16 qv, qx, qy` | sat |  | 1 | badge |
-| `esp.vsub.u16.ld.incp qu, rs1, qv, qx, qy` | sat |  | qv 1, qu 2 | badge |
-| `esp.vsub.u16.st.incp qu, rs1, qv, qx, qy` | sat |  | 1 | badge |
+| `esp.vsub.u16.ld.incp qu, rs1, qv, qx, qy` | sat |  | (qv 1, qu 2) | badge |
+| `esp.vsub.u16.st.incp qu, rs1, qv, qx, qy` | sat |  | (1) | badge |
 | `esp.vsub.u32 qv, qx, qy` | sat |  | 1 | badge |
-| `esp.vsub.u32.ld.incp qu, rs1, qv, qx, qy` | sat |  | qv 1, qu 2 | badge |
-| `esp.vsub.u32.st.incp qu, rs1, qv, qx, qy` | sat |  | 1 | badge |
+| `esp.vsub.u32.ld.incp qu, rs1, qv, qx, qy` | sat |  | (qv 1, qu 2) | badge |
+| `esp.vsub.u32.st.incp qu, rs1, qv, qx, qy` | sat |  | (1) | badge |
 
 ### Absolute value
 
@@ -577,41 +647,41 @@ vmax.T   qz.T[i] = max(qx.T[i], qy.T[i])          vmin.T   qz.T[i] = min(qx.T[i]
 | Instruction | rev 3 adds | limits | ready | mark |
 |---|---|---|---|---|
 | `esp.vmax.s8 qz, qx, qy` |  |  | 1 | badge |
-| `esp.vmax.s8.ld.incp qu, rs1, qz, qx, qy` |  |  | qz 1, qu 2 | badge |
-| `esp.vmax.s8.st.incp qu, rs1, qz, qx, qy` |  |  | 1 | badge |
+| `esp.vmax.s8.ld.incp qu, rs1, qz, qx, qy` |  |  | (qz 1, qu 2) | badge |
+| `esp.vmax.s8.st.incp qu, rs1, qz, qx, qy` |  |  | (1) | badge |
 | `esp.vmax.s16 qz, qx, qy` |  |  | 1 | badge |
-| `esp.vmax.s16.ld.incp qu, rs1, qz, qx, qy` |  |  | qz 1, qu 2 | badge |
-| `esp.vmax.s16.st.incp qu, rs1, qz, qx, qy` |  |  | 1 | badge |
+| `esp.vmax.s16.ld.incp qu, rs1, qz, qx, qy` |  |  | (qz 1, qu 2) | badge |
+| `esp.vmax.s16.st.incp qu, rs1, qz, qx, qy` |  |  | (1) | badge |
 | `esp.vmax.s32 qz, qx, qy` |  |  | 1 | badge |
-| `esp.vmax.s32.ld.incp qu, rs1, qz, qx, qy` |  |  | qz 1, qu 2 | badge |
-| `esp.vmax.s32.st.incp qu, rs1, qz, qx, qy` |  |  | 1 | badge |
+| `esp.vmax.s32.ld.incp qu, rs1, qz, qx, qy` |  |  | (qz 1, qu 2) | badge |
+| `esp.vmax.s32.st.incp qu, rs1, qz, qx, qy` |  |  | (1) | badge |
 | `esp.vmax.u8 qz, qx, qy` |  |  | 1 | badge |
-| `esp.vmax.u8.ld.incp qu, rs1, qz, qx, qy` |  |  | qz 1, qu 2 | badge |
-| `esp.vmax.u8.st.incp qu, rs1, qz, qx, qy` |  |  | 1 | badge |
+| `esp.vmax.u8.ld.incp qu, rs1, qz, qx, qy` |  |  | (qz 1, qu 2) | badge |
+| `esp.vmax.u8.st.incp qu, rs1, qz, qx, qy` |  |  | (1) | badge |
 | `esp.vmax.u16 qz, qx, qy` |  |  | 1 | badge |
-| `esp.vmax.u16.ld.incp qu, rs1, qz, qx, qy` |  |  | qz 1, qu 2 | badge |
-| `esp.vmax.u16.st.incp qu, rs1, qz, qx, qy` |  |  | 1 | badge |
+| `esp.vmax.u16.ld.incp qu, rs1, qz, qx, qy` |  |  | (qz 1, qu 2) | badge |
+| `esp.vmax.u16.st.incp qu, rs1, qz, qx, qy` |  |  | (1) | badge |
 | `esp.vmax.u32 qz, qx, qy` |  |  | 1 | badge |
-| `esp.vmax.u32.ld.incp qu, rs1, qz, qx, qy` |  |  | qz 1, qu 2 | badge |
-| `esp.vmax.u32.st.incp qu, rs1, qz, qx, qy` |  |  | 1 | badge |
+| `esp.vmax.u32.ld.incp qu, rs1, qz, qx, qy` |  |  | (qz 1, qu 2) | badge |
+| `esp.vmax.u32.st.incp qu, rs1, qz, qx, qy` |  |  | (1) | badge |
 | `esp.vmin.s8 qz, qx, qy` |  |  | 1 | badge |
-| `esp.vmin.s8.ld.incp qu, rs1, qz, qx, qy` |  |  | qz 1, qu 2 | badge |
-| `esp.vmin.s8.st.incp qu, rs1, qz, qx, qy` |  |  | 1 | badge |
+| `esp.vmin.s8.ld.incp qu, rs1, qz, qx, qy` |  |  | (qz 1, qu 2) | badge |
+| `esp.vmin.s8.st.incp qu, rs1, qz, qx, qy` |  |  | (1) | badge |
 | `esp.vmin.s16 qz, qx, qy` |  |  | 1 | badge |
-| `esp.vmin.s16.ld.incp qu, rs1, qz, qx, qy` |  |  | qz 1, qu 2 | badge |
-| `esp.vmin.s16.st.incp qu, rs1, qz, qx, qy` |  |  | 1 | badge |
+| `esp.vmin.s16.ld.incp qu, rs1, qz, qx, qy` |  |  | (qz 1, qu 2) | badge |
+| `esp.vmin.s16.st.incp qu, rs1, qz, qx, qy` |  |  | (1) | badge |
 | `esp.vmin.s32 qz, qx, qy` |  |  | 1 | badge |
-| `esp.vmin.s32.ld.incp qu, rs1, qz, qx, qy` |  |  | qz 1, qu 2 | badge |
-| `esp.vmin.s32.st.incp qu, rs1, qz, qx, qy` |  |  | 1 | badge |
+| `esp.vmin.s32.ld.incp qu, rs1, qz, qx, qy` |  |  | (qz 1, qu 2) | badge |
+| `esp.vmin.s32.st.incp qu, rs1, qz, qx, qy` |  |  | (1) | badge |
 | `esp.vmin.u8 qz, qx, qy` |  |  | 1 | badge |
-| `esp.vmin.u8.ld.incp qu, rs1, qz, qx, qy` |  |  | qz 1, qu 2 | badge |
-| `esp.vmin.u8.st.incp qu, rs1, qz, qx, qy` |  |  | 1 | badge |
+| `esp.vmin.u8.ld.incp qu, rs1, qz, qx, qy` |  |  | (qz 1, qu 2) | badge |
+| `esp.vmin.u8.st.incp qu, rs1, qz, qx, qy` |  |  | (1) | badge |
 | `esp.vmin.u16 qz, qx, qy` |  |  | 1 | badge |
-| `esp.vmin.u16.ld.incp qu, rs1, qz, qx, qy` |  |  | qz 1, qu 2 | badge |
-| `esp.vmin.u16.st.incp qu, rs1, qz, qx, qy` |  |  | 1 | badge |
+| `esp.vmin.u16.ld.incp qu, rs1, qz, qx, qy` |  |  | (qz 1, qu 2) | badge |
+| `esp.vmin.u16.st.incp qu, rs1, qz, qx, qy` |  |  | (1) | badge |
 | `esp.vmin.u32 qz, qx, qy` |  |  | 1 | badge |
-| `esp.vmin.u32.ld.incp qu, rs1, qz, qx, qy` |  |  | qz 1, qu 2 | badge |
-| `esp.vmin.u32.st.incp qu, rs1, qz, qx, qy` |  |  | 1 | badge |
+| `esp.vmin.u32.ld.incp qu, rs1, qz, qx, qy` |  |  | (qz 1, qu 2) | badge |
+| `esp.vmin.u32.st.incp qu, rs1, qz, qx, qy` |  |  | (1) | badge |
 
 ### Largest or smallest lane to a scalar register
 
@@ -714,9 +784,9 @@ text on the instructions says 6 bits; the badge uses 5 (not tried on revision 3)
 
 | Instruction | rev 3 adds | limits | ready | mark |
 |---|---|---|---|---|
-| `esp.vsl.32 qu, qy` |  |  |  | badge |
-| `esp.vsl.s32 qu, qy` | sat |  | 1 | Espressif |
-| `esp.vsl.u32 qu, qy` | sat |  | 1 | Espressif |
+| `esp.vsl.32 qu, qy` |  |  | 1 | badge |
+| `esp.vsl.s32 qu, qy` | sat |  | (1) | Espressif |
+| `esp.vsl.u32 qu, qy` | sat |  | (1) | Espressif |
 | `esp.vsr.s32 qu, qy` | rounding |  | 1 | badge |
 | `esp.vsr.u32 qu, qy` | rounding |  | 1 | badge |
 
@@ -736,7 +806,7 @@ A left shift that does not fit **wraps below revision 3 and is clamped (signed) 
 | `esp.vsld.8 qu, qy, qw` | sat, rounding |  | 1 | badge |
 | `esp.vsld.16 qu, qy, qw` | sat, rounding |  | 1 | badge |
 | `esp.vsld.32 qu, qy, qw` | sat, rounding |  | 1 | badge |
-| `esp.vsrd.8 qu, qy, qw` | sat, rounding |  |  | badge |
+| `esp.vsrd.8 qu, qy, qw` | sat, rounding |  | 1 | badge |
 | `esp.vsrd.16 qu, qy, qw` | sat, rounding |  | 1 | badge |
 | `esp.vsrd.32 qu, qy, qw` | sat, rounding |  | 1 | badge |
 
@@ -785,17 +855,17 @@ revision; `trunc` on revision 3 keeps the low bits. To keep low bits on an older
 | Instruction | rev 3 adds | limits | ready | mark |
 |---|---|---|---|---|
 | `esp.vmul.s8 qz, qx, qy` | sat, rounding |  | 2 | badge |
-| `esp.vmul.s8.ld.incp qu, rs1, qz, qx, qy` | sat, rounding |  | 2 | badge |
-| `esp.vmul.s8.st.incp qu, rs1, qz, qx, qy` | sat, rounding |  | 2 | badge |
+| `esp.vmul.s8.ld.incp qu, rs1, qz, qx, qy` | sat, rounding |  | (2) | badge |
+| `esp.vmul.s8.st.incp qu, rs1, qz, qx, qy` | sat, rounding |  | (2) | badge |
 | `esp.vmul.s16 qz, qx, qy` | sat, rounding |  | 2 | badge |
 | `esp.vmul.s16.ld.incp qu, rs1, qz, qx, qy` | sat, rounding |  | 2 | badge |
 | `esp.vmul.s16.st.incp qu, rs1, qz, qx, qy` | sat, rounding |  | 2 | badge |
 | `esp.vmul.u8 qz, qx, qy` | sat, rounding |  | 2 | badge |
-| `esp.vmul.u8.ld.incp qu, rs1, qz, qx, qy` | sat, rounding |  | 2 | badge |
-| `esp.vmul.u8.st.incp qu, rs1, qz, qx, qy` | sat, rounding |  | 2 | badge |
+| `esp.vmul.u8.ld.incp qu, rs1, qz, qx, qy` | sat, rounding |  | (2) | badge |
+| `esp.vmul.u8.st.incp qu, rs1, qz, qx, qy` | sat, rounding |  | (2) | badge |
 | `esp.vmul.u16 qz, qx, qy` | sat, rounding |  | 2 | badge |
-| `esp.vmul.u16.ld.incp qu, rs1, qz, qx, qy` | sat, rounding |  | 2 | badge |
-| `esp.vmul.u16.st.incp qu, rs1, qz, qx, qy` | sat, rounding |  | 2 | badge |
+| `esp.vmul.u16.ld.incp qu, rs1, qz, qx, qy` | sat, rounding |  | (2) | badge |
+| `esp.vmul.u16.st.incp qu, rs1, qz, qx, qy` | sat, rounding |  | (2) | badge |
 
 ### Complex multiply
 
@@ -812,17 +882,17 @@ Two pairs for 16 bits, four for 8 bits. In the `u` forms a negative difference b
 | Instruction | rev 3 adds | limits | ready | mark |
 |---|---|---|---|---|
 | `esp.cmul.s8 qz, qx, qy, sel4` | sat, rounding | sel4 0 to 3 | 2 | badge |
-| `esp.cmul.s8.ld.incp qu, rs1, qz, qx, qy, sel4` | sat, rounding | sel4 0 to 3 | 2 | badge |
-| `esp.cmul.s8.st.incp qu, rs1, qz, qx, qy, sel4` | sat, rounding | sel4 0 to 3 | 2 | badge |
+| `esp.cmul.s8.ld.incp qu, rs1, qz, qx, qy, sel4` | sat, rounding | sel4 0 to 3 | (2) | badge |
+| `esp.cmul.s8.st.incp qu, rs1, qz, qx, qy, sel4` | sat, rounding | sel4 0 to 3 | (2) | badge |
 | `esp.cmul.s16 qz, qx, qy, sel4` | sat, rounding | sel4 0 to 3 | 2 | badge |
 | `esp.cmul.s16.ld.incp qu, rs1, qz, qx, qy, sel4` | sat, rounding | sel4 0 to 3 | 2 | badge |
 | `esp.cmul.s16.st.incp qu, rs1, qz, qx, qy, sel4` | sat, rounding | sel4 0 to 3 | 2 | badge |
 | `esp.cmul.u8 qz, qx, qy, sel4` | sat, rounding | sel4 0 to 3 | 2 | badge |
-| `esp.cmul.u8.ld.incp qu, rs1, qz, qx, qy, sel4` | sat, rounding | sel4 0 to 3 | 2 | badge |
-| `esp.cmul.u8.st.incp qu, rs1, qz, qx, qy, sel4` | sat, rounding | sel4 0 to 3 | 2 | badge |
+| `esp.cmul.u8.ld.incp qu, rs1, qz, qx, qy, sel4` | sat, rounding | sel4 0 to 3 | (2) | badge |
+| `esp.cmul.u8.st.incp qu, rs1, qz, qx, qy, sel4` | sat, rounding | sel4 0 to 3 | (2) | badge |
 | `esp.cmul.u16 qz, qx, qy, sel4` | sat, rounding | sel4 0 to 3 | 2 | badge |
-| `esp.cmul.u16.ld.incp qu, rs1, qz, qx, qy, sel4` | sat, rounding | sel4 0 to 3 | 2 | badge |
-| `esp.cmul.u16.st.incp qu, rs1, qz, qx, qy, sel4` | sat, rounding | sel4 0 to 3 | 2 | badge |
+| `esp.cmul.u16.ld.incp qu, rs1, qz, qx, qy, sel4` | sat, rounding | sel4 0 to 3 | (2) | badge |
+| `esp.cmul.u16.st.incp qu, rs1, qz, qx, qy, sel4` | sat, rounding | sel4 0 to 3 | (2) | badge |
 
 ### Scale only what is not positive
 
@@ -868,17 +938,17 @@ ldbc.incp:  then qu = one element of 8 or 16 bits from rs1 in every lane;  rs1 +
 | `esp.vmulas.s16.qacc.st.ip qu, rs1, imm, qx, qy` | sat | imm −128 to 112 step 16 | 2 | badge |
 | `esp.vmulas.s16.qacc.st.xp qu, rs1, rs2, qx, qy` | sat |  | 2 | badge |
 | `esp.vmulas.u8.qacc qx, qy` | sat |  | 2 | badge |
-| `esp.vmulas.u8.qacc.ld.ip qu, rs1, imm, qx, qy` | sat | imm −128 to 112 step 16 | 2 | badge |
-| `esp.vmulas.u8.qacc.ld.xp qu, rs1, rs2, qx, qy` | sat |  | 2 | badge |
-| `esp.vmulas.u8.qacc.ldbc.incp qu, rs1, qx, qy` | sat |  | 2 | badge |
-| `esp.vmulas.u8.qacc.st.ip qu, rs1, imm, qx, qy` | sat | imm −128 to 112 step 16 | 2 | badge |
-| `esp.vmulas.u8.qacc.st.xp qu, rs1, rs2, qx, qy` | sat |  | 2 | badge |
+| `esp.vmulas.u8.qacc.ld.ip qu, rs1, imm, qx, qy` | sat | imm −128 to 112 step 16 | (2) | badge |
+| `esp.vmulas.u8.qacc.ld.xp qu, rs1, rs2, qx, qy` | sat |  | (2) | badge |
+| `esp.vmulas.u8.qacc.ldbc.incp qu, rs1, qx, qy` | sat |  | (2) | badge |
+| `esp.vmulas.u8.qacc.st.ip qu, rs1, imm, qx, qy` | sat | imm −128 to 112 step 16 | (2) | badge |
+| `esp.vmulas.u8.qacc.st.xp qu, rs1, rs2, qx, qy` | sat |  | (2) | badge |
 | `esp.vmulas.u16.qacc qx, qy` | sat |  | 2 | badge |
-| `esp.vmulas.u16.qacc.ld.ip qu, rs1, imm, qx, qy` | sat | imm −128 to 112 step 16 | 2 | badge |
-| `esp.vmulas.u16.qacc.ld.xp qu, rs1, rs2, qx, qy` | sat |  | 2 | badge |
-| `esp.vmulas.u16.qacc.ldbc.incp qu, rs1, qx, qy` | sat |  | 2 | badge |
-| `esp.vmulas.u16.qacc.st.ip qu, rs1, imm, qx, qy` | sat | imm −128 to 112 step 16 | 2 | badge |
-| `esp.vmulas.u16.qacc.st.xp qu, rs1, rs2, qx, qy` | sat |  | 2 | badge |
+| `esp.vmulas.u16.qacc.ld.ip qu, rs1, imm, qx, qy` | sat | imm −128 to 112 step 16 | (2) | badge |
+| `esp.vmulas.u16.qacc.ld.xp qu, rs1, rs2, qx, qy` | sat |  | (2) | badge |
+| `esp.vmulas.u16.qacc.ldbc.incp qu, rs1, qx, qy` | sat |  | (2) | badge |
+| `esp.vmulas.u16.qacc.st.ip qu, rs1, imm, qx, qy` | sat | imm −128 to 112 step 16 | (2) | badge |
+| `esp.vmulas.u16.qacc.st.xp qu, rs1, rs2, qx, qy` | sat |  | (2) | badge |
 
 ### All lanes into XACC (dot product)
 
@@ -889,26 +959,26 @@ XACC = sat40(XACC + sum over all lanes of qx.T[i] * qy.T[i])
 
 | Instruction | rev 3 adds | limits | ready | mark |
 |---|---|---|---|---|
-| `esp.vmulas.s8.xacc qx, qy` | sat |  | 3 | badge |
-| `esp.vmulas.s8.xacc.ld.ip qu, rs1, imm, qx, qy` | sat | imm −128 to 112 step 16 | qu 2, XACC 3 | badge |
+| `esp.vmulas.s8.xacc qx, qy` | sat |  | 2 | badge |
+| `esp.vmulas.s8.xacc.ld.ip qu, rs1, imm, qx, qy` | sat | imm −128 to 112 step 16 | 2 | badge |
 | `esp.vmulas.s8.xacc.ld.xp qu, rs1, rs2, qx, qy` | sat |  | 2 | badge |
-| `esp.vmulas.s8.xacc.st.ip qu, rs1, imm, qx, qy` | sat | imm −128 to 112 step 16 | 3 | badge |
-| `esp.vmulas.s8.xacc.st.xp qu, rs1, rs2, qx, qy` | sat |  | 3 | badge |
-| `esp.vmulas.s16.xacc qx, qy` | sat |  | 3 | badge |
-| `esp.vmulas.s16.xacc.ld.ip qu, rs1, imm, qx, qy` | sat | imm −128 to 112 step 16 | qu 2, XACC 3 | badge |
-| `esp.vmulas.s16.xacc.ld.xp qu, rs1, rs2, qx, qy` | sat |  | qu 2, XACC 3 | badge |
-| `esp.vmulas.s16.xacc.st.ip qu, rs1, imm, qx, qy` | sat | imm −128 to 112 step 16 | 3 | badge |
-| `esp.vmulas.s16.xacc.st.xp qu, rs1, rs2, qx, qy` | sat |  | 3 | badge |
-| `esp.vmulas.u8.xacc qx, qy` | sat |  | 3 | badge |
-| `esp.vmulas.u8.xacc.ld.ip qu, rs1, imm, qx, qy` | sat | imm −128 to 112 step 16 | qu 2, XACC 3 | badge |
-| `esp.vmulas.u8.xacc.ld.xp qu, rs1, rs2, qx, qy` | sat |  | qu 2, XACC 3 | badge |
-| `esp.vmulas.u8.xacc.st.ip qu, rs1, imm, qx, qy` | sat | imm −128 to 112 step 16 | 3 | badge |
-| `esp.vmulas.u8.xacc.st.xp qu, rs1, rs2, qx, qy` | sat |  | 3 | badge |
-| `esp.vmulas.u16.xacc qx, qy` | sat |  | 3 | badge |
-| `esp.vmulas.u16.xacc.ld.ip qu, rs1, imm, qx, qy` | sat | imm −128 to 112 step 16 | qu 2, XACC 3 | badge |
-| `esp.vmulas.u16.xacc.ld.xp qu, rs1, rs2, qx, qy` | sat |  | qu 2, XACC 3 | badge |
-| `esp.vmulas.u16.xacc.st.ip qu, rs1, imm, qx, qy` | sat | imm −128 to 112 step 16 | 3 | badge |
-| `esp.vmulas.u16.xacc.st.xp qu, rs1, rs2, qx, qy` | sat |  | 3 | badge |
+| `esp.vmulas.s8.xacc.st.ip qu, rs1, imm, qx, qy` | sat | imm −128 to 112 step 16 | 2 | badge |
+| `esp.vmulas.s8.xacc.st.xp qu, rs1, rs2, qx, qy` | sat |  | 2 | badge |
+| `esp.vmulas.s16.xacc qx, qy` | sat |  | 2 | badge |
+| `esp.vmulas.s16.xacc.ld.ip qu, rs1, imm, qx, qy` | sat | imm −128 to 112 step 16 | 2 | badge |
+| `esp.vmulas.s16.xacc.ld.xp qu, rs1, rs2, qx, qy` | sat |  | 2 | badge |
+| `esp.vmulas.s16.xacc.st.ip qu, rs1, imm, qx, qy` | sat | imm −128 to 112 step 16 | 2 | badge |
+| `esp.vmulas.s16.xacc.st.xp qu, rs1, rs2, qx, qy` | sat |  | 2 | badge |
+| `esp.vmulas.u8.xacc qx, qy` | sat |  | 2 | badge |
+| `esp.vmulas.u8.xacc.ld.ip qu, rs1, imm, qx, qy` | sat | imm −128 to 112 step 16 | (qu 2, XACC 3) | badge |
+| `esp.vmulas.u8.xacc.ld.xp qu, rs1, rs2, qx, qy` | sat |  | (qu 2, XACC 3) | badge |
+| `esp.vmulas.u8.xacc.st.ip qu, rs1, imm, qx, qy` | sat | imm −128 to 112 step 16 | (3) | badge |
+| `esp.vmulas.u8.xacc.st.xp qu, rs1, rs2, qx, qy` | sat |  | (3) | badge |
+| `esp.vmulas.u16.xacc qx, qy` | sat |  | 2 | badge |
+| `esp.vmulas.u16.xacc.ld.ip qu, rs1, imm, qx, qy` | sat | imm −128 to 112 step 16 | (qu 2, XACC 3) | badge |
+| `esp.vmulas.u16.xacc.ld.xp qu, rs1, rs2, qx, qy` | sat |  | (qu 2, XACC 3) | badge |
+| `esp.vmulas.u16.xacc.st.ip qu, rs1, imm, qx, qy` | sat | imm −128 to 112 step 16 | (3) | badge |
+| `esp.vmulas.u16.xacc.st.xp qu, rs1, rs2, qx, qy` | sat |  | (3) | badge |
 
 ### Vector times one lane into QACC
 
@@ -921,13 +991,13 @@ For 16 bits `sel16` 8 to 15 are the same as 0 to 7.
 | Instruction | rev 3 adds | limits | ready | mark |
 |---|---|---|---|---|
 | `esp.vsmulas.s8.qacc qx, qy, sel16` | sat | sel16 0 to 15 | 2 | badge |
-| `esp.vsmulas.s8.qacc.ld.incp qu, rs1, qx, qy, sel16` | sat | sel16 0 to 15 | 2 | badge |
+| `esp.vsmulas.s8.qacc.ld.incp qu, rs1, qx, qy, sel16` | sat | sel16 0 to 15 | (2) | badge |
 | `esp.vsmulas.s16.qacc qx, qy, sel16` | sat | sel16 0 to 15 | 2 | badge |
 | `esp.vsmulas.s16.qacc.ld.incp qu, rs1, qx, qy, sel16` | sat | sel16 0 to 15 | 2 | badge |
 | `esp.vsmulas.u8.qacc qx, qy, sel16` | sat | sel16 0 to 15 | 2 | badge |
-| `esp.vsmulas.u8.qacc.ld.incp qu, rs1, qx, qy, sel16` | sat | sel16 0 to 15 | 2 | badge |
+| `esp.vsmulas.u8.qacc.ld.incp qu, rs1, qx, qy, sel16` | sat | sel16 0 to 15 | (2) | badge |
 | `esp.vsmulas.u16.qacc qx, qy, sel16` | sat | sel16 0 to 15 | 2 | badge |
-| `esp.vsmulas.u16.qacc.ld.incp qu, rs1, qx, qy, sel16` | sat | sel16 0 to 15 | 2 | badge |
+| `esp.vsmulas.u16.qacc.ld.incp qu, rs1, qx, qy, sel16` | sat | sel16 0 to 15 | (2) | badge |
 
 ### Complex multiply into QACC
 
@@ -942,12 +1012,12 @@ has `+` everywhere.
 
 | Instruction | rev 3 adds | limits | ready | mark |
 |---|---|---|---|---|
-| `esp.vcmulas.s8.qacc.h qx, qy` | sat |  | 2 | badge |
-| `esp.vcmulas.s8.qacc.h.ld.ip qu, rs1, imm, qx, qy` | sat | imm −128 to 112 step 16 | 2 | badge |
-| `esp.vcmulas.s8.qacc.h.ld.xp qu, rs1, rs2, qx, qy` | sat |  | 2 | badge |
-| `esp.vcmulas.s8.qacc.l qx, qy` | sat |  | 2 | badge |
-| `esp.vcmulas.s8.qacc.l.ld.ip qu, rs1, imm, qx, qy` | sat | imm −128 to 112 step 16 | 2 | badge |
-| `esp.vcmulas.s8.qacc.l.ld.xp qu, rs1, rs2, qx, qy` | sat |  | 2 | badge |
+| `esp.vcmulas.s8.qacc.h qx, qy` | sat |  | (2) | badge |
+| `esp.vcmulas.s8.qacc.h.ld.ip qu, rs1, imm, qx, qy` | sat | imm −128 to 112 step 16 | (2) | badge |
+| `esp.vcmulas.s8.qacc.h.ld.xp qu, rs1, rs2, qx, qy` | sat |  | (2) | badge |
+| `esp.vcmulas.s8.qacc.l qx, qy` | sat |  | (2) | badge |
+| `esp.vcmulas.s8.qacc.l.ld.ip qu, rs1, imm, qx, qy` | sat | imm −128 to 112 step 16 | (2) | badge |
+| `esp.vcmulas.s8.qacc.l.ld.xp qu, rs1, rs2, qx, qy` | sat |  | (2) | badge |
 | `esp.vcmulas.s16.qacc.h qx, qy` | sat |  | 2 | badge |
 | `esp.vcmulas.s16.qacc.h.ld.ip qu, rs1, imm, qx, qy` | sat | imm −128 to 112 step 16 | 2 | badge |
 | `esp.vcmulas.s16.qacc.h.ld.xp qu, rs1, rs2, qx, qy` | sat |  | 2 | badge |
@@ -989,8 +1059,8 @@ XACC itself is shifted too. To read it unchanged use `esp.movx.r.xacc.l` and `.h
 
 | Instruction | rev 3 adds | limits | ready | mark |
 |---|---|---|---|---|
-| `esp.srs.s.xacc rd, rs1` | sat, rounding |  | 2 | badge |
-| `esp.srs.u.xacc rd, rs1` | sat, rounding |  | 2 | badge |
+| `esp.srs.s.xacc rd, rs1` | sat, rounding |  | rd 2, XACC 1 | badge |
+| `esp.srs.u.xacc rd, rs1` | sat, rounding |  | rd 2, XACC 1 | badge |
 
 ## FFT
 
@@ -1062,7 +1132,7 @@ The manual has clear misprints here (for `r32.decp` the first two lines read `qy
 | `esp.fft.ams.s16.ld.incp qu, rs1, qz, qv, qx, qw, qy, sel2` | sat | sel2 0 to 1 | 2 | badge |
 | `esp.fft.ams.s16.ld.incp.uaup qu, rs1, qz, qv, qx, qw, qy, sel2` | sat | sel2 0 to 1 | 2 | badge |
 | `esp.fft.ams.s16.ld.r32.decp qu, rs1, qz, qv, qx, qw, qy, sel2` | sat | sel2 0 to 1 | 2 | badge |
-| `esp.fft.ams.s16.st.incp qu, qz, rs2, rs1, qx, qw, qy, sel2` | sat | sel2 0 to 1 | 2 | badge |
+| `esp.fft.ams.s16.st.incp qu, qz, rs2, rs1, qx, qw, qy, sel2` | sat | sel2 0 to 1 | qz 2, rs2 3 | badge |
 
 ### Store with the words reversed
 
@@ -1115,7 +1185,7 @@ lo = min(rs0, rs1);  hi = max(rs0, rs1);  rsd = clamp(rsd, lo, hi)          sign
 
 | Instruction | rev 3 adds | limits | ready | mark |
 |---|---|---|---|---|
-| `esp.sat rsd, rs0, rs1` |  |  | 1 | badge |
+| `esp.sat rsd, rs0, rs1` |  |  | (1) | badge |
 
 ## Hardware loop
 
@@ -1276,7 +1346,7 @@ Settled by the probe. The pseudocode above has the right form. The manual descri
 
 ## Open questions
 
-- What `perf` counts.
 - Everything in this document on revision 3: the names with `sat`, `trunc` and a rounding mode, `vsl.s32`, `vsl.u32`, and whether the corrections above hold there.
-- How long a scalar load must wait after a vector store.
-- The hardware loop with a vector load or store as the last instruction, on revision 1.
+- How long a load must wait after a vector store when the data is not in the cache.
+- The hardware loop when the task changes in the middle of it, on revision 1.
+- Cycles with data in PSRAM.
