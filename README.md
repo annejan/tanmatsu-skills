@@ -99,7 +99,8 @@ badge-bsp 2 and ESP-IDF 6, and how apps are packaged and published.
 `references/unattended.md` has the route for testing with nobody at the
 badge: a trigger file starts a timed run, the console says when it is done,
 the results come back over badgelink.
-`references/serial.md` has the USB topology, when the console goes away
+`references/pie-simd.md` describes every vector (SIMD) instruction of the
+ESP32-P4. `references/serial.md` has the USB topology, when the console goes away
 (USB-A host, USB-C device mode), reading it without a reset, JTAG and the
 badgenet proxies. `references/conventions.md` is the index of the long version: seven files in
 `references/conventions/`, one per subject.

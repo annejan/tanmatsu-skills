@@ -5,3 +5,10 @@ path = "**"
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Anne Jan Brouwer"
 SPDX-License-Identifier = "MIT"
+
+# parts of it are adapted from espressif/esp-dl (MIT)
+[[annotations]]
+path = ["skills/tanmatsu/references/pie-simd.md", "skills/tanmatsu/references/ESP-DL-LICENSE"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2021 Espressif Systems (Shanghai) Co., Ltd."
+SPDX-License-Identifier = "MIT"

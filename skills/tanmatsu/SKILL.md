@@ -138,6 +138,7 @@ Which file for which work:
 | A new app | the template (below), then `references/conventions.md`; for display, audio, USB HID, SD log and crash record, the components of annejan/tanmatsu-port-kit |
 | Moving an app to badge-bsp 2 or ESP-IDF 6 | "Updating an app to badge-bsp 2 and ESP-IDF 6", below |
 | Measuring or testing on the badge with nobody at it | `references/unattended.md` |
+| Vector (SIMD, PIE, `esp.*`) code for the ESP32-P4 | `references/pie-simd.md`: every instruction, registers, clamping, pitfalls; opcodes in `references/pie-simd-encodings.md` |
 | Porting a PC game | the `port-game` skill |
 | An emulator, or more engines or games in an existing port | `port-game`: `SKILL.md`, "Which references for which work" |
 | A release or an app repository pull request | "Publishing an app", below; `port-game` `references/release.md`, its checklist at the end |

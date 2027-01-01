@@ -171,18 +171,16 @@ More, from others:
   a word: log which loop runs. Cycles, with all data in the first cache:
   nearly every instruction 1; a load or `vmul` whose result the next one
   needs 2; a taken branch 3; 16 textured, lit pixels 296
-  (annejan/tanmatsu-unreal, engine `badge/SimdRow.S`, `tools/ue_bench.cpp`;
+  (annejan/tanmatsu-unreal `tools/ue_bench.cpp`, and `badge/SimdRow.S` on its
+  branch `surrealengine`;
   on the badge).
+- **Every PIE instruction, what it does and its limits:** the `tanmatsu` skill's
+  `references/pie-simd.md`, with the opcodes in `pie-simd-encodings.md`.
 - **PIE code is for one chip version.** The badge has revision 1.x and needs
   `_xespv2p1` in `-march`; chips from revision 3.0 need `_xespv2p2`. The same
   instruction has another encoding in each: `esp.vadd.s16 q0,q1,q2` is
   `2a84065f` and `2a87231b` (GNU assembler 2.45 of esp-15.2.0_20251204). So a
   binary, or an opcode written as a number, does not go from one to the other.
-  The assembler knows 410 and 412 names. Espressif describes most of them in
-  espressif/esp-dl, `tools/agents/skills/esp32p4-pie-simd/references/instructions.md`
-  (MIT); at 11edaa00 it leaves out 69 names and has six that the assembler
-  does not know, such as `esp.bitrev` for `esp.fft.bitrev`. For a name, believe
-  the assembler.
 - **No hardware loop (`esp.lp.setup`) on the badge's chip.** Espressif says that
   below revision 3.0 a loop of fewer than 6 instructions, or one that ends on a
   PIE or FPU instruction, can run a wrong number of times, that the counter has
@@ -202,7 +200,8 @@ More, from others:
   `SUM_OF_8`, `draw_test()` in `main/draw.c`, NOTES.md; on the badge).
 - **PIE from C, without an assembly file.** Inline assembly works with
   GCC 15 and the default `-march` of ESP-IDF 6. The instructions take
-  addresses in x8 to x15 only: constraint `"cr"`. q0 to q7 belong to no
+  addresses in x8 to x15, which is constraint `"cr"`, and in x24 to x31,
+  for which GCC has no constraint. q0 to q7 belong to no
   compiler, so each function is one block of assembly. RGB565 times a light
   for 8 pixels: 6 cycles a pixel, C 29. Keep a twin in C (the PC build draws
   with it) and compare the two on the badge. Do not fill that test with
