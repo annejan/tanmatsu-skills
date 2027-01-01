@@ -173,6 +173,21 @@ More, from others:
   needs 2; a taken branch 3; 16 textured, lit pixels 296
   (annejan/tanmatsu-unreal, engine `badge/SimdRow.S`, `tools/ue_bench.cpp`;
   on the badge).
+- **PIE code is for one chip version.** The badge has revision 1.x and needs
+  `_xespv2p1` in `-march`; chips from revision 3.0 need `_xespv2p2`. The same
+  instruction has another encoding in each: `esp.vadd.s16 q0,q1,q2` is
+  `2a84065f` and `2a87231b` (GNU assembler 2.45 of esp-15.2.0_20251204). So a
+  binary, or an opcode written as a number, does not go from one to the other.
+  The assembler knows 410 and 412 names. Espressif describes most of them in
+  espressif/esp-dl, `tools/agents/skills/esp32p4-pie-simd/references/instructions.md`
+  (MIT); at 11edaa00 it leaves out 69 names and has six that the assembler
+  does not know, such as `esp.bitrev` for `esp.fft.bitrev`. For a name, believe
+  the assembler.
+- **No hardware loop (`esp.lp.setup`) on the badge's chip.** Espressif says that
+  below revision 3.0 a loop of fewer than 6 instructions, or one that ends on a
+  PIE or FPU instruction, can run a wrong number of times, that the counter has
+  12 bits, and that interrupts are a third problem. Its library uses `addi` and
+  `bnez` there (espressif/esp-dl b6536f00; not tried by us).
 - **A vector loop that is 6 times faster is not a faster frame.** PonyCamp's light pass in PIE gave 32.57 to 32.44 ms: `symptoms/dead-ends.md`, the PIE row.
 - **PIE has no gather: it cannot load from a table for each lane.** A texture map or a palette lookup for each pixel gains nothing from it: the two hot loops of a tunnel, 42% of the heaviest scene, stayed in C (annejan/badger-repl `src/space.c`, `blocks()` and `put()`, 865731d; from the profile on the badge). Arithmetic on runs of neighbouring pixels does gain: PonyCamp's copy of a tile with a glow added took 2.0 to 2.1 ms a core in C and 1.7 ms in PIE, 8 pixels at a time, against 1.61 ms with no glow. That copy compares itself with C in 16000 random pixels at start and C draws if one differs; round each part down on its own in both, or the two are a step apart (annejan/ponycamp-demo-2027 `src/stage.c`, `stage_glow_test()`, e1e52d9; on the badge). Return to Castle Wolfenstein does so for each loop with instructions that the port had not used before: one line in the log says if the vectors are on, so a wrong guess about an instruction cannot spoil the first run (annejan/tanmatsu-rtcw v0.1.0, `sgl_vec_light_test()` in `components/softgl/vec_test.c`; both passed on the badge). Such a test says nothing about a load beside it: see the bullet on DMA below.
 - **PIE pays where the pixel is arithmetic only.** Unbroken's line has distance, clamp, multiply and maximum, 8 pixels at a time, with no texel fetch. Cover above colour in one 16-bit word makes `esp.vmax.u16` a blend that needs no order. The vectors gave the C code's result in 256,000 random pixels. After them the set-up was the cost, with 1 to 3 vectors a column: `symptoms/6-slow.md`, "many short segments" (annejan/tanmatsu-unbroken 93b41ee, `src/line.c`, `FULL` and `BARE`; on the badge; the gain of the vectors was not measured apart).
