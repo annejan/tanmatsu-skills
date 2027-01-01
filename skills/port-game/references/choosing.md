@@ -484,7 +484,8 @@ probe app ran each instruction under a trap handler (tanmatsu-ps1 NOTES.md and `
 - **PIE:** kernels for revision 3 gave the same results when they were only
   assembled with `_xespv2p1`; opcodes that a recompiler writes as numbers must
   be changed. `vadd.s16/u16/s32`, `vsub.u16` and `vmul.s16` saturate, `vsld.16`
-  wraps. The CFG bits 0x1f3 (rounding mode and others) cannot be written.
+  wraps. Of CFG only the bits 0x1f3 (rounding mode and others) can be written;
+  the rest reads 0. More in the `tanmatsu` skill's `references/pie-simd.md`.
 - **To survive a trap in a test app:** `-Wl,--wrap=xt_unhandled_exception`, set
   `frame->mepc` to a function that calls `longjmp`, and return. 23 traps in one
   run, and the app went on.

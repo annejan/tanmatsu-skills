@@ -13,7 +13,7 @@ for l in rows('pie-simd.md'):
     n = c[0].strip('`').split()[0]
     if n in doc: bad.append(f'twice: {n}')
     doc[n] = (c[0].strip('`'), c[-1])
-    if c[-1].split()[0] not in ('badge', 'Espressif', 'unknown'): bad.append(f'no mark: {n}')
+    if c[-1].strip() not in ('badge', 'Espressif', 'unknown', 'not there'): bad.append(f'no mark: {n}')
 bad += [f'missing: {n}' for n in sorted(names - set(doc))] + [f'not an instruction: {n}' for n in sorted(set(doc) - names)]
 # operand count against the shortest form of each instruction
 for r in tab[0] + [r for r in tab[1] if r[1] in names - {x[1] for x in tab[0]}]:
@@ -36,6 +36,6 @@ for k, t in enumerate(tab):
 # every esp. name in the running text must exist, or be a pattern
 for w in set(re.findall(r'`(esp\.[a-z0-9.]*[a-z0-9])[ `]', open(f'{folder}/pie-simd.md').read())) - names: print('note: in the text, not a full name:', w)
 count = {}
-for _, m in doc.values(): count[m.split()[0]] = count.get(m.split()[0], 0) + 1
+for _, m in doc.values(): count[m] = count.get(m, 0) + 1
 print('\n'.join(bad) or f'all {len(names)} names present, operands and opcodes agree', count)
 sys.exit(bool(bad))

@@ -185,7 +185,13 @@ More, from others:
   below revision 3.0 a loop of fewer than 6 instructions, or one that ends on a
   PIE or FPU instruction, can run a wrong number of times, that the counter has
   12 bits, and that interrupts are a third problem. Its library uses `addi` and
-  `bnez` there (espressif/esp-dl b6536f00; not tried by us).
+  `bnez` there (espressif/esp-dl b6536f00). On the badge a loop that ended in
+  `fadd.s` lost a round in 13 to 27 of 300 long loops with interrupts on, and a
+  count of 5000 ran 904 times.
+- **A normal load right after a vector store reads the old data.** On the badge
+  20,000 times out of 20,000, in internal RAM and in PSRAM. Put `fence rw, rw`
+  between them, or take the value out of the register with `esp.movi.32.a`. A
+  vector load after a vector store was always right.
 - **A vector loop that is 6 times faster is not a faster frame.** PonyCamp's light pass in PIE gave 32.57 to 32.44 ms: `symptoms/dead-ends.md`, the PIE row.
 - **PIE has no gather: it cannot load from a table for each lane.** A texture map or a palette lookup for each pixel gains nothing from it: the two hot loops of a tunnel, 42% of the heaviest scene, stayed in C (annejan/badger-repl `src/space.c`, `blocks()` and `put()`, 865731d; from the profile on the badge). Arithmetic on runs of neighbouring pixels does gain: PonyCamp's copy of a tile with a glow added took 2.0 to 2.1 ms a core in C and 1.7 ms in PIE, 8 pixels at a time, against 1.61 ms with no glow. That copy compares itself with C in 16000 random pixels at start and C draws if one differs; round each part down on its own in both, or the two are a step apart (annejan/ponycamp-demo-2027 `src/stage.c`, `stage_glow_test()`, e1e52d9; on the badge). Return to Castle Wolfenstein does so for each loop with instructions that the port had not used before: one line in the log says if the vectors are on, so a wrong guess about an instruction cannot spoil the first run (annejan/tanmatsu-rtcw v0.1.0, `sgl_vec_light_test()` in `components/softgl/vec_test.c`; both passed on the badge). Such a test says nothing about a load beside it: see the bullet on DMA below.
 - **PIE pays where the pixel is arithmetic only.** Unbroken's line has distance, clamp, multiply and maximum, 8 pixels at a time, with no texel fetch. Cover above colour in one 16-bit word makes `esp.vmax.u16` a blend that needs no order. The vectors gave the C code's result in 256,000 random pixels. After them the set-up was the cost, with 1 to 3 vectors a column: `symptoms/6-slow.md`, "many short segments" (annejan/tanmatsu-unbroken 93b41ee, `src/line.c`, `FULL` and `BARE`; on the badge; the gain of the vectors was not measured apart).
