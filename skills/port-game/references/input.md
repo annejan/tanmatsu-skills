@@ -281,7 +281,7 @@ component comes from, does not have them (05bec01): its newer
 1. Add `usb_host_hid: "^1.2.1"` and `badgeteam/hid-host: "^0.3.0"` to `main/idf_component.yml`, and `CONFIG_USB_HOST_HUBS_SUPPORTED=y` to the sdkconfig. All seven ports have these three lines.
 2. Build the component with `BADGE_HID_NO_NAVIGATION` (one line in its `CMakeLists.txt`) when the game polls the mouse and the pad itself. Without it each mouse report sends press-only navigation events into the 32 places: an arrow key when the mouse moves more than 100 counts, Page Up or Page Down for the wheel, and `GAMEPAD_A` or `GAMEPAD_B` while a button is down. A gamepad sends navigation events for its d-pad and its A, B, X, Y, Start and Select buttons.
 3. Start the host from a short task, 3 s after the game. The ports do this to keep the USB host out of the game's start. The delay was not measured.
-   If the engine lists its input devices one time at start, report the mouse and the pad as present from the start. If not, a device that the late host finds never works. The Shadow Warrior engine asks one time, in `CONTROL_Startup()`. The port reports the mouse as always there and no joystick, so Shadow Warrior has no gamepad (tanmatsu-shadowwarrior: `sw_input.c`, `initinput()`, `getjoyname()`). Descent reports a joystick that is always there (see Gamepad).
+   If the engine lists its input devices one time at start, report the mouse and the pad as present from the start. If not, a device that the late host finds never works. The Shadow Warrior engine asks one time, in `CONTROL_Startup()`. The port reports the mouse and the pad as always there, with the axes and buttons of an SDL game controller (tanmatsu-shadowwarrior: `sw_input.c`, `initinput()`, `getjoyname()`; 0.1.1 reported no joystick, and so had no gamepad). Descent reports a joystick that is always there (see Gamepad).
 4. In that task call `bsp_power_set_usb_host_boost_enabled(true)`, then `badge_hid_init()` with the input queue.
 5. Call `esp_log_level_set("BADGE_HID_HOST", ESP_LOG_WARN)`. The component logs every report.
 
@@ -541,12 +541,30 @@ only on a PC.
 
 Descent's defaults for a new pilot are twin-stick: the right stick pitches
 (up is nose up) and turns, the left stick slides left and right and is the
-throttle. Axes: 0 left x, 1 left y, 2 right x, 3 right y. Shadow Warrior,
-Duke Nukem 3D, Red Alert and System Shock take no gamepad. Two traps from
-Descent:
+throttle. Axes: 0 left x, 1 left y, 2 right x, 3 right y. Red Alert and
+System Shock take no gamepad. Two traps from Descent:
 
 - **Check the engine's array sizes against your counts.** DXX-Rebirth keeps the hat directions and two directions per axis as more buttons after the real ones: 32 + 4 + 8 = 44. Its array had 32 places, so the d-pad wrote past it. `DXX_MAX_BUTTONS_PER_JOYSTICK` is now 48 (tanmatsu-descent: `components/dxx/port/dxxsconf.h`, adac9fe).
 - **Report a joystick that is always there.** The engine looks for joysticks one time, at start, before the USB host is up. The shim gives one whose axes stay centred until a pad is plugged in (`sdl12_events.c`, `SDL_JoystickOpen()`).
+
+**A pad added later to a shooter that had only keys and a mouse** (four ports,
+played by hand with a pad on 2027-01-02):
+
+- **Look at what an old config file does to the new buttons.** Players have a
+  config from before the pad, and it has no pad buttons or useless ones. Hexen
+  II gives the buttons their commands when a pad is there and none of them has
+  one (tanmatsu-hexen2: `port/h2_pad.c`). Half-Life keeps a cvar that says the
+  config has them, and sets them one time without it (tanmatsu-halflife: patch
+  0062, `joy_layout`). Both leave the player's keys alone.
+- **The engine's own joystick code can be worse than none.** Duke Nukem 3D has
+  SDL 1.2 joystick code, but an old `duke3d.cfg` has no settings for it, and two
+  buttons for one action undo each other. The port sets the action bits and adds
+  the sticks to the keys' movement instead (tanmatsu-duke3d: `port/duke_pad.c`).
+  The price: the buttons are fixed.
+- **Places that a pad cannot pass without help:** the name of a saved game (fill
+  in the level's name), "press space" when the player is dead, yes or no
+  questions, and a menu page with nothing chosen. In Half-Life's menu the first
+  A did nothing there (patch 0063).
 
 **A pad sent to the game as keys** (tanmatsu-dethrace
 `components/dethrace/port/dr_pad.c`, 2e5582d and 3e43048; on the badge):
